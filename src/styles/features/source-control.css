@@ -11,9 +11,6 @@
 
 .scm-header-actions .icon-btn.small svg { width: 14px; height: 14px; }
 
-/* Git 侧栏没有容器内边距，C 行与其它分区保持同样的 10px 缩进和 6px 下留白。 */
-.vscode-scm-sidebar .workspace-scope { margin: 0; padding: 12px 10px 6px; }
-
 /* 标题栏左侧的 Git 仓库选择器：只显示当前仓库，多仓库时点开切换（没有「全部」）。 */
 .scm-repo-picker { display: flex; align-items: center; min-width: 0; flex: 1 1 auto; max-width: 62%; }
 

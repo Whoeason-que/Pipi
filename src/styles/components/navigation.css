@@ -73,136 +73,6 @@
   line-height: var(--row-line);
 }
 
-/* 侧栏搜索框与快捷搜索按钮共用一套外观（尺寸、间距、图标）。 */
-.sb-filter .search,
-.workspace-scope .search,
-.sidebar-quick,
-.workspace-pill,
-.scope-search-btn {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 9px;
-  background: var(--chat-surface);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r);
-  color: var(--faint);
-  transition:
-    border-color var(--motion-fast),
-    background var(--motion-fast);
-}
-
-.sidebar-quick {
-  flex-shrink: 0;
-  margin: 12px 10px 6px;
-  text-align: left;
-  cursor: pointer;
-  font-size: var(--text-md);
-}
-
-.sb-filter .search:focus-within,
-.workspace-scope .search:focus-within {
-  border-color: var(--accent-border);
-  background: var(--panel-2);
-}
-
-.sidebar-quick:hover,
-.workspace-pill:hover,
-.scope-search-btn:hover {
-  color: var(--fg);
-  background: var(--panel-2);
-  border-color: var(--line);
-}
-
-.sb-filter .search svg,
-.workspace-scope .search svg,
-.sidebar-quick svg,
-.workspace-pill svg,
-.scope-search-btn svg {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-}
-
-.sidebar-quick svg,
-.workspace-pill svg { opacity: 0.8; }
-
-.sidebar-quick span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 侧栏顶部统一行（C 形态）：左「工作区 pill」+ 右「搜索槽」。
-   两槽共用上面的盒型，保持与其余侧栏搜索同宽同高。 */
-.workspace-scope {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-shrink: 0;
-  margin: 12px 10px 6px;
-}
-
-.workspace-pill {
-  flex: 1 1 58%;
-  min-width: 0;
-  padding: 0 8px;
-  gap: 6px;
-  cursor: pointer;
-  text-align: left;
-  font-size: var(--text-md);
-}
-
-.workspace-pill.static {
-  cursor: default;
-}
-
-.workspace-pill-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg);
-  font-weight: 500;
-}
-
-.workspace-pill-chevron {
-  display: flex;
-  flex-shrink: 0;
-  transition: transform var(--motion-fast);
-}
-
-.workspace-pill[data-state="open"] .workspace-pill-chevron {
-  transform: rotate(180deg);
-}
-
-.scope-search-btn {
-  flex: 0 0 32px;
-  width: 32px;
-  padding: 0;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.workspace-scope .search {
-  flex: 1 1 42%;
-  min-width: 72px;
-}
-
-.sidebar-quick kbd {
-  font-size: 9.5px;
-  line-height: 1.5;
-  padding: 1px 5px;
-  color: var(--faint);
-  background: var(--stripe);
-  border-color: var(--line-soft);
-  box-shadow: none;
-}
-
 .sb-sec {
   display: flex;
   align-items: center;
@@ -261,31 +131,6 @@
 .sidebar-backdrop,
 .toolbar-divider {
   display: none;
-}
-
-.sb-filter {
-  padding: 2px 10px 6px;
-}
-
-/* 搜索分区没有快捷搜索按钮时，过滤框直接作为侧栏首行。 */
-.sidebar > .sb-filter:first-child {
-  padding-top: 12px;
-}
-
-.sb-filter input,
-.workspace-scope input {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: 0;
-  outline: 0;
-  color: var(--fg);
-  font-size: var(--text-md);
-}
-
-.sb-filter input::placeholder,
-.workspace-scope input::placeholder {
-  color: var(--faint);
 }
 
 /* ============ 移动端工具栏（窄屏才出现） ============ */
@@ -372,26 +217,6 @@
     top: var(--safe-top);
     left: 0;
     z-index: 41;
-  }
-
-  .sb-filter .search,
-  .workspace-scope .search,
-  .sidebar-quick,
-  .workspace-pill,
-  .scope-search-btn {
-    height: 40px;
-  }
-
-  .scope-search-btn {
-    flex-basis: 40px;
-    width: 40px;
-  }
-
-  .sb-filter input,
-  .workspace-scope input,
-  .sidebar-quick,
-  .workspace-pill {
-    font-size: 16px;
   }
 
   .app.sidebar-open .rail {
