@@ -69,13 +69,11 @@
 
 .workspace-reference-target { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: var(--text-sm); }
 
-.workspace-mode-switch button:hover,
 .file-preview-tabs .active button { color: var(--fg); }
 
 .workspace-file-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-top: 2px; }
 
 .workspace-files-sidebar .file-row.active,
-.workspace-mode-switch button.active small,
 .file-workbench .file-line-numbers button.selected,
 .diff-wrap-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
 
@@ -109,46 +107,15 @@
 
 .workspace-files-page { flex: 1; min-height: 0; overflow: hidden; padding: 0; gap: 0; flex-direction: row; }
 
-.workspace-main { padding: 0 var(--space-5) var(--space-5); }
+.workspace-main { padding: var(--space-2) var(--space-5) var(--space-5); }
 
 /* 工作区主区不再套一层卡片：标签栏贴顶，预览与页面同一平面。 */
 .workspace-main > .file-preview { flex: 1; min-height: 0; border: 0; border-radius: 0; background: transparent; }
 
-.workspace-files-toolbar { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 2px; border-bottom: 1px solid var(--line-soft); flex-shrink: 0; }
-
-/* 操作按钮组靠右；窄屏换行时也让右栏开关贴住右缘。 */
-.workspace-files-toolbar > .btn { margin-left: auto; }
-
-.workspace-mode-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line-soft); border-radius: var(--r-full); background: var(--hover); }
-
-.workspace-mode-switch button { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--faint); font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: background var(--motion-fast), color var(--motion-fast); }
-
-.workspace-mode-switch button svg,
 .file-copy-path svg { width: 13px; height: 13px; }
 
-.workspace-mode-switch button small { min-width: 16px; padding: 0 4px; border-radius: var(--r-full); background: var(--hover-2); color: inherit; font: var(--text-xs) var(--font-mono); }
-
-.workspace-mode-switch button.active { background: var(--card); color: var(--fg); box-shadow: var(--card-shadow); }
-
-.workspace-change-summary { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: var(--r-full); background: var(--warn-soft); color: var(--warn); font-size: var(--text-xs); white-space: nowrap; }
-
-.workspace-change-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-
 @media (max-width: 720px) {
-  .workspace-main { padding: 0 8px 8px; gap: 4px; }
-
-  .workspace-files-toolbar { flex-wrap: wrap; gap: 6px; min-height: var(--toolbar-height); padding: 8px 0; }
-
-  .workspace-files-toolbar .workspace-mode-switch { order: 1; }
-
-  .workspace-files-toolbar > .icon-btn:not(.navigation-toggle),
-  .workspace-files-toolbar > .btn { order: 2; }
-
-  .workspace-change-summary { display: none; }
-}
-
-@media (max-width: 860px) {
-  .workspace-files-toolbar .btn { min-height: var(--control-lg); }
+  .workspace-main { padding: 4px 8px 8px; gap: 4px; }
 }
 
 @media (hover: none) and (pointer: coarse) {

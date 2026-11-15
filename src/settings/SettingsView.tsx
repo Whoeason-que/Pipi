@@ -2,11 +2,10 @@ import { useContext, useEffect, useRef, useState, type CSSProperties } from "rea
 import { errorMessage } from "../errors.ts";
 import { LayoutContext } from "../app/layout-context";
 import { overlayOpen } from "../components/overlays";
-import { NavigationToggle } from "../app/AppNavigation";
-import { useRightRail } from "../app/right-rail";
+import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { catalogSourceLabel, type CatalogProvider } from "../catalog";
 import { loadCatalog, resetCatalog } from "../catalog-client";
-import { IconBack, IconLayers, IconPanelRight, IconPlus, IconRefresh } from "../icons";
+import { IconBack, IconLayers, IconPlus, IconRefresh } from "../icons";
 import IconThemeSettings from "./IconThemeSettings";
 import RemoteAccessPanel from "./RemoteAccessPanel";
 import NotificationsPanel from "./NotificationsPanel";
@@ -46,6 +45,7 @@ export default function SettingsView({
   const { locale, setLocale, t } = useI18n();
   const { navigationOpen } = useContext(LayoutContext);
   const rail = useRightRail("settings");
+  useRegisterRightPanel("settings", rail, t("settings.toggleInfoPanel"));
   const sectionInfo = getSettingsSectionInfo(section, t);
   const [editing, setEditing] = useState<ProviderConfig | "new" | null>(null);
   const [preset, setPreset] = useState<CatalogProvider | null>(null);
@@ -139,7 +139,6 @@ export default function SettingsView({
     <div className="screen settings-view" style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
       <div className="content-pane settings-shell">
       <div className="screen-bar">
-        <NavigationToggle />
         <button
           type="button"
           className="icon-btn"
@@ -153,16 +152,6 @@ export default function SettingsView({
           {t("settings.title")} · <b>{sectionInfo.label}</b>
         </span>
         <span className="spacer" />
-        <button
-          type="button"
-          className={`icon-btn${rail.open ? " active" : ""}`}
-          title={t("settings.infoPanel")}
-          aria-label={t("settings.toggleInfoPanel")}
-          aria-pressed={rail.open}
-          onClick={rail.toggle}
-        >
-          <IconPanelRight />
-        </button>
         {section !== "remote" && <span className="caption settings-autosave">
           <span aria-hidden="true" />
           {t("common.saveAuto")}

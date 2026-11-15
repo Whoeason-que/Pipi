@@ -1,9 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { NavigationToggle } from "../app/AppNavigation";
-import { useRightRail } from "../app/right-rail";
+import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { getWorkspaceBasename } from "../app/workspaces";
 import { useI18n } from "../i18n";
-import { IconCheck, IconFile, IconFolder, IconGit, IconPanelRight, IconRefresh } from "../icons";
+import { IconCheck, IconFile, IconFolder, IconGit } from "../icons";
 import type { SessionSummaryView } from "../types";
 import { summarizeChanges } from "./diff";
 import { FileGlyph } from "./FileGlyph";
@@ -26,6 +25,7 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   const { t } = useI18n();
   const [selectedSession, setSelectedSession] = useState<string | null>(defaultSession);
   const rail = useRightRail("workspace");
+  useRegisterRightPanel("workspace", rail, t("files.toggleFileInfo"));
   const validTarget = selectedSession === null || sessions.some(session => session.id === selectedSession);
   const targetTitle = selectedSession === null ? t("files.newSessionDraft") : sessions.find(session => session.id === selectedSession)?.title || selectedSession;
   const root = (mode === "files" ? rootListing.value?.workspace : changes.value?.workspace) ?? target?.workspace ?? t("files.defaultWorkspace");
@@ -48,26 +48,6 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
 
   return <div className={`file-workbench workspace-files-page${mode === "git" ? " workspace-git-page" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
     <div className="content-pane workspace-main">
-    <header className="workspace-files-toolbar">
-      <NavigationToggle />
-      <div className="workspace-mode-switch" role="tablist" aria-label={t("files.workspaceView")}>
-        <button type="button" role="tab" aria-selected={mode === "files"} className={mode === "files" ? "active" : ""}
-          onClick={() => mode !== "files" && onModeChange?.("files")}><IconFile /> File</button>
-        <button type="button" role="tab" aria-selected={mode === "git"} className={mode === "git" ? "active" : ""}
-          onClick={() => mode !== "git" && onModeChange?.("git")}><IconGit /> Git{changeCount > 0 && <small>{changeCount}</small>}</button>
-      </div>
-      {mode === "git" && changeCount > 0 && <span className="workspace-change-summary">
-        <span className="workspace-change-dot" /> {t("files.changeCount", { count: changeCount })}
-      </span>}
-      <button type="button" className="btn small ghost" onClick={state.refresh} disabled={!target}
-        aria-busy={preview.refreshing || changes.refreshing || rootListing.refreshing}>
-        <IconRefresh /> {t("common.refresh")}
-      </button>
-      <button type="button" className={`icon-btn${rail.open ? " active" : ""}`} title={t("files.fileInfo")} aria-label={t("files.toggleFileInfo")}
-        aria-pressed={rail.open} onClick={rail.toggle}>
-        <IconPanelRight />
-      </button>
-    </header>
     {view.tabs.length > 0 && <div className="file-preview-tabs workspace-tabs" ref={tabs} role="group" aria-label={t("files.openFiles")}>{view.tabs.map(path => <div className={view.selected === path ? "active" : ""} key={path}>
       <button type="button" title={path} aria-pressed={view.selected === path} onClick={() => store?.select(path)}>
         <FileGlyph path={path} size="sm" />{mode === "git" && <span className="file-tab-diff" aria-hidden="true">Δ</span>}

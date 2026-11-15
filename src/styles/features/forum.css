@@ -149,16 +149,6 @@
   background: var(--bg);
 }
 
-.forum-toolbar-thread { display: flex; align-items: center; gap: 8px; min-width: 0; }
-
-.forum-toolbar-title {
-  max-width: 460px;
-  color: var(--text);
-  font-size: var(--text-body);
-  font-weight: 600;
-}
-
-.forum-status-tag,
 .forum-status-pill { flex-shrink: 0; }
 
 .forum-main-content {

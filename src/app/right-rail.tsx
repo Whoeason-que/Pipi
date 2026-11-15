@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Tabs } from "radix-ui";
 import { overlayOpen } from "../components/overlays";
 import { useI18n } from "../i18n";
 import { IconClose } from "../icons";
+import { LayoutContext } from "./layout-context";
 import { useResizableWidth, type ResizableHandleProps } from "../resizable";
 import { readStored, writeStored } from "../storage.ts";
 
@@ -44,12 +45,12 @@ export function useRightRail(key: string, defaultOpen = false): RightRailControl
   const openRef = useRef(open);
   openRef.current = open;
 
-  const setOpen = (next: boolean) => {
+  const setOpen = useCallback((next: boolean) => {
     setOpenState(next);
     writeStored(`pipi:right-rail:${key}:open`, String(next));
-  };
-  const close = () => setOpen(false);
-  const toggle = () => setOpen(!openRef.current);
+  }, [key]);
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  const toggle = useCallback(() => setOpen(!openRef.current), [setOpen]);
 
   useEffect(() => {
     const onResize = () => {
@@ -71,6 +72,29 @@ export function useRightRail(key: string, defaultOpen = false): RightRailControl
   }, [narrow, open]);
 
   return { open, setOpen, toggle, close, narrow, width: resize.width, handleProps: resize.handleProps };
+}
+
+/**
+ * 把页面的右栏控制器登记到顶栏开关；页面卸载或右栏切换时自动撤销。
+ * 右栏内容仍归页面所有，顶栏只取当前视图那一份（key 与 App 的视图对应）。
+ */
+export function useRegisterRightPanel(
+  key: string,
+  controller: Pick<RightRailController, "open" | "toggle"> | null,
+  label: string,
+  badge = false,
+) {
+  const { registerRightPanel } = useContext(LayoutContext);
+  const open = controller?.open ?? false;
+  const toggle = controller?.toggle;
+  useEffect(() => {
+    if (!toggle) {
+      registerRightPanel(key, null);
+      return;
+    }
+    registerRightPanel(key, { open, toggle, label, badge });
+    return () => registerRightPanel(key, null);
+  }, [badge, key, label, open, registerRightPanel, toggle]);
 }
 
 export interface RightRailTab {

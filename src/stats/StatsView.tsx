@@ -2,7 +2,6 @@
 // 数据来自宿主命令 `agent_stats`（会话语义见 crates/pipi-core/src/stats.rs），
 // 页面只做展示与筛选，不在前端重算成本/命中率等口径。
 import { useEffect, useMemo, useState } from "react";
-import { NavigationToggle } from "../app/AppNavigation";
 import { formatTokens } from "../chat-runtime";
 import AgentAvatar from "../components/AgentAvatar";
 import { useI18n } from "../i18n";
@@ -106,24 +105,6 @@ export default function StatsView({
 
   return (
     <div className="stats-view">
-      <header className="workspace-toolbar">
-        <NavigationToggle />
-        <span className="toolbar-divider" />
-        <span>{t("stats.title")}</span>
-        <span className="spacer" />
-        {agent && (
-          <button
-            type="button"
-            className="icon-btn"
-            title={t("common.refresh")}
-            aria-label={t("common.refresh")}
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            <IconRefresh />
-          </button>
-        )}
-      </header>
-
       <div className="page-scroll stats-page">
         <header className="page-heading page-heading-spaced">
           {agent && (
@@ -156,18 +137,31 @@ export default function StatsView({
               ariaLabel={t("stats.selectAgent")}
               className="stats-agent-select"
             />
-            <div className="stats-range" role="group" aria-label={t("stats.range")}>
-              {RANGES.map((item) => (
+            <div className="stats-control-row">
+              <div className="stats-range" role="group" aria-label={t("stats.range")}>
+                {RANGES.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className={`stats-range-btn${rangeDays === item.value ? " active" : ""}`}
+                    aria-pressed={rangeDays === item.value}
+                    onClick={() => setRangeDays(item.value)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              {agent && (
                 <button
-                  key={item.label}
                   type="button"
-                  className={`stats-range-btn${rangeDays === item.value ? " active" : ""}`}
-                  aria-pressed={rangeDays === item.value}
-                  onClick={() => setRangeDays(item.value)}
+                  className="icon-btn"
+                  title={t("common.refresh")}
+                  aria-label={t("common.refresh")}
+                  onClick={() => setRefresh((value) => value + 1)}
                 >
-                  {item.label}
+                  <IconRefresh />
                 </button>
-              ))}
+              )}
             </div>
           </div>
         </header>

@@ -1,6 +1,4 @@
-import { NavigationToggle } from "../app/AppNavigation";
 import { useI18n } from "../i18n";
-import { IconGear, IconPanelRight } from "../icons";
 
 interface ChatToolbarProps {
   agentName: string;
@@ -9,9 +7,6 @@ interface ChatToolbarProps {
   temporary: boolean;
   ready: boolean;
   clearing: boolean;
-  inspectorOpen: boolean;
-  hasDetail: boolean;
-  onInspectorToggle: () => void;
   onBack?: () => void;
   onClear?: () => void;
 }
@@ -23,9 +18,6 @@ export default function ChatToolbar({
   temporary,
   ready,
   clearing,
-  inspectorOpen,
-  hasDetail,
-  onInspectorToggle,
   onBack,
   onClear,
 }: ChatToolbarProps) {
@@ -35,8 +27,6 @@ export default function ChatToolbar({
       className="screen-bar chat-toolbar"
       aria-label={t("chat.toolbar")}
     >
-      <NavigationToggle />
-      <span className="toolbar-divider" />
       <span className="truncate caption crumb chat-title" title={`${agentName} · ${title}`}>
         <button
           type="button"
@@ -55,36 +45,12 @@ export default function ChatToolbar({
         </b>
       </span>
       <span className="spacer" />
-      {!temporary ? (
-        <button
-          type="button"
-          className={`icon-btn chat-inspector-toggle${inspectorOpen ? " active" : ""}`}
-          onClick={onInspectorToggle}
-          aria-expanded={inspectorOpen}
-          aria-controls="session-inspector"
-          aria-label={t("inspector.ariaLabel")}
-          title={t("inspector.ariaLabel")}
-        >
-          <IconPanelRight />
-          {hasDetail && !inspectorOpen && <span className="tab-dot" />}
-        </button>
-      ) : (
+      {temporary && (
         <>
           <span className="test-mode-pill">
             <span className={`test-mode-dot${running ? " running" : ""}`} />
             {t("chat.temporaryTest")}
           </span>
-          <button
-            type="button"
-            className={`icon-btn test-settings-toggle${inspectorOpen ? " active" : ""}`}
-            onClick={onInspectorToggle}
-            aria-expanded={inspectorOpen}
-            aria-controls="session-inspector"
-            aria-label={t("chat.agentSettings")}
-            title={t("chat.agentSettings")}
-          >
-            <IconGear />
-          </button>
           {onClear && (
             <button
               type="button"

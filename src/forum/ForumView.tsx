@@ -2,17 +2,14 @@
 // 支持 Markdown 渲染、语法高亮代码块、@Agent 快捷提及与实时预览。
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { NavigationToggle } from "../app/AppNavigation";
-import { useRightRail } from "../app/right-rail";
+import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import {
   IconAgent,
   IconArrowDown,
   IconClose,
   IconForum,
   IconLock,
-  IconPanelRight,
   IconPlus,
-  IconRefresh,
   IconSend,
   IconSubagent,
   IconUser,
@@ -38,8 +35,6 @@ export default function ForumView() {
     cancelComposing,
     submitPost,
     submitReply,
-    loadThread,
-    loadThreads,
     clearError,
   } = useForum();
 
@@ -54,6 +49,7 @@ export default function ForumView() {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const rail = useRightRail("forum");
+  useRegisterRightPanel("forum", rail, t("forum.toggleInfoPanel"));
 
   // 回帖表单状态
   const [replyText, setReplyText] = useState("");
@@ -145,69 +141,6 @@ export default function ForumView() {
   return (
     <div className={`forum${rail.open ? " rail-open" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
       <div className="content-pane forum-main-shell">
-      <header className="workspace-toolbar">
-        <NavigationToggle />
-        <span className="toolbar-divider" />
-        {composing ? (
-          <span className="truncate forum-toolbar-title">{t("forum.newThread")}</span>
-        ) : thread ? (
-          <div className="forum-toolbar-thread">
-            <span className="truncate forum-toolbar-title" title={thread.thread.title}>
-              {thread.thread.pinned ? "📌 " : ""}
-              {thread.thread.title}
-            </span>
-            <span className={`badge forum-status-tag ${thread.thread.status === "open" ? "ok" : "neutral"}`}>
-              {thread.thread.status === "open" ? t("forum.statusOpen") : t("forum.statusClosed")}
-            </span>
-          </div>
-        ) : (
-          <span className="truncate forum-toolbar-title">{t("forum.title")}</span>
-        )}
-        <span className="spacer" />
-        <button
-          type="button"
-          className={`icon-btn${rail.open ? " active" : ""}`}
-          title={t("forum.threadInfo")}
-          aria-label={t("forum.toggleInfoPanel")}
-          aria-pressed={rail.open}
-          onClick={rail.toggle}
-        >
-          <IconPanelRight />
-        </button>
-        {composing ? (
-          <button
-            type="button"
-            className="btn"
-            onClick={cancelComposing}
-          >
-            {t("common.cancel")}
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="icon-btn"
-              title={t("forum.refreshThread")}
-              aria-label={t("forum.refreshThread")}
-              onClick={() => {
-                if (selectedId) void loadThread(selectedId);
-                void loadThreads(selectedId ?? undefined);
-              }}
-            >
-              <IconRefresh />
-            </button>
-            <button
-              type="button"
-              className="btn primary"
-              onClick={startComposing}
-            >
-              <IconPlus />
-              <span>{t("forum.newThread")}</span>
-            </button>
-          </>
-        )}
-      </header>
-
       {error && (
         <div className="error" role="alert">
           <span>{error}</span>

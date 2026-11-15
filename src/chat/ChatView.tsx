@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -146,6 +147,7 @@ export default function ChatView({
     if (typeof window !== "undefined" && window.innerWidth <= 1100) return false;
     return readStored("pipi-inspector-open", "0") === "1";
   });
+  const toggleInspector = useCallback(() => setInspectorOpen((open) => !open), []);
 
   // 切换会话会重挂 ChatView（App 的 chatKey）；右栏开关与 tab 必须跨重挂保留，
   // 否则从仓库树里点一个分支，右栏就关掉了。
@@ -211,6 +213,18 @@ export default function ChatView({
   }, [blocks]);
   const activeChipId = previewChip ?? pinnedChip;
   const activeChip = activeChipId ? (chipById.get(activeChipId) ?? null) : null;
+
+  // 右栏开关统一由顶栏渲染：这里只登记当前会话的开合状态与切换动作。
+  const registerRightPanel = layout.registerRightPanel;
+  useEffect(() => {
+    registerRightPanel("chat", {
+      open: inspectorOpen,
+      toggle: toggleInspector,
+      label: isTest ? t("chat.agentSettings") : t("inspector.ariaLabel"),
+      badge: !isTest && Boolean(activeChip) && !inspectorOpen,
+    });
+    return () => registerRightPanel("chat", null);
+  }, [activeChip, inspectorOpen, isTest, registerRightPanel, t, toggleInspector]);
   // 条目被整体替换（切会话 / 水合）后固定项可能已不存在：清掉悬空引用
   useEffect(() => {
     if (pinnedChip && !chipById.has(pinnedChip)) setPinnedChip(null);
@@ -475,9 +489,6 @@ export default function ChatView({
         temporary={isTest}
         ready={ready}
         clearing={clearingTest}
-        inspectorOpen={inspectorOpen}
-        hasDetail={Boolean(activeChip)}
-        onInspectorToggle={() => setInspectorOpen((open) => !open)}
         onBack={onBack}
         onClear={onClearTest ? () => void clearTest() : undefined}
       />

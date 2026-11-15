@@ -19,6 +19,13 @@
   flex-shrink: 0;
 }
 
+/* 时间范围与刷新并排，顶栏精简后刷新入口留在页头。 */
+.stats-control-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .stats-agent-select { width: 220px; }
 
 .stats-range {

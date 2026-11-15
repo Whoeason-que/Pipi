@@ -146,10 +146,7 @@
 
 .workspace-git-page .file-preview-title { min-height: 48px; }
 
-.workspace-git-page .file-preview-chip.git,
-.workspace-git-page .workspace-change-summary { background: var(--hover); color: var(--muted); }
-
-.workspace-git-page .workspace-change-dot { background: var(--warn); }
+.workspace-git-page .file-preview-chip.git { background: var(--hover); color: var(--muted); }
 
 @media (max-width: 720px) {
   .workspace-git-page .file-preview-title { display: grid; grid-template-columns: 30px minmax(0, 1fr) 28px; gap: 8px; }

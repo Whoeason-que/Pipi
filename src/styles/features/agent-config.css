@@ -89,11 +89,6 @@
   white-space: nowrap;
 }
 
-.test-settings-toggle.active {
-  color: var(--accent-text);
-  background: var(--accent-soft);
-}
-
 .test-safety-note {
   display: flex;
   align-items: center;

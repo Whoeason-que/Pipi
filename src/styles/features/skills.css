@@ -128,6 +128,16 @@
 .skills-hero-copy p.mono,
 .skills-stat span { color: var(--faint); font-size: var(--text-xs); }
 
+/* 顶栏精简后，安装与全量校验留在 store 概览卡右侧。 */
+.skills-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  align-self: center;
+  margin-left: auto;
+}
+
 .skills-overview-hero .btn { align-self: center; }
 
 .skills-stat-grid {
@@ -387,7 +397,9 @@
 
   .skills-hero-copy { flex-basis: calc(100% - 64px); }
 
-  .skills-overview-hero .btn { width: 100%; }
+  .skills-hero-actions { width: 100%; margin-left: 0; }
+
+  .skills-overview-hero .btn { flex: 1; width: auto; }
 
   .skills-cards { grid-template-columns: 1fr; }
 }

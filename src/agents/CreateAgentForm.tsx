@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { NavigationToggle } from "../app/AppNavigation";
 import {
   resolveContextWindow,
   resolveMaxTokens
@@ -99,7 +98,6 @@ export default function CreateAgentForm({
   return (
     <div className="screen">
       <div className="screen-bar">
-        <NavigationToggle />
         <button
           type="button"
           className="icon-btn"

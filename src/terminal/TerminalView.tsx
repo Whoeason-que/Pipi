@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { NavigationToggle } from "../app/AppNavigation";
 import {
   normalizeWorkspacePath,
   resolveWorkspaceTarget,
@@ -53,10 +52,6 @@ export function TerminalView({
 
   return (
     <div className="terminal-workbench">
-      <header className="workspace-files-toolbar terminal-page-toolbar">
-        <NavigationToggle />
-        <strong className="terminal-page-title">{t("terminal.title")}</strong>
-      </header>
       <div className="terminal-page-body">
         {anchor ? (
           <TerminalPanel

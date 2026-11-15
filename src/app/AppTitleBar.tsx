@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import { getWindowManager } from "./window-manager.ts";
+import { NavigationToggle } from "./AppNavigation";
+import { LayoutContext } from "./layout-context";
 import { isTauriRuntime } from "../platform.ts";
 import { useI18n } from "../i18n";
-import { IconCheck, IconChevronDown, IconFolder, IconSearch } from "../icons";
+import { IconCheck, IconChevronDown, IconFolder, IconPanelRight, IconSearch } from "../icons";
 import { getWorkspaceBasename, type WorkspaceInfo } from "./workspaces";
 
 interface AppTitleBarProps {
@@ -24,6 +26,7 @@ export default function AppTitleBar({
   onOpenHome,
 }: AppTitleBarProps) {
   const { t } = useI18n();
+  const { rightPanel, navigationOpen } = useContext(LayoutContext);
   const [isMaximized, setIsMaximized] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isDesktop = isTauriRuntime();
@@ -94,7 +97,7 @@ export default function AppTitleBar({
                 title={t("app.workspaceFilterLabel") || "Workspaces"}
                 aria-label={t("app.workspaceFilterLabel") || "Workspaces"}
               >
-                <span>Workspaces</span>
+                <span className="titlebar-menu-label">Workspaces</span>
                 {activeWorkspaceName && (
                   <span className="titlebar-menu-scope-badge">{activeWorkspaceName}</span>
                 )}
@@ -167,8 +170,9 @@ export default function AppTitleBar({
         )}
       </div>
 
-      {/* 中部：拖拽占位区与 Command Center 快捷搜索 */}
+      {/* 中部：左/右栏开关分列 Command Center 两侧（拖拽占位区仍可拖动） */}
       <div className="titlebar-center" data-tauri-drag-region>
+        <NavigationToggle />
         {onOpenPalette && (
           <button
             type="button"
@@ -183,6 +187,20 @@ export default function AppTitleBar({
               {title ? `Pipi · ${title}` : t("nav.quickSearch")}
             </span>
             <kbd className="titlebar-command-shortcut">⌘ K</kbd>
+          </button>
+        )}
+        {rightPanel && !navigationOpen && (
+          <button
+            type="button"
+            className={`icon-btn titlebar-right-toggle${rightPanel.open ? " active" : ""}`}
+            onClick={rightPanel.toggle}
+            aria-expanded={rightPanel.open}
+            aria-label={rightPanel.label}
+            title={rightPanel.label}
+            data-tauri-drag-region="false"
+          >
+            <IconPanelRight />
+            {rightPanel.badge && !rightPanel.open && <span className="tab-dot" />}
           </button>
         )}
       </div>

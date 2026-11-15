@@ -98,9 +98,11 @@ export function NavigationToggle() {
   return (
     <button
       type="button"
-      className="icon-btn navigation-toggle"
+      className={`icon-btn navigation-toggle${layout.navigationOpen ? " active" : ""}`}
+      title={t("nav.toggleNavigation")}
       aria-label={t("nav.toggleNavigation")}
       aria-controls="primary-navigation"
+      data-tauri-drag-region="false"
       onClick={layout.toggleNavigation}
     >
       <IconPanel />

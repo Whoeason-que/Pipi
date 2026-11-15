@@ -2,12 +2,11 @@
 // 选中技能的版本、来源与启用情况放在右侧面板（见 SkillRail）。
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { NavigationToggle } from "../app/AppNavigation";
-import { useRightRail } from "../app/right-rail";
+import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { formatRuntimeError } from "../chat-runtime";
 import ConfirmModal from "../components/ConfirmModal";
 import { useI18n } from "../i18n";
-import { IconCheck, IconDownload, IconPanelRight, IconRefresh, IconSkill } from "../icons";
+import { IconCheck, IconDownload, IconRefresh, IconSkill } from "../icons";
 import { invoke } from "../platform";
 import type { SkillLibrary, SkillVerify, StoreSkill } from "../types";
 import InstallSkillModal from "./InstallSkillModal";
@@ -39,6 +38,7 @@ export function SkillsView({
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const rail = useRightRail("skills");
+  useRegisterRightPanel("skills", rail, t("skills.toggleDetails"));
 
   const skill = library?.skills.find((candidate) => candidate.name === selected) ?? null;
   const skillName = skill?.name ?? null;
@@ -109,41 +109,6 @@ export function SkillsView({
   return (
     <div className="screen skills-screen" style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
       <div className="content-pane skills-main">
-      <div className="screen-bar">
-        <NavigationToggle />
-        <span className="truncate caption crumb">
-          {t("nav.skills")} · <b>{library?.storePath ?? "~/.av/skills"}</b>
-        </span>
-        <span className="spacer" />
-        <button
-          type="button"
-          className={`icon-btn${rail.open ? " active" : ""}`}
-          title={t("skills.detailsTitle")}
-          aria-label={t("skills.toggleDetails")}
-          aria-pressed={rail.open}
-          onClick={rail.toggle}
-        >
-          <IconPanelRight />
-        </button>
-        <button
-          type="button"
-          className="btn ghost"
-          onClick={() => void runVerifyAll()}
-          disabled={busy || !library || library.skills.length === 0}
-          title={t("skills.verifyAllHint")}
-        >
-          <IconCheck /> {t("skills.verifyAll")}
-        </button>
-        <button
-          type="button"
-          className="btn primary"
-          onClick={() => setInstallOpen(true)}
-          disabled={busy}
-        >
-          <IconDownload /> {t("skills.install")}
-        </button>
-      </div>
-
         <div className="skills-body">
           {notice && (
             <div className="skills-notice" role="status">
@@ -171,6 +136,25 @@ export function SkillsView({
                   <h2>{t("skills.storeTitle")}</h2>
                   <p className="mono">{library.storePath}</p>
                   <p>{t("skills.storeDescription")}</p>
+                </div>
+                <div className="skills-hero-actions">
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => void runVerifyAll()}
+                    disabled={busy || library.skills.length === 0}
+                    title={t("skills.verifyAllHint")}
+                  >
+                    <IconCheck /> {t("skills.verifyAll")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => setInstallOpen(true)}
+                    disabled={busy}
+                  >
+                    <IconDownload /> {t("skills.install")}
+                  </button>
                 </div>
               </header>
 

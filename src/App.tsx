@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AgentWorkbench from "./agents/AgentWorkbench";
 import CreateAgentForm from "./agents/CreateAgentForm";
 import CommandPalette from "./app/CommandPalette";
-import { LayoutContext } from "./app/layout-context";
+import { LayoutContext, type RightPanelControl } from "./app/layout-context";
 import { agentSection, agentsInSection, quickItems, type AgentSection, type AppView, type NavSection, type QuickTarget } from "./app/navigation";
 import { NavigationMemory } from "./app/navigation-memory";
 import WorkspaceOverview from "./app/WorkspaceOverview";
-import AppNavigation, { NavigationToggle } from "./app/AppNavigation";
+import AppNavigation from "./app/AppNavigation";
 import AppTitleBar from "./app/AppTitleBar";
 import AgentSidebar from "./app/AgentSidebar";
 import { useArchiveActions, type ConfirmRequest } from "./app/use-archive-actions";
@@ -258,7 +258,36 @@ export default function App() {
     if (window.matchMedia("(max-width: 860px)").matches) setSidebarOpen(open => !open);
     else setSidebarCollapsed(collapsed => !collapsed);
   }, []);
-  const layout = useMemo(() => ({ navigationOpen: sidebarOpen, closeNavigation, toggleNavigation }), [sidebarOpen, closeNavigation, toggleNavigation]);
+  // 右栏开关按视图 key 登记：常驻但隐藏的视图（论坛）不会抢当前视图的按钮。
+  const [rightPanels, setRightPanels] = useState<Record<string, RightPanelControl>>({});
+  const registerRightPanel = useCallback((key: string, control: RightPanelControl | null) => {
+    setRightPanels((previous) => {
+      if (!control) {
+        if (!(key in previous)) return previous;
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      }
+      return previous[key] === control ? previous : { ...previous, [key]: control };
+    });
+  }, []);
+  const rightPanelKey = view.kind === "files" || view.kind === "git" ? "workspace"
+    : view.kind === "skills" ? "skills"
+      : view.kind === "forum" ? "forum"
+        : view.kind === "settings" ? "settings"
+          : view.kind === "chat" || view.kind === "workbench" ? "chat"
+            : null;
+  const rightPanel = rightPanelKey ? rightPanels[rightPanelKey] ?? null : null;
+  const layout = useMemo(
+    () => ({
+      navigationOpen: sidebarOpen,
+      closeNavigation,
+      toggleNavigation,
+      rightPanel,
+      registerRightPanel,
+    }),
+    [sidebarOpen, closeNavigation, toggleNavigation, rightPanel, registerRightPanel],
+  );
 
   useEffect(() => { writeStored("pipi-sidebar-collapsed", String(sidebarCollapsed)); }, [sidebarCollapsed]);
   useEffect(() => {
@@ -467,10 +496,6 @@ export default function App() {
       {/* 窄屏抽屉统一模态：点右侧内容（遮罩）收起，和右侧检查器一致。 */}
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={t("app.closeNavigation")} onClick={closeNavigation} />}
       <main className="content-pane main" inert={mobile && sidebarOpen}>
-        {(view.kind === "home" || view.kind === "agent" || (!current && (view.kind === "chat" || view.kind === "workbench"))) && <header className="workspace-toolbar">
-          <NavigationToggle />
-          <span className="toolbar-divider" /><span>{title}</span>
-        </header>}
         {error && (
           <div className="error" role="alert">
             <IconAlertTriangle size={15} />

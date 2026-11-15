@@ -90,16 +90,6 @@
   display: block;
 }
 
-.chat-toolbar .chat-inspector-toggle {
-  position: relative;
-}
-
-.chat-toolbar .chat-inspector-toggle .tab-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-}
-
 .chat-title > .agent-tag:hover {
   color: var(--accent-text);
 }
@@ -139,10 +129,6 @@
   .chat-toolbar {
     gap: 4px;
     padding-inline: 10px;
-  }
-
-  .chat-toolbar > .toolbar-divider {
-    display: none;
   }
 
   .chat-toolbar .chat-title b,

@@ -194,8 +194,7 @@
   line-height: 1.8;
 }
 
-.sidebar-backdrop,
-.toolbar-divider {
+.sidebar-backdrop {
   display: none;
 }
 
@@ -310,8 +309,7 @@
 /* 工作工具栏、路径与通用标签导航。 */
 /* 页面工具栏在文档流中，内容区只负责自己的滚动。 */
 
-.screen-bar,
-.workspace-toolbar {
+.screen-bar {
   top: 0;
   left: 0;
   right: 0;
@@ -338,11 +336,6 @@
 .crumb b {
   color: var(--muted);
   font-weight: 500;
-}
-
-.workspace-toolbar {
-  font-size: var(--text-body);
-  color: var(--muted);
 }
 
 .screen-bar .crumb {
@@ -398,17 +391,6 @@
     max-width: 22ch;
   }
 
-  .workspace-toolbar {
-    padding: 0 12px;
-    height: 56px;
-    min-height: 56px;
-  }
-
-  .workspace-toolbar .icon-btn {
-    width: 36px;
-    height: 36px;
-  }
-
 }
 
 @media (max-width: 520px) {
@@ -433,8 +415,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 34px;
-  min-height: 34px;
+  height: 40px;
+  min-height: 40px;
   background: var(--rail-bg);
   border-bottom: 1px solid var(--nav-divider);
   user-select: none;
@@ -469,7 +451,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: 26px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--r-sm);
@@ -658,20 +640,51 @@
   max-width: 220px;
 }
 
+/* 左/右栏开关分列搜索两侧；中间只放 Command Center。 */
 .titlebar-center {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   height: 100%;
+  padding: 0 8px;
+}
+
+.app-titlebar .navigation-toggle,
+.titlebar-right-toggle {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.app-titlebar .navigation-toggle:hover:not(:disabled),
+.titlebar-right-toggle:hover:not(:disabled) {
+  background: var(--hover-2);
+  border-color: transparent;
+  color: var(--fg);
+}
+
+.titlebar-right-toggle {
+  position: relative;
+}
+
+.titlebar-right-toggle.active {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.titlebar-right-toggle .tab-dot {
+  top: 3px;
+  right: 3px;
 }
 
 .titlebar-command-center {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: 26px;
   max-width: 360px;
   width: 100%;
   padding: 0 8px;
@@ -679,7 +692,7 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--r-sm);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
   transition: all var(--motion-fast);
 }
@@ -712,11 +725,50 @@
   color: var(--faint);
 }
 
+/* 窄屏先收搜索文字，再收 Workspaces 文字：两侧开关必须留住。 */
+@media (max-width: 860px) {
+  .titlebar-menu-bar {
+    gap: 2px;
+    padding-left: 6px;
+  }
+
+  .titlebar-menu-item {
+    height: 28px;
+    padding: 0 6px;
+  }
+
+  .titlebar-menu-scope-badge {
+    max-width: 92px;
+  }
+
+  .titlebar-center {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .titlebar-command-center {
+    width: auto;
+    min-width: 34px;
+    padding: 0 8px;
+  }
+
+  .titlebar-command-label,
+  .titlebar-command-shortcut {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .titlebar-menu-label {
+    display: none;
+  }
+}
+
 .titlebar-trailing {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  min-width: 138px;
+  min-width: 0;
   height: 100%;
   flex: 0 0 auto;
 }
