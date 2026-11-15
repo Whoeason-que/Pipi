@@ -115,10 +115,10 @@ export function WorkspaceSidebar({
   return (
     <div className={`file-workbench workspace-files-sidebar${mode === "git" ? " vscode-scm-sidebar" : ""}`}>
       {/* 顶部操作栏：Files 左侧是工作区名 + 绝对路径，Git 左侧是当前仓库；右侧是视图操作。 */}
-      <div className="file-workbench-header">
+      <div className="file-workbench-header sb-sec">
         {mode === "files" && target && (
           <div className="scm-file-identity" title={currentWorkspacePath}>
-            <span className="truncate scm-file-identity-path">{currentWorkspacePath}</span>
+            <span className="scm-file-identity-path">{currentWorkspacePath}</span>
           </div>
         )}
         {mode === "git" && repo && (

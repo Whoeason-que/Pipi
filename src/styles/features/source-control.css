@@ -3,18 +3,14 @@
 
 .vscode-scm-sidebar { gap: 0; padding: 0 0 12px; }
 
-.vscode-scm-sidebar .file-workbench-header { min-height: 40px; padding: 4px 10px 4px 12px; border-bottom: 1px solid var(--line-soft); }
-
-.scm-header-actions { display: flex; align-items: center; gap: 1px; flex-shrink: 0; }
-
-.scm-header-actions .icon-btn.small { width: var(--control-sm); height: var(--control-sm); padding: 6px; border: 0; border-radius: var(--r-full); }
-
-.scm-header-actions .icon-btn.small svg { width: 14px; height: 14px; }
+/* 标题栏几何由 .sb-sec 统一（36px 高、左右 10px、操作按钮 24px/14px 图标）。 */
+.scm-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 
 /* 标题栏左侧的 Git 仓库选择器：只显示当前仓库，多仓库时点开切换（没有「全部」）。 */
 .scm-repo-picker { display: flex; align-items: center; min-width: 0; flex: 1 1 auto; max-width: 62%; }
 
-.scm-repo-trigger { display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
+/* 负外边距让仓库图标与分区标题同一条 10px 基线，悬停底色仍包住图标。 */
+.scm-repo-trigger { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 26px; margin-left: -6px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
 
 .scm-repo-trigger.static { cursor: default; }
 
@@ -22,7 +18,7 @@
 
 .scm-repo-trigger svg { width: 13px; height: 13px; flex-shrink: 0; color: var(--faint); }
 
-.scm-repo-trigger-name { min-width: 0; color: var(--fg); font-size: 12px; font-weight: 600; }
+.scm-repo-trigger-name { min-width: 0; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
 
 .scm-repo-trigger-chevron { display: flex; flex-shrink: 0; transition: transform var(--motion-fast); }
 
@@ -167,10 +163,4 @@
   .workspace-git-page .file-preview-chip { grid-column: 1 / 3; grid-row: 2; justify-self: start; }
 
   .workspace-git-page .file-preview-title > .btn { grid-column: 2 / 4; grid-row: 2; justify-self: end; }
-}
-
-@media (max-width: 860px) {
-  .vscode-scm-sidebar .file-workbench-header { min-height: 40px; }
-
-  .scm-header-actions .icon-btn.small { width: 30px; height: 32px; }
 }
