@@ -108,9 +108,11 @@
 }
 
 .terminal-side-close {
-  height: 24px;
+  height: 20px;
+  width: 20px;
   flex-shrink: 0;
   margin-right: 2px;
+  border-radius: 3px;
   opacity: 0;
   transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast);
 }
@@ -134,7 +136,7 @@
 
 /* 页面终端的标签列表（侧栏）；行内开关在 hover/focus 时出现。 */
 .terminal-side-list {
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 .terminal-side-item {
@@ -142,7 +144,7 @@
   align-items: center;
   min-width: 0;
   border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  border-radius: 4px;
   color: var(--muted);
   transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
 }
@@ -164,9 +166,9 @@
   flex: 1;
   min-width: 0;
   min-height: var(--row-height);
-  padding: 0 4px 0 9px;
+  padding: 0 4px 0 8px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: 4px;
   background: transparent;
   color: inherit;
   font-family: inherit;

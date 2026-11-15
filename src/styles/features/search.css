@@ -32,10 +32,10 @@
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 6px 10px;
+  padding: 5px 8px;
   background: transparent;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: 4px;
   color: var(--muted);
   font-family: inherit;
   text-align: left;
@@ -59,11 +59,12 @@
 }
 
 .search-item-name {
-  font-size: var(--text-md);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .search-item-meta {
-  font-size: var(--text-sm);
+  font-size: 11px;
   color: var(--faint);
 }
 

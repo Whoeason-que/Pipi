@@ -307,33 +307,34 @@
 .search-item.stats-agent-item {
   flex-direction: row;
   align-items: center;
-  gap: 9px;
-  padding: 7px 9px;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
 }
 
 .search-item.stats-agent-item.active .stats-agent-name { color: var(--accent-text); }
 
 .stats-agent-avatar {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
-.stats-agent-avatar svg { width: 15px; height: 15px; }
+.stats-agent-avatar svg { width: 13px; height: 13px; }
 
 .stats-agent-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .stats-agent-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -341,8 +342,8 @@
   flex: 1;
   min-width: 0;
   color: var(--fg);
-  font-size: 13.5px;
-  font-weight: 550;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .stats-agent-count {
@@ -355,8 +356,8 @@
 
 .stats-agent-desc {
   color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: 1.4;
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 @media (max-width: 1100px) {

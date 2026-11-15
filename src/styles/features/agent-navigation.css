@@ -42,32 +42,36 @@
 
 .agent-sidebar {
   min-height: 0;
-  padding: 0 8px 20px;
+  padding: 0 4px 16px;
 }
 
-.agent-sidebar-heading { padding-left: 2px; padding-right: 2px; }
+.agent-sidebar-heading {
+  margin-left: -4px;
+  margin-right: -4px;
+  padding: 0 8px 0 12px;
+}
 
 .session.archived-session .session-link { opacity: .48; cursor: default; }
 
 .agent-sidebar-group + .agent-sidebar-group {
-  margin-top: 22px;
+  margin-top: 14px;
 }
 
 .agent {
-  margin: 2px 0;
+  margin: 1px 0;
 }
 
 .agent-row,
 .session {
   display: flex;
   align-items: center;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 .agent-row {
   min-width: 0;
-  gap: 1px;
-  padding: 1px 0;
+  gap: 2px;
+  padding: 0 4px;
   transition:
     background var(--motion-fast),
     box-shadow var(--motion-fast);
@@ -91,11 +95,11 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 4px;
   background: transparent;
   cursor: pointer;
 }
@@ -106,17 +110,17 @@
 }
 
 .agent-row-avatar {
-  width: 20px;
-  height: 20px;
-  border-radius: 7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
   background: transparent;
   color: var(--muted);
   transition: opacity var(--motion-fast);
 }
 
 .agent-row-avatar svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 
 .agent-row-chevron {
@@ -125,6 +129,11 @@
   color: var(--faint);
   opacity: 0;
   transition: opacity var(--motion-fast);
+}
+
+.agent-row-chevron svg {
+  width: 12px;
+  height: 12px;
 }
 
 .agent-row:hover .agent-row-avatar,
@@ -182,7 +191,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 7px;
+  gap: 5px;
   margin-right: 2px;
 }
 
@@ -202,14 +211,14 @@
 }
 
 .sessions {
-  margin: 1px 0 6px;
+  margin: 1px 0 4px;
 }
 
 .session {
   position: relative;
   gap: 0;
-  margin: 1px 0;
-  padding: 1px 0 1px 6px;
+  margin: 0;
+  padding: 0 4px;
   border: 0;
   color: var(--muted);
   background: none;
@@ -300,7 +309,7 @@
 /* 行尾相对时间（1m/2h/3d）；右边距给 hover 浮现的 ⋯ 让位。 */
 .session-when {
   flex: none;
-  margin-right: 24px;
+  margin-right: 20px;
   color: var(--faint);
   font-size: var(--text-xs);
 }
@@ -322,20 +331,21 @@
   min-width: 0;
 }
 
-/* 行内操作按钮统一 26px；取消全局 icon-btn 的触屏最小高度，否则会把行撑高。 */
+/* 行内操作按钮统一 20px；取消全局 icon-btn 的触屏最小高度，否则会把行撑高。 */
 .agent-row-actions .icon-btn,
 .session > .more-trigger {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   min-height: 0;
+  border-radius: 3px;
 }
 
 /* 会话操作按钮悬浮在行尾，标题占满整行并在右缘渐隐。 */
 .session > .more-trigger {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: 2px;
   transform: translateY(-50%);
   opacity: 0;
   pointer-events: none;
@@ -346,12 +356,12 @@
 .session:focus-within .session-title.fade-end {
   -webkit-mask-image: linear-gradient(
     to right,
-    #000 calc(100% - 72px),
+    #000 calc(100% - 56px),
     transparent
   );
   mask-image: linear-gradient(
     to right,
-    #000 calc(100% - 72px),
+    #000 calc(100% - 56px),
     transparent
   );
 }
@@ -365,12 +375,14 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  padding: 8px 6px;
+  padding: 4px 6px;
   border: 0;
+  border-radius: 4px;
   background: transparent;
   text-align: left;
+  font-size: 11.5px;
   cursor: pointer;
 }
 

@@ -22,7 +22,7 @@
 
 .file-workbench .file-operation { margin: 2px 4px 5px; font-size: var(--text-xs); }
 
-.file-open-path { display: flex; gap: 5px; margin-top: 0; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.file-open-path { display: flex; gap: 4px; margin-top: 0; padding-top: 6px; border-top: 1px solid var(--line-soft); }
 
 .file-open-path input,
 .file-content-toolbar input { flex: 1; width: 0; }
@@ -40,13 +40,17 @@
 
 /* ---- 工作区页面 ---- */
 
-.workspace-files-sidebar { flex: 1; min-height: 0; gap: 0; padding: 0 10px 10px; overflow: hidden; }
+.workspace-files-sidebar { flex: 1; min-height: 0; gap: 0; padding: 0 4px 8px; overflow: hidden; }
 
-/* 标题栏几何由 .sb-sec 统一（36px 高、左右 10px）；容器已带 10px 内边距，
+/* 标题栏几何由 .sb-sec 统一（35px 高、大写 11px、左右 8px/12px）；容器已带内边距，
    标题行不再重复缩进。 */
 
 /* 操作图标右对齐：Files 左侧放工作区名 + 路径，Git 左侧放仓库选择器。 */
-.workspace-files-sidebar:not(.vscode-scm-sidebar) .file-workbench-header { padding-inline: 0; }
+.workspace-files-sidebar .file-workbench-header {
+  margin-left: -4px;
+  margin-right: -4px;
+  padding: 0 8px 0 12px;
+}
 
 .workspace-files-sidebar .file-workbench-header .scm-header-actions { margin-left: auto; }
 
@@ -62,33 +66,33 @@
   mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
 }
 
-.scm-file-identity-path { flex: none; min-width: 0; max-width: 100%; color: var(--faint); font: 12px/1.4 var(--font-mono); letter-spacing: 0.01em; white-space: nowrap; }
+.scm-file-identity-path { flex: none; min-width: 0; max-width: 100%; color: var(--faint); font: 11px/1.4 var(--font-mono); letter-spacing: 0.01em; white-space: nowrap; }
 
 .file-workbench .file-line-numbers button.matched { background: var(--warn-soft); color: var(--warn); }
 
 .workspace-reference-target { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: var(--text-sm); }
 
-.workspace-file-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-top: 2px; }
+.workspace-file-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-top: 1px; }
 
 .workspace-files-sidebar .file-row.active,
 .file-workbench .file-line-numbers button.selected,
 .diff-wrap-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
 
-.workspace-files-sidebar .file-row { min-height: 30px; padding: 3px 8px; gap: 8px; border-radius: var(--r-sm); transition: background var(--motion-fast), color var(--motion-fast); }
+.workspace-files-sidebar .file-row { min-height: 22px; height: 22px; padding: 0 6px; gap: 6px; font-size: 13px; border-radius: 4px; transition: background var(--motion-fast), color var(--motion-fast); }
 
 .workspace-files-sidebar .file-row > .file-row-name { flex: 1; min-width: 0; }
 
-.workspace-files-sidebar .file-row small { margin-left: auto; font-variant-numeric: tabular-nums; }
+.workspace-files-sidebar .file-row small { margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; }
 
-.file-row-icon { display: inline-grid; place-items: center; width: 21px; color: var(--warn); }
+.file-row-icon { display: inline-grid; place-items: center; width: 18px; color: var(--warn); }
 
-.file-row-icon svg { width: 15px; height: 15px; }
+.file-row-icon svg { width: 14px; height: 14px; }
 
 .file-caret { flex-shrink: 0; color: var(--faint); transition: transform var(--motion-fast); }
 
 .file-caret.open { transform: rotate(90deg); }
 
-.file-caret-spacer { width: 12px; flex-shrink: 0; }
+.file-caret-spacer { width: 10px; flex-shrink: 0; }
 
 .file-tree-node.nested { position: relative; }
 

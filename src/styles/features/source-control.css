@@ -1,16 +1,16 @@
 /* Git 仓库、分组与变更操作。 */
 /* 源代码管理：紧凑标题、平面分组、名称/目录层级与悬停操作。 */
 
-.vscode-scm-sidebar { gap: 0; padding: 0 0 12px; }
+.vscode-scm-sidebar { gap: 0; padding: 0 0 8px; }
 
-/* 标题栏几何由 .sb-sec 统一（36px 高、左右 10px、操作按钮 24px/14px 图标）。 */
+/* 标题栏几何由 .sb-sec 统一（35px 高、大写 11px、操作按钮 22px/14px 图标）。 */
 .scm-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 
 /* 标题栏左侧的 Git 仓库选择器：只显示当前仓库，多仓库时点开切换（没有「全部」）。 */
 .scm-repo-picker { display: flex; align-items: center; min-width: 0; flex: 1 1 auto; max-width: 62%; }
 
-/* 负外边距让仓库图标与分区标题同一条 10px 基线，悬停底色仍包住图标。 */
-.scm-repo-trigger { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 26px; margin-left: -6px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
+/* 负外边距让仓库图标与分区标题同一条基线，悬停底色仍包住图标。 */
+.scm-repo-trigger { display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 24px; margin-left: -4px; padding: 0 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
 
 .scm-repo-trigger.static { cursor: default; }
 
@@ -18,7 +18,7 @@
 
 .scm-repo-trigger svg { width: 13px; height: 13px; flex-shrink: 0; color: var(--faint); }
 
-.scm-repo-trigger-name { min-width: 0; color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+.scm-repo-trigger-name { min-width: 0; color: var(--fg); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 
 .scm-repo-trigger-chevron { display: flex; flex-shrink: 0; transition: transform var(--motion-fast); }
 
@@ -35,9 +35,9 @@
 .scm-row-label.modified .scm-filename,
 .scm-status-badge.modified { color: var(--warn); }
 
-.vscode-scm-sidebar .scm-resource-list { padding: 0 0 8px; }
+.vscode-scm-sidebar .scm-resource-list { padding: 0 0 6px; }
 
-.scm-group { margin: 0 4px 8px; }
+.scm-group { margin: 0 2px 4px; }
 
 /* Git 分组标题与文件行共用同一套排布，只保留各自的间距与配色。 */
 .scm-group-header,
@@ -47,11 +47,11 @@
   gap: 4px;
   width: 100%;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: 4px;
   text-align: left;
 }
 
-.scm-group-header { padding: 3px 8px; background: var(--stripe); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
+.scm-group-header { height: 22px; min-height: 22px; padding: 0 6px; background: var(--stripe); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
 
 /* 分组色调圆点：暂存与未跟踪绿、未暂存黄。 */
 .scm-group-header::before { content: ""; width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background: var(--faint); }
@@ -69,26 +69,26 @@
 
 .scm-group-title { flex: 1; min-width: 0; }
 
-.scm-count-pill { min-width: 18px; padding: 1px 5px; border-radius: 9px; background: var(--hover-2); color: var(--muted); text-align: center; font: 11px/16px var(--font-mono); }
+.scm-count-pill { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--hover-2); color: var(--muted); text-align: center; font: 10px/16px var(--font-mono); }
 
-.scm-group-content { display: flex; flex-direction: column; padding-top: 2px; }
+.scm-group-content { display: flex; flex-direction: column; padding-top: 1px; }
 
-.scm-row { position: relative; min-height: 27px; padding: 0 8px 0 12px; background: transparent; color: var(--muted); }
+.scm-row { position: relative; height: 22px; min-height: 22px; padding: 0 6px 0 10px; background: transparent; color: var(--muted); font-size: 13px; }
 
 .scm-row.active { background: var(--accent-soft); }
 
 .scm-row:focus-within { outline: 1px solid var(--accent-border); outline-offset: -1px; }
 
-.scm-row-open { display: flex; align-items: center; gap: 6px; align-self: stretch; flex: 1; min-width: 0; padding: 3px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.scm-row-open { display: flex; align-items: center; gap: 6px; align-self: stretch; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 
 .scm-row-open:focus-visible { outline: none; }
 
-.scm-row-icon { display: inline-grid; place-items: center; width: 21px; flex-shrink: 0; }
+.scm-row-icon { display: inline-grid; place-items: center; width: 18px; flex-shrink: 0; }
 
 .scm-row-icon.folder,
 .scm-footer-base > span { color: var(--faint); }
 
-.scm-row-icon.folder svg { width: 15px; height: 15px; }
+.scm-row-icon.folder svg { width: 14px; height: 14px; }
 
 .scm-row-label { display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
 

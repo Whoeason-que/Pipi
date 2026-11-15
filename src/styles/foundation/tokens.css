@@ -78,21 +78,21 @@
   --control: 34px;
   --control-lg: 40px;
   --touch-target: 44px;
-  /* 侧栏列表行（Agent / 会话 / 文件 / Git / 分组标题）共用同一套密度。 */
-  --row-height: 30px;
-  --row-font: 14px;
-  --row-line: 1.3;
+  /* 侧栏列表行（Agent / 会话 / 文件 / Git / 分组标题）共用同一套密度：对齐 VS Code */
+  --row-height: 24px;
+  --row-font: 13px;
+  --row-line: 1.35;
   --icon-sm: 14px;
   --icon: 16px;
   --toolbar-height: 56px;
   --motion-fast: 140ms;
   --focus-ring: 0 0 0 3px var(--accent-soft);
-  --r-sm: 7px;
-  --r: 9px;
+  --r-sm: 4px;
+  --r: 8px;
   --r-lg: 14px;
   --r-xl: 18px;
   --r-full: 999px;
-  --rail-width: 52px;
+  --rail-width: 48px;
   --thread-width: 800px;
   --page-width: 960px;
   --page-gutter: 32px;
