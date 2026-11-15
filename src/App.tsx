@@ -30,7 +30,6 @@ import {
 } from "./app/workspaces";
 import { useWorkspaceFilter } from "./app/use-workspace-filter";
 import { useFilesBridge } from "./app/use-files-bridge";
-import { WorkspaceScopeBar } from "./app/WorkspaceScopeBar";
 import { formatRuntimeError, isAuthSilentError } from "./chat-runtime";
 import ConfirmModal from "./components/ConfirmModal";
 import { overlayOpen } from "./components/overlays";
@@ -422,7 +421,14 @@ export default function App() {
     <ForumProvider active={navSection === "forum" || view.kind === "forum"} agents={filteredAgents}>
       <div className={`app${sidebarOpen ? " sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         style={{ "--sidebar-width": `${sidebarResize.width}px` } as React.CSSProperties}>
-    <AppTitleBar title={windowTitle} onOpenPalette={() => setPaletteOpen(true)} />
+    <AppTitleBar
+      title={windowTitle}
+      onOpenPalette={() => setPaletteOpen(true)}
+      workspaces={workspaces}
+      activeWorkspace={activeWorkspace}
+      onSelectWorkspace={handleSelectWorkspace}
+      onOpenHome={() => navigate({ kind: "home", section: collection })}
+    />
     <div className="app-body">
       <AppNavigation navSection={navSection} settingsOpen={view.kind === "settings"} onToggleSettings={toggleSettings}
         activeWorkspace={activeWorkspace}
@@ -430,23 +436,14 @@ export default function App() {
           subagents: agentsInSection(filteredAgents, "subagents").some(agent => agentHasRunning(agent.name)) }}
         onOpenSection={openSection} />
       <aside ref={sidebarRef} inert={mobile && !sidebarOpen} className="sidebar" id="primary-navigation" aria-label={view.kind === "settings" ? t("settings.title") : navSection === "stats" ? t("stats.title") : navSection === "files" || navSection === "git" ? t("app.sidebarFilesGit") : navSection === "terminal" ? t("nav.terminal") : t("app.sidebarAgents")}>
-        {/* 设置保留独立快捷搜索；agents/subagents 顶部为 C 行（工作区 pill + ⌘K 图标钮）。 */}
-        {view.kind === "settings" ? (
+        {/* 侧栏快捷搜索入口 */}
+        {(view.kind === "settings" || navSection === "agents" || navSection === "subagents") && (
           <button type="button" className="sidebar-quick" onClick={() => setPaletteOpen(true)}><IconSearch /><span>{t("nav.quickSearch")}</span><kbd>⌘ K</kbd></button>
-        ) : (navSection === "agents" || navSection === "subagents") ? (
-          <WorkspaceScopeBar workspaces={workspaces} value={activeWorkspace} onSelect={handleSelectWorkspace}
-            includeAll ariaLabel={t("app.workspaceFilterLabel")}>
-            <button type="button" className="scope-search-btn" onClick={() => setPaletteOpen(true)}
-              title={t("app.quickActionsShortcut")} aria-label={t("app.openQuickActions")}>
-              <IconSearch />
-            </button>
-          </WorkspaceScopeBar>
-        ) : null}
+        )}
         {view.kind === "settings" ? settings && <SettingsSidebar settings={settings} section={settingsSection}
           showLogout={!isTauriRuntime() && authStatus.authRequired}
           onSelect={section => { setSettingsSection(section); setSidebarOpen(false); }} />
-          : (navSection === "files" || navSection === "git") && (view.kind === "files" || view.kind === "git") ? <WorkspaceSidebar key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace} workspaces={workspaces}
-            onSelectWorkspace={wsPath => { setPreviewWorkspacePaths(previous => ({ ...previous, [view.kind === "git" ? "git" : "files"]: wsPath })); if (mobile) setSidebarOpen(true); }} />
+          : (navSection === "files" || navSection === "git") && (view.kind === "files" || view.kind === "git") ? <WorkspaceSidebar key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace} />
           : navSection === "search" ? <SearchPanel query={searchQuery} onQueryChange={setSearchQuery} agents={filteredAgents}
           sessionsByAgent={filteredSessionsByAgent} isRunning={isConversationRunning} onSelectAgent={selectAgent} onOpenSession={openSession} />
           : navSection === "skills" ? <SkillsSidebar library={skillLibrary} selected={skillSelected} error={skillLoadError}

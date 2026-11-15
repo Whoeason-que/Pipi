@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { NavigationToggle } from "../app/AppNavigation";
 import {
   normalizeWorkspacePath,
@@ -26,16 +26,15 @@ export function TerminalView({
   agents: AgentDefinition[];
 }) {
   const { t } = useI18n();
-  const [preview, setPreview] = useState<string | null>(null);
   const target = useMemo(
     () =>
       resolveWorkspaceTarget(
-        preview,
+        null,
         activeWorkspace,
         current?.workspace,
         workspaces,
       ),
-    [preview, activeWorkspace, current?.workspace, workspaces],
+    [activeWorkspace, current?.workspace, workspaces],
   );
   const anchor = useMemo(() => {
     if (!target) return current ?? agents[0] ?? null;
@@ -57,23 +56,6 @@ export function TerminalView({
       <header className="workspace-files-toolbar terminal-page-toolbar">
         <NavigationToggle />
         <strong className="terminal-page-title">{t("terminal.title")}</strong>
-        {workspaces.length > 0 && (
-          <label className="terminal-workspace-picker">
-            <span>{t("terminal.workspace")}</span>
-            <select
-              className="text-input"
-              aria-label={t("terminal.workspace")}
-              value={target?.path ?? ""}
-              onChange={(event) => setPreview(event.target.value)}
-            >
-              {workspaces.map((workspace) => (
-                <option key={workspace.path} value={workspace.path}>
-                  {workspace.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </header>
       <div className="terminal-page-body">
         {anchor ? (

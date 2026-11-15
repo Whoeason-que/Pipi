@@ -1,8 +1,7 @@
 import { useContext, useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import { LayoutContext } from "../app/layout-context";
-import { WorkspaceScopeBar, ScopeRadioMenu } from "../app/WorkspaceScopeBar";
-import { getWorkspaceBasename, type WorkspaceInfo } from "../app/workspaces";
+import { ScopeRadioMenu } from "../app/WorkspaceScopeBar";
 import {
   IconCaret,
   IconChevronDown,
@@ -27,12 +26,8 @@ import type { WorkspaceChange, WorkspaceListing, WorkspaceRepoInfo } from "./typ
 
 export function WorkspaceSidebar({
   state,
-  workspaces = [],
-  onSelectWorkspace,
 }: {
   state: WorkspaceFilesState;
-  workspaces?: WorkspaceInfo[];
-  onSelectWorkspace?: (path: string) => void;
 }) {
   const { closeNavigation } = useContext(LayoutContext);
   const { t } = useI18n();
@@ -86,7 +81,6 @@ export function WorkspaceSidebar({
   ];
 
   const currentWorkspacePath = target?.workspace || "";
-  const currentWorkspaceName = target?.name || getWorkspaceBasename(currentWorkspacePath);
 
   const toggleGroup = (id: string) => {
     setCollapsedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -121,15 +115,9 @@ export function WorkspaceSidebar({
 
   return (
     <div className={`file-workbench workspace-files-sidebar${mode === "git" ? " vscode-scm-sidebar" : ""}`}>
-      {/* C 行：工作区 pill + 过滤框（工作区切换与搜索合并为一行，搜索置顶不变）。 */}
-      <WorkspaceScopeBar
-        workspaces={workspaces}
-        value={currentWorkspacePath}
-        onSelect={(value) => onSelectWorkspace?.(value)}
-        ariaLabel={t("files.switchWorkspace")}
-        placeholder={currentWorkspaceName || t("files.selectWorkspace")}
-      >
-        {target && (
+      {/* 搜索/过滤框（工作区切换已统一移至顶栏） */}
+      {target && (
+        <div className="file-sidebar-search-bar">
           <SidebarSearch
             bare
             value={view.query}
@@ -138,8 +126,8 @@ export function WorkspaceSidebar({
             label={t("files.filterFileName")}
             clearLabel={t("files.clearFilter")}
           />
-        )}
-      </WorkspaceScopeBar>
+        </div>
+      )}
 
       {/* 顶部操作栏：Files 左侧是工作区名 + 绝对路径，Git 左侧是当前仓库；右侧是视图操作。 */}
       <div className="file-workbench-header">

@@ -563,6 +563,191 @@
   flex: 0 0 auto;
 }
 
+/* 顶栏菜单栏 (Pipi + Workspaces) */
+.titlebar-menu-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  min-width: 0;
+  flex: 0 0 auto;
+  height: 100%;
+}
+
+.titlebar-menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.titlebar-menu-item:hover,
+.titlebar-menu-item.active,
+.titlebar-menu-item[data-state="open"] {
+  background: var(--hover-2);
+  color: var(--fg);
+}
+
+.titlebar-brand-item {
+  font-weight: 700;
+  color: var(--accent);
+  padding: 0 8px 0 6px;
+  margin-right: 2px;
+}
+
+.titlebar-brand-item:hover {
+  color: var(--accent-text);
+}
+
+.titlebar-menu-scope-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 140px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--line-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titlebar-menu-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--faint);
+}
+
+.titlebar-menu-chevron svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* VS Code 风格全局菜单浮层 (参考截图) */
+.vs-menu {
+  z-index: 1000;
+  min-width: 290px;
+  max-width: 440px;
+  padding: 4px;
+  background-color: #1a212d;
+  background-color: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+}
+
+.vs-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  outline: none !important;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.vs-menu-item:focus,
+.vs-menu-item:focus-visible,
+.vs-menu-item[data-highlighted] {
+  outline: none !important;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.vs-menu-item.is-selected {
+  font-weight: 500;
+}
+
+.vs-menu-item-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vs-menu-item-main svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.vs-menu-item-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.vs-menu-title {
+  font-size: 12.5px;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vs-menu-subpath {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.vs-menu-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.vs-menu-desc {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.vs-menu-check {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+.vs-menu-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vs-menu-separator {
+  height: 1px;
+  background: var(--line-soft);
+  margin: 4px 2px;
+}
+
 .titlebar-logo {
   font-weight: 700;
   font-size: 13px;
