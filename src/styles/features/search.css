@@ -1,27 +1,4 @@
 /* 全局与会话搜索、结果列表及消息定位。 */
-/* 输入框内的清空按钮（搜索分区） */
-
-.search-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: var(--r-full);
-  color: var(--faint);
-  cursor: pointer;
-}
-
-.search-clear svg {
-  width: 12px;
-  height: 12px;
-}
-
-.search-clear:hover,
 .search-clear-btn:hover {
   color: var(--fg);
   background: var(--hover);
