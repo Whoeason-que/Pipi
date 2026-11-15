@@ -104,16 +104,10 @@
 
 .workspace-files-page { flex: 1; min-height: 0; overflow: hidden; padding: 0; gap: 0; flex-direction: row; }
 
-.workspace-main { padding: var(--space-2) var(--space-5) var(--space-5); }
-
-/* 工作区主区不再套一层卡片：标签栏贴顶，预览与页面同一平面。 */
-.workspace-main > .file-preview { flex: 1; min-height: 0; border: 0; border-radius: 0; background: transparent; }
+/* 主区直接是页面的左列：预览铺满，右栏保持贴边。 */
+.workspace-files-page > .file-preview { min-height: 0; border: 0; border-radius: 0; background: transparent; }
 
 .file-copy-path svg { width: 13px; height: 13px; }
-
-@media (max-width: 720px) {
-  .workspace-main { padding: 4px 8px 8px; gap: 4px; }
-}
 
 @media (hover: none) and (pointer: coarse) {
   .file-row:active:not(:disabled) { background: var(--accent-soft); }
@@ -215,11 +209,9 @@
 
 .file-workbench .file-line-numbers button { border: 0; border-radius: 0; background: transparent; color: var(--faint); min-width: 42px; padding: 0 8px; height: 22px; text-align: right; font: var(--text-xs)/22px var(--font-mono); }
 
-.file-source-code { padding: 0 12px; font: inherit; color: inherit; }
+.file-source > pre { margin: 0; padding: 0 12px; font: inherit; }
 
-.file-source-code pre { padding: 0; margin: 0; background: transparent; font: inherit; white-space: pre; }
-
-.file-source-code pre code { font: inherit; padding: 0; background: transparent; }
+.file-source > pre code { font: inherit; }
 
 .file-markdown { padding: 4px 14px 16px; }
 

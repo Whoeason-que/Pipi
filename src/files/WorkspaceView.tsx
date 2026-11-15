@@ -45,7 +45,6 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   const remember = useCallback((top: number) => { if (view.selected) store?.rememberScroll(view.selected, top); }, [store, view.selected]);
 
   return <div className={`file-workbench workspace-files-page${mode === "git" ? " workspace-git-page" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
-    <div className="content-pane workspace-main">
     {target && mode === "git" && changes.value?.isRepo === false
       ? <div className="empty-state file-preview-empty workspace-state">
         <span className="icon-tile file-empty-icon"><IconGit /></span>
@@ -104,7 +103,6 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
         <strong>{t("files.noWorkspace")}</strong>
         <p>{t("files.noWorkspaceHint")}</p>
       </div>}
-    </div>
     <WorkspaceRail controller={rail} mode={mode} workspaceName={workspaceDisplayName} root={root}
       selectedPath={view.selected} source={source} changes={changes.value} loading={preview.loading}
       error={preview.error} />

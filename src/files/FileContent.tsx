@@ -90,7 +90,7 @@ export const FileContent = memo(function FileContent({ file, lines, onLines, onO
               onClick={e => onLines(e.shiftKey && lines ? [lines[0], line] : [line, line])}>{line}</button>;
           })}
         </div>
-        <div className="file-source-code md"><ReactMarkdown components={{ pre: HighlightedPre }}>{codeFence(content, languageFor(file.path))}</ReactMarkdown></div>
+        <ReactMarkdown components={{ pre: HighlightedPre }}>{codeFence(content, languageFor(file.path))}</ReactMarkdown>
       </div>
     </>}
   </>;
