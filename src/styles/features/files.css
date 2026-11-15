@@ -47,7 +47,6 @@
 
 /* 侧栏 C 行（工作区 pill + 过滤框）置顶；容器本身已有内边距，这里不再叠加横向内边距。 */
 .workspace-files-sidebar .workspace-scope { margin: 0; padding: 12px 0 6px; }
-.file-sidebar-search-bar { margin: 0; padding: 12px 0 6px; }
 
 /* 操作图标右对齐：Files 左侧放工作区名 + 路径，Git 左侧放仓库选择器。 */
 .workspace-files-sidebar .file-workbench-header .scm-header-actions { margin-left: auto; }

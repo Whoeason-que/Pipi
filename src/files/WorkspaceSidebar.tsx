@@ -15,7 +15,6 @@ import {
   IconRefresh,
   IconTree,
 } from "../icons";
-import { SidebarSearch } from "../components/SidebarSearch";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import { gitStatusMeta } from "./diff";
@@ -115,20 +114,6 @@ export function WorkspaceSidebar({
 
   return (
     <div className={`file-workbench workspace-files-sidebar${mode === "git" ? " vscode-scm-sidebar" : ""}`}>
-      {/* 搜索/过滤框（工作区切换已统一移至顶栏） */}
-      {target && (
-        <div className="file-sidebar-search-bar">
-          <SidebarSearch
-            bare
-            value={view.query}
-            onChange={(value) => store?.setQuery(value)}
-            placeholder={mode === "files" ? t("files.filterFiles") : t("files.filterChanges")}
-            label={t("files.filterFileName")}
-            clearLabel={t("files.clearFilter")}
-          />
-        </div>
-      )}
-
       {/* 顶部操作栏：Files 左侧是工作区名 + 绝对路径，Git 左侧是当前仓库；右侧是视图操作。 */}
       <div className="file-workbench-header">
         {mode === "files" && target && (

@@ -35,11 +35,10 @@ import ConfirmModal from "./components/ConfirmModal";
 import { overlayOpen } from "./components/overlays";
 import { useDialogFocus } from "./components/use-dialog-focus";
 import { useI18n } from "./i18n";
-import { IconAlertTriangle, IconClose, IconSearch } from "./icons";
+import { IconAlertTriangle, IconClose } from "./icons";
 import Login from "./Login";
 import { getAuthStatus, invoke, isTauriRuntime, listen, onAuthRequired } from "./platform";
 import { useResizableWidth } from "./resizable";
-import { SearchPanel } from "./SearchPanel";
 import { SessionRuntime } from "./session-runtime";
 import type { SessionController } from "./session-controller";
 import SettingsView from "./settings/SettingsView";
@@ -76,7 +75,6 @@ export default function App() {
     () => readStored("pipi-sidebar-collapsed", "false") === "true",
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [forumVisited, setForumVisited] = useState(false);
   const [skillLibrary, setSkillLibrary] = useState<SkillLibrary | null>(null);
   const [skillSelected, setSkillSelected] = useState<string | null>(null);
@@ -157,7 +155,7 @@ export default function App() {
     selectWorkspacePath("all");
     await navigation.openSession(agent, session);
   });
-  const { runningSessions, handleRunningChange, isConversationRunning, agentHasRunning,
+  const { runningSessions, handleRunningChange, agentHasRunning,
     sessionStatus, sessionUnread, markSessionRead, markSessionInterrupted,
     forgetRunningSession, forgetRunningAgent } = useHostEvents({ sessionRuntime, refreshSessions,
     safeSetError, setError, setActiveSession, selectedRef, activeSessionRef, viewedSessionRef,
@@ -337,14 +335,6 @@ export default function App() {
   }, [current?.name, current?.subagent, view.kind]);
 
   const openSection = (section: NavSection, options?: { keepSidebar?: boolean }) => {
-    if (section === "search") {
-      if (viewRef.current.kind === "settings") navigate(previousView.current);
-      else navigation.invalidateNavigation();
-      setNavSection(section);
-      setSidebarCollapsed(false);
-      setSidebarOpen(true);
-      return;
-    }
     // 窄屏抽屉打开时，切换顶栏分区不收起抽屉：分区的列表就在抽屉里（技能、论坛、
     // 工作区、Agent 会话……），收起等于把刚切过去的内容一起藏起来。文件 ↔ Git 在桌面端
     // 也按标签处理（不改变侧栏开合），其它分区在桌面端仍按「进入分区」展开侧栏。
@@ -436,16 +426,10 @@ export default function App() {
           subagents: agentsInSection(filteredAgents, "subagents").some(agent => agentHasRunning(agent.name)) }}
         onOpenSection={openSection} />
       <aside ref={sidebarRef} inert={mobile && !sidebarOpen} className="sidebar" id="primary-navigation" aria-label={view.kind === "settings" ? t("settings.title") : navSection === "stats" ? t("stats.title") : navSection === "files" || navSection === "git" ? t("app.sidebarFilesGit") : navSection === "terminal" ? t("nav.terminal") : t("app.sidebarAgents")}>
-        {/* 侧栏快捷搜索入口 */}
-        {(view.kind === "settings" || navSection === "agents" || navSection === "subagents") && (
-          <button type="button" className="sidebar-quick" onClick={() => setPaletteOpen(true)}><IconSearch /><span>{t("nav.quickSearch")}</span><kbd>⌘ K</kbd></button>
-        )}
         {view.kind === "settings" ? settings && <SettingsSidebar settings={settings} section={settingsSection}
           showLogout={!isTauriRuntime() && authStatus.authRequired}
           onSelect={section => { setSettingsSection(section); setSidebarOpen(false); }} />
           : (navSection === "files" || navSection === "git") && (view.kind === "files" || view.kind === "git") ? <WorkspaceSidebar key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace} />
-          : navSection === "search" ? <SearchPanel query={searchQuery} onQueryChange={setSearchQuery} agents={filteredAgents}
-          sessionsByAgent={filteredSessionsByAgent} isRunning={isConversationRunning} onSelectAgent={selectAgent} onOpenSession={openSession} />
           : navSection === "skills" ? <SkillsSidebar library={skillLibrary} selected={skillSelected} error={skillLoadError}
             onSelect={name => { setSkillSelected(name); setSidebarOpen(false); }} onRefresh={() => void loadSkillLibrary()} />
           : navSection === "forum" ? <ForumSidebar onSelect={() => { if (view.kind !== "forum") navigate({ kind: "forum" }); }} />
@@ -479,8 +463,7 @@ export default function App() {
       <main className="content-pane main" inert={mobile && sidebarOpen}>
         {(view.kind === "home" || view.kind === "agent" || (!current && (view.kind === "chat" || view.kind === "workbench"))) && <header className="workspace-toolbar">
           <NavigationToggle />
-          <span className="toolbar-divider" /><span>{title}</span><span className="spacer" />
-          <button type="button" className="icon-btn" aria-label={t("app.openQuickActions")} title={t("app.quickActionsShortcut")} onClick={() => setPaletteOpen(true)}><IconSearch /></button>
+          <span className="toolbar-divider" /><span>{title}</span>
         </header>}
         {error && (
           <div className="error" role="alert">

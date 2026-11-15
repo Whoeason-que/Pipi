@@ -8,7 +8,6 @@ import {
   IconGit,
   IconGear,
   IconPanel,
-  IconSearch,
   IconSkill,
   IconSubagent,
   IconTerminal,
@@ -45,7 +44,6 @@ export default function AppNavigation({
             ["files", t("app.filesNav"), IconFolder],
             ["git", t("app.gitNav"), IconGit],
             ["terminal", t("nav.terminal"), IconTerminal],
-            ["search", t("common.search"), IconSearch],
             ["skills", t("nav.skills"), IconSkill],
             ["forum", t("app.forum"), IconForum],
           ] as const

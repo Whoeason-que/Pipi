@@ -2,7 +2,7 @@ import { getTranslation } from "../i18n/core.ts";
 import type { AgentDefinition, SessionSummaryView } from "../types.ts";
 
 export type AgentSection = "agents" | "subagents";
-export type NavSection = AgentSection | "search" | "skills" | "forum" | "files" | "git" | "stats" | "terminal";
+export type NavSection = AgentSection | "skills" | "forum" | "files" | "git" | "stats" | "terminal";
 
 export function agentSection(agent: Pick<AgentDefinition, "subagent"> | undefined): AgentSection {
   return agent?.subagent ? "subagents" : "agents";
