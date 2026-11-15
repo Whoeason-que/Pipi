@@ -7,6 +7,7 @@ import { agentSection, agentsInSection, quickItems, type AgentSection, type AppV
 import { NavigationMemory } from "./app/navigation-memory";
 import WorkspaceOverview from "./app/WorkspaceOverview";
 import AppNavigation, { NavigationToggle } from "./app/AppNavigation";
+import AppTitleBar from "./app/AppTitleBar";
 import AgentSidebar from "./app/AgentSidebar";
 import { useArchiveActions, type ConfirmRequest } from "./app/use-archive-actions";
 import { useHostEvents } from "./app/use-host-events";
@@ -394,6 +395,9 @@ export default function App() {
     : view.kind === "skills" ? t("nav.skills") : view.kind === "stats" ? t("nav.stats") : view.kind === "forum" ? t("app.forum") : current?.name ?? "Pipi";
   const title = workspaceDisplayName && view.kind === "home" ? `${baseTitle} · ${workspaceDisplayName}` : baseTitle;
   const sessionTitle = view.kind === "chat" ? (sessionsByAgent[view.agentName] ?? []).find(session => session.id === view.sessionId)?.title : undefined;
+  const windowTitle = view.kind === "chat"
+    ? `${current?.name ?? "Agent"}${sessionTitle ? ` · ${sessionTitle}` : ""}`
+    : title;
   // 工作区已降级为概览页的分组维度：只有主 Agent 总览按组渲染，subagents 与单 Agent 视图保持平铺。
   const overviewGroups = view.kind === "home" && collection === "agents" ? workspaceGroups : null;
   const openWorkspaceSection = (section: "files" | "git", path: string) => {
@@ -418,6 +422,7 @@ export default function App() {
     <ForumProvider active={navSection === "forum" || view.kind === "forum"} agents={filteredAgents}>
       <div className={`app${sidebarOpen ? " sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         style={{ "--sidebar-width": `${sidebarResize.width}px` } as React.CSSProperties}>
+    <AppTitleBar title={windowTitle} onOpenPalette={() => setPaletteOpen(true)} />
     <div className="app-body">
       <AppNavigation navSection={navSection} settingsOpen={view.kind === "settings"} onToggleSettings={toggleSettings}
         activeWorkspace={activeWorkspace}

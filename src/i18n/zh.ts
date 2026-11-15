@@ -61,6 +61,10 @@ export const zh: DeepPartial<I18nSchema> = {
     deleteSessionMessage: "会话记录将被删除，此操作无法撤销。",
     workspaceFilterLabel: "工作区范围",
     workspaceFilterAll: "全部工作区",
+    minimizeWindow: "最小化",
+    maximizeWindow: "最大化",
+    restoreWindow: "还原",
+    closeWindow: "关闭",
   },
   workspace: {
     subagentsTitle: "独立协作的 Subagent",

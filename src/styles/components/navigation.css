@@ -537,6 +537,145 @@
   min-width: 0;
 }
 
+/* 自定义窗口顶栏 (Titlebar / Window Controls) */
+.app-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  min-height: 34px;
+  background: var(--rail-bg);
+  border-bottom: 1px solid var(--nav-divider);
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  position: relative;
+  z-index: 100;
+}
+
+.titlebar-leading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.titlebar-logo {
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+
+.titlebar-divider {
+  width: 1px;
+  height: 12px;
+  background: var(--line);
+}
+
+.titlebar-title {
+  font-size: 12px;
+  color: var(--faint);
+  max-width: 220px;
+}
+
+.titlebar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.titlebar-command-center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  max-width: 360px;
+  width: 100%;
+  padding: 0 8px;
+  background: var(--nav-bg);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all var(--motion-fast);
+}
+
+.titlebar-command-center:hover {
+  background: var(--hover);
+  border-color: var(--line);
+  color: var(--fg);
+}
+
+.titlebar-command-center svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--faint);
+}
+
+.titlebar-command-label {
+  flex: 1;
+  text-align: left;
+}
+
+.titlebar-command-shortcut {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  color: var(--faint);
+}
+
+.titlebar-trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 138px;
+  height: 100%;
+  flex: 0 0 auto;
+}
+
+.window-controls {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.win-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 0;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.win-btn:hover {
+  background: var(--hover-2);
+  color: var(--fg);
+}
+
+.win-btn.win-close:hover {
+  background: #e81123;
+  color: #ffffff;
+}
+
 .app-body {
   display: flex;
   flex: 1;
