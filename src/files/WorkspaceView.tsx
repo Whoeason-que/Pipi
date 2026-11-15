@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { getWorkspaceBasename } from "../app/workspaces";
 import { useI18n } from "../i18n";
@@ -42,19 +42,10 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   const openRef = useRef(onOpenFile);
   openRef.current = onOpenFile;
   const openFile = useCallback((path: string) => openRef.current(path), []);
-  const tabs = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { tabs.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [view.selected]);
   const remember = useCallback((top: number) => { if (view.selected) store?.rememberScroll(view.selected, top); }, [store, view.selected]);
 
   return <div className={`file-workbench workspace-files-page${mode === "git" ? " workspace-git-page" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
     <div className="content-pane workspace-main">
-    {view.tabs.length > 0 && <div className="file-preview-tabs workspace-tabs" ref={tabs} role="group" aria-label={t("files.openFiles")}>{view.tabs.map(path => <div className={view.selected === path ? "active" : ""} key={path}>
-      <button type="button" title={path} aria-pressed={view.selected === path} onClick={() => store?.select(path)}>
-        <FileGlyph path={path} size="sm" />{mode === "git" && <span className="file-tab-diff" aria-hidden="true">Δ</span>}
-        <span className="file-tab-name">{path.split("/").pop()}</span>
-      </button>
-      <button type="button" className="file-tab-close" aria-label={t("files.closeTab", { path })} onClick={() => store?.close(path)}>×</button>
-    </div>)}</div>}
     {target && mode === "git" && changes.value?.isRepo === false
       ? <div className="empty-state file-preview-empty workspace-state">
         <span className="icon-tile file-empty-icon"><IconGit /></span>

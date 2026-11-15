@@ -8,7 +8,6 @@
 .file-workbench .file-row { display: flex; align-items: center; gap: 7px; width: 100%; border: 0; text-align: left; background: transparent; min-height: var(--control-sm); padding: var(--space-1) var(--space-2); color: var(--muted); font-size: var(--text-md); border-radius: var(--r-sm); }
 
 .file-row:hover:not(:disabled),
-.file-workbench .file-preview-tabs button:hover,
 .diff-wrap-toggle:hover { background: var(--hover); color: var(--fg); }
 
 .file-row:disabled { opacity: .45; }
@@ -68,8 +67,6 @@
 .file-workbench .file-line-numbers button.matched { background: var(--warn-soft); color: var(--warn); }
 
 .workspace-reference-target { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: var(--text-sm); }
-
-.file-preview-tabs .active button { color: var(--fg); }
 
 .workspace-file-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-top: 2px; }
 
@@ -140,22 +137,6 @@
 /* ---- 预览 ---- */
 
 .file-preview { display: flex; flex-direction: column; flex: 1; min-height: 280px; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); overflow: hidden; }
-
-.file-preview-tabs { display: flex; gap: 2px; flex-shrink: 0; overflow-x: auto; padding: 4px 0 0; border-bottom: 1px solid var(--line-soft); background: transparent; }
-
-.workspace-tabs { min-width: 0; }
-
-.file-preview-tabs > div { display: flex; flex-shrink: 0; max-width: 240px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
-
-.file-preview-tabs > div.active { background: var(--panel); box-shadow: inset 0 -2px var(--accent); }
-
-.file-workbench .file-preview-tabs button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 0; background: transparent; height: var(--control); padding: 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.file-workbench .file-preview-tabs .file-tab-close { padding-inline: 7px; font-size: var(--text-md); color: var(--faint); }
-
-.file-tab-name { overflow: hidden; text-overflow: ellipsis; }
-
-.file-tab-diff { flex-shrink: 0; color: var(--warn); font-family: var(--font-mono); font-size: var(--text-xs); }
 
 .file-preview-title { display: flex; align-items: center; gap: var(--space-2); min-height: 42px; padding: 7px var(--space-3); border-bottom: 1px solid var(--line-soft); flex-shrink: 0; background: var(--panel); }
 
@@ -333,10 +314,6 @@
 }
 
 @media (max-width: 860px) {
-  .file-preview-tabs button { min-height: var(--control-lg); }
-
-  .file-preview-tabs .file-tab-close { min-width: var(--control); }
-
   .file-source { font-size: var(--text-md); line-height: 28px; }
 
   .file-workbench .file-line-numbers button { height: 28px; line-height: 28px; min-width: var(--touch-target); }

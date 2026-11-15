@@ -49,11 +49,6 @@ export class WorkspaceViewStore {
     this.update({ selected: path, tabs: [...this.snapshot.tabs.filter(item => item !== path), path].slice(-8),
       expanded: [...new Set([...this.snapshot.expanded, ...parents])].slice(-200) });
   }
-  select(path: string) { if (this.snapshot.tabs.includes(path)) this.update({ selected: path }); }
-  close(path: string) {
-    const tabs = this.snapshot.tabs.filter(item => item !== path);
-    this.update({ tabs, selected: this.snapshot.selected === path ? tabs.at(-1) ?? null : this.snapshot.selected });
-  }
   toggleFolder(path: string) { this.update({ expanded: this.snapshot.expanded.includes(path) ? this.snapshot.expanded.filter(item => item !== path) : [...this.snapshot.expanded, path].slice(-200) }); }
   setQuery(query: string) { this.update({ query }); }
   setHidden(showHidden: boolean) { this.update({ showHidden }); }

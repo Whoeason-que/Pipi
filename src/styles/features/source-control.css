@@ -142,8 +142,6 @@
 
 /* Git 主区与编辑器使用相同的平面层级。 */
 
-.workspace-git-page .file-preview-tabs > div.active { box-shadow: inset 0 -2px var(--accent); }
-
 .workspace-git-page .file-preview-title { min-height: 48px; }
 
 .workspace-git-page .file-preview-chip.git { background: var(--hover); color: var(--muted); }

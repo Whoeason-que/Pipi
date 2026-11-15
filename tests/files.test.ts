@@ -111,8 +111,6 @@ test("File 与 Git 的状态按工作区隔离，刷新保留目录、标签和�
   for (let index = 0; index < 12; index++) restored.open(`file-${index}.ts`);
   assert.equal(restored.getSnapshot().tabs.length, 8);
   assert.equal(restored.scroll("src/nested/a.ts"), 0, "移出的标签不保留内容和滚动缓存");
-  restored.close("file-11.ts");
-  assert.equal(restored.getSnapshot().selected, "file-10.ts");
 });
 
 test("历史会话按工具调用 id 和名称恢复文件参数与差异，多次水合不丢失", () => {

@@ -1,8 +1,6 @@
 export const files = {
   // panes and empty states
   filePreview: "File preview",
-  openFiles: "Open files",
-  closeTab: "Close {path}",
   selectFileTitle: "Select a file to preview",
   selectFileHint: "Choose a file in the tree on the left. The Git view shows line-by-line changes against HEAD.",
   selectChangedFile: "Select a changed file",
