@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useI18n } from "../i18n";
 import { IconClose, IconEraser, IconPlus, IconRefresh } from "../icons";
 import type { TerminalSnapshot } from "../ipc";
 import { invoke, onHostReconnect } from "../platform";
 import { readStored, writeStored } from "../storage";
+import { publishTerminalTabs } from "./terminal-tabs";
 import {
   closeTerminalSession,
   getTerminalSession,
@@ -54,7 +55,7 @@ export function TerminalPanel({
   terminalsRef.current = terminals;
 
   // Re-render tab titles/status when the registry notices a change.
-  useSyncExternalStore(subscribeTerminalSessions, terminalSessionRevision);
+  const sessionRevision = useSyncExternalStore(subscribeTerminalSessions, terminalSessionRevision);
 
   const create = useCallback(
     async (cols = 120, rows = 32): Promise<TerminalSnapshot | null> => {
@@ -200,13 +201,49 @@ export function TerminalPanel({
     selectedSession?.exitCode ?? selectedSnapshot?.exitCode ?? null;
   const displayError = error || selectedSession?.error || "";
 
-  const add = () => {
+  // 侧栏只需要标签的身份与运行状态；标题跟随 shell 的 title 事件更新。
+  const tabViews = useMemo(
+    () =>
+      terminals.map((snapshot, index) => {
+        const session = getTerminalSession(snapshot.terminalId);
+        return {
+          id: snapshot.terminalId,
+          title:
+            session?.title?.trim() || `${shellName(snapshot.shell)} ${index + 1}`,
+          workspace: snapshot.workspace,
+          running: session?.running ?? snapshot.running,
+        };
+      }),
+    [sessionRevision, terminals],
+  );
+
+  const canCreate = terminals.length < MAX_TABS && !busy;
+  const add = useCallback(() => {
     if (terminals.length >= MAX_TABS) return;
     void create(
       selectedSnapshot?.cols ?? 120,
       selectedSnapshot?.rows ?? 32,
     );
-  };
+  }, [create, selectedSnapshot?.cols, selectedSnapshot?.rows, terminals.length]);
+
+  // 页面侧栏订阅标签列表；聊天右栏保留自己的横向标签行，不发布。
+  useEffect(() => {
+    if (variant !== "page") return;
+    return () => publishTerminalTabs(null);
+  }, [variant]);
+
+  useEffect(() => {
+    if (variant !== "page") return;
+    publishTerminalTabs({
+      tabs: tabViews,
+      selected: selectedId,
+      busy,
+      canCreate,
+      select: setSelected,
+      close: closeTab,
+      create: add,
+    });
+  }, [add, busy, canCreate, closeTab, selectedId, tabViews, variant]);
 
   const restart = () => {
     if (!selectedSnapshot) return;
@@ -220,57 +257,54 @@ export function TerminalPanel({
 
   return (
     <div className={`terminal-panel variant-${variant}`}>
-      <div className="terminal-tabs" role="tablist" aria-label={t("terminal.title")}>
-        {terminals.map((snapshot, index) => {
-          const session = getTerminalSession(snapshot.terminalId);
-          const title =
-            session?.title?.trim() || `${shellName(snapshot.shell)} ${index + 1}`;
-          const alive = session?.running ?? snapshot.running;
-          return (
+      {/* 页面终端的标签在左侧边栏；聊天右栏没有侧栏，保留横向标签行。 */}
+      {variant === "rail" && (
+        <div className="terminal-tabs" role="tablist" aria-label={t("terminal.title")}>
+          {tabViews.map((tab) => (
             <div
-              key={snapshot.terminalId}
-              className={`terminal-tab${snapshot.terminalId === selectedId ? " active" : ""}`}
+              key={tab.id}
+              className={`terminal-tab${tab.id === selectedId ? " active" : ""}`}
             >
               <button
                 type="button"
                 role="tab"
-                aria-selected={snapshot.terminalId === selectedId}
-                title={snapshot.workspace}
-                onClick={() => setSelected(snapshot.terminalId)}
+                aria-selected={tab.id === selectedId}
+                title={tab.workspace}
+                onClick={() => setSelected(tab.id)}
               >
                 <span
-                  className={`terminal-tab-dot${alive ? " running" : ""}`}
+                  className={`terminal-tab-dot${tab.running ? " running" : ""}`}
                   aria-hidden="true"
                 />
-                <span className="terminal-tab-title">{title}</span>
+                <span className="terminal-tab-title">{tab.title}</span>
               </button>
               <button
                 type="button"
                 className="terminal-tab-close"
                 aria-label={t("terminal.close")}
                 title={t("terminal.close")}
-                onClick={() => void closeTab(snapshot.terminalId)}
+                onClick={() => void closeTab(tab.id)}
               >
                 <IconClose />
               </button>
             </div>
-          );
-        })}
-        <button
-          type="button"
-          className="terminal-new"
-          disabled={terminals.length >= MAX_TABS || busy}
-          aria-label={t("terminal.new")}
-          title={
-            terminals.length >= MAX_TABS
-              ? t("terminal.maxTabs")
-              : t("terminal.new")
-          }
-          onClick={add}
-        >
-          <IconPlus />
-        </button>
-      </div>
+          ))}
+          <button
+            type="button"
+            className="terminal-new"
+            disabled={!canCreate}
+            aria-label={t("terminal.new")}
+            title={
+              terminals.length >= MAX_TABS
+                ? t("terminal.maxTabs")
+                : t("terminal.new")
+            }
+            onClick={add}
+          >
+            <IconPlus />
+          </button>
+        </div>
+      )}
 
       {selectedSnapshot ? (
         <>

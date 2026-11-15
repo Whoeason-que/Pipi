@@ -88,29 +88,103 @@
   background: var(--ok);
 }
 
-.terminal-tab-close {
+.terminal-tab-close,
+.terminal-side-close {
   display: inline-flex;
   width: 24px;
-  height: var(--control-sm);
   min-height: 0;
   align-items: center;
   justify-content: center;
+  padding: 0;
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--faint);
   cursor: pointer;
-  padding: 0;
 }
 
-.terminal-tab-close svg {
+.terminal-tab-close {
+  height: var(--control-sm);
+}
+
+.terminal-side-close {
+  height: 24px;
+  flex-shrink: 0;
+  margin-right: 2px;
+  opacity: 0;
+  transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast);
+}
+
+.terminal-tab-close svg,
+.terminal-side-close svg {
   width: 12px;
   height: 12px;
 }
 
-.terminal-tab-close:hover {
+.terminal-tab-close:hover,
+.terminal-side-close:hover {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.terminal-side-item:hover .terminal-side-close,
+.terminal-side-item:focus-within .terminal-side-close {
+  opacity: 1;
+}
+
+/* 页面终端的标签列表（侧栏）；行内开关在 hover/focus 时出现。 */
+.terminal-side-list {
+  padding-top: 2px;
+}
+
+.terminal-side-item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
+}
+
+.terminal-side-item:hover {
+  background: var(--hover);
+}
+
+.terminal-side-item.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.terminal-side-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--row-height);
+  padding: 0 4px 0 9px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--row-font);
+  line-height: var(--row-line);
+  text-align: left;
+  cursor: pointer;
+}
+
+.terminal-side-title {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .terminal-side-close {
+    opacity: 1;
+  }
 }
 
 .terminal-new {

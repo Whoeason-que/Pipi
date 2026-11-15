@@ -20,6 +20,7 @@ import ChatView from "./chat/ChatView";
 import { visibleSessions } from "./chat/session-tree";
 import { WorkspaceSidebar } from "./files/WorkspaceSidebar";
 import { WorkspaceView } from "./files/WorkspaceView";
+import { TerminalSidebar } from "./terminal/TerminalSidebar";
 import { TerminalView } from "./terminal/TerminalView";
 import { ForumSidebar } from "./forum/ForumSidebar";
 import ForumView from "./forum/ForumView";
@@ -468,6 +469,7 @@ export default function App() {
           : navSection === "skills" ? <SkillsSidebar library={skillLibrary} selected={skillSelected} error={skillLoadError}
             onSelect={name => { setSkillSelected(name); setSidebarOpen(false); }} onRefresh={() => void loadSkillLibrary()} />
           : navSection === "forum" ? <ForumSidebar onSelect={() => { if (view.kind !== "forum") navigate({ kind: "forum" }); }} />
+          : navSection === "terminal" ? <TerminalSidebar />
           : navSection === "stats" || view.kind === "stats" ? <StatsSidebar
             agents={statsAgents}
             selected={view.kind === "stats" ? view.agentName : selected}
