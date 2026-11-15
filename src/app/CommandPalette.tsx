@@ -17,6 +17,14 @@ export default function CommandPalette({ items, onChoose, onClose }: {
   const id = useId();
   useDialogFocus(root, close);
   const choose = (item: QuickItem) => { onClose(); onChoose(item.target); };
+  const kindLabel = (target: QuickTarget) => {
+    if (target.kind === "agent") return "Agent";
+    if (target.kind === "chat") return t("app.kindSession");
+    if (target.kind === "stats") return t("stats.title");
+    if (target.kind === "skill") return t("nav.skills");
+    if (target.kind === "forum") return t("app.forum");
+    return t("app.kindAction");
+  };
   return <div className="modal-backdrop palette-backdrop" onClick={onClose}>
     <div ref={root} className="command-palette" role="dialog" aria-modal="true" aria-label={t("app.quickActions")}
       onClick={event => event.stopPropagation()}>
@@ -36,7 +44,7 @@ export default function CommandPalette({ items, onChoose, onClose }: {
         {results.map((item, position) => <div key={item.id} id={`${id}-${position}`} role="option"
           aria-selected={selected === position} className={`palette-item${selected === position ? " selected" : ""}`}
           onMouseEnter={() => setIndex(position)} onClick={() => choose(item)}>
-          <span className="caption palette-kind">{item.target.kind === "agent" ? "Agent" : item.target.kind === "chat" ? t("app.kindSession") : t("app.kindAction")}</span>
+          <span className="caption palette-kind">{kindLabel(item.target)}</span>
           <span><b>{item.label}</b><small>{item.detail}</small></span><span className="palette-return">↵</span>
         </div>)}
         {!results.length && <div className="palette-empty">{t("app.noQuickResults")}</div>}

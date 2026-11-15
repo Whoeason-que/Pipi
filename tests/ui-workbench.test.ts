@@ -116,6 +116,33 @@ test("quick actions find Agents, cross-Agent sessions and contextual navigation"
   assert.equal(filterQuickItems(items, "REVIEWER css")[0].label, "审查 CSS");
   assert.equal(filterQuickItems(items, "missing").length, 0);
   assert.equal(quickItems(agents, {}, null).some(item => item.id === "new-session"), false);
+
+  // 验证 Agent Stats 统计看板项
+  const statsHits = filterQuickItems(items, "coder stats");
+  assert.ok(statsHits.some(item => item.target.kind === "stats" && item.target.agentName === "coder"));
+
+  // 验证技能库索引
+  const mockSkills = {
+    skills: [
+      { name: "git-helper", description: "Git 辅助工具", source: "built-in", sourceType: "builtin" as const, currentHash: "abc", versions: [] },
+    ],
+  };
+  const mockThreads = [
+    {
+      thread: { id: "t-1", title: "讨论 Tauri 2.0 架构", author: "coder", created: 100, tags: ["tauri", "rust"], status: "open" as const, pinned: false },
+      postCount: 3,
+      lastActive: 100,
+      lastAuthor: "coder",
+    },
+  ];
+  const fullItems = quickItems(agents, {}, null, undefined, mockSkills, mockThreads);
+  const skillHit = filterQuickItems(fullItems, "git-helper")[0];
+  assert.equal(skillHit?.target.kind, "skill");
+  assert.equal((skillHit?.target as { kind: "skill"; skillName: string }).skillName, "git-helper");
+
+  const forumHit = filterQuickItems(fullItems, "Tauri")[0];
+  assert.equal(forumHit?.target.kind, "forum");
+  assert.equal((forumHit?.target as { kind: "forum"; threadId: string }).threadId, "t-1");
 });
 
 test("findSearchHits searches body and code per message while excluding tools, thinking and system notices", () => {

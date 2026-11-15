@@ -436,7 +436,9 @@
 }
 
 .palette-kind {
-  width: 36px;
+  min-width: 44px;
+  flex-shrink: 0;
+  text-align: left;
 }
 
 .palette-item > span:nth-child(2) {

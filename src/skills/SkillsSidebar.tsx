@@ -1,9 +1,7 @@
-// 技能库侧栏：已安装技能列表（选择 + 过滤）。安装 / 校验等动作在主区。
+// 技能库侧栏：已安装技能列表（选择与展示）。安装 / 校验等动作在主区，搜索统一由顶栏 Command Center 承担。
 
-import { useMemo, useState } from "react";
 import { useI18n } from "../i18n";
 import { IconRefresh, IconSkill } from "../icons";
-import { SidebarSearch } from "../components/SidebarSearch";
 import type { SkillLibrary } from "../types";
 import { shortHash, sourceLabel } from "./labels";
 
@@ -23,29 +21,10 @@ export function SkillsSidebar({
   onRefresh,
 }: SkillsSidebarProps) {
   const { t } = useI18n();
-  const [query, setQuery] = useState("");
   const skills = library?.skills ?? [];
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return skills;
-    return skills.filter(
-      (skill) =>
-        skill.name.toLowerCase().includes(needle)
-        || (skill.description ?? "").toLowerCase().includes(needle)
-        || skill.source.toLowerCase().includes(needle),
-    );
-  }, [skills, query]);
 
   return (
     <>
-      {/* 搜索置顶：过滤框作为侧栏第一行 */}
-      <SidebarSearch
-        value={query}
-        onChange={setQuery}
-        placeholder={t("skills.searchPlaceholder")}
-        label={t("skills.searchInstalled")}
-      />
-
       <div className="caption sb-sec">
         <span>{t("nav.skills")}</span>
         <span className="spacer" />
@@ -68,7 +47,7 @@ export function SkillsSidebar({
       )}
 
       <nav className="sidebar-list skills-list" aria-label={t("skills.installed")}>
-        {filtered.map((skill) => {
+        {skills.map((skill) => {
           const current = skill.versions.find((version) => version.contentHash === skill.currentHash);
           const missing = !current || !current.present;
           return (
@@ -98,9 +77,6 @@ export function SkillsSidebar({
           );
         })}
       </nav>
-      {library && skills.length > 0 && filtered.length === 0 && (
-        <div className="session pending">{t("skills.noMatches")}</div>
-      )}
     </>
   );
 }

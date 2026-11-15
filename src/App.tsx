@@ -23,7 +23,7 @@ import { WorkspaceView } from "./files/WorkspaceView";
 import { TerminalView } from "./terminal/TerminalView";
 import { ForumSidebar } from "./forum/ForumSidebar";
 import ForumView from "./forum/ForumView";
-import { ForumProvider } from "./forum/forum-state";
+import { ForumProvider, useForum } from "./forum/forum-state";
 import {
   getWorkspaceBasename,
   normalizeWorkspacePath,
@@ -49,7 +49,7 @@ import { StatsSidebar } from "./stats/StatsSidebar";
 import StatsView from "./stats/StatsView";
 import { SkillsView } from "./skills/SkillsView";
 import { applyTheme } from "./theme";
-import type { AgentDefinition, SessionInfoView, SkillLibrary } from "./types";
+import type { AgentDefinition, SessionInfoView, SessionSummaryView, SkillLibrary } from "./types";
 
 export default function App() {
   const { t } = useI18n();
@@ -302,7 +302,7 @@ export default function App() {
     try { const library = await invoke("skill_library"); setSkillLibrary(library); setSkillLoadError(null); return library; }
     catch (value) { setSkillLoadError(formatRuntimeError(value)); return null; }
   }, []);
-  useEffect(() => { if (view.kind === "skills") void loadSkillLibrary(); }, [view.kind, loadSkillLibrary]);
+  useEffect(() => { if (view.kind === "skills" || paletteOpen) void loadSkillLibrary(); }, [view.kind, paletteOpen, loadSkillLibrary]);
   useEffect(() => {
     if (skillSelected && skillLibrary && !skillLibrary.skills.some(skill => skill.name === skillSelected)) setSkillSelected(null);
   }, [skillLibrary, skillSelected]);
@@ -324,6 +324,12 @@ export default function App() {
   const chooseQuick = (target: QuickTarget) => {
     if (target.kind === "agent") selectAgent(target.agentName);
     else if (target.kind === "chat") openSession(target.agentName, target.sessionId);
+    else if (target.kind === "stats") navigate({ kind: "stats", agentName: target.agentName });
+    else if (target.kind === "skill") {
+      setSkillSelected(target.skillName);
+      navigate({ kind: "skills" });
+    }
+    else if (target.kind === "forum") navigate({ kind: "forum" });
     else if (target.action === "new-session") { if (selected) void navigation.startNewSession(selected); }
     else if (target.action === "files" || target.action === "git" || target.action === "stats" || target.action === "terminal") openSection(target.action);
     else navigate({ kind: target.action });
@@ -408,7 +414,7 @@ export default function App() {
   }} />;
 
   return <LayoutContext.Provider value={layout}>
-    <ForumProvider active={navSection === "forum" || view.kind === "forum"} agents={filteredAgents}>
+    <ForumProvider active={navSection === "forum" || view.kind === "forum" || paletteOpen} agents={filteredAgents}>
       <div className={`app${sidebarOpen ? " sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         style={{ "--sidebar-width": `${sidebarResize.width}px` } as React.CSSProperties}>
     <AppTitleBar
@@ -513,7 +519,54 @@ export default function App() {
         </div>}
       </main>
     </div>
-    {paletteOpen && <CommandPalette items={quickItems(filteredAgents, filteredSessionsByAgent, selected, t)} onChoose={chooseQuick} onClose={closePalette} />}
+    {paletteOpen && (
+      <AppCommandPalette
+        agents={filteredAgents}
+        sessions={filteredSessionsByAgent}
+        current={selected}
+        skillLibrary={skillLibrary}
+        onChoose={chooseQuick}
+        onClose={closePalette}
+      />
+    )}
     {confirmState && <ConfirmModal title={confirmState.title} message={confirmState.message} onConfirm={confirmState.action} onCancel={() => setConfirmState(null)} />}
   </div></ForumProvider></LayoutContext.Provider>;
+}
+
+function AppCommandPalette({
+  agents,
+  sessions,
+  current,
+  skillLibrary,
+  onChoose,
+  onClose,
+}: {
+  agents: AgentDefinition[];
+  sessions: Record<string, SessionSummaryView[]>;
+  current: string | null;
+  skillLibrary: SkillLibrary | null;
+  onChoose: (target: QuickTarget) => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const forum = useForum();
+  const items = useMemo(() => {
+    return quickItems(
+      agents,
+      sessions,
+      current,
+      t,
+      skillLibrary,
+      forum.threads,
+    );
+  }, [agents, sessions, current, t, skillLibrary, forum.threads]);
+
+  const handleChoose = (target: QuickTarget) => {
+    if (target.kind === "forum" && target.threadId) {
+      forum.selectThread(target.threadId);
+    }
+    onChoose(target);
+  };
+
+  return <CommandPalette items={items} onChoose={handleChoose} onClose={onClose} />;
 }

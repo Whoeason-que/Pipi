@@ -3,7 +3,6 @@
 import { useContext } from "react";
 import { LayoutContext } from "../app/layout-context";
 import { IconForum, IconPlus, IconRefresh } from "../icons";
-import { SidebarSearch } from "../components/SidebarSearch";
 import { useI18n } from "../i18n";
 import { useForum } from "./forum-state";
 import { formatRelativeTime } from "./time";
@@ -22,9 +21,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
     composing,
     loading,
     error,
-    filterText,
     statusFilter,
-    setFilterText,
     setStatusFilter,
     selectThread,
     startComposing,
@@ -46,14 +43,6 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
 
   return (
     <>
-      {/* 搜索置顶：过滤框作为侧栏第一行 */}
-      <SidebarSearch
-        value={filterText}
-        onChange={setFilterText}
-        placeholder={t("forum.searchPlaceholder")}
-        label={t("forum.searchLabel")}
-      />
-
       <div className="caption sb-sec">
         <span>{t("forum.title")}</span>
         <span className="spacer" />
