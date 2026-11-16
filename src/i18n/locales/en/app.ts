@@ -95,15 +95,6 @@ export const app = {
     completedUnread: "Completed · Unread",
   },
 
-  // 搜索分区
-  searchPlaceholder: "Search Agents / sessions…",
-  searchLabel: "Search Agents and sessions",
-  searchTip: "Search by Agent name, description or session title; click a result to jump to it.",
-  noDescription: "(No description)",
-  sessionsSection: "Sessions",
-  searchMore: "{count} more sessions. Type more keywords to narrow the results.",
-  searchEmpty: "No matching Agents or sessions",
-
   // 模型选择
   catalogLoading: "Loading model catalog (models.dev)…",
   catalogLoadingPlaceholder: "Loading model catalog (or type a model ID)…",

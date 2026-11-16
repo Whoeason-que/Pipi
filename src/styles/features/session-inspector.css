@@ -701,15 +701,6 @@
     padding-inline: 2px;
     font-size: var(--text-xs);
   }
-
-  .kv-row {
-    grid-template-columns: 64px minmax(0, 1fr);
-  }
-
-  .tl-row {
-    grid-template-columns: 58px minmax(0, 1fr) auto;
-    gap: 5px;
-  }
 }
 
 /* 会话笔记本：Agent 维护的工作文档（计划进度 + Markdown 正文）。 */

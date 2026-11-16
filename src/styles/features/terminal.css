@@ -27,10 +27,6 @@
   gap: 8px;
 }
 
-.terminal-panel.variant-rail {
-  min-height: 200px;
-}
-
 .terminal-tabs {
   display: flex;
   flex-shrink: 0;

@@ -8,7 +8,6 @@ export const common = {
   copied: "Copied",
   retry: "Retry",
   create: "Create",
-  search: "Search",
   back: "Back",
   refresh: "Refresh",
   edit: "Edit",

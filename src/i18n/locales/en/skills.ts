@@ -51,12 +51,9 @@ export const skills = {
   noticeRemoved: "Removed {name} from the store ({count} versions)",
 
   // 技能库侧栏
-  searchInstalled: "Search installed skills",
-  searchPlaceholder: "Search installed skills…",
   reloadStore: "Reload store",
   loadingStore: "Reading global store…",
   storeEmptySidebar: "Store is empty: install your first skill from the main area",
-  noMatches: "No matching skills",
 
   // 技能右栏
   selectSkillHint: "Select a skill in the main area",

@@ -20,7 +20,6 @@ export const chat = {
   permissionAutoConfirm: "The current model will independently review proposed actions using this turn's instruction and tool arguments. This sends additional requests and may incur costs; uncertain or failed reviews ask you. The workspace sandbox still applies.",
   permissionAutoConfirmButton: "Enable auto review",
   permissionFull: "Full access",
-  permissionDefaultDesc: "Follow the Agent's configured sandbox and tool permissions.",
   permissionPlanDesc: "Read and search only; writes and non-read tools are blocked.",
   permissionAskDesc: "Keep the workspace sandbox; ask before non-read tools.",
   permissionWorkspaceDesc: "Keep the workspace sandbox; run tools without asking.",

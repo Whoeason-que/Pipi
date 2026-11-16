@@ -45,26 +45,6 @@
   color: var(--faint);
 }
 
-.search-item-tag {
-  flex-shrink: 0;
-  padding: 0 5px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-full);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.6px;
-}
-
-/* 运行中的会话：小圆点（与侧栏运行标记同一个呼吸动画） */
-
-.search-item-live {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
 .find-hit .row-inner {
   background: var(--warn-soft);
   box-shadow: 0 0 0 6px var(--warn-soft);

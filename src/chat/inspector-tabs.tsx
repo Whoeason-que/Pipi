@@ -2,24 +2,22 @@ import type { ReactNode } from "react";
 
 export type InspectorTab = "notebook" | "detail" | "state" | "history" | "files" | "search" | "browser" | "terminal";
 
-export const INSPECTOR_TABS: Array<{ id: InspectorTab; label: string }> = [
-  { id: "state", label: "State" },
-  { id: "detail", label: "Details" },
-  { id: "notebook", label: "Notebook" },
-  { id: "files", label: "Session files" },
-  { id: "history", label: "History" },
-  { id: "search", label: "Find" },
-  { id: "browser", label: "Browser" },
-  { id: "terminal", label: "Terminal" },
+export const INSPECTOR_TABS: Array<{ id: InspectorTab }> = [
+  { id: "state" },
+  { id: "detail" },
+  { id: "notebook" },
+  { id: "files" },
+  { id: "history" },
+  { id: "search" },
+  { id: "browser" },
+  { id: "terminal" },
 ];
 
 export function getInspectorTabLabel(
   tab: InspectorTab,
-  t?: (key: string) => string,
+  t: (key: string) => string,
 ): string {
-  return t
-    ? t(`inspector.${tab}`)
-    : (INSPECTOR_TABS.find((item) => item.id === tab)?.label ?? tab);
+  return t(`inspector.${tab}`);
 }
 
 export function InspectorTabIcon({

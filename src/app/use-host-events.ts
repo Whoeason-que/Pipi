@@ -26,7 +26,6 @@ export interface HostEventState {
   runningSessions: Set<string>;
   /** 身份稳定（ChatView 的 effect 以它为依赖）：运行态变化按会话合并。 */
   handleRunningChange: () => void;
-  isConversationRunning: (agentName: string, sessionId: string | null) => boolean;
   agentHasRunning: (agentName: string) => boolean;
   /** 会话的运行状态（会话标题颜色用）；从未跑过 / 未知的会话返回 undefined。 */
   sessionStatus: (agentName: string, sessionId: string | null) => SessionRunStatus | undefined;
@@ -180,12 +179,6 @@ export function useHostEvents(options: HostEventOptions): HostEventState {
   );
 
   const handleRunningChange = useCallback(() => { syncRunningRef.current(); }, []);
-
-  const isConversationRunning = useCallback(
-    (agentName: string, sessionId: string | null) =>
-      sessionId !== null && runningSessions.has(runningKey(agentName, sessionId)),
-    [runningSessions, runningKey],
-  );
 
   const agentHasRunning = (agentName: string) =>
     Array.from(runningSessions).some((key) => key.startsWith(sessionKeyPrefix(agentName)));
@@ -387,7 +380,6 @@ export function useHostEvents(options: HostEventOptions): HostEventState {
   return {
     runningSessions,
     handleRunningChange,
-    isConversationRunning,
     agentHasRunning,
     sessionStatus,
     sessionUnread,

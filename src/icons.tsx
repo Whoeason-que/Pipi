@@ -181,18 +181,6 @@ export function IconEye() {
   );
 }
 
-/** 隐藏文件未显示（闭眼） */
-export function IconEyeOff() {
-  return (
-    <IconBase>
-      <path d="M3 3l18 18" />
-      <path d="M10.6 6.2A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a15.6 15.6 0 0 1-2.2 2.8" />
-      <path d="M6.4 6.8C4 8.5 2.5 12 2.5 12s3.5 6 9.5 6c1.3 0 2.5-.3 3.6-.8" />
-      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-    </IconBase>
-  );
-}
-
 /** 文件树展开箭头 */
 export function IconCaret({ expanded = false }: { expanded?: boolean } = {}) {
   return (
@@ -514,28 +502,6 @@ export function IconGitBranch({ size = 14 }: { size?: number } = {}) {
       <circle cx="18" cy="6" r="3" />
       <circle cx="6" cy="18" r="3" />
       <path d="M18 9a9 9 0 0 1-9 9" />
-    </IconBase>
-  );
-}
-
-export function IconTree({ size = 15 }: { size?: number } = {}) {
-  return (
-    <IconBase size={size}>
-      <path d="M4 5h5v4H4zM13 9h7v4h-7zM13 16h7v4h-7z" />
-      <path d="M9 7h2a2 2 0 0 1 2 2v9M13 11h-2M13 18h-2" />
-    </IconBase>
-  );
-}
-
-export function IconList({ size = 15 }: { size?: number } = {}) {
-  return (
-    <IconBase size={size}>
-      <line x1="8" y1="6" x2="20" y2="6" />
-      <line x1="8" y1="12" x2="20" y2="12" />
-      <line x1="8" y1="18" x2="20" y2="18" />
-      <line x1="4" y1="6" x2="4.01" y2="6" />
-      <line x1="4" y1="12" x2="4.01" y2="12" />
-      <line x1="4" y1="18" x2="4.01" y2="18" />
     </IconBase>
   );
 }

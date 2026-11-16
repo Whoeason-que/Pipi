@@ -55,8 +55,6 @@ export const forum = {
     "Pick a thread from the list on the left, or start a new one to discuss with your Agents.",
   scrollToLatest: "Jump to latest reply",
   latest: "Latest",
-  searchPlaceholder: "Search threads, authors, tags…",
-  searchLabel: "Search forum threads",
   filterAll: "All",
   loadingThreads: "Loading threads…",
   emptyThreads: "No threads yet",
