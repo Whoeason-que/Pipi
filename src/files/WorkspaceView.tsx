@@ -1,110 +1,175 @@
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
-import { getWorkspaceBasename } from "../app/workspaces";
+import ActionMenu from "../components/ActionMenu";
+import ConfirmModal from "../components/ConfirmModal";
+import { useCopyFeedback } from "../components/use-copy";
 import { useI18n } from "../i18n";
-import { IconCheck, IconFile, IconFolder, IconGit } from "../icons";
+import { IconCaret, IconClose, IconFile } from "../icons";
 import type { SessionSummaryView } from "../types";
-import { summarizeChanges } from "./diff";
 import { FileGlyph } from "./FileGlyph";
 import { FilePreview, type PreviewSource } from "./FilePreview";
 import { WorkspaceRail } from "./WorkspaceRail";
+import { WorkspaceTextEditor } from "./WorkspaceTextEditor";
 import type { WorkspaceFilesState } from "./use-workspace-files";
 import type { WorkspaceDiff, WorkspaceFile } from "./types";
-import type { WorkspaceMode } from "./workspace-view";
+import { readWorkspaceTab } from "./workspace-view";
 
-export function WorkspaceView({ state, sessions, canReference, defaultSession, onOpenFile, onReference, onModeChange }: {
+export function WorkspaceView({ state, sessions, canReference, defaultSession, onOpenFile, onReference }: {
   state: WorkspaceFilesState;
   sessions: SessionSummaryView[];
   canReference: boolean;
   defaultSession: string | null;
   onOpenFile: (path: string) => void;
   onReference: (text: string, sessionId: string | null) => void;
-  onModeChange?: (mode: WorkspaceMode) => void;
 }) {
-  const { mode, target, view, store, preview, changes, rootListing } = state;
+  const { mode, target, view, store, preview, changes, rootListing, selected } = state;
   const { t } = useI18n();
   const [selectedSession, setSelectedSession] = useState<string | null>(defaultSession);
+  const [closing, setClosing] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<{ path: string; message: string } | null>(null);
+  const [pendingSave, setPendingSave] = useState<string | null>(null);
+  const saving = useRef(false);
+  const [previewPath, setPreviewPath] = useState<string | null>(null);
+  const [split, setSplit] = useState(true);
+  const clipboard = useCopyFeedback();
   const rail = useRightRail("workspace");
   useRegisterRightPanel("workspace", rail, t("files.toggleFileInfo"));
+  const root = (mode === "files" ? rootListing.value?.workspace : changes.value?.workspace) ?? target?.workspace ?? "";
+  const source: PreviewSource | null = !preview.value ? null
+    : mode === "files" ? { type: "file", file: preview.value as WorkspaceFile }
+      : { type: "git", diff: preview.value as WorkspaceDiff };
+  const file = source?.type === "file" ? source.file : null;
+  const path = selected?.path ?? null;
+  const readPreview = path !== null && path === previewPath;
+  const draft = path ? view.drafts.get(path) : undefined;
+  const isEditable = file && file.content !== null && !file.truncated && file.content.split("\n").length <= 10_000;
+  const previewIdentity = view.selected;
+  const remember = (top: number) => { if (previewIdentity) store?.rememberScroll(previewIdentity, top); };
   const validTarget = selectedSession === null || sessions.some(session => session.id === selectedSession);
   const targetTitle = selectedSession === null ? t("files.newSessionDraft") : sessions.find(session => session.id === selectedSession)?.title || selectedSession;
-  const root = (mode === "files" ? rootListing.value?.workspace : changes.value?.workspace) ?? target?.workspace ?? t("files.defaultWorkspace");
-  const workspaceDisplayName = target?.name || getWorkspaceBasename(root);
-  const source: PreviewSource | null = !preview.value ? null : mode === "files" ? { type: "file", file: preview.value as WorkspaceFile } : { type: "git", diff: preview.value as WorkspaceDiff };
-  const changeCount = changes.value?.files.length ?? 0;
-  // 加载完成且仓库干净时，主区直接给「工作树干净」，而不是让人去空列表里找文件。
-  const gitClean = mode === "git" && changes.value?.isRepo === true && !changes.loading && changeCount === 0;
-  const summary = summarizeChanges(changes.value?.files ?? []);
-  // 空态直接给工作区顶层的入口，省去在树里找；目录展开、文件打开。
-  const quickEntries = (rootListing.value?.entries ?? [])
-    .filter(entry => (view.showHidden || !entry.name.startsWith(".")) && (entry.kind === "directory" || entry.kind === "file"))
-    .slice(0, 8);
-  const openRef = useRef(onOpenFile);
-  openRef.current = onOpenFile;
-  const openFile = useCallback((path: string) => openRef.current(path), []);
-  const remember = useCallback((top: number) => { if (view.selected) store?.rememberScroll(view.selected, top); }, [store, view.selected]);
+  const savingSelected = path !== null && path === pendingSave;
+
+  const save = async () => {
+    if (!path || !draft || saving.current) return;
+    saving.current = true;
+    setPendingSave(path);
+    setSaveError(null);
+    try {
+      const file = await state.fileAction(path, { kind: "save", content: draft.content, version: draft.version });
+      if (file) {
+        const latest = store?.getSnapshot().drafts.get(path);
+        if (latest === draft) store?.setDraft(path, null);
+        else if (latest) store?.setDraft(path, { ...latest, original: draft.content, version: file.version });
+      }
+    } catch (reason) {
+      setSaveError({ path, message: String(reason) });
+    } finally {
+      saving.current = false;
+      setPendingSave(null);
+    }
+  };
+  const select = (id: string) => {
+    setPreviewPath(null);
+    store?.select(id);
+  };
+  const close = (id: string) => {
+    if (id === pendingSave) return;
+    if (view.drafts.has(id)) setClosing(id);
+    else store?.close(id);
+  };
+  const crumb = path?.split("/").filter(Boolean) ?? [];
+  const menu = path ? [
+    { label: t("files.copyRelativePath"), run: () => void clipboard.copy(path) },
+    ...(mode === "git" ? [
+      { label: split ? t("files.inlineDiff") : t("files.sideBySideDiff"), run: () => setSplit(value => !value) },
+      { label: t("files.openInFile"), run: () => onOpenFile(path) },
+    ] : [
+      ...(isEditable ? [{ label: t("common.save"), run: () => void save() }] : []),
+      ...(file?.content !== null && file ? [{ label: t("files.referenceToSession"), run: () => setPreviewPath(path) }] : []),
+    ]),
+  ] : [];
 
   return <div className={`file-workbench workspace-files-page${mode === "git" ? " workspace-git-page" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
-    {target && mode === "git" && changes.value?.isRepo === false
-      ? <div className="empty-state file-preview-empty workspace-state">
-        <span className="icon-tile file-empty-icon"><IconGit /></span>
-        <strong>{t("files.notAGitRepo")}</strong>
-        <p>{t("files.initGitBefore")} <code>pipi.toml</code> {t("files.initGitAfter")}</p>
-        <button type="button" className="btn" onClick={() => onModeChange?.("files")}><IconFile /> {t("files.browseFiles")}</button>
-      </div>
-      : target ? <FilePreview path={view.selected} source={source} loading={preview.loading} error={preview.error} onOpenFile={openFile} minimal
-      scroll={view.selected ? store?.scroll(view.selected) : 0} onScroll={remember}
-      emptyTitle={mode === "git"
-        ? (gitClean ? t("files.noUncommittedChanges") : t("files.selectChangedFile"))
-        : t("files.selectFileTitle")}
-      emptyHint={mode === "git"
-        ? (gitClean ? t("files.workingTreeClean") : t("files.changesEmptyHint"))
-        : t("files.filesEmptyHint")}
-      emptyIcon={mode === "git" ? (gitClean ? <IconCheck /> : <IconGit />) : undefined}
-      emptyTone={gitClean ? "ok" : undefined}
-      emptyExtra={mode === "git"
-        ? (changes.value?.isRepo && !gitClean && !changes.loading ? (
-          <div className="workspace-git-overview">
-            <div className="workspace-git-stat staged"><strong>{summary.staged}</strong><span>{t("files.staged")}</span></div>
-            <div className="workspace-git-stat unstaged"><strong>{summary.unstaged}</strong><span>{t("files.unstaged")}</span></div>
-            <div className="workspace-git-stat untracked"><strong>{summary.untracked}</strong><span>{t("files.untracked")}</span></div>
-          </div>
-        ) : undefined)
-        : (quickEntries.length > 0 ? (
-          <div className="workspace-quick-open">
-            <span className="workspace-quick-open-label">{t("files.quickOpen")}</span>
-            <div className="workspace-quick-open-list">
-              {quickEntries.map(entry => (
-                <button
-                  key={entry.path}
-                  type="button"
-                  title={entry.path}
-                  className={entry.kind === "directory" && view.expanded.includes(entry.path) ? "active" : undefined}
-                  onClick={() => entry.kind === "directory" ? store?.toggleFolder(entry.path) : openFile(entry.path)}
-                >
-                  {entry.kind === "directory" ? <IconFolder /> : <FileGlyph path={entry.path} size="sm" />}
-                  <span className="truncate">{entry.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : undefined)}
-      onReference={mode === "files" ? text => onReference(text, selectedSession) : undefined}
-      referenceDisabled={!validTarget || !canReference}
-      referenceLabel={validTarget ? selectedSession === null ? t("files.addToNewDraft") : t("files.addToDraft", { title: targetTitle }) : t("files.reselectTarget")}
-      referenceOptions={sessions.length > 0 ? <label className="workspace-reference-target">{t("files.referenceToSession")}
-        <select className="text-input" aria-label={t("files.referenceTarget")} value={JSON.stringify(selectedSession)} onChange={event => setSelectedSession(JSON.parse(event.target.value))}>
-          {!validTarget && <option value={JSON.stringify(selectedSession)}>{t("files.targetUnavailable")}</option>}
-          <option value="null">{t("files.newSessionDraft")}</option>
-          {sessions.map(session => <option key={session.id} value={JSON.stringify(session.id)}>{session.title || session.id}</option>)}
-        </select>
-      </label> : undefined} /> : <div className="empty-state file-preview-empty workspace-state">
-        <span className="icon-tile file-empty-icon"><IconFile /></span>
-        <strong>{t("files.noWorkspace")}</strong>
-        <p>{t("files.noWorkspaceHint")}</p>
+    <div className="workbench-editor-area" onKeyDown={event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s" && path) {
+        event.preventDefault();
+        void save();
+      }
+    }}>
+      {view.tabs.length > 0 && <div className="workbench-tabs" role="tablist" aria-label={t("files.openEditors")}
+        onKeyDown={event => {
+          const index = view.tabs.indexOf(view.selected ?? "");
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          const tabs = view.tabs;
+          const next = tabs[(index + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length];
+          event.preventDefault();
+          select(next);
+          const parent = event.currentTarget;
+          requestAnimationFrame(() => parent.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus());
+        }}>
+        {view.tabs.map(id => {
+          const tab = readWorkspaceTab(id);
+          const label = tab.path.split("/").pop();
+          const active = id === view.selected;
+          const dirty = view.drafts.has(id);
+          const sameName = view.tabs.some(other => {
+            const otherTab = readWorkspaceTab(other);
+            return other !== id && otherTab.path !== tab.path && otherTab.path.split("/").pop() === label;
+          });
+          return <div key={id} className={`workbench-tab${active ? " active" : ""}${view.previewTab === id ? " preview" : ""}${dirty ? " dirty" : ""}`}>
+            <button type="button" className="workbench-tab-label" role="tab" title={tab.path} aria-selected={active} tabIndex={active ? 0 : -1}
+              onClick={() => select(id)} onDoubleClick={() => store?.pin(id)}
+              onAuxClick={event => { if (event.button === 1) close(id); }}>
+              <FileGlyph path={tab.path} size="sm" />
+              <span className="truncate">{label}</span>
+              {sameName && <small className="truncate">{tab.path.slice(0, tab.path.lastIndexOf("/"))}</small>}
+              {tab.mode !== "combined" && <small>{t(`files.diffMode.${tab.mode}`)}</small>}
+            </button>
+            <button className="icon-btn small workbench-tab-close" aria-label={t("files.closeEditor", { path: tab.path })} type="button" onClick={() => close(id)}>
+              {dirty && <span className="editor-dirty" />}<IconClose />
+            </button>
+          </div>;
+        })}
       </div>}
-    <WorkspaceRail controller={rail} mode={mode} workspaceName={workspaceDisplayName} root={root}
-      selectedPath={view.selected} source={source} changes={changes.value} loading={preview.loading}
-      error={preview.error} />
+      {path && <div className="workbench-breadcrumbs">
+        <div className="workbench-crumbs" aria-label={t("files.path")} title={path}>
+          {crumb.map((part, index) => <span className="workbench-crumb" key={index}>
+            {index > 0 && <IconCaret />}
+            {index === crumb.length - 1 && <FileGlyph path={path} size="sm" />}
+            <span className="truncate">{part}</span>
+          </span>)}
+        </div>
+        {source?.type === "git" && <span className="workbench-base">{source.diff.base} → {t(selected?.mode === "staged" ? "files.index" : "files.workingTree")}</span>}
+        {isEditable && !readPreview && <button className="workbench-editor-action" type="button" disabled={!draft || savingSelected || saving.current} onClick={() => void save()}>{t("common.save")}</button>}
+        {readPreview && isEditable && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(null)}>{t("files.viewSource")}</button>}
+        {!readPreview && file?.kind === "markdown" && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(path)}>{t("files.renderPreview")}</button>}
+        <ActionMenu label={t("files.editorActions")} actions={menu} />
+      </div>}
+      {saveError && saveError.path === path && <p className="file-error" role="alert">{saveError.message}</p>}
+      {preview.error && isEditable && !readPreview && <p className="file-error" role="alert">{t("files.refreshFailed", { error: preview.error })}</p>}
+      {!path ? <div className="workbench-editor-empty" aria-label={t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}><IconFile /></div>
+        : isEditable && !readPreview ? <WorkspaceTextEditor key={path} path={path} content={draft?.content ?? file.content ?? ""}
+          readOnly={savingSelected} onChange={content => {
+            if (!draft && content === file.content) return;
+            store?.setDraft(path, { content, original: draft?.original ?? file.content ?? "", version: draft?.version ?? file.version });
+          }} onSave={() => void save()} scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember} />
+        : <FilePreview key={previewIdentity} path={path} source={source} loading={preview.loading} error={preview.error}
+          onOpenFile={onOpenFile} minimal={!readPreview} sideBySide={split}
+          scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember}
+          onReference={mode === "files" ? text => onReference(text, selectedSession) : undefined}
+          referenceDisabled={!validTarget || !canReference}
+          referenceLabel={validTarget ? selectedSession === null ? t("files.addToNewDraft") : t("files.addToDraft", { title: targetTitle }) : t("files.reselectTarget")}
+          referenceOptions={sessions.length > 0 ? <label className="workspace-reference-target">{t("files.referenceToSession")}
+            <select className="text-input" aria-label={t("files.referenceTarget")} value={JSON.stringify(selectedSession)} onChange={event => setSelectedSession(JSON.parse(event.target.value))}>
+              {!validTarget && <option value={JSON.stringify(selectedSession)}>{t("files.targetUnavailable")}</option>}
+              <option value="null">{t("files.newSessionDraft")}</option>
+              {sessions.map(session => <option key={session.id} value={JSON.stringify(session.id)}>{session.title || session.id}</option>)}
+            </select>
+          </label> : undefined} />}
+    </div>
+    <WorkspaceRail controller={rail} mode={mode} workspaceName={target?.name ?? root} root={root}
+      selectedPath={path} source={source} changes={changes.value} loading={preview.loading} error={preview.error} />
+    {closing && <ConfirmModal title={t("files.unsavedChanges")} message={t("files.closeUnsavedEditor", { path: closing })}
+      confirmLabel={t("files.discardChanges")} onCancel={() => setClosing(null)} onConfirm={() => store?.close(closing)} />}
   </div>;
 }

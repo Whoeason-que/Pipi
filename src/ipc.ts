@@ -1,5 +1,5 @@
 import type { IconTheme, IconThemeList } from "./files/icon-theme-types";
-import type { WorkspaceListing, WorkspaceFile, WorkspaceChanges, WorkspaceDiff } from "./files/types";
+import type { WorkspaceListing, WorkspaceFile, WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceFileOperation, WorkspaceGitOperation } from "./files/types";
 import type {
   AutomationDefinition,
   AutomationReadView,
@@ -57,7 +57,10 @@ export interface CommandMap {
   list_workspace_files: { args: { agentName: string; path: string }; result: WorkspaceListing };
   preview_workspace_file: { args: { agentName: string; path: string }; result: WorkspaceFile };
   workspace_changes: { args: { agentName: string }; result: WorkspaceChanges };
-  workspace_diff: { args: { agentName: string; path: string }; result: WorkspaceDiff };
+  workspace_diff: { args: { agentName: string; path: string; mode?: WorkspaceDiffMode | null }; result: WorkspaceDiff };
+  workspace_file_action: { args: { agentName: string; path: string; operation: WorkspaceFileOperation }; result: WorkspaceFile | null };
+  workspace_git_action: { args: { agentName: string; repository: string; operation: WorkspaceGitOperation }; result: void };
+  find_workspace_files: { args: { agentName: string; query: string }; result: string[] };
   list_icon_themes: { args: { }; result: IconThemeList };
   get_icon_theme: { args: { }; result: IconTheme | null };
   set_icon_theme: { args: { id?: string | null }; result: IconTheme | null };

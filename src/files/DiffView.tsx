@@ -55,6 +55,7 @@ export const DiffView = memo(function DiffView({
   emptyText,
   hideFileHeaders = false,
   hideSummary = false,
+  sideBySide = false,
 }: {
   patch: string;
   emptyText?: string;
@@ -62,6 +63,7 @@ export const DiffView = memo(function DiffView({
   hideFileHeaders?: boolean;
   /** 工具卡等紧凑容器只要正文，统计条与 hunk 导航由外壳承担。 */
   hideSummary?: boolean;
+  sideBySide?: boolean;
 }) {
   const { t } = useI18n();
   const normalized = useMemo(() => normalizePatch(patch), [patch]);
@@ -88,7 +90,7 @@ export const DiffView = memo(function DiffView({
   };
 
   const options = useMemo<FileDiffOptions<undefined, undefined>>(() => ({
-    diffStyle: "unified",
+    diffStyle: sideBySide ? "split" : "unified",
     diffIndicators: "classic",
     disableFileHeader: hideFileHeaders,
     hunkSeparators: "simple",
@@ -96,7 +98,7 @@ export const DiffView = memo(function DiffView({
     lineDiffType: "word-alt",
     themeType: themeMode,
     preferredHighlighter: "shiki-wasm",
-  }), [hideFileHeaders, themeMode, wrap]);
+  }), [hideFileHeaders, sideBySide, themeMode, wrap]);
 
   const hostStyle = useMemo<DiffHostStyle>(() => ({
     "--diffs-bg": "var(--panel)",

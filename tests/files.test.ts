@@ -178,3 +178,17 @@ test("file icons distinguish common files and configuration names", () => {
   assert.deepEqual(fileGlyph(".env.production"), { label: "ENV", tone: "data" });
   assert.deepEqual(fileGlyph("image.png"), { label: "PNG", tone: "media" });
 });
+
+test("editor previews replace each other, edited buffers stay open, and a moved folder keeps its draft", () => {
+  const store = new WorkspaceViewStore({ name: "test", workspace: "/test" }, "files");
+  store.open("src/a.ts", true);
+  store.open("src/b.ts", true);
+  assert.deepEqual(store.getSnapshot().tabs, ["src/b.ts"]);
+  store.setDraft("src/b.ts", { content: "edit", original: "original", version: "b" });
+  store.open("src/a.ts", true);
+  assert.deepEqual(store.getSnapshot().tabs, ["src/b.ts", "src/a.ts"]);
+  store.replacePath("src", "lib");
+  assert.equal(store.getSnapshot().drafts.get("lib/b.ts")?.content, "edit");
+  store.close("lib/a.ts");
+  assert.equal(store.getSnapshot().selected, "lib/b.ts");
+});

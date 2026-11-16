@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { invoke, onHostReconnect } from "../platform";
 import type { AgentDefinition } from "../types";
-import type { WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceListing } from "./types";
-import { WorkspaceViewStore, type WorkspaceMode } from "./workspace-view";
+import type { WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceFileOperation, WorkspaceGitOperation, WorkspaceListing } from "./types";
+import { emptyWorkspaceView, readWorkspaceTab, WorkspaceViewStore, type WorkspaceMode } from "./workspace-view";
 import { FileResourceCache } from "./resource-cache";
 
 const resources = new FileResourceCache();
@@ -10,7 +10,7 @@ const resources = new FileResourceCache();
 /** 返回值带请求身份：切工作区、文件或目录的第一帧也不能露出上一份内容。 */
 export function useFileResource<T>(identity: string | null, revision: number, load: () => Promise<T>) {
   const [state, setState] = useState<{ identity: string | null; revision: number; value: T | null; error: string; loading: boolean; refreshing: boolean }>({ identity: null, revision: -1, value: null, error: "", loading: false, refreshing: false });
-  const previous = identity === null ? null : state.identity === identity && state.value !== null ? state.value : resources.get<T>(identity);
+  const previous = identity === null ? null : resources.get<T>(identity) ?? (state.identity === identity ? state.value : null);
   useEffect(() => {
     if (identity === null) return;
     let disposed = false;
@@ -30,8 +30,7 @@ export function useFileResource<T>(identity: string | null, revision: number, lo
 }
 
 const noSubscribe = () => () => {};
-const noView = { tabs: [], selected: null, expanded: [], query: "", showHidden: false };
-const emptySnapshot = () => noView;
+const emptySnapshot = () => emptyWorkspaceView;
 
 export type WorkspaceFileTarget = Pick<AgentDefinition, "name" | "workspace">;
 
@@ -49,6 +48,16 @@ export function useWorkspaceFiles(target: WorkspaceFileTarget | null, mode: Work
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   useEffect(() => {
+    const snapshots = stores.current;
+    const protectDrafts = (event: BeforeUnloadEvent) => {
+      if (![...snapshots.values()].some(item => item.getSnapshot().drafts.size)) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", protectDrafts);
+    return () => window.removeEventListener("beforeunload", protectDrafts);
+  }, []);
+  useEffect(() => {
     if (!active) return;
     window.addEventListener("focus", refresh);
     const reconnect = onHostReconnect(refresh);
@@ -57,13 +66,26 @@ export function useWorkspaceFiles(target: WorkspaceFileTarget | null, mode: Work
   useEffect(() => { if (active && !running) refresh(); }, [active, running, refresh]);
   const key = active && target && store ? store.key : null;
   const lookupTarget = target?.workspace || target?.name || "";
+  const selected = view.selected ? readWorkspaceTab(view.selected) : null;
   const rootListing = useFileResource<WorkspaceListing>(key && mode === "files" ? JSON.stringify(["listing", key, ""]) : null, revision,
     () => invoke("list_workspace_files", { agentName: lookupTarget, path: "" }));
-  const changes = useFileResource<WorkspaceChanges>(key && mode === "git" ? JSON.stringify(["changes", key]) : null, revision,
+  const changes = useFileResource<WorkspaceChanges>(key ? JSON.stringify(["changes", lookupTarget]) : null, revision,
     () => invoke("workspace_changes", { agentName: lookupTarget }));
-  const preview = useFileResource<WorkspaceFile | WorkspaceDiff>(key && view.selected ? JSON.stringify(["preview", key, view.selected]) : null, revision,
-    () => mode === "files" ? invoke("preview_workspace_file", { agentName: lookupTarget, path: view.selected! }) : invoke("workspace_diff", { agentName: lookupTarget, path: view.selected! }));
-  return { target, mode, active, store, getStore, view, revision, refresh, rootListing, changes, preview };
+  const preview = useFileResource<WorkspaceFile | WorkspaceDiff>(key && selected ? JSON.stringify(["preview", key, view.selected]) : null, revision, () => {
+    const path = selected!.path;
+    return mode === "files" ? invoke("preview_workspace_file", { agentName: lookupTarget, path }) : invoke("workspace_diff", { agentName: lookupTarget, path, mode: selected!.mode });
+  });
+  const fileAction = async (path: string, operation: WorkspaceFileOperation) => {
+    const saved = await invoke("workspace_file_action", { agentName: lookupTarget, path, operation });
+    if (saved && key) resources.set(JSON.stringify(["preview", key, path]), saved);
+    refresh();
+    return saved;
+  };
+  const gitAction = async (repository: string, operation: WorkspaceGitOperation) => {
+    await invoke("workspace_git_action", { agentName: lookupTarget, repository, operation });
+    refresh();
+  };
+  return { target, lookupTarget, mode, active, store, getStore, view, selected, revision, refresh, rootListing, changes, preview, fileAction, gitAction };
 }
 
 export type WorkspaceFilesState = ReturnType<typeof useWorkspaceFiles>;

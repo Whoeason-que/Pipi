@@ -10,7 +10,7 @@ import type {
 import type { ModelCatalog } from "./catalog";
 import { sessionKey } from "./session-key.ts";
 import { readStored } from "./storage.ts";
-import { DEMO_WORKSPACE, demoWorkspaceChanges, demoWorkspaceDiff, demoWorkspaceFile, demoWorkspaceListing } from "./dev-workspace";
+import { DEMO_WORKSPACE, demoFindWorkspaceFiles, demoWorkspaceChanges, demoWorkspaceDiff, demoWorkspaceFile, demoWorkspaceListing } from "./dev-workspace";
 import { base64ToBytes, bytesToBase64 } from "./terminal/base64";
 
 const demoAgent: AgentDefinition = {
@@ -1191,6 +1191,8 @@ export function installDevMock(): void {
         }
         case "list_workspace_files":
           return Promise.resolve().then(() => demoWorkspaceListing(String(args.agentName ?? ""), String(args.path ?? "")));
+        case "find_workspace_files":
+          return Promise.resolve().then(() => demoFindWorkspaceFiles(String(args.agentName ?? ""), String(args.query ?? "")));
         case "preview_workspace_file":
           return Promise.resolve().then(() => demoWorkspaceFile(String(args.agentName ?? ""), String(args.path ?? "")));
         case "workspace_changes":

@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 
 use super::paths::{relative, resolve, root};
 
-const TEXT_LIMIT: usize = 256 * 1024;
+pub(super) const TEXT_LIMIT: usize = 256 * 1024;
 const MEDIA_LIMIT: usize = 8 * 1024 * 1024;
 const ENTRY_LIMIT: usize = 2000;
 
@@ -47,6 +47,77 @@ pub struct WorkspaceFile {
 
 pub fn list_files(agent: &str, input: &str) -> Result<WorkspaceListing, String> {
     list_at(&root(agent)?, input)
+}
+
+pub fn find_files(agent: &str, query: &str) -> Result<Vec<String>, String> {
+    let root = root(agent)?;
+    let query = query.trim().to_lowercase();
+    if query.is_empty() || query.len() > 512 {
+        return Ok(Vec::new());
+    }
+    let mut matches = Vec::new();
+    let mut directories = vec![root.clone()];
+    let mut visited = 0;
+    while let Some(dir) = directories.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            visited += 1;
+            if visited > 25_000 {
+                break;
+            }
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_dir() {
+                if !matches!(
+                    entry.file_name().to_str(),
+                    Some(".git" | "node_modules" | "bower_components")
+                ) {
+                    directories.push(entry.path());
+                }
+                continue;
+            }
+            if kind.is_file() && entry.file_name() != ".git" {
+                let Ok(path) = relative(&root, &entry.path()) else {
+                    continue;
+                };
+                let lower = path.to_lowercase();
+                let filename = lower.rsplit('/').next().unwrap_or(&lower);
+                let score = if filename == query {
+                    0
+                } else if filename.starts_with(&query) {
+                    1
+                } else if filename.contains(&query) {
+                    2
+                } else if lower.contains(&query) {
+                    3
+                } else if fuzzy_match(filename, &query) {
+                    4
+                } else {
+                    continue;
+                };
+                matches.push((score, path.len(), path));
+            }
+        }
+        if visited > 25_000 {
+            break;
+        }
+    }
+    matches.sort_unstable();
+    Ok(matches
+        .into_iter()
+        .take(50)
+        .map(|(_, _, path)| path)
+        .collect())
+}
+
+fn fuzzy_match(value: &str, query: &str) -> bool {
+    let mut chars = value.chars();
+    query
+        .chars()
+        .all(|needle| chars.any(|character| character == needle))
 }
 
 fn list_at(root: &Path, input: &str) -> Result<WorkspaceListing, String> {

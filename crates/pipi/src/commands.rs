@@ -67,7 +67,8 @@ use pipi_core::commands::{
     WriteTerminalArgs,
 };
 use pipi_core::commands::{
-    ListWorkspaceFilesArgs, PreviewWorkspaceFileArgs, WorkspaceChangesArgs, WorkspaceDiffArgs,
+    FindWorkspaceFilesArgs, ListWorkspaceFilesArgs, PreviewWorkspaceFileArgs, WorkspaceChangesArgs,
+    WorkspaceDiffArgs, WorkspaceFileActionArgs, WorkspaceGitActionArgs,
 };
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::Settings;
@@ -171,6 +172,21 @@ pub async fn workspace_changes(
 #[tauri::command]
 pub async fn workspace_diff(args: InvokeArgs<WorkspaceDiffArgs>) -> Result<WorkspaceDiff, String> {
     pipi_core::commands::workspace_diff(args.0).await
+}
+
+#[tauri::command]
+pub async fn workspace_file_action(args: InvokeArgs<WorkspaceFileActionArgs>) -> Result<Option<WorkspaceFile>, String> {
+    pipi_core::commands::workspace_file_action(args.0).await
+}
+
+#[tauri::command]
+pub async fn workspace_git_action(args: InvokeArgs<WorkspaceGitActionArgs>) -> Result<(), String> {
+    pipi_core::commands::workspace_git_action(args.0).await
+}
+
+#[tauri::command]
+pub async fn find_workspace_files(args: InvokeArgs<FindWorkspaceFilesArgs>) -> Result<Vec<String>, String> {
+    pipi_core::commands::find_workspace_files(args.0).await
 }
 
 #[tauri::command]

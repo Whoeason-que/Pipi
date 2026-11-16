@@ -1,0 +1,299 @@
+import { useContext, useRef, useState, type ReactNode } from "react";
+import { ContextMenu, Dialog, DropdownMenu } from "radix-ui";
+import { LayoutContext } from "../app/layout-context";
+import { ScopeRadioMenu } from "../app/WorkspaceScopeBar";
+import ActionMenu from "../components/ActionMenu";
+import ConfirmModal from "../components/ConfirmModal";
+import { useI18n } from "../i18n";
+import { IconCaret, IconCheck, IconChevronDown, IconFile, IconGitBranch, IconPlus, IconRefresh } from "../icons";
+import { gitStatusMeta } from "./diff";
+import { FileGlyph, FolderGlyph } from "./FileGlyph";
+import { gitTab } from "./workspace-view";
+import type { WorkspaceChange, WorkspaceDiffMode, WorkspaceGitOperation } from "./types";
+import type { WorkspaceFilesState } from "./use-workspace-files";
+
+type Change = WorkspaceChange & { mode: WorkspaceDiffMode };
+type GroupKind = "conflicts" | "staged" | "working";
+
+export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFilesState; onOpenFile: (path: string) => void }) {
+  const { t } = useI18n();
+  const { closeNavigation } = useContext(LayoutContext);
+  const { changes, store, view } = state;
+  const [repoPath, setRepoPath] = useState<string | null>(null);
+  const [tree, setTree] = useState(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [messages, setMessages] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [discarding, setDiscarding] = useState<Change | null>(null);
+  const [branchDialog, setBranchDialog] = useState(false);
+  const [branchName, setBranchName] = useState("");
+  const pending = useRef(false);
+  const repos = changes.value?.repositories ?? [];
+  const repo = repos.find(entry => entry.path === repoPath) ?? repos[0];
+  const message = messages[repo?.path ?? ""] ?? "";
+  const setMessage = (value: string) => setMessages(previous => ({ ...previous, [repo?.path ?? ""]: value }));
+  const files = (changes.value?.files ?? []).filter(entry =>
+    !repo || repos.length < 2 || !entry.repository || entry.repository === repo.name);
+  const groups: { key: GroupKind; label: string; files: Change[] }[] = [
+    { key: "conflicts", label: t("files.mergeChanges"), files: [] },
+    { key: "staged", label: t("files.stagedChanges"), files: [] },
+    { key: "working", label: t("files.changes"), files: [] },
+  ];
+  for (const file of files) {
+    const meta = gitStatusMeta(file.status);
+    if (meta.tone === "conflict") {
+      groups[0].files.push({ ...file, mode: "working" });
+      continue;
+    }
+    if (meta.staged) groups[1].files.push({ ...file, mode: "staged" });
+    if (meta.unstaged) groups[2].files.push({ ...file, mode: meta.tone === "untracked" ? "untracked" : "working" });
+  }
+  const run = async (operation: WorkspaceGitOperation) => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await state.gitAction(repo?.path ?? "", operation);
+      if (operation.kind === "commit") setMessages(current => (
+        current[repo?.path ?? ""] === operation.message ? { ...current, [repo?.path ?? ""]: "" } : current
+      ));
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
+  const open = (file: Change) => {
+    store?.open(gitTab(file.path, file.mode), true);
+    closeNavigation();
+  };
+  const toggle = (key: string) => setCollapsed(current => {
+    const next = new Set(current);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  });
+  const commit = () => {
+    if (!busy && message.trim() && groups[1].files.length > 0 && groups[0].files.length === 0) {
+      void run({ kind: "commit", message });
+    }
+  };
+  const commitDisabled = busy || !message.trim() || !groups[1].files.length || Boolean(groups[0].files.length);
+  const renderRow = (file: Change, group: GroupKind, depth?: number) => (
+    <ChangeRow key={file.path} file={file} depth={depth} group={group}
+      selected={view.selected === gitTab(file.path, file.mode) || view.selected === file.path}
+      disabled={busy} onOpen={() => open(file)}
+      onPin={() => store?.pin(gitTab(file.path, file.mode))}
+      onStage={() => void run({ kind: group === "staged" ? "unstage" : "stage", paths: [file.path] })}
+      onDiscard={() => setDiscarding(file)}
+      onOpenFile={file.status[file.mode === "staged" ? 0 : 1] === "D" ? undefined : () => {
+        onOpenFile(file.path);
+        closeNavigation();
+      }} />
+  );
+  const toggleTree = () => setTree(value => !value);
+  const collapseGroups = () => setCollapsed(new Set(groups.map(group => group.key)));
+  const changeView = tree ? t("files.viewAsList") : t("files.viewAsTree");
+  const notRepo = changes.value?.isRepo === false;
+  return <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
+    <div className="sb-sec workbench-pane-title">
+      <span>{t("files.sourceControl")}</span>
+      <ActionMenu label={t("files.sourceControlActions")} actions={[
+        { label: t("common.refresh"), run: state.refresh },
+        { label: changeView, run: toggleTree },
+        { label: t("files.collapseAll"), run: collapseGroups },
+      ]} />
+    </div>
+    {!state.target ? <p className="file-notice">{t("files.noWorkspaceHintSidebar")}</p> : <>
+      <div className="workbench-section-header">
+        <div className="workbench-section-title"><IconCaret expanded />{t("files.changes")}</div>
+        <div className="workbench-actions">
+          <button type="button" className="icon-btn small" aria-label={t("common.refresh")} title={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
+          <ActionMenu label={t("files.changeActions")} actions={[
+            { label: changeView, run: toggleTree },
+            { label: t("files.collapseAll"), run: collapseGroups },
+          ]} />
+        </div>
+      </div>
+      {changes.loading && <p className="file-notice" role="status">{t("files.readingGitStatus")}</p>}
+      {changes.error && <p className="file-error" role="alert">{changes.error}</p>}
+      {error && <p className="file-error" role="alert">{error}</p>}
+      {notRepo && <div className="scm-message">
+        <p>{t("files.notGitRepoDetected")}</p>
+        <button type="button" className="scm-primary" disabled={busy} onClick={() => void run({ kind: "init" })}>{t("files.initializeRepository")}</button>
+      </div>}
+      {changes.value?.isRepo && <>
+        {repos.length > 1 && <DropdownMenu.Root>
+          <DropdownMenu.Trigger className="scm-repo-trigger" aria-label={t("files.selectRepository")}>
+            <IconGitBranch /><span className="truncate">{repo?.name}</span><IconChevronDown />
+          </DropdownMenu.Trigger>
+          <ScopeRadioMenu options={repos.map(entry => ({ value: entry.path, label: entry.name, description: entry.branch || entry.path }))}
+            value={repo?.path ?? ""} onSelect={path => { setRepoPath(path); setError(""); }} ariaLabel={t("files.selectRepository")} />
+        </DropdownMenu.Root>}
+        <form className="scm-commit" onSubmit={event => { event.preventDefault(); commit(); }}>
+          <textarea className="workbench-input" rows={2} aria-label={t("files.commitMessage")} value={message}
+            placeholder={t("files.commitMessagePlaceholder", { key: /mac/i.test(navigator.platform) ? "⌘" : "Ctrl" })}
+            onChange={event => setMessage(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                commit();
+              }
+            }} />
+          <button type="submit" className="scm-primary" disabled={commitDisabled}><IconCheck />{t("files.commit")}</button>
+        </form>
+        <div className="workspace-file-list scm-resource-list" aria-label={t("files.gitChangesList")}>
+          {groups.filter(group => group.files.length > 0).map(group => {
+            const closed = collapsed.has(group.key);
+            const operation = group.key === "staged" ? "unstage" : "stage";
+            return <section key={group.key} className="scm-group">
+              <div className="scm-group-header">
+                <button type="button" className="scm-row-open" aria-expanded={!closed} onClick={() => toggle(group.key)}>
+                  <IconCaret expanded={!closed} /><span className="truncate">{group.label}</span>
+                </button>
+                {group.key !== "conflicts" && <button type="button" className="icon-btn small scm-row-action"
+                  title={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
+                  aria-label={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
+                  disabled={busy} onClick={() => void run({ kind: operation, paths: group.files.map(file => file.path) })}>
+                  {operation === "stage" ? <IconPlus /> : <span className="scm-minus" />}
+                </button>}
+                <span className="scm-count-pill">{group.files.length}</span>
+              </div>
+              {!closed && (tree
+                ? <ChangeTree files={group.files} render={(file, depth) => renderRow(file, group.key, depth)} />
+                : group.files.map(file => renderRow(file, group.key)))}
+            </section>;
+          })}
+          {files.length === 0 && <p className="file-notice">{t("files.noUncommittedChanges")}</p>}
+        </div>
+        {repo?.branch && <DropdownMenu.Root>
+          <DropdownMenu.Trigger className="scm-branch" disabled={busy} title={t("files.switchBranch")}>
+            <IconGitBranch /><span className="truncate">{repo.branch}</span>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal><DropdownMenu.Content className="action-menu scm-branches" side="top" align="start">
+            <DropdownMenu.Item className="action-menu-item" onSelect={() => setTimeout(() => { setBranchName(""); setBranchDialog(true); }, 0)}>
+              {t("files.createBranch")}
+            </DropdownMenu.Item>
+            {repo.branches?.map(name => <DropdownMenu.Item key={name} className="action-menu-item" disabled={name === repo.branch}
+              onSelect={() => void run({ kind: "switchBranch", name })}>{name}</DropdownMenu.Item>)}
+          </DropdownMenu.Content></DropdownMenu.Portal>
+        </DropdownMenu.Root>}
+      </>}
+    </>}
+    <Dialog.Root open={branchDialog} onOpenChange={setBranchDialog}>
+      <Dialog.Portal><Dialog.Overlay className="workbench-quick-overlay" />
+        <Dialog.Content className="workbench-quick-open" aria-describedby={undefined}>
+          <Dialog.Title className="sr-only">{t("files.createBranch")}</Dialog.Title>
+          <form className="workbench-quick-input" onSubmit={event => {
+            event.preventDefault();
+            if (!branchName.trim()) return;
+            setBranchDialog(false);
+            void run({ kind: "createBranch", name: branchName.trim() });
+          }}>
+            <IconGitBranch />
+            <input aria-label={t("files.branchName")} placeholder={t("files.branchName")} value={branchName} onChange={event => setBranchName(event.target.value)} />
+            <button type="submit" className="scm-primary" disabled={!branchName.trim()}>{t("common.create")}</button>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+    {discarding && <ConfirmModal title={t("files.discardChanges")} message={t(discarding.mode === "untracked" ? "files.deleteWorkspaceEntry" : "files.discardConfirmation", { path: discarding.path })}
+      confirmLabel={t("files.discardChanges")} onCancel={() => setDiscarding(null)}
+      onConfirm={() => run({ kind: "discard", path: discarding.path, untracked: discarding.mode === "untracked" })} />}
+  </div>;
+}
+
+function ChangeRow({ file, group, depth, selected, disabled, onOpen, onPin, onStage, onDiscard, onOpenFile }: {
+  file: Change;
+  group: GroupKind;
+  depth?: number;
+  selected: boolean;
+  disabled: boolean;
+  onOpen: () => void;
+  onPin: () => void;
+  onStage: () => void;
+  onDiscard: () => void;
+  onOpenFile?: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const status = group === "conflicts" || file.mode === "untracked" ? file.status : file.mode === "staged" ? file.status[0] + " " : " " + file.status[1];
+  const meta = gitStatusMeta(status, locale);
+  const slash = file.path.lastIndexOf("/");
+  const label = file.path.slice(slash + 1);
+  const actionLabel = t(group === "staged" ? "files.unstageChanges" : "files.stageChanges");
+  return <ContextMenu.Root>
+    <ContextMenu.Trigger asChild>
+      <div className={`scm-row${selected ? " active" : ""}`} style={{ paddingLeft: depth === undefined ? 16 : 26 + depth * 16 }}>
+        <button type="button" className="scm-row-open" aria-pressed={selected} title={file.path} onClick={onOpen} onDoubleClick={onPin}>
+          <FileGlyph path={file.path} size="sm" />
+          <span className={`truncate scm-filename ${meta.tone}`}>{label}</span>
+          {depth === undefined && slash >= 0 && <span className="truncate scm-directory">{file.path.slice(0, slash)}</span>}
+        </button>
+        <div className="scm-row-actions">
+          {onOpenFile && <button type="button" className="icon-btn small scm-row-action" title={t("files.openInFile")} aria-label={t("files.openInFile")} onClick={onOpenFile}><IconFile /></button>}
+          {group === "working" && <button type="button" className="icon-btn small scm-row-action" title={t("files.discardChanges")}
+            aria-label={t("files.discardChanges")} disabled={disabled} onClick={onDiscard}>↶</button>}
+          <button type="button" className="icon-btn small scm-row-action" title={actionLabel} aria-label={actionLabel} disabled={disabled} onClick={onStage}>
+            {group === "staged" ? <span className="scm-minus" /> : <IconPlus />}
+          </button>
+        </div>
+        <span className={`scm-status-badge ${meta.tone}`} title={meta.label}>{file.mode === "untracked" ? "U" : group === "conflicts" ? "!" : meta.code.trim()}</span>
+      </div>
+    </ContextMenu.Trigger>
+    <ContextMenu.Portal><ContextMenu.Content className="action-menu" aria-label={file.path}>
+      <ContextMenu.Item className="action-menu-item" onSelect={onOpen}>{t("files.openChanges")}</ContextMenu.Item>
+      {onOpenFile && <ContextMenu.Item className="action-menu-item" onSelect={onOpenFile}>{t("files.openInFile")}</ContextMenu.Item>}
+      <ContextMenu.Item className="action-menu-item" disabled={disabled} onSelect={onStage}>{actionLabel}</ContextMenu.Item>
+      {group === "working" && <ContextMenu.Item className="action-menu-item danger" disabled={disabled}
+        onSelect={() => setTimeout(onDiscard, 0)}>{t("files.discardChanges")}</ContextMenu.Item>}
+    </ContextMenu.Content></ContextMenu.Portal>
+  </ContextMenu.Root>;
+}
+
+function ChangeTree({ files, render, path = "", depth = 0 }: {
+  files: Change[];
+  render: (file: Change, depth: number) => ReactNode;
+  path?: string;
+  depth?: number;
+}) {
+  const folders = new Map<string, Change[]>();
+  const here: Change[] = [];
+  for (const file of files) {
+    const tail = path ? file.path.slice(path.length + 1) : file.path;
+    const slash = tail.indexOf("/");
+    if (slash < 0) here.push(file);
+    else {
+      const name = tail.slice(0, slash);
+      const entries = folders.get(name) ?? [];
+      entries.push(file);
+      folders.set(name, entries);
+    }
+  }
+  return <>
+    {[...folders].sort(([a], [b]) => a.localeCompare(b)).map(([name, entries]) => (
+      <ChangeFolder key={name} name={name} path={path ? `${path}/${name}` : name} files={entries} depth={depth} render={render} />
+    ))}
+    {here.map(file => render(file, depth))}
+  </>;
+}
+
+function ChangeFolder({ name, path, files, depth, render }: {
+  name: string;
+  path: string;
+  files: Change[];
+  depth: number;
+  render: (file: Change, depth: number) => ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  return <div>
+    <button className="scm-row" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
+      style={{ paddingLeft: 12 + depth * 16 }}>
+      <IconCaret expanded={expanded} /><FolderGlyph path={path} expanded={expanded} />
+      <span className="truncate">{name}</span>
+    </button>
+    {expanded && <ChangeTree path={path} files={files} depth={depth + 1} render={render} />}
+  </div>;
+}

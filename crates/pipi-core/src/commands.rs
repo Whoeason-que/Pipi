@@ -15,7 +15,10 @@ use serde_json::Value;
 
 use crate::settings::{self, Settings};
 use crate::tools::browser::{BrowserBounds, BrowserViewState};
-use crate::workspace::{WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceListing};
+use crate::workspace::{
+    WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceFile, WorkspaceFileOperation,
+    WorkspaceGitOperation, WorkspaceListing,
+};
 use pipi_agent::stats::SessionStats;
 use pipi_protocol::automation::{
     AutomationDefinition, AutomationRun, AutomationRunTrigger, MAX_RUNS_PER_AUTOMATION,
@@ -56,6 +59,9 @@ pub const COMMANDS: &[&str] = &[
     "preview_workspace_file",
     "workspace_changes",
     "workspace_diff",
+    "workspace_file_action",
+    "workspace_git_action",
+    "find_workspace_files",
     "list_icon_themes",
     "get_icon_theme",
     "set_icon_theme",
@@ -302,7 +308,7 @@ pub fn mcp_status(
     runtime.mcp_status(&args.agent_name)
 }
 
-// ============ 工作区只读预览 ============
+// ============ 工作区文件与 Git ============
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -351,10 +357,52 @@ pub async fn workspace_changes(args: WorkspaceChangesArgs) -> Result<WorkspaceCh
 pub struct WorkspaceDiffArgs {
     pub agent_name: String,
     pub path: String,
+    pub mode: Option<WorkspaceDiffMode>,
 }
 
 pub async fn workspace_diff(args: WorkspaceDiffArgs) -> Result<WorkspaceDiff, String> {
-    crate::workspace::diff(&args.agent_name, &args.path).await
+    crate::workspace::diff_with_mode(&args.agent_name, &args.path, args.mode.unwrap_or_default()).await
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceFileActionArgs {
+    pub agent_name: String,
+    pub path: String,
+    pub operation: WorkspaceFileOperation,
+}
+
+pub async fn workspace_file_action(args: WorkspaceFileActionArgs) -> Result<Option<WorkspaceFile>, String> {
+    tokio::task::spawn_blocking(move || {
+        crate::workspace::file_action(&args.agent_name, &args.path, args.operation)
+    })
+    .await
+    .map_err(|e| format!("Workspace file operation failed: {e}"))?
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceGitActionArgs {
+    pub agent_name: String,
+    pub repository: String,
+    pub operation: WorkspaceGitOperation,
+}
+
+pub async fn workspace_git_action(args: WorkspaceGitActionArgs) -> Result<(), String> {
+    crate::workspace::git_action(&args.agent_name, &args.repository, args.operation).await
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FindWorkspaceFilesArgs {
+    pub agent_name: String,
+    pub query: String,
+}
+
+pub async fn find_workspace_files(args: FindWorkspaceFilesArgs) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || crate::workspace::find_files(&args.agent_name, &args.query))
+        .await
+        .map_err(|e| format!("Workspace file search failed: {e}"))?
 }
 
 pub fn get_settings() -> Settings {
@@ -1686,6 +1734,9 @@ pub async fn dispatch(
         "preview_workspace_file" => to_value(preview_workspace_file(parse(args)?).await?),
         "workspace_changes" => to_value(workspace_changes(parse(args)?).await?),
         "workspace_diff" => to_value(workspace_diff(parse(args)?).await?),
+        "workspace_file_action" => to_value(workspace_file_action(parse(args)?).await?),
+        "workspace_git_action" => to_value(workspace_git_action(parse(args)?).await?),
+        "find_workspace_files" => to_value(find_workspace_files(parse(args)?).await?),
         "list_icon_themes" => to_value(list_icon_themes().await?),
         "get_icon_theme" => to_value(get_icon_theme().await?),
         "set_icon_theme" => to_value(set_icon_theme(parse(args)?).await?),
@@ -1812,8 +1863,8 @@ mod tests {
         assert_eq!(unique.len(), COMMANDS.len(), "COMMANDS 存在重复命令名");
         assert_eq!(
             COMMANDS.len(),
-            89,
-            "宿主命令数应为 89（前端 CommandMap 同步）"
+            92,
+            "宿主命令数应为 92（前端 CommandMap 同步）"
         );
     }
 

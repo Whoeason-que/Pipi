@@ -46,6 +46,7 @@ async fn patch(path: &str) -> pipi_core::workspace::WorkspaceDiff {
     commands::workspace_diff(WorkspaceDiffArgs {
         agent_name: "preview".into(),
         path: path.into(),
+        mode: None,
     })
     .await
     .unwrap()
@@ -112,7 +113,8 @@ async fn workspace_commands_cover_file_preview_and_git_lifecycle_without_changin
         assert!(
             commands::workspace_diff(WorkspaceDiffArgs {
                 agent_name: "preview".into(),
-                path: path.into()
+                path: path.into(),
+                mode: None,
             })
             .await
             .is_err()
@@ -196,6 +198,252 @@ async fn workspace_commands_cover_file_preview_and_git_lifecycle_without_changin
     assert_eq!(
         std::fs::read_to_string(root.join("--odd\nfile.txt")).unwrap(),
         "new\n"
+    );
+    std::fs::remove_dir_all(&home).unwrap();
+}
+
+#[tokio::test]
+async fn file_actions_check_versions_and_protect_workspace_boundaries() {
+    use pipi_core::{
+        commands::{FindWorkspaceFilesArgs, WorkspaceFileActionArgs},
+        workspace::WorkspaceFileOperation::*,
+    };
+
+    let _guard = HOME_LOCK.lock().unwrap();
+    let home = temp_dir("workspace-file-actions");
+    let _env = Environment::isolated(&home);
+    let root = home.join("project");
+    std::fs::create_dir(&root).unwrap();
+    let agent_name = root.to_str().unwrap();
+    let apply = |path: &str, operation| {
+        commands::workspace_file_action(WorkspaceFileActionArgs {
+            agent_name: agent_name.into(),
+            path: path.into(),
+            operation,
+        })
+    };
+    apply("src", CreateFolder).await.unwrap();
+    apply("src/app.ts", CreateFile).await.unwrap();
+    let original = commands::preview_workspace_file(PreviewWorkspaceFileArgs {
+        agent_name: agent_name.into(),
+        path: "src/app.ts".into(),
+    })
+    .await
+    .unwrap();
+    let saved = apply(
+        "src/app.ts",
+        Save {
+            content: "export const app = 1;\n".into(),
+            version: original.version.clone(),
+        },
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_ne!(saved.version, original.version);
+    assert!(
+        apply(
+            "src/app.ts",
+            Save {
+                content: "stale".into(),
+                version: original.version
+            }
+        )
+        .await
+        .is_err()
+    );
+    assert!(apply("src/app.ts", CreateFile).await.is_err());
+    assert!(apply("../escape", CreateFile).await.is_err());
+    assert!(apply(".git/config", CreateFile).await.is_err());
+    apply(
+        "src/app.ts",
+        Rename {
+            destination: "src/application.ts".into(),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        commands::find_workspace_files(FindWorkspaceFilesArgs {
+            agent_name: agent_name.into(),
+            query: "applts".into(),
+        })
+        .await
+        .unwrap(),
+        vec!["src/application.ts"]
+    );
+    apply(
+        "src",
+        Copy {
+            destination: "copy".into(),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(root.join("copy/application.ts")).unwrap(),
+        saved.content.unwrap()
+    );
+    apply("copy", Delete).await.unwrap();
+    assert!(!root.join("copy").exists());
+    std::fs::create_dir(root.join("src/.git")).unwrap();
+    assert!(apply("src", Delete).await.is_err());
+    assert!(root.join("src/.git").is_dir());
+    std::fs::remove_dir_all(&home).unwrap();
+}
+
+#[tokio::test]
+async fn git_actions_preserve_separate_index_and_working_versions() {
+    use pipi_core::{
+        commands::WorkspaceGitActionArgs,
+        workspace::{WorkspaceDiffMode, WorkspaceGitOperation::*},
+    };
+
+    let _guard = HOME_LOCK.lock().unwrap();
+    let home = temp_dir("workspace-git-actions");
+    let _env = Environment::isolated(&home);
+    let root = home.join("project");
+    std::fs::create_dir(&root).unwrap();
+    let agent_name = root.to_str().unwrap();
+    let apply = |operation| {
+        commands::workspace_git_action(WorkspaceGitActionArgs {
+            agent_name: agent_name.into(),
+            repository: String::new(),
+            operation,
+        })
+    };
+    apply(Init).await.unwrap();
+    git(&root, &["config", "user.name", "Fixture"]);
+    git(&root, &["config", "user.email", "fixture@example.invalid"]);
+    let name = "memory [spec].txt";
+    let file = root.join(name);
+    let paths = vec![name.to_owned()];
+    std::fs::write(&file, "untracked\n").unwrap();
+    let diff = |mode| {
+        commands::workspace_diff(WorkspaceDiffArgs {
+            agent_name: agent_name.into(),
+            path: name.into(),
+            mode: Some(mode),
+        })
+    };
+
+    assert!(
+        diff(WorkspaceDiffMode::Untracked)
+            .await
+            .unwrap()
+            .patch
+            .contains("+untracked")
+    );
+    apply(Stage {
+        paths: paths.clone(),
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        diff(WorkspaceDiffMode::Staged).await.unwrap().base,
+        "Empty tree"
+    );
+    apply(Unstage {
+        paths: paths.clone(),
+    })
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "untracked\n");
+    apply(Stage {
+        paths: paths.clone(),
+    })
+    .await
+    .unwrap();
+    let hooks = root.join(".git/hooks");
+    std::fs::create_dir_all(&hooks).unwrap();
+    std::fs::write(
+        hooks.join("pre-commit"),
+        "#!/bin/sh\necho unexpected > HOOK_RAN\nexit 1\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(
+            hooks.join("pre-commit"),
+            std::fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+    }
+    apply(Commit {
+        message: "Initial snapshot".into(),
+    })
+    .await
+    .unwrap();
+    assert!(!root.join("HOOK_RAN").exists());
+
+    std::fs::write(&file, "staged\n").unwrap();
+    apply(Stage {
+        paths: paths.clone(),
+    })
+    .await
+    .unwrap();
+    std::fs::write(&file, "working\n").unwrap();
+    let staged = diff(WorkspaceDiffMode::Staged).await.unwrap();
+    assert_eq!(staged.base, "HEAD");
+    assert!(staged.patch.contains("+staged") && !staged.patch.contains("+working"));
+    let working = diff(WorkspaceDiffMode::Working).await.unwrap();
+    assert_eq!(working.base, "Index");
+    assert!(working.patch.contains("-staged") && working.patch.contains("+working"));
+    apply(Discard {
+        path: name.into(),
+        untracked: false,
+    })
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "staged\n");
+    std::fs::write(&file, "keep outside the commit\n").unwrap();
+    apply(Commit {
+        message: "Commit only the index".into(),
+    })
+    .await
+    .unwrap();
+    assert!(
+        diff(WorkspaceDiffMode::Staged)
+            .await
+            .unwrap()
+            .patch
+            .is_empty()
+    );
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "keep outside the commit\n"
+    );
+    let status = commands::workspace_changes(WorkspaceChangesArgs {
+        agent_name: agent_name.into(),
+    })
+    .await
+    .unwrap();
+    let original_branch = status.repositories[0].branch.clone().unwrap();
+    apply(CreateBranch {
+        name: "test-branch".into(),
+    })
+    .await
+    .unwrap();
+    apply(SwitchBranch {
+        name: original_branch.clone(),
+    })
+    .await
+    .unwrap();
+    let status = commands::workspace_changes(WorkspaceChangesArgs {
+        agent_name: agent_name.into(),
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        status.repositories[0].branch.as_deref(),
+        Some(original_branch.as_str())
+    );
+    assert!(
+        status.repositories[0]
+            .branches
+            .iter()
+            .any(|name| name == "test-branch")
     );
     std::fs::remove_dir_all(&home).unwrap();
 }

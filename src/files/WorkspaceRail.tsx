@@ -125,7 +125,6 @@ function CurrentInfo({ label, selectedPath, source, status, loading, error, pars
         </div>
         <div className="right-rail-kv"><span>{t("files.diffBase")}</span><span className="mono">{source.diff.base}</span></div>
         {source.diff.truncated && <p className="caption right-rail-note">{t("files.truncatedDiffNote")}</p>}
-        <p className="caption right-rail-note">{t("files.mergedDiffNote")}</p>
       </section>
     </>}
   </>;
@@ -162,7 +161,6 @@ function WorkspaceInfo({ mode, workspaceName, root, summary, changes, selectedPa
           <div className="right-rail-stat"><span>{t("files.untracked")}</span><strong>{summary.untracked}</strong></div>
           <div className="right-rail-stat"><span>{t("files.total")}</span><strong>{summary.total}</strong></div>
         </div>
-        <p className="caption right-rail-note">{t("files.gitReadOnlyNote")}</p>
       </>}
     </section>}
     {mode === "files" && <section className="right-rail-section">

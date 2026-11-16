@@ -64,3 +64,9 @@ export function demoWorkspaceDiff(target: string, path: string): WorkspaceDiff {
   const patch = patches[path];
   return { path, base: "HEAD", patch, truncated: false };
 }
+
+export function demoFindWorkspaceFiles(target: string, query: string): string[] {
+  validateTarget(target);
+  const needle = query.trim().toLowerCase();
+  return needle ? Object.keys(files).filter(path => path.toLowerCase().includes(needle)) : [];
+}
