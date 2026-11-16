@@ -13,7 +13,9 @@
 use std::path::{Path, PathBuf};
 
 use crate::av::sources::{self, SourceSkill, SourceSpec};
-use crate::av::store::{self, SkillLockEntry, SourceType, VerifyOutcome, short_hash};
+use crate::av::store::{
+    self, SkillLockEntry, SourceType, VerifyOutcome, short_hash, short_revision,
+};
 
 /// 选择要安装哪些技能。
 #[derive(Debug, Clone)]
@@ -24,6 +26,23 @@ pub enum Selection {
     Only(Vec<String>),
     /// 恰好一个才装；多个时报错并列出可选项（CLI 的默认）。
     Auto,
+}
+
+impl Selection {
+    /// 解析 `--skill` 与 `--all` 的组合；`conflict` 保留调用方的错误文案。
+    pub fn from_names(names: &[String], all: bool, conflict: &str) -> Result<Self, String> {
+        match (names.is_empty(), all) {
+            (false, true) => Err(conflict.into()),
+            (false, false) => {
+                for name in names {
+                    crate::av::skills::validate_skill_name(name)?;
+                }
+                Ok(Self::Only(names.to_vec()))
+            }
+            (true, true) => Ok(Self::All),
+            (true, false) => Ok(Self::Auto),
+        }
+    }
 }
 
 /// 一个已安装/待安装的技能。
@@ -255,7 +274,6 @@ fn locate_skill(root: &Path, entry: &SkillLockEntry) -> Result<SourceSkill, Stri
                 name: meta.name.clone(),
                 dir,
                 relative: skill_path.to_string(),
-                meta,
             });
         }
     }
@@ -460,10 +478,6 @@ impl SyncPlan {
         }
         Ok(())
     }
-}
-
-fn short_revision(revision: &str) -> &str {
-    &revision[..revision.len().min(12)]
 }
 
 #[cfg(test)]

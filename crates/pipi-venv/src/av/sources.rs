@@ -411,7 +411,6 @@ pub fn resolve_revision(url: &str, reference: Option<&str>) -> Result<String, St
 pub struct GitFetch {
     pub worktree: PathBuf,
     pub revision: String,
-    pub reference: Option<String>,
 }
 
 impl Drop for GitFetch {
@@ -475,7 +474,6 @@ fn fetch_at_in(
         return Ok(GitFetch {
             worktree,
             revision: revision.to_string(),
-            reference: reference.map(str::to_string),
         });
     }
     // 兜底：按 ref 浅取并复核 commit 一致（ref 在解析后移动即 fail-closed）
@@ -506,7 +504,6 @@ fn fetch_at_in(
     Ok(GitFetch {
         worktree,
         revision: revision.to_string(),
-        reference: reference.map(str::to_string),
     })
 }
 
@@ -520,7 +517,6 @@ pub struct SourceSkill {
     pub dir: PathBuf,
     /// 相对来源根路径（`/` 分隔；来源根自身即技能时为 `.`）。
     pub relative: String,
-    pub meta: SkillMeta,
 }
 
 /// 发现结果：合法技能 + 被跳过的目录（含原因，供 CLI 提示）。
@@ -628,16 +624,12 @@ fn collect_from_dir(
         match skills::read_skill_meta(&canonical) {
             Some(meta) if seen_names.insert(meta.name.clone()) => {
                 discovery.skills.push(SourceSkill {
-                    name: meta.name.clone(),
+                    name: meta.name,
                     dir: canonical,
                     relative,
-                    meta,
                 });
             }
-            Some(meta) => {
-                // 同名先发现者赢：静默跳过（与 load_skill_sources 一致）
-                let _ = meta;
-            }
+            Some(_) => {}
             None => discovery.skipped.push((
                 relative,
                 "SKILL.md 缺失 name/description 或名称形状非法".to_string(),

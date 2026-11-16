@@ -171,10 +171,7 @@ pub fn confirm(assume_yes: bool, prompt: &str) -> Result<(), String> {
 
 /// 与契约同目录的解析锁路径。
 pub fn lock_path_for(contract: &Path) -> PathBuf {
-    contract
-        .parent()
-        .unwrap_or_else(|| Path::new("."))
-        .join(crate::av::store::SKILL_LOCK_FILENAME)
+    crate::av::store::lock_path_for_path(contract)
 }
 
 /// 选定契约文件：显式 `--contract` > cwd 向上发现的最近 `agent.toml`。
@@ -203,7 +200,7 @@ pub fn choose_contract(explicit: Option<&str>) -> Result<PathBuf, String> {
 
 /// 短修订（commit 前 12 位）。
 pub fn short_revision(revision: &str) -> &str {
-    &revision[..revision.len().min(12)]
+    crate::av::store::short_revision(revision)
 }
 
 #[cfg(test)]

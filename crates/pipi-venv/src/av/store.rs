@@ -157,6 +157,11 @@ pub(crate) fn short_hash(content_hash: &str) -> &str {
     &hex[..hex.len().min(12)]
 }
 
+/// 修订的短标识（commit 前 12 位）。
+pub(crate) fn short_revision(revision: &str) -> &str {
+    &revision[..revision.len().min(12)]
+}
+
 /// 锁文件（agent.lock 与 `~/.av/skills.lock` 索引共用）。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -441,20 +446,15 @@ pub fn hash_skill_content(content: &SkillContent) -> Result<String, String> {
         let bytes = fs::read(path).map_err(|e| format!("无法读取 {}: {e}", path.display()))?;
         hasher.update(&bytes);
     }
-    Ok(format!("sha256:{}", to_hex(&hasher.finalize())))
+    Ok(format!(
+        "sha256:{}",
+        pipi_protocol::text::hex(&hasher.finalize())
+    ))
 }
 
 /// 扫描 + 哈希一个技能目录。
 pub fn hash_skill_dir(dir: &Path) -> Result<String, String> {
     hash_skill_content(&scan_skill_content(dir)?)
-}
-
-fn to_hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        out.push_str(&format!("{byte:02x}"));
-    }
-    out
 }
 
 // ============ 发布 ============
@@ -557,6 +557,28 @@ pub fn remove_version(name: &str, content_hash: &str) -> Result<bool, String> {
     Ok(true)
 }
 
+/// 从 store 索引与磁盘移除一个技能的全部版本；返回移除的版本数。
+///
+/// 索引里没有该技能时返回 0，且不重写索引。
+pub fn remove_all_versions(name: &str) -> Result<usize, String> {
+    let mut index = read_index()?;
+    let hashes: Vec<String> = index
+        .skills
+        .iter()
+        .filter(|entry| entry.name == name)
+        .map(|entry| entry.content_hash.clone())
+        .collect();
+    if hashes.is_empty() {
+        return Ok(0);
+    }
+    for hash in &hashes {
+        remove_version(name, hash)?;
+    }
+    index.remove(name);
+    write_index(&index)?;
+    Ok(hashes.len())
+}
+
 // ============ 解析（会话启动路径，只读） ============
 
 /// 声明启用的 store 技能解析结果。
@@ -596,8 +618,12 @@ pub fn winning_use(layers: &[Layer]) -> Option<DeclaredUse<'_>> {
 
 /// 与契约层同目录的解析锁路径。
 pub fn lock_path_for(layer: &Layer) -> PathBuf {
-    layer
-        .path
+    lock_path_for_path(&layer.path)
+}
+
+/// 与给定契约文件同目录的解析锁路径。
+pub(crate) fn lock_path_for_path(contract: &Path) -> PathBuf {
+    contract
         .parent()
         .map(|dir| dir.join(SKILL_LOCK_FILENAME))
         .unwrap_or_else(|| PathBuf::from(SKILL_LOCK_FILENAME))

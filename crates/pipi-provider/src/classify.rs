@@ -7,29 +7,44 @@ use pipi_protocol::RetryHint;
 use rig::ProviderError;
 use rig::http_client;
 
+/// 从 rig 错误里取出状态码与响应体（只有带状态的变体有）。
+fn status_body(error: &ProviderError) -> Option<(Option<u16>, &str)> {
+    match error {
+        ProviderError::ProviderResponse(response)
+        | ProviderError::InvalidAuthentication(response) => {
+            Some((response.status.map(|status| status.as_u16()), response.body.as_str()))
+        }
+        ProviderError::Http(error) => match &**error {
+            http_client::Error::InvalidStatusCodeWithDetails { status, body, .. } => {
+                Some((Some(status.as_u16()), body.as_str()))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// UI 分类使用状态码和明确的供应商错误语义，不根据数字片段或参数名猜测。
 pub fn error_kind(error: &ProviderError) -> pipi_protocol::AssistantErrorKind {
     use pipi_protocol::AssistantErrorKind as Kind;
     if protocol_mismatch(error) {
         return Kind::Protocol;
     }
-    let (status, body) = match error {
-        ProviderError::InvalidAuthentication(_) => return Kind::Auth,
-        ProviderError::ProviderResponse(response) => {
-            (response.status.map(|s| s.as_u16()), response.body.as_str())
+    if matches!(error, ProviderError::InvalidAuthentication(_)) {
+        return Kind::Auth;
+    }
+    let (status, body) = match status_body(error) {
+        Some(pair) => pair,
+        None => {
+            return match error {
+                ProviderError::Http(_) | ProviderError::Truncated => Kind::Network,
+                ProviderError::Provider(message) if transport_flavored(message) => Kind::Network,
+                ProviderError::Response(message) if stream_truncation_flavored(message) => {
+                    Kind::Network
+                }
+                _ => Kind::Generic,
+            };
         }
-        ProviderError::Http(error) => match &**error {
-            http_client::Error::InvalidStatusCodeWithDetails { status, body, .. } => {
-                (Some(status.as_u16()), body.as_str())
-            }
-            _ => return Kind::Network,
-        },
-        ProviderError::Truncated => return Kind::Network,
-        ProviderError::Provider(message) if transport_flavored(message) => return Kind::Network,
-        ProviderError::Response(message) if stream_truncation_flavored(message) => {
-            return Kind::Network;
-        }
-        _ => return Kind::Generic,
     };
     match status {
         Some(401 | 403) => Kind::Auth,
@@ -133,21 +148,10 @@ fn classify_response(response: &rig::ProviderResponseError) -> (RetryVerdict, Op
 /// 5xx 的临时故障混为一谈。认出后事件带上标记，换协议重发由 agent loop 决定
 /// （本层不重发，见 [`classify_rig_error`] 的分类也照旧：它是终态）。
 pub fn protocol_mismatch(err: &ProviderError) -> bool {
-    let (status, body) = match err {
-        ProviderError::ProviderResponse(response)
-        | ProviderError::InvalidAuthentication(response) => (
-            response.status.map(|status| status.as_u16()),
-            Some(response.body.as_str()),
-        ),
-        ProviderError::Http(http_error) => match &**http_error {
-            http_client::Error::InvalidStatusCodeWithDetails { status, body, .. } => {
-                (Some(status.as_u16()), Some(body.as_str()))
-            }
-            _ => (None, None),
-        },
-        _ => (None, None),
+    let Some((status, body)) = status_body(err) else {
+        return false;
     };
-    status == Some(400) && body.is_some_and(protocol_unsupported_body)
+    status == Some(400) && protocol_unsupported_body(body)
 }
 
 /// 结构化类型串优先（rig 的 body JSON 里 `error.type`），缺了再用文案兜底。

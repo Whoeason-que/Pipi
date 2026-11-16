@@ -587,6 +587,24 @@ pub(crate) fn catalog_provider_api(
         .map(|provider| provider.api)
 }
 
+/// 一次端点解析同时给出模型级覆盖与 provider 级协议。
+///
+/// `effective_api` 的两级回退共用这份结果，避免为同一端点各扫一遍并排序。
+pub(crate) fn resolve_api(
+    catalog: &ModelCatalog,
+    base_url: &str,
+    model_id: &str,
+    declared: Api,
+) -> Option<Api> {
+    let provider = providers_at(catalog, base_url, declared).into_iter().next()?;
+    provider
+        .models
+        .iter()
+        .find(|model| model.id == model_id)
+        .and_then(|model| model.api)
+        .or(Some(provider.api))
+}
+
 /// 共享 HTTP 客户端：连接池与 TLS 会话复用（原来每次拉取都新建 Client）。
 /// 构建失败会连错误一起缓存：初始化失败的成因（TLS 后端缺失等）不会自愈。
 fn http_client() -> Result<reqwest::Client, String> {

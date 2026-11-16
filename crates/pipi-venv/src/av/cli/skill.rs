@@ -57,20 +57,11 @@ fn spec_from(positional: &[String], usage: &str) -> Result<SourceSpec, String> {
 }
 
 fn selection_from(parsed: &super::ParsedArgs) -> Result<Selection, String> {
-    let names = parsed.values_of("skill");
-    if !names.is_empty() && parsed.flag("all") {
-        return Err("--skill 与 --all 不能同时使用".into());
-    }
-    if !names.is_empty() {
-        for name in &names {
-            crate::av::skills::validate_skill_name(name)?;
-        }
-        return Ok(Selection::Only(names));
-    }
-    if parsed.flag("all") {
-        return Ok(Selection::All);
-    }
-    Ok(Selection::Auto)
+    Selection::from_names(
+        &parsed.values_of("skill"),
+        parsed.flag("all"),
+        "--skill 与 --all 不能同时使用",
+    )
 }
 
 fn cmd_install(args: &[String]) -> Result<(), String> {
@@ -539,19 +530,8 @@ fn cmd_remove(args: &[String]) -> Result<(), String> {
         }
     }
     if parsed.flag("purge") {
-        let mut index = store::read_index()?;
-        let hashes: Vec<String> = index
-            .skills
-            .iter()
-            .filter(|entry| entry.name == name)
-            .map(|entry| entry.content_hash.clone())
-            .collect();
-        for hash in &hashes {
-            store::remove_version(name, hash)?;
-        }
-        index.remove(name);
-        store::write_index(&index)?;
-        println!("已从 store 清除 {} 个版本", hashes.len());
+        let removed = store::remove_all_versions(name)?;
+        println!("已从 store 清除 {removed} 个版本");
     }
     Ok(())
 }

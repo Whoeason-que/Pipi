@@ -20,17 +20,11 @@ pub fn install_skill(
     dry_run: bool,
 ) -> Result<SkillInstallReport, String> {
     let spec = crate::av::sources::parse_spec(source)?;
-    let selection = match (skills, all) {
-        (Some(_), true) => return Err("Cannot specify both skills list and 'all'".into()),
-        (Some(names), false) if !names.is_empty() => {
-            for name in names {
-                crate::av::skills::validate_skill_name(name)?;
-            }
-            crate::av::install::Selection::Only(names.to_vec())
-        }
-        _ if all => crate::av::install::Selection::All,
-        _ => crate::av::install::Selection::Auto,
-    };
+    let selection = crate::av::install::Selection::from_names(
+        skills.unwrap_or(&[]),
+        all,
+        "Cannot specify both skills list and 'all'",
+    )?;
 
     let mut log = Vec::new();
     let report =
@@ -72,22 +66,11 @@ pub fn remove_store_skill(name: &str) -> Result<usize, String> {
             declaring.join(", ")
         ));
     }
-    let mut index = store::read_index()?;
-    let hashes: Vec<String> = index
-        .skills
-        .iter()
-        .filter(|entry| entry.name == name)
-        .map(|entry| entry.content_hash.clone())
-        .collect();
-    if hashes.is_empty() {
+    let removed = store::remove_all_versions(name)?;
+    if removed == 0 {
         return Err(format!("Skill {name:?} not found in store index"));
     }
-    for hash in &hashes {
-        store::remove_version(name, hash)?;
-    }
-    index.remove(name);
-    store::write_index(&index)?;
-    Ok(hashes.len())
+    Ok(removed)
 }
 
 /// 声明启用某技能的全部 Agent（活跃 + 归档，按名字去重）。
