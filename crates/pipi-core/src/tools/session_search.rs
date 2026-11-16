@@ -312,7 +312,15 @@ fn first_match(entries: &[SessionEntry], needle: &str) -> Option<(usize, String)
         let text = plain_text(message);
         let lower = text.to_lowercase();
         if let Some(byte_at) = lower.find(needle) {
-            return Some((index, snippet_around(&text, byte_at, needle.len())));
+            return Some((
+                index,
+                pipi_protocol::text::snippet_around(
+                    &text,
+                    byte_at,
+                    needle.len(),
+                    MAX_SNIPPET_CHARS,
+                ),
+            ));
         }
     }
     None
@@ -331,19 +339,6 @@ fn plain_text(message: &Message) -> String {
             .join(""),
         Message::ToolResult { .. } => String::new(),
     }
-}
-
-/// 以命中位置为中心截取片段（按字符边界，避免切断 UTF-8）。
-fn snippet_around(text: &str, byte_at: usize, needle_len: usize) -> String {
-    let start_chars = text[..byte_at].chars().count();
-    let total_chars = text.chars().count();
-    let half = MAX_SNIPPET_CHARS.saturating_sub(needle_len.min(MAX_SNIPPET_CHARS)) / 2;
-    let start = start_chars.saturating_sub(half);
-    let end = (start + MAX_SNIPPET_CHARS).min(total_chars);
-    let body: String = text.chars().skip(start).take(end - start).collect();
-    let prefix = if start > 0 { "…" } else { "" };
-    let suffix = if end < total_chars { "…" } else { "" };
-    format!("{prefix}{}{suffix}", body.replace('\n', " "))
 }
 
 /// 读取形态的单条渲染：工具结果只给占位，文本按字符截断。
@@ -367,7 +362,12 @@ mod tests {
     fn snippet_is_char_safe_and_centered() {
         let text = "前缀".repeat(200) + "目标词" + &"后缀".repeat(200);
         let at = text.find("目标词").unwrap();
-        let snippet = snippet_around(&text, at, "目标词".len());
+        let snippet = pipi_protocol::text::snippet_around(
+            &text,
+            at,
+            "目标词".len(),
+            MAX_SNIPPET_CHARS,
+        );
         assert!(snippet.contains("目标词"));
         assert!(snippet.chars().count() <= MAX_SNIPPET_CHARS + 2);
     }

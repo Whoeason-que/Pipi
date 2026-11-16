@@ -24,6 +24,13 @@ pub fn new_id() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }
 
+/// 生成 `{millis}-{8hex}`：排序友好且路径安全的 id（论坛主题/帖子、自动化运行）。
+pub fn timestamped_id() -> String {
+    let millis = now_millis();
+    let random = new_id();
+    format!("{millis}-{}", &random[..8])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

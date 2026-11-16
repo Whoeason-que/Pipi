@@ -322,12 +322,13 @@ fn required_str<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
 }
 
 fn parse_status(value: Option<&Value>) -> Result<Option<ThreadStatus>, String> {
-    match value.and_then(Value::as_str) {
-        None => Ok(None),
-        Some("open") => Ok(Some(ThreadStatus::Open)),
-        Some("closed") => Ok(Some(ThreadStatus::Closed)),
-        Some(other) => Err(format!("status must be open or closed (got {other:?})")),
-    }
+    value
+        .and_then(Value::as_str)
+        .map(|value| {
+            ThreadStatus::parse_known(value)
+                .ok_or_else(|| format!("status must be open or closed (got {value:?})"))
+        })
+        .transpose()
 }
 
 fn string_array(value: Option<&Value>) -> Result<Vec<String>, String> {

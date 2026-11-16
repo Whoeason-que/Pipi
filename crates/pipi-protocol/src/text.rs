@@ -79,6 +79,24 @@ pub fn tail_at_char_boundary(text: &str, max_bytes: usize) -> &str {
     &text[index..]
 }
 
+/// 以命中位置（字节偏移）为锚，按字符截取附近片段；换行压成空格并补省略号。
+pub fn snippet_around(
+    text: &str,
+    byte_at: usize,
+    needle_chars: usize,
+    max_chars: usize,
+) -> String {
+    let start_chars = text[..byte_at].chars().count();
+    let total_chars = text.chars().count();
+    let half = max_chars.saturating_sub(needle_chars.min(max_chars)) / 2;
+    let start = start_chars.saturating_sub(half);
+    let end = (start + max_chars).min(total_chars);
+    let body: String = text.chars().skip(start).take(end - start).collect();
+    let prefix = if start > 0 { "…" } else { "" };
+    let suffix = if end < total_chars { "…" } else { "" };
+    format!("{prefix}{}{suffix}", body.replace('\n', " "))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{escape_path_for_prompt, hex, tail_at_char_boundary};

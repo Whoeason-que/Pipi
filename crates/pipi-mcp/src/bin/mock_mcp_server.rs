@@ -54,19 +54,6 @@ fn main() {
                     }),
                 );
             }
-            "ping" => write(
-                &mut stdout,
-                json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
-            ),
-            // 服务器主动请求客户端：用于测 roots 应答（当前只测不崩）。
-            "mock/ask-client" => write(
-                &mut stdout,
-                json!({
-                    "jsonrpc": "2.0",
-                    "id": "server-1",
-                    "method": "roots/list",
-                }),
-            ),
             "tools/list" => {
                 let mut tools = Vec::new();
                 if mode != "--no-tools" {

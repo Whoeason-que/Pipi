@@ -533,7 +533,12 @@ impl ForumRepo for FileForumRepo {
                         post.id.clone(),
                         post.seq,
                         post.author.clone(),
-                        snippet_around(&post.body, at, needle_chars),
+                        pipi_protocol::text::snippet_around(
+                            &post.body,
+                            at,
+                            needle_chars,
+                            MAX_SNIPPET_CHARS,
+                        ),
                     ),
                     None => {
                         let first = posts.first();
@@ -543,7 +548,12 @@ impl ForumRepo for FileForumRepo {
                             first
                                 .map(|post| post.author.clone())
                                 .unwrap_or_else(|| thread.author.clone()),
-                            snippet_around(&thread.title, title_at.unwrap_or(0), needle_chars),
+                            pipi_protocol::text::snippet_around(
+                                &thread.title,
+                                title_at.unwrap_or(0),
+                                needle_chars,
+                                MAX_SNIPPET_CHARS,
+                            ),
                         )
                     }
                 };
@@ -674,26 +684,8 @@ fn same_content(post: &Post, hash: &str, body: &str) -> bool {
 fn content_hash(body: &str) -> String {
     let normalized = body.replace("\r\n", "\n").replace('\r', "\n");
     use sha2::{Digest, Sha256};
-    use std::fmt::Write;
     let digest = Sha256::digest(normalized.as_bytes());
-    let mut hex = String::with_capacity(digest.len() * 2);
-    for byte in digest {
-        let _ = write!(hex, "{byte:02x}");
-    }
-    format!("sha256:{hex}")
-}
-
-/// 以命中的**字符边界**为锚，截取命中位置附近的片段。
-fn snippet_around(text: &str, byte_at: usize, needle_chars: usize) -> String {
-    let start_chars = text[..byte_at].chars().count();
-    let total_chars = text.chars().count();
-    let half = MAX_SNIPPET_CHARS.saturating_sub(needle_chars.min(MAX_SNIPPET_CHARS)) / 2;
-    let start = start_chars.saturating_sub(half);
-    let end = (start + MAX_SNIPPET_CHARS).min(total_chars);
-    let snippet: String = text.chars().skip(start).take(end - start).collect();
-    let prefix = if start > 0 { "…" } else { "" };
-    let suffix = if end < total_chars { "…" } else { "" };
-    format!("{prefix}{}{suffix}", snippet.replace('\n', " "))
+    format!("sha256:{}", pipi_protocol::text::hex(&digest))
 }
 
 #[cfg(test)]

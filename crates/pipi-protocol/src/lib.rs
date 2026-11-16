@@ -41,4 +41,4 @@ pub mod tools;
 pub use abort::AbortSignal;
 pub use dto::*;
 pub use error::RetryHint;
-pub use ids::{new_id, now_millis};
+pub use ids::{new_id, now_millis, timestamped_id};

@@ -560,6 +560,7 @@ fn providers_at<'a>(
 /// 只看**最贴近的那条端点条目**（同端点多条时按声明协议选）：跨条目拼答案会把
 /// 两家的话混在一起。目录里根本没收录这个模型时同样返回 `None` —— 调用方保持
 /// 绑定里的协议（覆盖用户手填的目录外模型与本地运行时）。
+#[cfg(test)]
 pub(crate) fn model_api_override(
     catalog: &ModelCatalog,
     base_url: &str,
@@ -577,6 +578,7 @@ pub(crate) fn model_api_override(
 }
 
 /// 端点在目录里的 provider 级协议（跟随上游 / CURATION 的更新）。
+#[cfg(test)]
 pub(crate) fn catalog_provider_api(
     catalog: &ModelCatalog,
     base_url: &str,

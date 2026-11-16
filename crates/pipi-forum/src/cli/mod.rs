@@ -279,12 +279,12 @@ fn print_json<T: serde::Serialize>(value: &T) -> Result<(), String> {
 }
 
 fn status_of(args: &ParsedArgs) -> Result<Option<ThreadStatus>, String> {
-    match args.value("status") {
-        None => Ok(None),
-        Some("open") => Ok(Some(ThreadStatus::Open)),
-        Some("closed") => Ok(Some(ThreadStatus::Closed)),
-        Some(other) => Err(format!("--status 只能是 open 或 closed（得到 {other:?}）")),
-    }
+    args.value("status")
+        .map(|value| {
+            ThreadStatus::parse_known(value)
+                .ok_or_else(|| format!("--status 只能是 open 或 closed（得到 {value:?}）"))
+        })
+        .transpose()
 }
 
 fn cmd_init(args: &[String]) -> Result<(), String> {

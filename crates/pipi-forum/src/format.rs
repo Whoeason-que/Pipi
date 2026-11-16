@@ -40,9 +40,7 @@ pub const FRONTMATTER_FENCE: &str = "+++";
 /// uuid 尾缀；论坛取前 8 位（本地单机尺度足够，路径更短更好读）。
 /// [`pipi_protocol::forum::validate_forum_id`] 保证路径安全。
 pub fn new_forum_id() -> String {
-    let millis = pipi_protocol::now_millis();
-    let random = pipi_protocol::new_id();
-    format!("{millis}-{}", &random[..8])
+    pipi_protocol::timestamped_id()
 }
 
 /// 帖子文件名：`<seq 八位零填充>-<post-id>.md`。

@@ -211,15 +211,6 @@ impl AutomationRunStatus {
     pub fn is_terminal(self) -> bool {
         self != Self::Running
     }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Running => "running",
-            Self::Succeeded => "succeeded",
-            Self::Failed => "failed",
-            Self::Cancelled => "cancelled",
-        }
-    }
 }
 
 /// 单步状态。`skipped` 表示前面的步骤失败或整次运行被取消。
@@ -238,17 +229,6 @@ pub enum AutomationStepStatus {
 impl AutomationStepStatus {
     pub fn is_terminal(self) -> bool {
         !matches!(self, Self::Pending | Self::Running)
-    }
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pending => "pending",
-            Self::Running => "running",
-            Self::Succeeded => "succeeded",
-            Self::Failed => "failed",
-            Self::Cancelled => "cancelled",
-            Self::Skipped => "skipped",
-        }
     }
 }
 
@@ -429,10 +409,8 @@ mod tests {
 
     #[test]
     fn status_helpers_match_wire_spelling() {
-        assert_eq!(AutomationRunStatus::Succeeded.as_str(), "succeeded");
         assert!(AutomationRunStatus::Cancelled.is_terminal());
         assert!(!AutomationRunStatus::Running.is_terminal());
-        assert_eq!(AutomationStepStatus::Skipped.as_str(), "skipped");
         assert!(!AutomationStepStatus::Pending.is_terminal());
     }
 }

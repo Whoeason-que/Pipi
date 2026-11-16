@@ -424,19 +424,12 @@ pub fn definition_revision(definition: &AutomationDefinition) -> String {
     let bytes = serde_json::to_vec(definition)
         .expect("automation definitions only contain JSON-serializable values");
     let digest = Sha256::digest(bytes);
-    let mut revision = String::with_capacity(7 + digest.len() * 2);
-    revision.push_str("sha256:");
-    for byte in digest {
-        use std::fmt::Write as _;
-        let _ = write!(revision, "{byte:02x}");
-    }
-    revision
+    format!("sha256:{}", pipi_protocol::text::hex(&digest))
 }
 
 /// 生成运行 id：`{millis}-{8hex}`（与论坛 id 同形，排序友好且路径安全）。
 pub fn new_run_id() -> String {
-    let random = pipi_protocol::new_id();
-    format!("{}-{}", pipi_protocol::now_millis(), &random[..8])
+    pipi_protocol::timestamped_id()
 }
 
 /// 截断步骤输出到 [`MAX_STEP_OUTPUT_BYTES`]，保留 UTF-8 边界。
@@ -453,11 +446,11 @@ fn truncate(text: &str, max_bytes: usize) -> String {
     if text.len() <= max_bytes {
         return text.to_string();
     }
-    let mut end = max_bytes.saturating_sub(TRUNCATION_SUFFIX.len());
-    while end > 0 && !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    let mut truncated = text[..end].to_string();
+    let mut truncated = pipi_protocol::text::truncate_at_char_boundary(
+        text,
+        max_bytes.saturating_sub(TRUNCATION_SUFFIX.len()),
+    )
+    .to_string();
     truncated.push_str(TRUNCATION_SUFFIX);
     truncated
 }
@@ -506,39 +499,18 @@ fn run_files(runs_dir: &Path) -> Result<Vec<(String, PathBuf)>, String> {
     Ok(files)
 }
 
-fn read_runs(runs_dir: &Path) -> Result<Vec<(PathBuf, AutomationRun)>, String> {
-    let entries = fs::read_dir(runs_dir)
-        .map_err(|error| format!("Cannot read runs directory {}: {error}", runs_dir.display()))?;
+fn read_run_metadata(runs_dir: &Path) -> Result<Vec<(u64, String, PathBuf)>, String> {
     let mut runs = Vec::new();
-    for entry in entries {
-        let entry = entry.map_err(|error| format!("Cannot enumerate runs: {error}"))?;
-        let is_file = entry
-            .file_type()
-            .map(|kind| kind.is_file())
-            .unwrap_or(false);
-        if !is_file {
-            continue;
-        }
-        let path = entry.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("json") {
-            continue;
-        }
+    for (_, path) in run_files(runs_dir)? {
         let Ok(bytes) = read_limited(&path, MAX_RUN_BYTES, "automation run") else {
             continue;
         };
         let Ok(run) = serde_json::from_slice::<AutomationRun>(&bytes) else {
             continue;
         };
-        runs.push((path, run));
+        runs.push((run.started_at_ms, run.id, path));
     }
     Ok(runs)
-}
-
-fn read_run_metadata(runs_dir: &Path) -> Result<Vec<(u64, String, PathBuf)>, String> {
-    Ok(read_runs(runs_dir)?
-        .into_iter()
-        .map(|(path, run)| (run.started_at_ms, run.id, path))
-        .collect())
 }
 
 fn format_errors(id: &str, errors: &[ValidationError]) -> String {

@@ -59,6 +59,15 @@ impl ThreadStatus {
             Self::Unknown => "unknown",
         }
     }
+
+    /// 解析已知状态；未知 / 未来状态返回 `None`（调用方决定报错还是降级）。
+    pub fn parse_known(value: &str) -> Option<Self> {
+        match value {
+            "open" => Some(Self::Open),
+            "closed" => Some(Self::Closed),
+            _ => None,
+        }
+    }
 }
 
 /// 主题帖元数据（`thread.toml`）。

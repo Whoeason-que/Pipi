@@ -1467,12 +1467,14 @@ pub struct ForumThreadsArgs {
 /// 列论坛主题（人在 UI / 命令里浏览）。
 pub fn forum_threads(args: ForumThreadsArgs) -> Result<Vec<ThreadSummary>, String> {
     let repo = crate::forum::command_repo()?;
-    let status = match args.status.as_deref() {
-        None => None,
-        Some("open") => Some(ThreadStatus::Open),
-        Some("closed") => Some(ThreadStatus::Closed),
-        Some(other) => return Err(format!("status must be open or closed (got {other:?})")),
-    };
+    let status = args
+        .status
+        .as_deref()
+        .map(|value| {
+            ThreadStatus::parse_known(value)
+                .ok_or_else(|| format!("status must be open or closed (got {value:?})"))
+        })
+        .transpose()?;
     let filter = ThreadFilter {
         status,
         tag: args.tag,
