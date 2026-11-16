@@ -1,6 +1,12 @@
 // 仅开发环境生效：在普通浏览器（无 Tauri 后端）里提供最小 invoke 桩，
 // 让前端 UI 可以脱离桌面壳独立开发调试。Tauri 生产构建不受影响。
 import type { AgentDefinition, Settings, RemoteAccessStatus, PromptQueueSnapshot, SessionCommitView, PermissionMode } from "./types";
+import type {
+  AutomationDefinition,
+  AutomationRevisionView,
+  AutomationRun,
+  AutomationView,
+} from "./automation/types";
 import type { ModelCatalog } from "./catalog";
 import { sessionKey } from "./session-key.ts";
 import { readStored } from "./storage.ts";
@@ -914,6 +920,203 @@ const remoteDemo: RemoteAccessStatus = {
   localRunning: false, tunnelRunning: false, tunnelConnected: false,
   localUrl: null, connectedClients: 0, lastError: null,
 };
+
+// ---------------------------------------------------------------------------
+// 自动化演示：内存里的定义 + 运行记录，让画布/抽屉/运行历史可离线验证。
+// ---------------------------------------------------------------------------
+const demoAutomationKey = (agentName: string, id: string) => `${agentName}\u0000${id}`;
+let demoAutomationRevision = 0;
+const demoAutomationStore = new Map<string, { definition: AutomationDefinition; revision: string }>();
+const demoAutomationRuns = new Map<string, AutomationRun[]>();
+const demoAutomationRunning = new Set<string>();
+const demoAutomationTimers = new Map<string, number[]>();
+
+function demoNextRun(definition: AutomationDefinition): number | undefined {
+  if (!definition.enabled || definition.trigger.kind !== "schedule") return undefined;
+  if (definition.trigger.preset === "interval") {
+    return Date.now() + (definition.trigger.minutes ?? 60) * 60_000;
+  }
+  const [hour, minute] = (definition.trigger.time ?? "09:00").split(":").map(Number);
+  const next = new Date();
+  next.setHours(hour || 0, minute || 0, 0, 0);
+  if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);
+  return next.getTime();
+}
+
+function demoAutomationViews(agentName?: string | null): AutomationView[] {
+  return [...demoAutomationStore.entries()]
+    .filter(([key]) => !agentName || key.startsWith(`${agentName}\u0000`))
+    .map(([key, entry]) => {
+      const [agent, id] = key.split("\u0000");
+      const runs = demoAutomationRuns.get(key) ?? [];
+      return {
+        agentName: agent,
+        id,
+        definition: structuredClone(entry.definition),
+        revision: entry.revision,
+        running: demoAutomationRunning.has(key),
+        lastRun: runs[0] ? structuredClone(runs[0]) : undefined,
+        nextRunAtMs: demoNextRun(entry.definition),
+      };
+    })
+    .sort((left, right) => left.agentName.localeCompare(right.agentName) || left.id.localeCompare(right.id));
+}
+
+function seedDemoAutomation(
+  agentName: string,
+  definition: AutomationDefinition,
+  lastRun?: { status: AutomationRun["status"]; output: string },
+) {
+  const key = demoAutomationKey(agentName, definition.id);
+  const revision = `demo-r${++demoAutomationRevision}`;
+  demoAutomationStore.set(key, { definition: structuredClone(definition), revision });
+  if (lastRun) {
+    const startedAtMs = Date.now() - 47 * 60_000;
+    demoAutomationRuns.set(key, [{
+      id: `demo-run-${demoAutomationRevision}`,
+      automationId: definition.id,
+      trigger: "schedule",
+      status: lastRun.status,
+      startedAtMs,
+      finishedAtMs: startedAtMs + 42_000,
+      durationMs: 42_000,
+      steps: definition.steps.map(step => ({
+        id: step.id,
+        type: step.type,
+        name: step.name,
+        status: "succeeded",
+        startedAtMs,
+        durationMs: 21_000,
+        output: lastRun.output,
+      })),
+    }]);
+  }
+}
+
+seedDemoAutomation(
+  "demo-assistant",
+  {
+    version: 1,
+    id: "daily-deps",
+    name: "每日依赖体检",
+    enabled: true,
+    trigger: { kind: "schedule", preset: "daily", time: "09:00" },
+    steps: [
+      {
+        id: "check",
+        type: "shell",
+        name: "检查锁文件",
+        command: "git status --short && npm outdated || true",
+        timeoutSeconds: 120,
+        continueOnError: false,
+      },
+      {
+        id: "report",
+        type: "agent",
+        name: "汇总报告",
+        prompt: "根据下面的检查结果写一份依赖风险摘要：\n{{prev}}",
+        timeoutSeconds: 600,
+        continueOnError: false,
+      },
+    ],
+    notifyOn: "failure",
+  },
+  { status: "succeeded", output: "npm outdated: 2 packages behind" },
+);
+
+seedDemoAutomation("demo-reviewer", {
+  version: 1,
+  id: "workspace-watch",
+  name: "工作区变更巡检",
+  enabled: false,
+  trigger: { kind: "schedule", preset: "weekly", time: "18:00", weekdays: [1, 3, 5] },
+  steps: [{
+    id: "review",
+    type: "agent",
+    name: "巡检变更",
+    prompt: "检查本周工作区的变更并列出风险点。",
+    timeoutSeconds: 900,
+    continueOnError: false,
+  }],
+  notifyOn: "always",
+});
+
+function demoStartAutomationRun(agentName: string, id: string): AutomationRun {
+  const key = demoAutomationKey(agentName, id);
+  const entry = demoAutomationStore.get(key);
+  if (!entry) throw new Error(`Automation "${id}" does not exist`);
+  if (demoAutomationRunning.has(key)) throw new Error("Automation is already running");
+  const startedAtMs = Date.now();
+  const run: AutomationRun = {
+    id: `demo-run-${startedAtMs}`,
+    automationId: id,
+    trigger: "manual",
+    status: "running",
+    startedAtMs,
+    steps: entry.definition.steps.map(step => ({
+      id: step.id,
+      type: step.type,
+      name: step.name,
+      status: "pending",
+    })),
+  };
+  demoAutomationRuns.set(key, [run, ...(demoAutomationRuns.get(key) ?? [])]);
+  demoAutomationRunning.add(key);
+  const timers: number[] = [];
+  entry.definition.steps.forEach((_, index) => {
+    timers.push(window.setTimeout(() => {
+      const current = demoAutomationRuns.get(key)?.[0];
+      if (!current || current.id !== run.id || current.status !== "running") return;
+      current.steps[index].status = "running";
+    }, 350 + index * 900));
+    timers.push(window.setTimeout(() => {
+      const current = demoAutomationRuns.get(key)?.[0];
+      if (!current || current.id !== run.id || current.status !== "running") return;
+      current.steps[index].status = "succeeded";
+      current.steps[index].durationMs = 850;
+      current.steps[index].output = index === 0
+        ? "2 packages behind"
+        : "依赖风险摘要：两个直接依赖落后一个次版本，未发现破坏性变更。";
+      if (index === entry.definition.steps.length - 1) {
+        current.status = "succeeded";
+        current.finishedAtMs = Date.now();
+        current.durationMs = current.finishedAtMs - current.startedAtMs;
+        demoAutomationRunning.delete(key);
+      }
+    }, 1100 + index * 900));
+  });
+  timers.push(window.setTimeout(() => {
+    if (demoAutomationRunning.has(key)) {
+      const current = demoAutomationRuns.get(key)?.[0];
+      if (current?.id === run.id) {
+        current.status = "succeeded";
+        current.finishedAtMs = Date.now();
+        current.durationMs = current.finishedAtMs - current.startedAtMs;
+      }
+      demoAutomationRunning.delete(key);
+    }
+  }, 1100 + entry.definition.steps.length * 900 + 200));
+  demoAutomationTimers.set(key, timers);
+  return structuredClone(run);
+}
+
+function demoStopAutomation(agentName: string, id: string) {
+  const key = demoAutomationKey(agentName, id);
+  for (const timer of demoAutomationTimers.get(key) ?? []) window.clearTimeout(timer);
+  demoAutomationTimers.delete(key);
+  demoAutomationRunning.delete(key);
+  const current = demoAutomationRuns.get(key)?.[0];
+  if (current?.status === "running") {
+    current.status = "cancelled";
+    current.finishedAtMs = Date.now();
+    current.durationMs = current.finishedAtMs - current.startedAtMs;
+    current.steps.forEach(step => {
+      if (step.status === "running") step.status = "cancelled";
+      else if (step.status === "pending") step.status = "skipped";
+    });
+  }
+}
+
 export function installDevMock(): void {
   if (!import.meta.env.DEV) return;
   const w = window as unknown as {
@@ -1605,6 +1808,76 @@ export function installDevMock(): void {
         case "close_terminal":
           demoTerminals.delete(String(args.terminalId ?? ""));
           return Promise.resolve(null);
+        case "automation_list":
+          return Promise.resolve(demoAutomationViews(
+            typeof args.agentName === "string" ? args.agentName : null,
+          ));
+        case "automation_read": {
+          const key = demoAutomationKey(String(args.agentName ?? ""), String(args.id ?? ""));
+          const entry = demoAutomationStore.get(key);
+          if (!entry) return Promise.reject(new Error("Automation does not exist"));
+          return Promise.resolve({
+            definition: structuredClone(entry.definition),
+            revision: entry.revision,
+          });
+        }
+        case "automation_save": {
+          const agentName = String(args.agentName ?? "");
+          const definition = structuredClone(args.definition as AutomationDefinition);
+          const key = demoAutomationKey(agentName, definition.id);
+          const existing = demoAutomationStore.get(key);
+          const expected = args.expectedRevision as string | null | undefined;
+          if (existing && !expected) return Promise.reject(new Error("Automation already exists"));
+          if (existing && expected !== existing.revision) {
+            return Promise.reject(new Error("Revision conflict"));
+          }
+          if (!existing && expected) return Promise.reject(new Error("Automation does not exist"));
+          const revision = `demo-r${++demoAutomationRevision}`;
+          demoAutomationStore.set(key, { definition, revision });
+          const result: AutomationRevisionView = { revision };
+          return Promise.resolve(result);
+        }
+        case "automation_set_enabled": {
+          const key = demoAutomationKey(String(args.agentName ?? ""), String(args.id ?? ""));
+          const entry = demoAutomationStore.get(key);
+          if (!entry) return Promise.reject(new Error("Automation does not exist"));
+          const expected = args.expectedRevision as string | null | undefined;
+          if (expected && expected !== entry.revision) {
+            return Promise.reject(new Error("Revision conflict"));
+          }
+          entry.definition.enabled = Boolean(args.enabled);
+          entry.revision = `demo-r${++demoAutomationRevision}`;
+          const result: AutomationRevisionView = { revision: entry.revision };
+          return Promise.resolve(result);
+        }
+        case "automation_delete": {
+          const key = demoAutomationKey(String(args.agentName ?? ""), String(args.id ?? ""));
+          demoStopAutomation(String(args.agentName ?? ""), String(args.id ?? ""));
+          demoAutomationStore.delete(key);
+          demoAutomationRuns.delete(key);
+          return Promise.resolve(null);
+        }
+        case "automation_run": {
+          const run = demoStartAutomationRun(
+            String(args.agentName ?? ""),
+            String(args.id ?? ""),
+          );
+          return Promise.resolve(run);
+        }
+        case "automation_stop":
+          demoStopAutomation(String(args.agentName ?? ""), String(args.id ?? ""));
+          return Promise.resolve(null);
+        case "automation_runs": {
+          const key = demoAutomationKey(String(args.agentName ?? ""), String(args.id ?? ""));
+          const runs = demoAutomationRuns.get(key) ?? [];
+          const limit = Number(args.limit ?? 20);
+          return Promise.resolve(structuredClone(runs.slice(0, limit)));
+        }
+        case "automation_run_read": {
+          const key = demoAutomationKey(String(args.agentName ?? ""), String(args.id ?? ""));
+          const run = (demoAutomationRuns.get(key) ?? []).find(item => item.id === args.runId);
+          return run ? Promise.resolve(structuredClone(run)) : Promise.reject(new Error("Run does not exist"));
+        }
         default:
           return Promise.resolve(null);
       }

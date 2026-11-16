@@ -7,6 +7,9 @@ export interface NotificationEnvelope {
   kind: "completed" | "failed";
   title: string;
   body: string;
+  automationId?: string;
+  automationName?: string;
+  automationRunId?: string;
 }
 
 export interface NotificationTarget { agentName: string; sessionId: string }

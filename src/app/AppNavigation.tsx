@@ -11,6 +11,7 @@ import {
   IconSkill,
   IconSubagent,
   IconTerminal,
+  IconWorkflow,
 } from "../icons";
 import { LayoutContext } from "./layout-context";
 import type { AgentSection, NavSection } from "./navigation";
@@ -44,6 +45,7 @@ export default function AppNavigation({
             ["files", t("app.filesNav"), IconFolder],
             ["git", t("app.gitNav"), IconGit],
             ["terminal", t("nav.terminal"), IconTerminal],
+            ["automations", t("nav.automations"), IconWorkflow],
             ["skills", t("nav.skills"), IconSkill],
             ["forum", t("app.forum"), IconForum],
           ] as const

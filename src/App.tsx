@@ -18,6 +18,9 @@ import { useSessionNavigation } from "./app/use-session-navigation";
 import { useSettings } from "./app/use-settings";
 import ChatView from "./chat/ChatView";
 import { visibleSessions } from "./chat/session-tree";
+import { AutomationProvider } from "./automation/automation-state";
+import { AutomationSidebar } from "./automation/AutomationSidebar";
+import AutomationView from "./automation/AutomationView";
 import { WorkspaceSidebar } from "./files/WorkspaceSidebar";
 import { WorkspaceView } from "./files/WorkspaceView";
 import { TerminalSidebar } from "./terminal/TerminalSidebar";
@@ -187,6 +190,7 @@ export default function App() {
     else if (next.kind === "terminal") setNavSection("terminal");
     else if (next.kind === "skills") setNavSection("skills");
     else if (next.kind === "forum") setNavSection("forum");
+    else if (next.kind === "automations") setNavSection("automations");
     else if (next.kind === "home") setNavSection(next.section ?? "agents");
     else if (next.kind === "create") setNavSection("agents");
     else if (next.kind === "stats") setNavSection("stats");
@@ -361,7 +365,7 @@ export default function App() {
     }
     else if (target.kind === "forum") navigate({ kind: "forum" });
     else if (target.action === "new-session") { if (selected) void navigation.startNewSession(selected); }
-    else if (target.action === "files" || target.action === "git" || target.action === "stats" || target.action === "terminal") openSection(target.action);
+    else if (target.action === "files" || target.action === "git" || target.action === "stats" || target.action === "terminal" || target.action === "automations") openSection(target.action);
     else navigate({ kind: target.action });
   };
   const visibleAgents = agentsInSection(filteredAgents, collection);
@@ -400,6 +404,8 @@ export default function App() {
       navigate({ kind: "stats", agentName: target }, true, navOptions);
     } else if (section === "files" || section === "git") {
       navigate({ kind: section, agentName: null }, true, navOptions);
+    } else if (section === "automations") {
+      navigate({ kind: "automations" }, true, navOptions);
     } else {
       navigate({ kind: section }, true, navOptions);
     }
@@ -417,7 +423,7 @@ export default function App() {
   }, [navigationMemory]);
   const workspaceDisplayName = activeWorkspace === "all" ? null : (workspaces.find(w => w.path === activeWorkspace)?.name || getWorkspaceBasename(activeWorkspace));
   const baseTitle = view.kind === "home" ? t(collection === "subagents" ? "nav.subagents" : "nav.workspace") : view.kind === "settings" ? t("nav.settings") : view.kind === "create" ? t("nav.newAgent")
-    : view.kind === "skills" ? t("nav.skills") : view.kind === "stats" ? t("nav.stats") : view.kind === "forum" ? t("app.forum") : current?.name ?? "Pipi";
+    : view.kind === "skills" ? t("nav.skills") : view.kind === "stats" ? t("nav.stats") : view.kind === "forum" ? t("app.forum") : view.kind === "automations" ? t("nav.automations") : current?.name ?? "Pipi";
   const title = workspaceDisplayName && view.kind === "home" ? `${baseTitle} · ${workspaceDisplayName}` : baseTitle;
   const sessionTitle = view.kind === "chat" ? (sessionsByAgent[view.agentName] ?? []).find(session => session.id === view.sessionId)?.title : undefined;
   const windowTitle = view.kind === "chat"
@@ -445,6 +451,10 @@ export default function App() {
 
   return <LayoutContext.Provider value={layout}>
     <ForumProvider active={navSection === "forum" || view.kind === "forum" || paletteOpen} agents={filteredAgents}>
+      <AutomationProvider
+        active={navSection === "automations" || view.kind === "automations"}
+        agents={filteredAgents}
+      >
       <div className={`app${sidebarOpen ? " sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         style={{ "--sidebar-width": `${sidebarResize.width}px` } as React.CSSProperties}>
     <AppTitleBar
@@ -461,7 +471,7 @@ export default function App() {
         running={{ agents: agentsInSection(filteredAgents, "agents").some(agent => agentHasRunning(agent.name)),
           subagents: agentsInSection(filteredAgents, "subagents").some(agent => agentHasRunning(agent.name)) }}
         onOpenSection={openSection} />
-      <aside ref={sidebarRef} inert={mobile && !sidebarOpen} className="sidebar" id="primary-navigation" aria-label={view.kind === "settings" ? t("settings.title") : navSection === "stats" ? t("stats.title") : navSection === "files" || navSection === "git" ? t("app.sidebarFilesGit") : navSection === "terminal" ? t("nav.terminal") : t("app.sidebarAgents")}>
+      <aside ref={sidebarRef} inert={mobile && !sidebarOpen} className="sidebar" id="primary-navigation" aria-label={view.kind === "settings" ? t("settings.title") : navSection === "stats" ? t("stats.title") : navSection === "files" || navSection === "git" ? t("app.sidebarFilesGit") : navSection === "terminal" ? t("nav.terminal") : navSection === "automations" ? t("nav.automations") : t("app.sidebarAgents")}>
         {view.kind === "settings" ? settings && <SettingsSidebar settings={settings} section={settingsSection}
           showLogout={!isTauriRuntime() && authStatus.authRequired}
           onSelect={section => { setSettingsSection(section); setSidebarOpen(false); }} />
@@ -470,6 +480,7 @@ export default function App() {
             onSelect={name => { setSkillSelected(name); setSidebarOpen(false); }} onRefresh={() => void loadSkillLibrary()} />
           : navSection === "forum" ? <ForumSidebar onSelect={() => { if (view.kind !== "forum") navigate({ kind: "forum" }); }} />
           : navSection === "terminal" ? <TerminalSidebar />
+          : navSection === "automations" ? <AutomationSidebar />
           : navSection === "stats" || view.kind === "stats" ? <StatsSidebar
             agents={statsAgents}
             selected={view.kind === "stats" ? view.agentName : selected}
@@ -514,6 +525,7 @@ export default function App() {
             onCreated={async name => { await refresh(); selectAgent(name); }} onCancel={() => navigate({ kind: "home" })} onError={safeSetError} />
           : view.kind === "skills" ? <SkillsView library={skillLibrary} loadError={skillLoadError} selected={skillSelected}
             onSelect={setSkillSelected} onRefresh={loadSkillLibrary} onError={safeSetError} />
+          : view.kind === "automations" ? <AutomationView />
           : view.kind === "forum" ? null
           : (view.kind === "files" || view.kind === "git") ? <WorkspaceView key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace}
             sessions={files.workspaceSessions} canReference={files.workspaceAgents.length > 0} defaultSession={files.workspaceSessions[0]?.id ?? null}
@@ -557,7 +569,9 @@ export default function App() {
       />
     )}
     {confirmState && <ConfirmModal title={confirmState.title} message={confirmState.message} onConfirm={confirmState.action} onCancel={() => setConfirmState(null)} />}
-  </div></ForumProvider></LayoutContext.Provider>;
+  </div>
+      </AutomationProvider>
+    </ForumProvider></LayoutContext.Provider>;
 }
 
 function AppCommandPalette({

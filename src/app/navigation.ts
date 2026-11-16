@@ -2,7 +2,7 @@ import { getTranslation } from "../i18n/core.ts";
 import type { AgentDefinition, SessionSummaryView, SkillLibrary, ThreadSummaryView } from "../types.ts";
 
 export type AgentSection = "agents" | "subagents";
-export type NavSection = AgentSection | "skills" | "forum" | "files" | "git" | "stats" | "terminal";
+export type NavSection = AgentSection | "skills" | "forum" | "files" | "git" | "stats" | "terminal" | "automations";
 
 export function agentSection(agent: Pick<AgentDefinition, "subagent"> | undefined): AgentSection {
   return agent?.subagent ? "subagents" : "agents";
@@ -14,7 +14,7 @@ export function agentsInSection(agents: AgentDefinition[], section: AgentSection
 
 export type AppView =
   | { kind: "home"; section?: AgentSection }
-  | { kind: "create" | "skills" | "settings" | "forum" }
+  | { kind: "create" | "skills" | "settings" | "forum" | "automations" }
   | { kind: "agent" | "workbench"; agentName: string }
   | { kind: "files" | "git"; agentName: string | null }
   | { kind: "terminal" }
@@ -24,7 +24,7 @@ export type AppView =
 export type QuickTarget =
   | { kind: "agent"; agentName: string }
   | { kind: "chat"; agentName: string; sessionId: string }
-  | { kind: "action"; action: "home" | "create" | "skills" | "settings" | "new-session" | "files" | "git" | "stats" | "terminal" | "forum" }
+  | { kind: "action"; action: "home" | "create" | "skills" | "settings" | "new-session" | "files" | "git" | "stats" | "terminal" | "forum" | "automations" }
   | { kind: "stats"; agentName: string }
   | { kind: "skill"; skillName: string }
   | { kind: "forum"; threadId?: string };
@@ -50,6 +50,7 @@ export function quickItems(
     { id: "files", label: t("app.quickFiles"), detail: current || t("app.quickWorkspaceFallback"), target: { kind: "action", action: "files" } },
     { id: "git", label: t("app.quickGit"), detail: current || t("app.quickWorkspaceFallback"), target: { kind: "action", action: "git" } },
     { id: "terminal", label: t("app.quickTerminal"), detail: t("app.quickTerminalDetail"), target: { kind: "action", action: "terminal" } },
+    { id: "automations", label: t("nav.automations"), detail: t("automation.title"), target: { kind: "action", action: "automations" } },
     { id: "skills", label: t("app.quickSkills"), detail: t("app.quickSkillsDetail"), target: { kind: "action", action: "skills" } },
     { id: "forum", label: t("app.forum"), detail: t("app.forum") || "Forum", target: { kind: "action", action: "forum" } },
     { id: "settings", label: t("nav.openSettings"), detail: t("app.quickSettingsDetail"), target: { kind: "action", action: "settings" } },

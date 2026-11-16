@@ -16,6 +16,7 @@
   --card: #161d28;
   --chat-surface: #1b2330;
   --code-bg: #0b1017;
+  --code-fg: #e9eef7;
   --inline-code: rgba(148, 170, 210, 0.12);
   --fg: #e9eef7;
   --text: #e9eef7;
@@ -111,6 +112,7 @@
   --card: #ffffff;
   --chat-surface: #f3f4f6;
   --code-bg: #1e1e1e;
+  --code-fg: #ececec;
   --inline-code: #edeef0;
   --fg: #1d1f23;
   --text: #1d1f23;

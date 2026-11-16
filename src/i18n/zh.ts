@@ -1,10 +1,12 @@
 import type { DeepPartial, I18nSchema } from "./en.ts";
+import { automation } from "./locales/zh/automation.ts";
 
 /**
  * 中文翻译（部分覆盖即可）：缺失的键回退到 en。
  * 新增文案优先只加 en；补齐 zh 是显式投入，不是必需。
  */
 export const zh: DeepPartial<I18nSchema> = {
+  automation,
   agents: {
     browserSandboxHint: "浏览器控制仅在完全访问下可用；完全访问也会移除其他工具的操作系统沙箱。",
     showMcpTools: "可用工具",
@@ -43,6 +45,7 @@ export const zh: DeepPartial<I18nSchema> = {
     quickSearch: "搜索与快捷操作",
     newAgent: "新建 Agent",
     newSession: "新建会话",
+    automations: "自动化",
     primary: "主导航",
     toggleNavigation: "切换导航",
     openSettings: "打开设置",

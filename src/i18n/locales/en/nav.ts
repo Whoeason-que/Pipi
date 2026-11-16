@@ -2,6 +2,7 @@ export const nav = {
   workspace: "Workspace",
   skills: "Skills",
   stats: "Stats",
+  automations: "Automations",
   terminal: "Terminal",
   settings: "Settings",
   agents: "Agents",

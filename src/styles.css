@@ -13,6 +13,7 @@
 @import "./styles/features/agent-navigation.css";
 @import "./styles/features/agent-directory.css";
 @import "./styles/features/agent-config.css";
+@import "./styles/features/automation.css";
 @import "./styles/features/messages.css";
 @import "./styles/features/tool-calls.css";
 @import "./styles/features/composer.css";

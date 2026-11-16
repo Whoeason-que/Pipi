@@ -247,6 +247,28 @@ export function IconSubagent() {
   );
 }
 
+/** 自动化（触发器 → 步骤链） */
+export function IconWorkflow() {
+  return (
+    <IconBase>
+      <rect x="2.8" y="9" width="5" height="6" rx="1.4" />
+      <rect x="9.5" y="4" width="5" height="6" rx="1.4" />
+      <rect x="9.5" y="14" width="5" height="6" rx="1.4" />
+      <rect x="16.2" y="9" width="5" height="6" rx="1.4" />
+      <path d="M7.8 12h1.7M14.5 7l1.7 3.2M14.5 17l1.7-3.2" />
+    </IconBase>
+  );
+}
+
+/** 运行（自动化 / 手动触发） */
+export function IconPlay({ size = 14 }: { size?: number } = {}) {
+  return (
+    <IconBase size={size}>
+      <path d="M8 5.5v13l10-6.5z" />
+    </IconBase>
+  );
+}
+
 /** 搜索（搜索分区 / 输入框内放大镜） */
 /** 论坛（对话气泡） */
 export function IconForum() {

@@ -1,5 +1,12 @@
 import type { IconTheme, IconThemeList } from "./files/icon-theme-types";
 import type { WorkspaceListing, WorkspaceFile, WorkspaceChanges, WorkspaceDiff } from "./files/types";
+import type {
+  AutomationDefinition,
+  AutomationReadView,
+  AutomationRevisionView,
+  AutomationRun,
+  AutomationView,
+} from "./automation/types";
 import type { NotificationEnvelope } from "./notifications";
 import type { UserImage } from "./types";
 import type { ApprovalDecision, ApprovalEnvelope, PermissionMode, QuestionAnswer, QuestionsEnvelope } from "./types";
@@ -121,6 +128,15 @@ export interface CommandMap {
   forum_search: { args: { query: string; archived?: boolean | null; limit?: number | null }; result: SearchHitView[] };
   forum_post: { args: { title: string; body: string; tags?: string[] | null; mentions?: string[] | null; author?: string | null }; result: ThreadView };
   forum_reply: { args: { threadId: string; body: string; replyTo?: string | null; mentions?: string[] | null; author?: string | null }; result: PostView };
+  automation_list: { args: { agentName?: string | null }; result: AutomationView[] };
+  automation_read: { args: { agentName: string; id: string }; result: AutomationReadView };
+  automation_save: { args: { agentName: string; definition: AutomationDefinition; expectedRevision?: string | null }; result: AutomationRevisionView };
+  automation_set_enabled: { args: { agentName: string; id: string; enabled: boolean; expectedRevision?: string | null }; result: AutomationRevisionView };
+  automation_delete: { args: { agentName: string; id: string }; result: void };
+  automation_run: { args: { agentName: string; id: string; input?: string | null }; result: AutomationRun };
+  automation_stop: { args: { agentName: string; id: string; runId?: string | null }; result: void };
+  automation_runs: { args: { agentName: string; id: string; limit?: number | null }; result: AutomationRun[] };
+  automation_run_read: { args: { agentName: string; id: string; runId: string }; result: AutomationRun };
 }
 
 export type CommandName = keyof CommandMap;

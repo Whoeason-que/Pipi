@@ -1,5 +1,6 @@
 import { agents } from "./locales/en/agents.ts";
 import { app } from "./locales/en/app.ts";
+import { automation } from "./locales/en/automation.ts";
 import { chat } from "./locales/en/chat.ts";
 import { common } from "./locales/en/common.ts";
 import { components } from "./locales/en/components.ts";
@@ -23,6 +24,7 @@ export const en = {
   common,
   nav,
   workspace,
+  automation,
   chat,
   stats,
   terminal,

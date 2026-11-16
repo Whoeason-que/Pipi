@@ -288,7 +288,7 @@ function webListen(
  * `crates/pipi-core/src/commands.rs` 的对照由 `tests/ipc-contract.test.ts`
  * 断言 —— 加命令忘了补这里会直接测试失败。
  */
-const AGENT_COMMAND_ARGS: Record<string, { sessionId?: "required" | "optional" }> = {
+const AGENT_COMMAND_ARGS: Record<string, { agentName?: "optional"; sessionId?: "required" | "optional" }> = {
   open_workbench_session: {},
   session_info: { sessionId: "required" },
   answer_question: { sessionId: "required" },
@@ -336,13 +336,26 @@ const AGENT_COMMAND_ARGS: Record<string, { sessionId?: "required" | "optional" }
   agent_skills: {},
   set_skill_enabled: {},
   sync_agent_skills: {},
+  automation_list: { agentName: "optional" },
+  automation_read: {},
+  automation_save: {},
+  automation_set_enabled: {},
+  automation_delete: {},
+  automation_run: {},
+  automation_stop: {},
+  automation_runs: {},
+  automation_run_read: {},
 };
 
 function assertSessionArgs(command: string, args?: Record<string, unknown>): void {
   const spec = AGENT_COMMAND_ARGS[command];
   if (!spec) return;
   const agentName = args?.agentName;
-  if (typeof agentName !== "string" || agentName.length === 0) {
+  if (spec.agentName === "optional") {
+    if (agentName != null && (typeof agentName !== "string" || agentName.length === 0)) {
+      throw new Error(`Command ${command} received an invalid agentName`);
+    }
+  } else if (typeof agentName !== "string" || agentName.length === 0) {
     throw new Error(`Command ${command} is missing agentName (Agent-level commands must name the Agent)`);
   }
   if (spec.sessionId === "required") {
