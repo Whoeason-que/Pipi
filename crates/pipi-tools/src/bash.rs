@@ -14,7 +14,6 @@ use async_trait::async_trait;
 use serde_json::{Value, json};
 use tokio::io::AsyncReadExt;
 
-use crate::process::GroupGuard;
 use crate::truncate::{DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, format_size, truncate_tail};
 use pipi_protocol::ToolResultContent;
 use pipi_protocol::tools::{AgentTool, ToolContext, ToolOutput, resolve_path};
@@ -75,8 +74,7 @@ struct OutputBuffer {
     tail: Vec<u8>,
     newlines: usize,
     total_bytes: usize,
-    spill: Option<std::fs::File>,
-    spill_path: Option<PathBuf>,
+    spill: Option<(std::fs::File, PathBuf)>,
 }
 
 impl OutputBuffer {
@@ -86,7 +84,6 @@ impl OutputBuffer {
             newlines: 0,
             total_bytes: 0,
             spill: None,
-            spill_path: None,
         }
     }
 
@@ -96,7 +93,7 @@ impl OutputBuffer {
         }
         self.total_bytes += chunk.len();
         self.newlines += chunk.iter().filter(|byte| **byte == b'\n').count();
-        if let Some(file) = &mut self.spill {
+        if let Some((file, _)) = &mut self.spill {
             let _ = file.write_all(chunk);
         }
         self.tail.extend_from_slice(chunk);
@@ -111,9 +108,8 @@ impl OutputBuffer {
         if self.spill.is_some() {
             return;
         }
-        if let Some((file, path)) = spill_file(&self.tail) {
-            self.spill = Some(file);
-            self.spill_path = Some(path);
+        if let Some(spill) = spill_file(&self.tail) {
+            self.spill = Some(spill);
         }
     }
 
@@ -146,11 +142,12 @@ impl OutputBuffer {
     }
 
     fn finish(mut self) -> (String, Option<PathBuf>) {
-        if let Some(mut file) = self.spill.take() {
+        let mut spill = self.spill.take();
+        if let Some((file, _)) = &mut spill {
             let _ = file.flush();
         }
         let text = String::from_utf8_lossy(&self.tail).into_owned();
-        (text, self.spill_path)
+        (text, spill.map(|(_, path)| path))
     }
 }
 
@@ -261,16 +258,11 @@ impl AgentTool for BashTool {
             .current_dir(&cwd)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .kill_on_drop(true);
+            .stderr(std::process::Stdio::piped());
         // 单独进程组：超时 / 中止时给整组发信号。只杀直接子进程会留下孙进程，
         // 它们继续握着 stdout/stderr 管道，读取任务等不到 EOF（工具表现为卡住）。
-        #[cfg(unix)]
-        builder.process_group(0);
-        let mut child = builder
-            .spawn()
+        let (mut child, mut group) = crate::process::spawn_grouped(&mut builder)
             .map_err(|e| format!("Failed to spawn bash: {e}"))?;
-        let mut group = GroupGuard::new(child.id());
 
         let mut stdout = child.stdout.take().expect("stdout piped");
         let mut stderr = child.stderr.take().expect("stderr piped");
@@ -490,8 +482,9 @@ mod tests {
         assert_eq!(buffer.total_lines(), 30_000);
         assert!(buffer.tail.len() <= OUTPUT_TAIL_BYTES + 16);
         let spill = buffer
-            .spill_path
-            .clone()
+            .spill
+            .as_ref()
+            .map(|(_, path)| path.clone())
             .expect("overflow must write a spill file");
 
         let (text, path) = buffer.finish();

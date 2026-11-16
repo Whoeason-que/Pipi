@@ -146,14 +146,8 @@ where
         .arg(super::policy_json(&policy)?)
         .arg("--")
         .arg(program)
-        .args(args)
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .env("XDG_RUNTIME_DIR", runtime)
-        .env(
-            "DBUS_SESSION_BUS_ADDRESS",
-            format!("unix:path={runtime}/bus"),
-        );
+        .args(args);
+    bus_environment(cmd.as_std_mut(), runtime);
     // Linux limits each environment entry, not just the total. Keep each
     // transport chunk below that limit, then restore the exact map in helper.
     let chunks: Vec<_> = encoded_env.chunks(16 * 1024).collect();

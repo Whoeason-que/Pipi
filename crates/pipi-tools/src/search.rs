@@ -5,7 +5,6 @@ use pipi_protocol::tools::{AgentTool, ToolContext, ToolOutput};
 use serde_json::{Value, json};
 use tokio::io::AsyncReadExt;
 
-use crate::process::GroupGuard;
 
 const MAX_OUTPUT: u64 = crate::truncate::DEFAULT_MAX_BYTES as u64;
 
@@ -68,15 +67,10 @@ impl AgentTool for SearchWorkspaceTool {
             .current_dir(&ctx.workspace)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::null())
-            .kill_on_drop(true);
-        #[cfg(unix)]
-        command.process_group(0);
-        let mut child = command
-            .spawn()
+            .stderr(std::process::Stdio::null());
+        let (mut child, mut group) = crate::process::spawn_grouped(&mut command)
             .map_err(|e| format!("Cannot start workspace search: {e}"))?;
         let pid = child.id();
-        let mut group = GroupGuard::new(pid);
         let mut output = Vec::new();
         let mut stdout = child
             .stdout

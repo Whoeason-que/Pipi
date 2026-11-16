@@ -31,55 +31,50 @@ pub mod macos;
 /// 顺序：`PIPI_SANDBOX_BIN` → 当前可执行文件附近（开发 target/、Tauri sidecar、
 /// macOS .app 的 MacOS/Resources）→ `PATH`。
 fn binary() -> Option<PathBuf> {
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    {
-        binary_on_supported_platform()
-    }
     #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         // 没有后端实现的平台不要假装能用：非 danger 档位会拒绝执行。
+        return None;
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        if let Some(raw) = std::env::var_os("PIPI_SANDBOX_BIN") {
+            // 显式覆盖优先且不透传：指向不存在的 helper 时直接视为不可用，
+            // 不再悄悄从 PATH 找另一个（helper 缺失时上层 fail-closed）。
+            let path = PathBuf::from(raw);
+            return path.is_file().then_some(path);
+        }
+
+        // 本函数只在 linux/macos 编译（Windows 没有后端实现），所以不存在 `.exe` 变体。
+        let name = "pipi-sandbox";
+
+        if let Ok(exe) = std::env::current_exe()
+            && let Some(dir) = exe.parent()
+        {
+            let mut candidates = vec![dir.join(name)];
+            if let Some(parent) = dir.parent() {
+                candidates.push(parent.join(name));
+                if let Some(grandparent) = parent.parent() {
+                    candidates.push(grandparent.join(name));
+                }
+            }
+            // Tauri macOS bundle：Contents/MacOS/<exe> 与 Contents/Resources/
+            candidates.push(dir.join("../Resources").join(name));
+            if let Some(found) = candidates.into_iter().find(|candidate| candidate.is_file()) {
+                return Some(found);
+            }
+        }
+
+        if let Some(path) = std::env::var_os("PATH") {
+            for dir in std::env::split_paths(&path) {
+                let candidate = dir.join(name);
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
         None
     }
-}
-
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-fn binary_on_supported_platform() -> Option<PathBuf> {
-    if let Some(raw) = std::env::var_os("PIPI_SANDBOX_BIN") {
-        // 显式覆盖优先且不透传：指向不存在的 helper 时直接视为不可用，
-        // 不再悄悄从 PATH 找另一个（helper 缺失时上层 fail-closed）。
-        let path = PathBuf::from(raw);
-        return path.is_file().then_some(path);
-    }
-
-    // 本函数只在 linux/macos 编译（Windows 没有后端实现），所以不存在 `.exe` 变体。
-    let name = "pipi-sandbox";
-
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent()
-    {
-        let mut candidates = vec![dir.join(name)];
-        if let Some(parent) = dir.parent() {
-            candidates.push(parent.join(name));
-            if let Some(grandparent) = parent.parent() {
-                candidates.push(grandparent.join(name));
-            }
-        }
-        // Tauri macOS bundle：Contents/MacOS/<exe> 与 Contents/Resources/
-        candidates.push(dir.join("../Resources").join(name));
-        if let Some(found) = candidates.into_iter().find(|candidate| candidate.is_file()) {
-            return Some(found);
-        }
-    }
-
-    if let Some(path) = std::env::var_os("PATH") {
-        for dir in std::env::split_paths(&path) {
-            let candidate = dir.join(name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-    }
-    None
 }
 
 /// 解析本次 spawn 使用的 helper。

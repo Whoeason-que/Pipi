@@ -25,33 +25,44 @@ impl Drop for GroupGuard {
     }
 }
 
-/// 终止整个进程组（`SIGKILL`）。
-///
-/// 目标进程组已经不存在（`ESRCH`）时视为成功：这是正常的收尾竞态，调用方
-/// 随后仍要 `wait()` 回收直接子进程。
+/// 启动一个独立进程组的子进程：`kill_on_drop`、`process_group(0)` 与
+/// [`GroupGuard`] 必须成对出现，收在这里避免调用点漏挂。
+pub(crate) fn spawn_grouped(
+    command: &mut tokio::process::Command,
+) -> std::io::Result<(tokio::process::Child, GroupGuard)> {
+    command.kill_on_drop(true);
+    #[cfg(unix)]
+    command.process_group(0);
+    let child = command.spawn()?;
+    let guard = GroupGuard::new(child.id());
+    Ok((child, guard))
+}
+
 #[cfg(unix)]
-pub fn kill_process_group(pid: u32) -> Result<(), String> {
-    use nix::sys::signal::{Signal, killpg};
+fn signal_group(pid: u32, signal: nix::sys::signal::Signal) -> Result<(), String> {
+    use nix::sys::signal::killpg;
     use nix::unistd::Pid;
 
-    match killpg(Pid::from_raw(pid as i32), Signal::SIGKILL) {
+    match killpg(Pid::from_raw(pid as i32), signal) {
         Ok(()) => Ok(()),
         Err(nix::errno::Errno::ESRCH) => Ok(()),
         Err(error) => Err(format!("Failed to terminate process group {pid}: {error}")),
     }
 }
 
+/// 终止整个进程组（`SIGKILL`）。
+///
+/// 目标进程组已经不存在（`ESRCH`）时视为成功：这是正常的收尾竞态，调用方
+/// 随后仍要 `wait()` 回收直接子进程。
+#[cfg(unix)]
+pub fn kill_process_group(pid: u32) -> Result<(), String> {
+    signal_group(pid, nix::sys::signal::Signal::SIGKILL)
+}
+
 /// 给整个进程组发 `SIGTERM`（先礼后兵的第一步）。
 #[cfg(unix)]
 pub fn terminate_process_group(pid: u32) -> Result<(), String> {
-    use nix::sys::signal::{Signal, killpg};
-    use nix::unistd::Pid;
-
-    match killpg(Pid::from_raw(pid as i32), Signal::SIGTERM) {
-        Ok(()) => Ok(()),
-        Err(nix::errno::Errno::ESRCH) => Ok(()),
-        Err(error) => Err(format!("Failed to terminate process group {pid}: {error}")),
-    }
+    signal_group(pid, nix::sys::signal::Signal::SIGTERM)
 }
 
 /// 非 unix 平台没有进程组语义：中止 / 超时时杀掉直接子进程（与旧行为一致）。
