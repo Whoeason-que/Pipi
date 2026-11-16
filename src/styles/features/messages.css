@@ -740,3 +740,116 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ============ 回合导航：会话左缘的回合条与悬停预览 ============ */
+
+/* 覆盖层挂在 `.chat` 上（portal 目标），宽度门槛由 `.chat-body` 的容器查询裁决。 */
+.turn-nav-host {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.turn-nav { display: none; }
+
+@container (min-width: 864px) {
+  .turn-nav { display: block; }
+}
+
+.turn-nav-rail {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  width: 36px;
+  max-height: calc(100% - 120px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  transform: translateY(-50%);
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+
+.turn-nav-rail::-webkit-scrollbar { display: none; }
+
+.turn-nav-item {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 36px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.turn-nav-bar {
+  display: block;
+  width: 12px;
+  height: 2px;
+  border-radius: var(--r-full);
+  background: var(--faint);
+  transform-origin: left center;
+  transition:
+    transform 150ms ease-out,
+    opacity 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.turn-nav-bar[data-tone="focus"] { background: var(--fg); }
+
+.turn-nav-item:focus-visible {
+  outline: none;
+}
+
+.turn-nav-item:focus-visible .turn-nav-bar {
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.turn-nav-card {
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel-2);
+  box-shadow: var(--shadow);
+  color: var(--fg);
+}
+
+.turn-nav-card-user {
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: pre-line;
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.turn-nav-card-assistant {
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: pre-line;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.turn-nav-card-assistant.is-muted { color: var(--faint); }
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-nav-bar { transition: none; }
+}

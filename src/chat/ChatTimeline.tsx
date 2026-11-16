@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { assistantFooter, type ChatBlock } from "../chat-runtime";
 import { Markdown } from "../Markdown";
@@ -8,6 +9,8 @@ import CompactionCard from "./CompactionCard";
 import BackgroundResultCard from "./BackgroundResultCard";
 import { ChatErrorCard } from "./ChatErrorCard";
 import { extractAssistantContentAndError } from "./chat-errors";
+import TurnNavigator from "./TurnNavigator";
+import { buildTurnNavigatorItems, resolveActiveTurnIndex } from "./turn-navigator";
 import { useI18n } from "../i18n";
 import type { ImageAgent } from "../files/MarkdownImage";
 
@@ -37,6 +40,8 @@ export default function ChatTimeline({
   forkDisabled,
   scrollRef,
   pinnedToBottom,
+  running,
+  turnNavHost,
 }: {
   blocks: ChatBlock[];
   connecting: boolean;
@@ -56,6 +61,10 @@ export default function ChatTimeline({
   scrollRef: RefObject<HTMLDivElement | null>;
   /** 用户仍停留在底部：新内容到达时跟随。 */
   pinnedToBottom: boolean;
+  /** 会话是否正在运行（最后一轮还没有正文时，导航预览显示「运行中」）。 */
+  running: boolean;
+  /** 回合导航覆盖层的挂载点（`.chat` 内）；为 null 时不渲染导航。 */
+  turnNavHost: HTMLElement | null;
 }) {
   const { locale, t } = useI18n();
   const virtualizer = useVirtualizer({
@@ -66,6 +75,38 @@ export default function ChatTimeline({
     overscan: 6,
   });
   const totalSize = virtualizer.getTotalSize();
+  const virtualItems = virtualizer.getVirtualItems();
+  const navItems = useMemo(
+    () =>
+      buildTurnNavigatorItems(
+        blocks,
+        {
+          user: t("chat.turnNavigatorUserFallback"),
+          emptyAssistant: t("chat.turnNavigatorEmptyAssistant"),
+          runningAssistant: t("chat.turnNavigatorRunningAssistant"),
+        },
+        { running },
+      ),
+    [blocks, running, t],
+  );
+  const navActiveIndex =
+    navItems.length > 1
+      ? resolveActiveTurnIndex(
+          navItems,
+          virtualItems,
+          scrollRef.current?.scrollTop ?? 0,
+          scrollRef.current?.clientHeight ?? 0,
+        )
+      : undefined;
+  const jumpToTurn = (blockIndex: number) => {
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    virtualizer.scrollToIndex(blockIndex, {
+      align: "start",
+      behavior: reduced ? "auto" : "smooth",
+    });
+  };
   const findIndex = activeFindKey
     ? blocks.findIndex((block) => block.key === activeFindKey)
     : -1;
@@ -233,7 +274,7 @@ export default function ChatTimeline({
   return (
     <>
       <div className="timeline-virtual" style={{ height: totalSize }}>
-        {virtualizer.getVirtualItems().map((item) => {
+        {virtualItems.map((item) => {
           const block = blocks[item.index];
           if (!block) return null;
           return (
@@ -257,6 +298,16 @@ export default function ChatTimeline({
           </div>
         </div>
       )}
+      {turnNavHost && navItems.length > 1
+        ? createPortal(
+            <TurnNavigator
+              items={navItems}
+              activeIndex={navActiveIndex}
+              onJump={jumpToTurn}
+            />,
+            turnNavHost,
+          )
+        : null}
     </>
   );
 }

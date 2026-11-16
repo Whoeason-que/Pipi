@@ -125,6 +125,8 @@ export default function ChatView({
   const [clearingTest, setClearingTest] = useState(false);
   const [pinnedChip, setPinnedChip] = useState<string | null>(null);
   const [previewChip, setPreviewChip] = useState<string | null>(null);
+  // 回合导航通过 portal 挂到 .chat 的覆盖层上（不随 .log 滚动容器移动）。
+  const [turnNavHost, setTurnNavHost] = useState<HTMLDivElement | null>(null);
   const [modelModalOpen, setModelModalOpen] = useState(false);
   const [activeInspectorTab, setActiveInspectorTab] =
     useState<InspectorTab>(() => {
@@ -536,6 +538,8 @@ export default function ChatView({
               blocks={blocks}
               scrollRef={listRef}
               pinnedToBottom={atTail}
+              running={running}
+              turnNavHost={turnNavHost}
               activeChipId={activeChipId}
               pinnedChip={pinnedChip}
               findHits={
@@ -563,6 +567,7 @@ export default function ChatView({
               forkDisabled={!ready || running || !sessionId}
             />
           </div>
+          <div className="turn-nav-host" ref={setTurnNavHost} />
 
           {snapshot.load === "failed" && (
             <div className="chat-load-failed" role="alert">

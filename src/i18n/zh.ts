@@ -125,6 +125,11 @@ export const zh: DeepPartial<I18nSchema> = {
     sendPending: "等待确认发送结果",
     sendUncertain: "暂时无法确认发送结果。草稿已保留，请等待连接恢复后同步，或点击停止；不会自动重发。",
     copyFailed: "复制失败，请选中文本手动复制",
+    turnNavigatorLabel: "会话回合",
+    turnNavigatorJump: "跳到第 {index} 轮提问",
+    turnNavigatorUserFallback: "（附件或无文本消息）",
+    turnNavigatorEmptyAssistant: "（本轮没有文本回复）",
+    turnNavigatorRunningAssistant: "正在处理…",
 
     image: "图片",
     imageLoading: "正在加载图片…",
