@@ -198,7 +198,8 @@
 .agent-row:hover .agent-row-actions,
 .agent-row:focus-within .agent-row-actions,
 .session:hover > .more-trigger,
-.session:focus-within > .more-trigger {
+.session:focus-within > .more-trigger,
+.session > .more-trigger[data-state="open"] {
   opacity: 1;
   pointer-events: auto;
 }
@@ -306,12 +307,24 @@
   height: 22px;
 }
 
-/* 行尾相对时间（1m/2h/3d）；右边距给 hover 浮现的 ⋯ 让位。 */
+/* 行尾相对时间（1m/2h/3d）与 ⋯ 共用一个槽位：不悬浮时显示间隔，
+   悬浮 / 聚焦时换成操作按钮（换位见下方 .session-when 的淡出规则）。 */
 .session-when {
   flex: none;
-  margin-right: 20px;
+  width: 22px;
+  margin-right: 2px;
   color: var(--faint);
   font-size: var(--text-xs);
+  text-align: center;
+  transition: opacity 0.12s 0.12s;
+}
+
+/* 鼠标离开时先等 ⋯ 淡出，再让间隔淡入，避免两个字形叠在同一个槽里。 */
+.session:hover .session-when,
+.session:focus-within .session-when,
+.session:has(> .more-trigger[data-state="open"]) .session-when {
+  opacity: 0;
+  transition: opacity 0s;
 }
 
 .session.active .session-link,
@@ -349,6 +362,7 @@
   transform: translateY(-50%);
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.12s;
 }
 
 /* 悬停出现操作按钮时，把会话标题的渐隐区拉宽到按钮下方。 */
@@ -403,6 +417,11 @@
   .session > .more-trigger {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  /* 操作按钮常显时槽位归它，间隔不再显示。 */
+  .session-when {
+    display: none;
   }
 
   .session-title.fade-end {
