@@ -463,7 +463,6 @@ export default function App() {
       workspaces={workspaces}
       activeWorkspace={activeWorkspace}
       onSelectWorkspace={handleSelectWorkspace}
-      onOpenHome={() => navigate({ kind: "home", section: collection })}
     />
     <div className="app-body">
       <AppNavigation navSection={navSection} settingsOpen={view.kind === "settings"} onToggleSettings={toggleSettings}

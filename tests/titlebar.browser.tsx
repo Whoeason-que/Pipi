@@ -52,9 +52,6 @@ function Fixture() {
               setActiveWorkspace(ws);
               addLog(`切换工作区至: ${ws}`);
             }}
-            onOpenHome={() => {
-              addLog("点击了 Pipi 品牌菜单 (返回首页)");
-            }}
             onOpenPalette={() => {
               setPaletteCount((c) => c + 1);
               addLog("触发了全局快速搜索面板 (⌘ K)");
@@ -63,7 +60,7 @@ function Fixture() {
 
           <div className="app-body" style={{ padding: "16px", background: "var(--bg)", color: "var(--fg)" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <p>这是模拟应用主内容区域。顶栏为自定义无边框标题栏，包含 Pipi 与 Workspaces 菜单。</p>
+              <p>这是模拟应用主内容区域。顶栏为自定义无边框标题栏，左侧为 Workspaces 菜单。</p>
               <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <span>当前全局工作区: <strong id="current-ws" style={{ color: "var(--accent)" }}>{activeWorkspace}</strong></span>
                 <span>Command Center 打开次数: <strong id="palette-count">{paletteCount}</strong></span>

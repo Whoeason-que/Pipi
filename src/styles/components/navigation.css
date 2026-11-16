@@ -461,17 +461,6 @@
   color: var(--fg);
 }
 
-.titlebar-brand-item {
-  font-weight: 700;
-  color: var(--accent);
-  padding: 0 8px 0 6px;
-  margin-right: 2px;
-}
-
-.titlebar-brand-item:hover {
-  color: var(--accent-text);
-}
-
 .titlebar-menu-scope-badge {
   display: inline-flex;
   align-items: center;
@@ -609,13 +598,6 @@
   height: 1px;
   background: var(--line-soft);
   margin: 4px 2px;
-}
-
-.titlebar-logo {
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: -0.01em;
-  color: var(--accent);
 }
 
 /* 左/右栏开关分列搜索两侧；中间只放 Command Center。 */

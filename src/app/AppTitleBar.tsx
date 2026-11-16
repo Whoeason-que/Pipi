@@ -14,7 +14,6 @@ interface AppTitleBarProps {
   workspaces?: WorkspaceInfo[];
   activeWorkspace?: string;
   onSelectWorkspace?: (path: string) => void;
-  onOpenHome?: () => void;
 }
 
 export default function AppTitleBar({
@@ -23,7 +22,6 @@ export default function AppTitleBar({
   workspaces = [],
   activeWorkspace = "all",
   onSelectWorkspace,
-  onOpenHome,
 }: AppTitleBarProps) {
   const { t } = useI18n();
   const { rightPanel, navigationOpen } = useContext(LayoutContext);
@@ -74,19 +72,8 @@ export default function AppTitleBar({
 
   return (
     <header className="app-titlebar" data-tauri-drag-region onDoubleClick={handleDoubleClick}>
-      {/* 左侧：菜单栏 (Pipi + Workspaces 下拉切换) */}
+      {/* 左侧：菜单栏（Workspaces 下拉切换） */}
       <div className="titlebar-menu-bar" data-tauri-drag-region="false">
-        {/* Pipi 品牌按钮 */}
-        <button
-          type="button"
-          className="titlebar-menu-item titlebar-brand-item"
-          onClick={onOpenHome}
-          title={t("workspace.title") || "Pipi Home"}
-          aria-label="Pipi Home"
-        >
-          <span className="titlebar-logo">Pipi</span>
-        </button>
-
         {/* Workspaces 菜单项 (VS Code 风格下拉菜单) */}
         {workspaces && onSelectWorkspace && (
           <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
