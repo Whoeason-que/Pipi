@@ -57,24 +57,16 @@ impl RuntimeState {
         &self,
         agent_name: &str,
         session_id: Option<&str>,
-        prompt: &str,
-        model: Option<Model>,
+        input: PromptInput,
         event_sink: EventEmitter,
-        images: &[pipi_protocol::UserImage],
         profile: RunProfile,
     ) -> Result<SessionInfo, String> {
-        let content = attachments::user_content(prompt, images)?;
         let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
         let info = self.send_prompt_locked(
             &mut sessions,
             agent_name,
             session_id,
-            PromptInput::User {
-                prompt: prompt.to_string(),
-                content,
-                model,
-                mode_snapshot: None,
-            },
+            input,
             event_sink,
             profile,
         )?;
@@ -101,13 +93,17 @@ impl RuntimeState {
         event_sink: EventEmitter,
         profile: RunProfile,
     ) -> Result<SessionInfo, String> {
+        let content = attachments::user_content(prompt, &[])?;
         self.send_prompt_content(
             agent_name,
             session_id,
-            prompt,
-            model,
+            PromptInput::User {
+                prompt: prompt.to_string(),
+                content,
+                model,
+                mode_snapshot: None,
+            },
             event_sink,
-            &[],
             profile,
         )
     }
@@ -121,13 +117,17 @@ impl RuntimeState {
         event_sink: EventEmitter,
         images: &[pipi_protocol::UserImage],
     ) -> Result<SessionInfo, String> {
+        let content = attachments::user_content(prompt, images)?;
         self.send_prompt_content(
             agent_name,
             session_id,
-            prompt,
-            model,
+            PromptInput::User {
+                prompt: prompt.to_string(),
+                content,
+                model,
+                mode_snapshot: None,
+            },
             event_sink,
-            images,
             RunProfile::Interactive,
         )
     }

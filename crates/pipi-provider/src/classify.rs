@@ -11,9 +11,10 @@ use rig::http_client;
 fn status_body(error: &ProviderError) -> Option<(Option<u16>, &str)> {
     match error {
         ProviderError::ProviderResponse(response)
-        | ProviderError::InvalidAuthentication(response) => {
-            Some((response.status.map(|status| status.as_u16()), response.body.as_str()))
-        }
+        | ProviderError::InvalidAuthentication(response) => Some((
+            response.status.map(|status| status.as_u16()),
+            response.body.as_str(),
+        )),
         ProviderError::Http(error) => match &**error {
             http_client::Error::InvalidStatusCodeWithDetails { status, body, .. } => {
                 Some((Some(status.as_u16()), body.as_str()))

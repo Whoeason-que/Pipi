@@ -362,12 +362,8 @@ mod tests {
     fn snippet_is_char_safe_and_centered() {
         let text = "前缀".repeat(200) + "目标词" + &"后缀".repeat(200);
         let at = text.find("目标词").unwrap();
-        let snippet = pipi_protocol::text::snippet_around(
-            &text,
-            at,
-            "目标词".len(),
-            MAX_SNIPPET_CHARS,
-        );
+        let snippet =
+            pipi_protocol::text::snippet_around(&text, at, "目标词".len(), MAX_SNIPPET_CHARS);
         assert!(snippet.contains("目标词"));
         assert!(snippet.chars().count() <= MAX_SNIPPET_CHARS + 2);
     }

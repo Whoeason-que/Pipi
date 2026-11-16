@@ -231,9 +231,7 @@ pub fn effective_api(
 ) -> Api {
     learned_protocol(base_url, model_id)
         .or_else(|| {
-            catalog.and_then(|catalog| {
-                catalog::resolve_api(catalog, base_url, model_id, declared)
-            })
+            catalog.and_then(|catalog| catalog::resolve_api(catalog, base_url, model_id, declared))
         })
         .unwrap_or(declared)
 }

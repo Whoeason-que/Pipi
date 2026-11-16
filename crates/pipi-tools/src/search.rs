@@ -5,7 +5,6 @@ use pipi_protocol::tools::{AgentTool, ToolContext, ToolOutput};
 use serde_json::{Value, json};
 use tokio::io::AsyncReadExt;
 
-
 const MAX_OUTPUT: u64 = crate::truncate::DEFAULT_MAX_BYTES as u64;
 
 pub struct SearchWorkspaceTool;

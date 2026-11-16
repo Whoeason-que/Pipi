@@ -361,7 +361,8 @@ pub struct WorkspaceDiffArgs {
 }
 
 pub async fn workspace_diff(args: WorkspaceDiffArgs) -> Result<WorkspaceDiff, String> {
-    crate::workspace::diff_with_mode(&args.agent_name, &args.path, args.mode.unwrap_or_default()).await
+    crate::workspace::diff_with_mode(&args.agent_name, &args.path, args.mode.unwrap_or_default())
+        .await
 }
 
 #[derive(Debug, Deserialize)]
@@ -372,7 +373,9 @@ pub struct WorkspaceFileActionArgs {
     pub operation: WorkspaceFileOperation,
 }
 
-pub async fn workspace_file_action(args: WorkspaceFileActionArgs) -> Result<Option<WorkspaceFile>, String> {
+pub async fn workspace_file_action(
+    args: WorkspaceFileActionArgs,
+) -> Result<Option<WorkspaceFile>, String> {
     tokio::task::spawn_blocking(move || {
         crate::workspace::file_action(&args.agent_name, &args.path, args.operation)
     })

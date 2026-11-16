@@ -598,7 +598,9 @@ pub(crate) fn resolve_api(
     model_id: &str,
     declared: Api,
 ) -> Option<Api> {
-    let provider = providers_at(catalog, base_url, declared).into_iter().next()?;
+    let provider = providers_at(catalog, base_url, declared)
+        .into_iter()
+        .next()?;
     provider
         .models
         .iter()

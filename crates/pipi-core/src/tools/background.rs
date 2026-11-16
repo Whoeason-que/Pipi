@@ -370,10 +370,8 @@ impl AgentTool for ManageBackgroundTaskTool {
             .get("action")
             .and_then(Value::as_str)
             .ok_or("Missing action")?;
-        let command = BackgroundTaskCommand::from_action(
-            action,
-            args.get("data").and_then(Value::as_str),
-        )?;
+        let command =
+            BackgroundTaskCommand::from_action(action, args.get("data").and_then(Value::as_str))?;
         let snapshot = self.service.manage(&self.owner, job_id, command).await?;
         Ok(ToolOutput {
             content: vec![ToolResultContent::Text {

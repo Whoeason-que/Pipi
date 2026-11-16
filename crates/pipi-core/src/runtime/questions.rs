@@ -1,6 +1,6 @@
 //! Session-scoped questions. Journal transitions before exposing them to UI.
 use super::*;
-use crate::events::{QuestionsEnvelope, QueuedPrompt, QueuedQuestionAnswer};
+use crate::events::{QuestionsEnvelope, QueuedPrompt};
 use pipi_protocol::interaction::{
     Question, QuestionAnswer, QuestionEvent, QuestionState, apply_question_event,
 };
@@ -166,11 +166,15 @@ impl RuntimeState {
             },
         )?;
         if !sync {
-            session.queue.snapshot.messages.push(QueuedPrompt::question_answer(
-                question_id,
-                answer,
-                permission_mode,
-            ));
+            session
+                .queue
+                .snapshot
+                .messages
+                .push(QueuedPrompt::question_answer(
+                    question_id,
+                    answer,
+                    permission_mode,
+                ));
             self.publish_queue(session)?;
             self.start_queue_worker(session);
         }

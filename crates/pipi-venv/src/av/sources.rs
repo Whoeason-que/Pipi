@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::av::paths;
-use crate::av::skills::{self, SkillMeta};
+use crate::av::skills;
 use crate::av::store::SourceType;
 
 /// 约定候选目录（按生态顺序：通用 `skills/` 优先，随后 dot 目录）。

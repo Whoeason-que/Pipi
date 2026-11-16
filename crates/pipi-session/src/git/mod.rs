@@ -404,11 +404,7 @@ impl SessionRepo for GitSessionRepo {
 
     fn delete_archived(&self, session_id: &str) -> Result<(), String> {
         let ref_name = refs::archive_ref(session_id);
-        self.delete_session_ref(
-            session_id,
-            &ref_name,
-            "Session does not exist in archive",
-        )
+        self.delete_session_ref(session_id, &ref_name, "Session does not exist in archive")
     }
 }
 
