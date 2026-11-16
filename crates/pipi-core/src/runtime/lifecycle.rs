@@ -42,6 +42,7 @@ impl RuntimeState {
             sessions: Arc::new(Mutex::new(HashMap::new())),
             shutting_down: Arc::new(AtomicBool::new(false)),
             background,
+            automation: crate::automation::AutomationManager::default(),
             terminals: pipi_terminal::TerminalManager::new(),
             approvals: crate::approvals::ApprovalBroker::default(),
             permission_modes: permission::SessionModes::default(),

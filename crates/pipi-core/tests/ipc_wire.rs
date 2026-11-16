@@ -210,6 +210,9 @@ fn shared_fixture_preserves_optional_fields_message_roles_and_all_host_event_env
             kind: pipi_core::notifications::NotificationKind::Completed,
             title: "Pipi · fixture".into(),
             body: "Reply completed".into(),
+            automation_id: None,
+            automation_name: None,
+            automation_run_id: None,
         }),
     ];
     assert_eq!(serde_json::to_value(events).unwrap(), wire["events"]);

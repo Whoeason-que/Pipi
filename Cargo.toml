@@ -6,6 +6,7 @@ members = [
     "crates/pipi-sandbox",
     "crates/pipi-session",
     "crates/pipi-forum",
+    "crates/pipi-automation",
     "crates/pipi-tools",
     "crates/pipi-mcp",
     "crates/pipi-terminal",
@@ -35,6 +36,7 @@ rust-version = "1.95"
 [workspace.dependencies]
 # 内部 crate：路径只写一次
 pipi-agent = { path = "crates/pipi-agent" }
+pipi-automation = { path = "crates/pipi-automation" }
 pipi-context = { path = "crates/pipi-context" }
 pipi-core = { path = "crates/pipi-core" }
 pipi-protocol = { path = "crates/pipi-protocol" }
@@ -52,6 +54,8 @@ pipi-venv = { path = "crates/pipi-venv", default-features = false }
 async-trait = "0.1"
 axum = { version = "0.8", features = ["ws"] }
 base64 = "0.23"
+# 自动化调度的本机时区解析；prompt 的 ISO 日期仍走 pipi-venv 的无依赖 civil 算法。
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 libc = "0.2"
 # 只用于解析用户 HOME（`~/.pipi` / `~/.av` 的数据根）：换 std 的同名函数在
 # Windows 上走另一套 API，而 tauri 自身也依赖 dirs，留着它零成本

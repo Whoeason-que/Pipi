@@ -34,6 +34,8 @@ crates/pipi-session/  会话载体：git 分支（一轮一个 commit）、旧 J
                       唯一为会话存储 spawn git 的 crate
 crates/pipi-forum/    论坛载体：纯文件的本地论坛（一个主题一个目录、一条帖子
                       一个文件）与 pipi-forum CLI；只依赖契约层
+crates/pipi-automation/ 自动化任务：定义校验、调度计划、模板替换与纯文件存储；
+                      只依赖契约层，不碰 tokio / 网络 / Agent 目录布局
 crates/pipi-mcp/      MCP stdio 客户端：JSON-RPC 分帧、请求多路复用、子进程收尾；
                       只认协议，不依赖任何 Pipi crate（装配在宿主）
 crates/pipi-terminal/ 用户终端：portable-pty 生命周期、有界输出环形缓冲（chunk seq
@@ -47,7 +49,8 @@ crates/pipi-core/     宿主层：runtime（多会话索引、能力装配与调
                       background / commands（**宿主命令表**）/ settings /
                       tools（Agent 组合工具）/ approvals / mcp / terminal /
                       workspace / stats / notifications / remote / forum /
-                      icon_themes；`--features server` 的 Web 宿主
+                      automation（调度器、执行器与命令视图）/ icon_themes；
+                      `--features server` 的 Web 宿主
 crates/pipi-test-support/ 测试脚手架（HOME/AV_HOME 串行化改写），仅 dev-dependency
 crates/xtask/        仓库维护任务：cargo xtask arch 按 architecture.toml 检查
                      分层与依赖方向

@@ -144,6 +144,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         tokio::runtime::Handle::current(),
     ));
     runtime.start_background_waker();
+    runtime.start_automation_scheduler();
     let mut server = start(runtime, addr, auth_token, WebAssets::Directory(web_root)).await?;
     println!("Pipi Web server listening on http://{}", server.address());
     server.wait().await?;

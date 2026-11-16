@@ -51,13 +51,16 @@ pub fn test_desktop_notification(state: State<'_, Arc<RuntimeState>>) -> Result<
     )
 }
 
+use pipi_core::automation::{AutomationReadView, AutomationRevisionView, AutomationView};
 use pipi_core::commands::{
-    AgentSkillsArgs, ConfigureRemoteAccessArgs, CreateAgentArgs, ForumPostArgs, ForumReadArgs,
-    ForumReplyArgs, ForumSearchArgs, ForumThread, ForumThreadsArgs, InstallSkillArgs,
-    ListAgentFilesArgs, ListAgentsArgs, ModelCatalogArgs, ReadAgentFileArgs, ReadNotebookArgs,
-    RemoteAccessTokenArgs, RemoveStoreSkillArgs, SaveAgentArgs, SaveSettingsArgs, SetIconThemeArgs,
-    SetRemoteAccessEnabledArgs, SetSkillEnabledArgs, SkillUsageArgs, SyncAgentSkillsArgs,
-    VerifyStoreSkillsArgs, WriteAgentFileArgs,
+    AgentSkillsArgs, AutomationDeleteArgs, AutomationListArgs, AutomationReadArgs,
+    AutomationRunArgs, AutomationRunReadArgs, AutomationRunsArgs, AutomationSaveArgs,
+    AutomationSetEnabledArgs, AutomationStopArgs, ConfigureRemoteAccessArgs, CreateAgentArgs,
+    ForumPostArgs, ForumReadArgs, ForumReplyArgs, ForumSearchArgs, ForumThread, ForumThreadsArgs,
+    InstallSkillArgs, ListAgentFilesArgs, ListAgentsArgs, ModelCatalogArgs, ReadAgentFileArgs,
+    ReadNotebookArgs, RemoteAccessTokenArgs, RemoveStoreSkillArgs, SaveAgentArgs, SaveSettingsArgs,
+    SetIconThemeArgs, SetRemoteAccessEnabledArgs, SetSkillEnabledArgs, SkillUsageArgs,
+    SyncAgentSkillsArgs, VerifyStoreSkillsArgs, WriteAgentFileArgs,
 };
 use pipi_core::commands::{
     CloseTerminalArgs, ListTerminalsArgs, OpenTerminalArgs, ReadTerminalArgs, ResizeTerminalArgs,
@@ -69,6 +72,7 @@ use pipi_core::commands::{
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::Settings;
 use pipi_core::workspace::{WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceListing};
+use pipi_protocol::automation::AutomationRun;
 use pipi_protocol::forum::{Post, SearchHit, Thread, ThreadSummary};
 use pipi_provider::catalog::ModelCatalog;
 use pipi_venv::agents::AgentDefinition;
@@ -370,4 +374,67 @@ pub fn close_terminal(
     args: InvokeArgs<CloseTerminalArgs>,
 ) -> Result<(), String> {
     pipi_core::commands::close_terminal(&state, args.0)
+}
+
+#[tauri::command]
+pub fn automation_list(
+    state: State<'_, Arc<RuntimeState>>,
+    args: InvokeArgs<AutomationListArgs>,
+) -> Result<Vec<AutomationView>, String> {
+    pipi_core::commands::automation_list(&state, args.0)
+}
+
+#[tauri::command]
+pub fn automation_read(args: InvokeArgs<AutomationReadArgs>) -> Result<AutomationReadView, String> {
+    pipi_core::commands::automation_read(args.0)
+}
+
+#[tauri::command]
+pub fn automation_save(
+    args: InvokeArgs<AutomationSaveArgs>,
+) -> Result<AutomationRevisionView, String> {
+    pipi_core::commands::automation_save(args.0)
+}
+
+#[tauri::command]
+pub fn automation_set_enabled(
+    args: InvokeArgs<AutomationSetEnabledArgs>,
+) -> Result<AutomationRevisionView, String> {
+    pipi_core::commands::automation_set_enabled(args.0)
+}
+
+#[tauri::command]
+pub fn automation_delete(
+    state: State<'_, Arc<RuntimeState>>,
+    args: InvokeArgs<AutomationDeleteArgs>,
+) -> Result<(), String> {
+    pipi_core::commands::automation_delete(&state, args.0)
+}
+
+#[tauri::command]
+pub fn automation_run(
+    state: State<'_, Arc<RuntimeState>>,
+    args: InvokeArgs<AutomationRunArgs>,
+) -> Result<AutomationRun, String> {
+    pipi_core::commands::automation_run(&state, args.0)
+}
+
+#[tauri::command]
+pub fn automation_stop(
+    state: State<'_, Arc<RuntimeState>>,
+    args: InvokeArgs<AutomationStopArgs>,
+) -> Result<(), String> {
+    pipi_core::commands::automation_stop(&state, args.0)
+}
+
+#[tauri::command]
+pub fn automation_runs(args: InvokeArgs<AutomationRunsArgs>) -> Result<Vec<AutomationRun>, String> {
+    pipi_core::commands::automation_runs(args.0)
+}
+
+#[tauri::command]
+pub fn automation_run_read(
+    args: InvokeArgs<AutomationRunReadArgs>,
+) -> Result<AutomationRun, String> {
+    pipi_core::commands::automation_run_read(args.0)
 }

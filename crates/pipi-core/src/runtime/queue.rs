@@ -364,6 +364,7 @@ impl RuntimeState {
             Some(&key.session_id),
             input,
             self.events.emitter(),
+            RunProfile::Interactive,
         );
         let session = sessions.get_mut(&key)?;
         match result {

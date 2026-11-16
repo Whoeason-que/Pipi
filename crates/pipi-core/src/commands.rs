@@ -17,6 +17,9 @@ use crate::settings::{self, Settings};
 use crate::tools::browser::{BrowserBounds, BrowserViewState};
 use crate::workspace::{WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceListing};
 use pipi_agent::stats::SessionStats;
+use pipi_protocol::automation::{
+    AutomationDefinition, AutomationRun, AutomationRunTrigger, MAX_RUNS_PER_AUTOMATION,
+};
 use pipi_protocol::forum::{
     ForumRepo, NewPost, NewThread, Post, PostRange, PostVia, SearchHit, SearchOptions, Thread,
     ThreadFilter, ThreadStatus, ThreadSummary,
@@ -31,6 +34,9 @@ use pipi_venv::skills::{
     AgentSkills, SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify,
 };
 
+use crate::automation::{
+    AutomationReadView, AutomationRevisionView, AutomationView, store_for_agent,
+};
 use crate::events::{EventEmitter, PromptQueueEnvelope};
 use crate::runtime::{self, RuntimeState, SessionInfo, SessionSnapshot, agent_repo};
 use crate::terminal::TerminalReadView;
@@ -117,6 +123,15 @@ pub const COMMANDS: &[&str] = &[
     "forum_search",
     "forum_post",
     "forum_reply",
+    "automation_list",
+    "automation_read",
+    "automation_save",
+    "automation_set_enabled",
+    "automation_delete",
+    "automation_run",
+    "automation_stop",
+    "automation_runs",
+    "automation_run_read",
 ];
 
 #[derive(Debug, Deserialize)]
@@ -1172,6 +1187,7 @@ pub struct ArchiveAgentArgs {
 }
 
 pub fn archive_agent(runtime: &RuntimeState, args: ArchiveAgentArgs) -> Result<(), String> {
+    runtime.abort_automations_for_agent(&args.name);
     runtime.archive_agent(&args.name)?;
     // 归档后这个 Agent 不该再持有长驻的 MCP 子进程。
     runtime.shutdown_agent_mcp(&args.name);
@@ -1199,6 +1215,7 @@ pub fn delete_agent(runtime: &RuntimeState, args: DeleteAgentArgs) -> Result<(),
     if args.archived.unwrap_or(false) {
         agents::delete_archived_agent(&args.name)
     } else {
+        runtime.abort_automations_for_agent(&args.name);
         runtime.delete_agent(&args.name)?;
         runtime.shutdown_agent_mcp(&args.name);
         Ok(())
@@ -1508,6 +1525,144 @@ pub fn forum_reply(args: ForumReplyArgs) -> Result<Post, String> {
     )
 }
 
+// ============ 自动化任务 ============
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationListArgs {
+    /// 省略时汇总所有活跃 Agent（前端一次拉取）。
+    pub agent_name: Option<String>,
+}
+
+pub fn automation_list(
+    runtime: &RuntimeState,
+    args: AutomationListArgs,
+) -> Result<Vec<AutomationView>, String> {
+    runtime.automation_views(args.agent_name.as_deref())
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationReadArgs {
+    pub agent_name: String,
+    pub id: String,
+}
+
+pub fn automation_read(args: AutomationReadArgs) -> Result<AutomationReadView, String> {
+    let store = store_for_agent(&args.agent_name)?;
+    let (definition, revision) = store.read(&args.id)?;
+    Ok(AutomationReadView {
+        definition,
+        revision,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationSaveArgs {
+    pub agent_name: String,
+    pub definition: AutomationDefinition,
+    pub expected_revision: Option<String>,
+}
+
+/// 创建或覆盖保存。`expectedRevision = null` 只允许新建；编辑必须回传读到的
+/// revision（乐观并发，避免两个窗口互相覆盖）。
+pub fn automation_save(args: AutomationSaveArgs) -> Result<AutomationRevisionView, String> {
+    let store = store_for_agent(&args.agent_name)?;
+    let revision = store.save(&args.definition, args.expected_revision.as_deref())?;
+    Ok(AutomationRevisionView { revision })
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationSetEnabledArgs {
+    pub agent_name: String,
+    pub id: String,
+    pub enabled: bool,
+    pub expected_revision: Option<String>,
+}
+
+pub fn automation_set_enabled(
+    args: AutomationSetEnabledArgs,
+) -> Result<AutomationRevisionView, String> {
+    let store = store_for_agent(&args.agent_name)?;
+    let revision = store.set_enabled(&args.id, args.enabled, args.expected_revision.as_deref())?;
+    Ok(AutomationRevisionView { revision })
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationDeleteArgs {
+    pub agent_name: String,
+    pub id: String,
+}
+
+pub fn automation_delete(runtime: &RuntimeState, args: AutomationDeleteArgs) -> Result<(), String> {
+    // 先中止在跑的 run；执行器会尽力把终态写回，随后目录一起删除。
+    runtime.stop_automation(&args.agent_name, &args.id, None)?;
+    let store = store_for_agent(&args.agent_name)?;
+    store.delete(&args.id)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationRunArgs {
+    pub agent_name: String,
+    pub id: String,
+    pub input: Option<String>,
+}
+
+pub fn automation_run(
+    runtime: &RuntimeState,
+    args: AutomationRunArgs,
+) -> Result<AutomationRun, String> {
+    runtime.start_automation_run(
+        &args.agent_name,
+        &args.id,
+        AutomationRunTrigger::Manual,
+        args.input.as_deref().unwrap_or_default(),
+    )
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationStopArgs {
+    pub agent_name: String,
+    pub id: String,
+    pub run_id: Option<String>,
+}
+
+pub fn automation_stop(runtime: &RuntimeState, args: AutomationStopArgs) -> Result<(), String> {
+    runtime.stop_automation(&args.agent_name, &args.id, args.run_id.as_deref())
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationRunsArgs {
+    pub agent_name: String,
+    pub id: String,
+    pub limit: Option<usize>,
+}
+
+pub fn automation_runs(args: AutomationRunsArgs) -> Result<Vec<AutomationRun>, String> {
+    let store = store_for_agent(&args.agent_name)?;
+    let limit = args.limit.unwrap_or(20).clamp(1, MAX_RUNS_PER_AUTOMATION);
+    store.list_runs(&args.id, limit)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutomationRunReadArgs {
+    pub agent_name: String,
+    pub id: String,
+    pub run_id: String,
+}
+
+pub fn automation_run_read(args: AutomationRunReadArgs) -> Result<AutomationRun, String> {
+    let store = store_for_agent(&args.agent_name)?;
+    store.read_run(&args.id, &args.run_id)
+}
+
 // ============ Web / JSON transport 入口 ============
 
 /// Web 宿主（以及任何 JSON transport）的唯一入口：按命令名解析参数并调用对应函数。
@@ -1616,6 +1771,15 @@ pub async fn dispatch(
         "forum_search" => to_value(forum_search(parse(args)?)?),
         "forum_post" => to_value(forum_post(parse(args)?)?),
         "forum_reply" => to_value(forum_reply(parse(args)?)?),
+        "automation_list" => to_value(automation_list(runtime, parse(args)?)?),
+        "automation_read" => to_value(automation_read(parse(args)?)?),
+        "automation_save" => to_value(automation_save(parse(args)?)?),
+        "automation_set_enabled" => to_value(automation_set_enabled(parse(args)?)?),
+        "automation_delete" => to_value(automation_delete(runtime, parse(args)?)?),
+        "automation_run" => to_value(automation_run(runtime, parse(args)?)?),
+        "automation_stop" => to_value(automation_stop(runtime, parse(args)?)?),
+        "automation_runs" => to_value(automation_runs(parse(args)?)?),
+        "automation_run_read" => to_value(automation_run_read(parse(args)?)?),
         other => Err(format!("Unknown command: {other}")),
     }
 }
@@ -1648,8 +1812,8 @@ mod tests {
         assert_eq!(unique.len(), COMMANDS.len(), "COMMANDS 存在重复命令名");
         assert_eq!(
             COMMANDS.len(),
-            80,
-            "宿主命令数应为 80（前端 CommandMap 同步）"
+            89,
+            "宿主命令数应为 89（前端 CommandMap 同步）"
         );
     }
 

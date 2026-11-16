@@ -82,7 +82,7 @@ pub(crate) fn notify(
     notice: pipi_core::notifications::NotificationEnvelope,
 ) {
     use tauri_plugin_notification::NotificationExt;
-    let testing = notice.session_id.is_empty();
+    let testing = notice.session_id.is_empty() && notice.automation_id.is_none();
     let settings = pipi_core::settings::load_settings().notifications;
     if !testing && (!settings.desktop_enabled || !settings.allows(notice.kind)) {
         return;

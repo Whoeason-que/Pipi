@@ -465,6 +465,7 @@ Agent 组合仍固定为单层：child 运行时只注册基础工具，不支�
 ├──────────────────────────────────────┤
 │  pipi-protocol  契约层               │  DTO + 会话条目格式 + 端口（唯一被所有层依赖）
 │  pipi-session   会话载体             │  git 分支（一轮一 commit）+ 旧会话导入
+│  pipi-automation 自动化载体          │  定义校验 / 调度计划 / 模板 / 纯文件存储
 │  pipi-tools     工具实现             │  内置工具（bash/read/write/edit/…）
 │  pipi-sandbox   OS 沙箱               │  Landlock/seccomp/Seatbelt + helper（唯一边界）
 │  pipi-provider  模型面               │  rig 适配 + models.dev 目录（唯一 HTTP）
@@ -693,7 +694,8 @@ Alt+Enter 引导当前任务，Shift+Enter 换行。消息实际起跑前只显�
 （OS 沙箱与 helper）、
 `pipi-venv::agents`（Agent 注册表）、`pipi-provider::catalog`（模型目录，
 models.dev）、`pipi-venv::skills`（技能中心）、`pipi-forum`（纯文件的本地
-论坛，见 `docs/agent-forum.md`）、
+论坛，见 `docs/agent-forum.md`）、`pipi-automation`（自动化任务的定义校验、
+调度计划与纯文件存储，见 `docs/automations.md`）、
 memory 工具（含渐进召回注入）、notebook 工具（会话级工作文档，右栏渲染）；
 文件搜索交给 bash（`rg` / `grep` / `find`）。
 

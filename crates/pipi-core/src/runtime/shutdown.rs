@@ -11,6 +11,11 @@ impl RuntimeState {
         }
     }
 
+    /// 调度器与宿主后台任务读取的退出标志。
+    pub(crate) fn shutting_down(&self) -> bool {
+        self.shutting_down.load(Ordering::Acquire)
+    }
+
     /// 失败后保留宿主与账本；再次调用会重试，绝不取消正在收尾的任务。
     pub async fn shutdown(&self) -> Result<(), String> {
         {
@@ -22,12 +27,18 @@ impl RuntimeState {
                 session.engine.stop()?;
             }
         }
+        // 自动化可能正在 Shell 步骤里：先 abort，再等执行器把终态记录落盘。
+        // 这一步在 sessions 锁之外做（stop_automation 会再次拿会话锁）。
+        self.abort_automations();
         tokio::time::timeout(Duration::from_secs(15), async {
             self.background.shutdown().await?;
             // 用户终端也是长驻子进程：整组 HUP/TERM，再在宽限期后 KILL。
             self.terminals.shutdown().await;
             // MCP 服务器是长驻子进程：先关 stdin 再整组收尾，别把 npx 的孙进程留下。
             self.mcp.shutdown_all().await;
+            if !self.wait_automations_idle(Duration::from_secs(5)).await {
+                eprintln!("pipi: automation runs did not finish before shutdown timeout");
+            }
             loop {
                 let running = self
                     .sessions

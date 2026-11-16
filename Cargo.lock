@@ -6627,6 +6627,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pipi-automation"
+version = "26.10.1"
+dependencies = [
+ "chrono",
+ "pipi-protocol",
+ "pipi-test-support",
+ "serde_json",
+ "sha2 0.11.0",
+]
+
+[[package]]
 name = "pipi-context"
 version = "26.10.1"
 dependencies = [
@@ -6649,6 +6660,7 @@ dependencies = [
  "libc",
  "p256",
  "pipi-agent",
+ "pipi-automation",
  "pipi-context",
  "pipi-forum",
  "pipi-mcp",

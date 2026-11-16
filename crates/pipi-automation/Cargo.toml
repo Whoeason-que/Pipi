@@ -1,0 +1,19 @@
+[package]
+name = "pipi-automation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Pipi 的自动化任务：定义校验、调度计划、模板替换与纯文件存储"
+
+[lib]
+name = "pipi_automation"
+path = "src/lib.rs"
+
+[dependencies]
+chrono = { workspace = true }
+pipi-protocol = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+pipi-test-support = { workspace = true }

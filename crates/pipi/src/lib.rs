@@ -40,6 +40,7 @@ pub fn run() {
         runtime_handle(),
     ));
     runtime_state.start_background_waker();
+    runtime_state.start_automation_scheduler();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .manage(runtime_state)
@@ -127,6 +128,15 @@ pub fn run() {
                 commands::forum_search,
                 commands::forum_post,
                 commands::forum_reply,
+                commands::automation_list,
+                commands::automation_read,
+                commands::automation_save,
+                commands::automation_set_enabled,
+                commands::automation_delete,
+                commands::automation_run,
+                commands::automation_stop,
+                commands::automation_runs,
+                commands::automation_run_read,
             ];
             restrict_invoke(invoke, handler)
         })

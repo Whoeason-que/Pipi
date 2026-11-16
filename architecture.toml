@@ -47,6 +47,14 @@ dev-may-depend-on = ["pipi-test-support"]
 may-depend-on = ["pipi-protocol"]
 dev-may-depend-on = ["pipi-test-support"]
 
+# 自动化任务：定义校验、调度计划、模板替换与纯文件存储。
+# 只依赖契约层；不碰 tokio / 网络 / Agent 目录布局（根路径由宿主传入），
+# 执行器与调度器在 pipi-core。
+[crates.pipi-automation]
+may-depend-on = ["pipi-protocol"]
+dev-may-depend-on = ["pipi-test-support"]
+forbid = ["tokio", "reqwest", "rig", "tauri"]
+
 # 内置工具实现（端口与权限数据在契约层，执行边界在 pipi-sandbox）。
 # rustix 提供文件工具的 Unix 目录句柄操作，防止路径检查后被符号链接替换。
 [crates.pipi-tools]
@@ -95,6 +103,7 @@ forbid = ["reqwest", "rig", "tauri"]
 [crates.pipi-core]
 may-depend-on = [
     "pipi-agent",
+    "pipi-automation",
     "pipi-context",
     "pipi-forum",
     "pipi-mcp",

@@ -106,6 +106,14 @@ impl RuntimeState {
             runtime.finish_queued_run(&wake, run_id, result);
         });
     }
+
+    /// 宿主级后台任务（自动化调度器等）使用注入的运行时；不依赖调用线程的 reactor。
+    pub(crate) fn spawn_background<F>(&self, task: F)
+    where
+        F: Future<Output = ()> + Send + 'static,
+    {
+        self.spawn_run(task);
+    }
 }
 
 /// 打开中的会话的键：**Agent 名 + 会话 id**。
@@ -125,6 +133,15 @@ impl SessionKey {
             session_id: session_id.to_string(),
         }
     }
+}
+
+/// 一轮运行的用途。自动化是**无人值守**：同样的模型与会话内核，但工具面与
+/// 通知策略不同（没有交互提问、没有持久的 Agent 创建、没有后台任务与浏览器；
+/// `run_agent` 仅前台；不发通用完成通知）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RunProfile {
+    Interactive,
+    Automation,
 }
 
 /// 压缩分叉把会话换成新 id 之后，把 map 里的条目从旧键搬到新键（同一个 Session
@@ -148,6 +165,8 @@ pub struct RuntimeState {
     sessions: Arc<Mutex<HashMap<SessionKey, HostSession>>>,
     shutting_down: Arc<AtomicBool>,
     background: BackgroundTaskManager,
+    /// 自动化运行态与调度器状态（单飞、abort、last_checked）。
+    pub(crate) automation: crate::automation::AutomationManager,
     /// 用户终端按 canonical workspace 归属，与会话槽无关：切换会话或压缩换
     /// 会话都不影响它们，只有工作区不再被任何 Agent 使用或宿主退出时才收尾。
     terminals: pipi_terminal::TerminalManager,

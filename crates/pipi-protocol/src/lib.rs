@@ -10,6 +10,7 @@
 //! | [`abort`] | 协作式中止信号 |
 //! | [`session`] | 会话条目格式、回放规则与存储端口（[`session::SessionLog`] / [`session::SessionRepo`]） |
 //! | [`forum`] | 本地论坛的格式与存储端口（[`forum::ForumRepo`]） |
+//! | [`automation`] | 自动化任务的定义与运行记录（wire / 文件形状） |
 //! | [`provider`] | provider 端口：[`provider::Provider`] 与 [`provider::EventStream`] |
 //! | [`tools`] | 工具端口：执行结果、执行上下文、[`tools::AgentTool`] 与 [`tools::ToolRegistry`] |
 //! | [`permissions`] | 权限与沙箱的公共词汇、[`permissions::PermissionsConfig`] 与写入路径包含检查 |
@@ -23,6 +24,7 @@
 //! `pipi_protocol::Message` 等保持有效）；其余模块按属主路径引用。
 
 pub mod abort;
+pub mod automation;
 pub mod compaction;
 pub mod dto;
 pub mod error;

@@ -47,12 +47,20 @@ pub enum NotificationKind {
 #[serde(rename_all = "camelCase")]
 pub struct NotificationEnvelope {
     pub agent_name: String,
+    /// 普通运行使用真实会话；自动化没有 Agent 会话时为空串。
     pub session_id: String,
     pub run_id: usize,
     pub id: String,
     pub kind: NotificationKind,
     pub title: String,
     pub body: String,
+    /// 自动化通知的身份；普通运行与测试通知为 `None`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub automation_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub automation_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub automation_run_id: Option<String>,
 }
 
 impl NotificationEnvelope {
@@ -70,6 +78,38 @@ impl NotificationEnvelope {
                 NotificationKind::Failed => "Run failed. Open Pipi for details.",
             }
             .into(),
+            automation_id: None,
+            automation_name: None,
+            automation_run_id: None,
+        }
+    }
+
+    /// 自动化运行的终态通知：不暴露步骤输出，点击后由前端按自动化身份导航。
+    pub fn automation(
+        agent: &str,
+        automation_id: &str,
+        automation_name: &str,
+        run_id: &str,
+        kind: NotificationKind,
+    ) -> Self {
+        Self {
+            agent_name: agent.into(),
+            session_id: String::new(),
+            run_id: 0,
+            id: uuid::Uuid::new_v4().to_string(),
+            kind,
+            title: format!("Pipi · {agent}"),
+            body: match kind {
+                NotificationKind::Completed => {
+                    format!("Automation \"{automation_name}\" completed")
+                }
+                NotificationKind::Failed => {
+                    format!("Automation \"{automation_name}\" failed. Open Pipi for details.")
+                }
+            },
+            automation_id: Some(automation_id.into()),
+            automation_name: Some(automation_name.into()),
+            automation_run_id: Some(run_id.into()),
         }
     }
 

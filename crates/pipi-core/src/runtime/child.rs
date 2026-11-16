@@ -5,6 +5,20 @@ use crate::tools::agent::AgentRunStatus;
 pub(super) struct RuntimeAgentRunner {
     pub(super) runtime: RuntimeState,
     pub(super) session_sink: Option<BackgroundAgentSessionSink>,
+    /// 父运行的用途：自动化派生的子会话继续沿用无人值守工具面，不能借
+    /// `run_agent(sessionId)` 把交互工具带进自动化。
+    pub(super) profile: RunProfile,
+}
+
+impl RuntimeAgentRunner {
+    /// 自动化派生的子 Agent 可能承担整段实施工作，给更长的单次上限；
+    /// 交互 `run_agent` 保持 10 分钟。父运行的 AbortSignal 仍然随时可停。
+    fn timeout(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(match self.profile {
+            RunProfile::Automation => AUTOMATION_CHILD_RUN_TIMEOUT_SECS,
+            RunProfile::Interactive => CHILD_RUN_TIMEOUT_SECS,
+        })
+    }
 }
 
 #[async_trait::async_trait]
@@ -20,7 +34,7 @@ impl AgentRunner for RuntimeAgentRunner {
             agent_name,
             prompt,
             abort,
-            std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
+            self.timeout(),
             progress,
             self.session_sink.clone(),
         )
@@ -36,13 +50,14 @@ impl AgentRunner for RuntimeAgentRunner {
         progress: Option<ChildProgressTx>,
     ) -> Result<AgentRunResult, String> {
         self.runtime
-            .run_agent_in_session(
+            .run_agent_in_session_with_profile(
                 agent_name,
                 session_id,
                 prompt,
                 abort,
-                std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
+                self.timeout(),
                 progress,
+                self.profile,
             )
             .await
     }
@@ -56,7 +71,7 @@ impl AgentRunner for RuntimeAgentRunner {
         super::ephemeral::run_ephemeral_with_sink(
             request,
             abort,
-            std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
+            self.timeout(),
             progress,
             self.session_sink.clone(),
         )
@@ -162,6 +177,51 @@ impl RuntimeState {
         timeout: std::time::Duration,
         progress: Option<ChildProgressTx>,
     ) -> Result<AgentRunResult, String> {
+        self.run_agent_in_session_with_profile(
+            agent_name,
+            session_id,
+            prompt,
+            abort,
+            timeout,
+            progress,
+            RunProfile::Interactive,
+        )
+        .await
+    }
+
+    /// 自动化步骤的 Agent 运行：同一会话、同一等待语义，工具面按无人值守裁剪。
+    pub async fn run_agent_in_session_for_automation(
+        &self,
+        agent_name: &str,
+        session_id: &str,
+        prompt: &str,
+        abort: AbortSignal,
+        timeout: std::time::Duration,
+        progress: Option<ChildProgressTx>,
+    ) -> Result<AgentRunResult, String> {
+        self.run_agent_in_session_with_profile(
+            agent_name,
+            session_id,
+            prompt,
+            abort,
+            timeout,
+            progress,
+            RunProfile::Automation,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn run_agent_in_session_with_profile(
+        &self,
+        agent_name: &str,
+        session_id: &str,
+        prompt: &str,
+        abort: AbortSignal,
+        timeout: std::time::Duration,
+        progress: Option<ChildProgressTx>,
+        profile: RunProfile,
+    ) -> Result<AgentRunResult, String> {
         validate_session_id(session_id)?;
         if prompt.trim().is_empty() {
             return Err("Message cannot be empty".into());
@@ -238,7 +298,14 @@ impl RuntimeState {
             })
         };
 
-        let info = self.send_prompt(agent_name, Some(session_id), prompt, None, sink)?;
+        let info = self.send_prompt_with_profile(
+            agent_name,
+            Some(session_id),
+            prompt,
+            None,
+            sink,
+            profile,
+        )?;
         *current_id
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = info.session_id.clone();
@@ -389,6 +456,8 @@ async fn wait_for_agent_end(
 
 /// 子 Agent 单次运行的时间上限。到时终止并落盘终态，避免父会话无限阻塞。
 const CHILD_RUN_TIMEOUT_SECS: u64 = 600;
+/// 自动化派生的子 Agent 单次上限：覆盖审查 + 实施 + 测试的一轮工作。
+const AUTOMATION_CHILD_RUN_TIMEOUT_SECS: u64 = 3_600;
 
 /// `run_agent_once` 的可注入版本：`timeout` 供测试收紧，`progress` 把子运行
 /// 里程碑（工具调用、轮次完成）转发给父 Agent 的工具更新流。

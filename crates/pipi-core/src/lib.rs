@@ -26,6 +26,7 @@
 //! hooks 全集、prepareNextTurn、多 provider 目录、图片工具等。
 
 pub mod approvals;
+pub mod automation;
 pub mod background;
 pub mod commands;
 pub mod events;
