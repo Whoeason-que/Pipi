@@ -238,11 +238,12 @@
     transform: translateX(calc(-100% - var(--rail-width)));
     transition: transform 0.2s ease;
     box-shadow: var(--shadow);
-    top: var(--safe-top);
+    /* 抽屉从顶栏下沿开始，否则标题行会被顶栏盖住。 */
+    top: calc(var(--safe-top) + var(--titlebar-height));
     left: var(--rail-width);
     z-index: 42;
     width: min(320px, calc(100vw - var(--rail-width) - 16px));
-    height: calc(100dvh - var(--safe-top));
+    height: calc(100dvh - var(--safe-top) - var(--titlebar-height));
     padding-top: 0;
   }
 
@@ -278,7 +279,7 @@
     border: 0;
     cursor: pointer;
     touch-action: none;
-    top: var(--safe-top);
+    top: calc(var(--safe-top) + var(--titlebar-height));
     left: 0;
     z-index: 41;
   }
@@ -287,10 +288,13 @@
     display: flex;
     position: fixed;
     left: 0;
-    top: var(--safe-top);
+    /* 图标栏从顶栏下沿开始，否则第一个图标会被顶栏压住。 */
+    top: calc(var(--safe-top) + var(--titlebar-height));
     bottom: 0;
     z-index: 42;
     width: var(--rail-width);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .app:not(.sidebar-open) .sidebar {
@@ -414,8 +418,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 40px;
-  min-height: 40px;
+  height: var(--titlebar-height);
+  min-height: var(--titlebar-height);
   background: var(--rail-bg);
   border-bottom: 1px solid var(--nav-divider);
   user-select: none;
@@ -687,9 +691,18 @@
 
 /* 窄屏先收搜索文字，再收 Workspaces 文字：两侧开关必须留住。 */
 @media (max-width: 860px) {
+  /* 手机上顶栏改成「左工作区 / 右操作」：导航开关挂到最左，搜索与右栏开关靠右。 */
   .titlebar-menu-bar {
     gap: 2px;
-    padding-left: 6px;
+    /* 为绝对定位的导航开关留位。 */
+    padding-left: 46px;
+  }
+
+  .titlebar-center .navigation-toggle {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
   }
 
   .titlebar-menu-item {
@@ -703,7 +716,8 @@
 
   .titlebar-center {
     gap: 4px;
-    padding: 0 4px;
+    padding: 0 8px 0 4px;
+    justify-content: flex-end;
   }
 
   .titlebar-command-center {

@@ -86,6 +86,7 @@
   --icon-sm: 14px;
   --icon: 16px;
   --toolbar-height: 56px;
+  --titlebar-height: 40px;
   --motion-fast: 140ms;
   --focus-ring: 0 0 0 3px var(--accent-soft);
   --r-sm: 4px;
