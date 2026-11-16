@@ -524,7 +524,7 @@ export default function SettingsView({
         </div>
       </div>
       </div>
-      <SettingsRail controller={rail} section={section} settings={draft} t={t} showLogout={showLogout} onClose={onClose} />
+      <SettingsRail controller={rail} section={section} settings={draft} showLogout={showLogout} onClose={onClose} />
     </div>
   );
 }

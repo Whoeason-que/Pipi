@@ -2,6 +2,7 @@
 
 import { useContext } from "react";
 import { LayoutContext } from "../app/layout-context";
+import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
 import { IconForum, IconPlus, IconRefresh } from "../icons";
 import { useI18n } from "../i18n";
 import { useForum } from "./forum-state";
@@ -43,10 +44,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
 
   return (
     <>
-      <div className="caption sb-sec">
-        <span>{t("forum.title")}</span>
-        <span className="spacer" />
-        <span className="caption sb-count">{threads.length}</span>
+      <SidebarSectionHeader title={t("forum.title")} count={threads.length}>
         <button
           type="button"
           className="icon-btn"
@@ -65,7 +63,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
         >
           <IconPlus />
         </button>
-      </div>
+      </SidebarSectionHeader>
 
       <div className="forum-sidebar-filter-tabs">
         <button

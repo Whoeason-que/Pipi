@@ -3,6 +3,7 @@
 
 import { useContext } from "react";
 import { LayoutContext } from "../app/layout-context";
+import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
 import { useI18n } from "../i18n";
 import { IconClose, IconPlus } from "../icons";
 import { useTerminalTabs } from "./terminal-tabs";
@@ -16,10 +17,7 @@ export function TerminalSidebar() {
 
   return (
     <>
-      <div className="caption sb-sec">
-        <span>{t("terminal.title")}</span>
-        <span className="spacer" />
-        <span className="caption sb-count">{tabs.length}</span>
+      <SidebarSectionHeader title={t("terminal.title")} count={tabs.length}>
         <button
           type="button"
           className="icon-btn"
@@ -33,7 +31,7 @@ export function TerminalSidebar() {
         >
           <IconPlus />
         </button>
-      </div>
+      </SidebarSectionHeader>
 
       {view && tabs.length === 0 && <div className="session pending">{t("terminal.emptyTitle")}</div>}
 

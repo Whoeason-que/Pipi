@@ -5,6 +5,7 @@ import { Tabs } from "radix-ui";
 import { formatTokens } from "../chat-runtime";
 
 import { IconClose, IconSearch } from "../icons";
+import { InspectorEmpty } from "../components/InspectorEmpty";
 import type { ChatInspectorContext } from "./inspector-context";
 import { ChipDetailPane, formatClock } from "./ToolDetails";
 import { extractSnippet, type SearchHit } from "./find";
@@ -22,7 +23,7 @@ import { useNotebook } from "./notebook";
 import { useI18n } from "../i18n";
 import BrowserPanel from "./BrowserPanel";
 import { TerminalPanel } from "../terminal/TerminalPanel";
-import { isTauri } from "@tauri-apps/api/core";
+import { isTauriRuntime } from "../platform";
 // ============ 右侧检查器 ============
 
 export interface InspectorProps {
@@ -98,7 +99,7 @@ export default function Inspector({
   } = context;
   const [internalTab, setInternalTab] = useState<InspectorTab>("state");
   const requestedTab = activeTabProp ?? internalTab;
-  const tab = (requestedTab === "browser" && (embedded || !isTauri()))
+  const tab = (requestedTab === "browser" && (embedded || !isTauriRuntime()))
     || (requestedTab === "terminal" && embedded)
     ? "state"
     : requestedTab;
@@ -110,7 +111,7 @@ export default function Inspector({
   // git 历史属于正式会话的运行视图，也不放进调试工作台。
   const tabs = INSPECTOR_TABS.filter((item) =>
     !(embedded && (item.id === "notebook" || item.id === "history" || item.id === "browser" || item.id === "terminal")) &&
-    !(item.id === "browser" && !isTauri()),
+    !(item.id === "browser" && !isTauriRuntime()),
   );
   // 命中列表在隐藏面板里也常驻挂载；虚拟化并只在 search 页计算，流式期间
   // 不再为每条命中重跑 extractSnippet。
@@ -328,7 +329,7 @@ export default function Inspector({
       <div className="ipanels">
         <div className={`ipanel browser-ipanel${tab === "browser" ? " active" : ""}`}
           id="ipanel-browser" role="tabpanel" aria-labelledby="itab-browser">
-          {!embedded && isTauri() && <BrowserPanel active={tab === "browser" && !hidden} agentName={agent.name} sessionId={sessionId} ensureSession={ensureSession} />}
+          {!embedded && isTauriRuntime() && <BrowserPanel active={tab === "browser" && !hidden} agentName={agent.name} sessionId={sessionId} ensureSession={ensureSession} />}
         </div>
         <div
           className={`ipanel terminal-ipanel${tab === "terminal" ? " active" : ""}`}
@@ -367,13 +368,12 @@ export default function Inspector({
               onUnpin={onUnpinChip}
             />
           ) : (
-            <div className="empty-state inspector-empty">
-              <span className="icon-tile inspector-empty-icon">
-                <InspectorTabIcon tab="detail" />
-              </span>
-              <strong>{t("inspector.detailTitle")}</strong>
-              <p>{t("inspector.noDetail")}</p>
-            </div>
+            <InspectorEmpty
+              className="empty-state"
+              icon={<InspectorTabIcon tab="detail" />}
+              title={t("inspector.detailTitle")}
+              description={t("inspector.noDetail")}
+            />
           )}
         </div>
         <div

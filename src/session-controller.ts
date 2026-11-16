@@ -299,15 +299,22 @@ export class SessionController {
     }
   }
 
+  private sessionInfo(timeoutMessage: string) {
+    return withTimeout(
+      this.transport.invoke("session_info", {
+        agentName: this.agent.name,
+        sessionId: this.requireSessionId(),
+      }),
+      SESSION_INFO_TIMEOUT_MS,
+      timeoutMessage,
+    );
+  }
+
   private async refreshInfo(): Promise<void> {
     const id = this.requireSessionId();
     const epoch = this.runEpoch;
     try {
-      const info = await withTimeout(
-        this.transport.invoke("session_info", { agentName: this.agent.name, sessionId: id }),
-        SESSION_INFO_TIMEOUT_MS,
-        "Timed out refreshing session state",
-      );
+      const info = await this.sessionInfo("Timed out refreshing session state");
       if (info && this.identity?.sessionId === id && this.runEpoch === epoch
         && (info.runId ?? 0) >= (this.identity.runId ?? 0)) this.adopt(info, true);
     } catch (error) { if (this.identity?.sessionId === id && this.runEpoch === epoch) this.fail(error); }
@@ -433,13 +440,7 @@ export class SessionController {
       this.uncertainSend = { runId: baseline, key };
       this.patch({ operation: "uncertain" });
       try {
-        const info = await withTimeout(
-          this.transport.invoke("session_info", {
-            agentName: this.agent.name, sessionId: this.requireSessionId(),
-          }),
-          SESSION_INFO_TIMEOUT_MS,
-          "Timed out confirming the send result",
-        );
+        const info = await this.sessionInfo("Timed out confirming the send result");
         if (info?.agentName === this.agent.name && info.sessionId === this.value.sessionId
           && (info.runId ?? 0) > baseline) {
           await this.hydrate();
@@ -470,13 +471,7 @@ export class SessionController {
       );
       for (let attempt = 0; attempt <= 50; attempt++) {
         if (epoch !== this.runEpoch || this.getSnapshot().operation !== "stopping") return;
-        const info = await withTimeout(
-          this.transport.invoke("session_info", {
-            agentName: this.agent.name, sessionId: this.requireSessionId(),
-          }),
-          SESSION_INFO_TIMEOUT_MS,
-          "Timed out confirming the stopped session",
-        );
+        const info = await this.sessionInfo("Timed out confirming the stopped session");
         if (epoch !== this.runEpoch || this.getSnapshot().operation !== "stopping") return;
         if (!info || info.agentName !== this.agent.name || info.sessionId !== this.value.sessionId) {
           throw new Error("Unable to confirm the stopped session");

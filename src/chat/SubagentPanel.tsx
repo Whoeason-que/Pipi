@@ -3,6 +3,7 @@ import type { SessionRuntime } from "../session-runtime";
 import { formatRuntimeError, type ChatEntry } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
+import { InspectorEmpty } from "../components/InspectorEmpty";
 import { IconSubagent } from "../icons";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { formatClock } from "./ToolDetails";
@@ -108,11 +109,11 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
       {runs.length === 0 ? (
         loading
           ? <div className="inspector-loading" role="status"><span className="file-state-spinner" />{t("common.loading")}</div>
-          : <div className="inspector-empty">
-            <span className="icon-tile inspector-empty-icon"><IconSubagent /></span>
-            <strong>{t("inspector.subagentEmptyTitle")}</strong>
-            <p>{t("inspector.subagentEmptyHint")}</p>
-          </div>
+          : <InspectorEmpty
+            icon={<IconSubagent />}
+            title={t("inspector.subagentEmptyTitle")}
+            description={t("inspector.subagentEmptyHint")}
+          />
       ) : (
         <div className="subagent-run-list">
           {runs.map((run) => {

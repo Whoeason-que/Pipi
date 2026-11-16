@@ -1,6 +1,7 @@
 import type { AgentDefinition } from "../types";
 import { Markdown } from "../Markdown";
 import { useI18n } from "../i18n";
+import { InspectorEmpty } from "../components/InspectorEmpty";
 import { InspectorTabIcon } from "./inspector-tabs";
 import { parsePlan } from "./notebook-plan";
 import type { NotebookSnapshot } from "./notebook";
@@ -30,13 +31,11 @@ export function NotebookPanel({
             {t("common.loading")}
           </div>
         ) : (
-          <div className="inspector-empty">
-            <span className="icon-tile inspector-empty-icon">
-              <InspectorTabIcon tab="notebook" />
-            </span>
-            <strong>{t("inspector.notebookEmptyTitle")}</strong>
-            <p>{t("inspector.notebookEmpty")}</p>
-          </div>
+          <InspectorEmpty
+            icon={<InspectorTabIcon tab="notebook" />}
+            title={t("inspector.notebookEmptyTitle")}
+            description={t("inspector.notebookEmpty")}
+          />
         )
       ) : (
         <>

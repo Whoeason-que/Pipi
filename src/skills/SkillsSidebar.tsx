@@ -1,5 +1,6 @@
 // 技能库侧栏：已安装技能列表（选择与展示）。安装 / 校验等动作在主区，搜索统一由顶栏 Command Center 承担。
 
+import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
 import { useI18n } from "../i18n";
 import { IconRefresh, IconSkill } from "../icons";
 import type { SkillLibrary } from "../types";
@@ -25,10 +26,7 @@ export function SkillsSidebar({
 
   return (
     <>
-      <div className="caption sb-sec">
-        <span>{t("nav.skills")}</span>
-        <span className="spacer" />
-        <span className="caption sb-count">{skills.length}</span>
+      <SidebarSectionHeader title={t("nav.skills")} count={skills.length}>
         <button
           type="button"
           className="icon-btn"
@@ -38,7 +36,7 @@ export function SkillsSidebar({
         >
           <IconRefresh />
         </button>
-      </div>
+      </SidebarSectionHeader>
 
       {error && <div className="session pending skills-side-error">{error}</div>}
       {!library && !error && <div className="session pending">{t("skills.loadingStore")}</div>}

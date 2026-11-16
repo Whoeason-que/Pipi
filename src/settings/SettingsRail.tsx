@@ -1,6 +1,7 @@
 // 设置右栏：当前分区说明、保存策略与本机数据位置。
 
 import { useRightRail, RightRail } from "../app/right-rail";
+import { useI18n } from "../i18n";
 import { IconGear } from "../icons";
 import type { Settings } from "../types";
 import { getSettingsSectionInfo, SettingsSectionIcon, type SettingsSection } from "./settings-sections";
@@ -9,17 +10,16 @@ export function SettingsRail({
   controller,
   section,
   settings,
-  t,
   showLogout,
   onClose,
 }: {
   controller: ReturnType<typeof useRightRail>;
   section: SettingsSection;
   settings: Settings;
-  t: (key: string, params?: Record<string, string | number>) => string;
   showLogout?: boolean;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const info = getSettingsSectionInfo(section, t);
   const defaultProvider = settings.providers.find((provider) => provider.id === settings.defaultProviderId);
   return <RightRail
@@ -32,24 +32,24 @@ export function SettingsRail({
       {
         id: "section",
         label: t("settings.sectionTab"),
-        content: <SectionInfo description={info.description} section={section} t={t} showLogout={showLogout} onClose={onClose} />,
+        content: <SectionInfo description={info.description} section={section} showLogout={showLogout} onClose={onClose} />,
       },
       {
         id: "storage",
         label: t("settings.storageTab"),
-        content: <StorageInfo settings={settings} defaultProvider={defaultProvider?.id ?? null} t={t} />,
+        content: <StorageInfo settings={settings} defaultProvider={defaultProvider?.id ?? null} />,
       },
     ]}
   />;
 }
 
-function SectionInfo({ description, section, t, showLogout, onClose }: {
+function SectionInfo({ description, section, showLogout, onClose }: {
   description: string;
   section: SettingsSection;
-  t: (key: string, params?: Record<string, string | number>) => string;
   showLogout?: boolean;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   return <>
     <section className="right-rail-section">
       <p>{description}</p>
@@ -69,11 +69,11 @@ function SectionInfo({ description, section, t, showLogout, onClose }: {
   </>;
 }
 
-function StorageInfo({ settings, defaultProvider, t }: {
+function StorageInfo({ settings, defaultProvider }: {
   settings: Settings;
   defaultProvider: string | null;
-  t: (key: string, params?: Record<string, string | number>) => string;
 }) {
+  const { t } = useI18n();
   return <>
     <section className="right-rail-section">
       <h3>{t("settings.file")}</h3>

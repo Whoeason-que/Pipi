@@ -3,6 +3,7 @@ import type { AgentDefinition, SessionCommitView } from "../types";
 import { formatRuntimeError } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
+import { InspectorEmpty } from "../components/InspectorEmpty";
 import { IconGitBranch, IconRefresh } from "../icons";
 import { formatClock } from "./ToolDetails";
 
@@ -123,13 +124,11 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
           </p>
         )}
         {!sessionId ? (
-          <div className="inspector-empty">
-            <span className="icon-tile inspector-empty-icon">
-              <IconGitBranch size={19} />
-            </span>
-            <strong>{t("inspector.historyEmptyTitle")}</strong>
-            <p>{t("inspector.historyNoSession")}</p>
-          </div>
+          <InspectorEmpty
+            icon={<IconGitBranch size={19} />}
+            title={t("inspector.historyEmptyTitle")}
+            description={t("inspector.historyNoSession")}
+          />
         ) : commits.length === 0 ? (
           loading ? (
             <div className="inspector-loading" role="status">
@@ -137,13 +136,11 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
               {t("common.loading")}
             </div>
           ) : (
-            <div className="inspector-empty">
-              <span className="icon-tile inspector-empty-icon">
-                <IconGitBranch size={19} />
-              </span>
-              <strong>{t("inspector.historyEmptyTitle")}</strong>
-              <p>{t("inspector.historyEmptyHint")}</p>
-            </div>
+            <InspectorEmpty
+              icon={<IconGitBranch size={19} />}
+              title={t("inspector.historyEmptyTitle")}
+              description={t("inspector.historyEmptyHint")}
+            />
           )
         ) : (
           <ol className="history-list">

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { IconChevronRight, IconEye, IconPlus } from "../icons";
 import ActionMenu from "../components/ActionMenu";
 import AgentAvatar from "../components/AgentAvatar";
+import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { useI18n } from "../i18n";
 import {
@@ -263,10 +264,11 @@ export default function AgentSidebar(props: AgentSidebarProps) {
   };
   return (
     <nav className="agents agent-sidebar" aria-label={t("app.groupAndSessions", { group })}>
-      <div className="caption sb-sec agent-sidebar-heading">
-        <span>{group}</span>
-        <span className="spacer" />
-        <span className="caption sb-count">{props.agents.length}</span>
+      <SidebarSectionHeader
+        title={group}
+        count={props.agents.length}
+        className="agent-sidebar-heading"
+      >
         <button
           type="button"
           className={`icon-btn${props.showArchived ? " active" : ""}`}
@@ -277,7 +279,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
         >
           <IconEye />
         </button>
-      </div>
+      </SidebarSectionHeader>
       <section className="agent-sidebar-group">
         {props.agents.map(renderAgent)}
         {!props.agents.length && (

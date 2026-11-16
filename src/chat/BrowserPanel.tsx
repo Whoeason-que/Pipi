@@ -14,6 +14,7 @@ import {
   IconRefresh,
 } from "../icons";
 import { invoke } from "../platform";
+import { InspectorEmpty } from "../components/InspectorEmpty";
 import { browserSession, removeBrowserSession, setBrowserSession, type BrowserSession } from "./browser-sessions";
 
 /** A readable fallback when the page reports no title yet. */
@@ -260,11 +261,12 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
     {error && <p className="browser-error" role="alert"><IconAlertTriangle size={13} /><span>{error}</span></p>}
     <div className="browser-viewport" ref={viewport}>
       {!hasBrowser && (
-        <div className="empty-state inspector-empty browser-empty">
-          <span className="icon-tile inspector-empty-icon"><IconGlobe /></span>
-          <strong>{t("inspector.browserEmptyTitle")}</strong>
-          <p>{t("inspector.browserEmpty")}</p>
-        </div>
+        <InspectorEmpty
+          className="empty-state browser-empty"
+          icon={<IconGlobe />}
+          title={t("inspector.browserEmptyTitle")}
+          description={t("inspector.browserEmpty")}
+        />
       )}
     </div>
   </div>;

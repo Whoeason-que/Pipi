@@ -200,8 +200,7 @@ export type ChatAction =
   | { type: "event"; event: AgentEvent; key: string }
   | { type: "stats"; stats: SessionStatsView }
   | { type: "running"; running: boolean }
-  | { type: "reject_user"; key: string; running?: boolean }
-  | { type: "reset" };
+  | { type: "reject_user"; key: string; running?: boolean };
 
 export const INITIAL_CHAT_STATE: ChatState = {
   entries: [],
@@ -719,9 +718,13 @@ function applyCompletedMessage(state: ChatState, message: MessageView, key: stri
     };
   }
 
+  return appendMessage(state, message, key);
+}
+
+/** Append a completed non-assistant message unless it is already present. */
+function appendMessage(state: ChatState, message: MessageView, key: string): ChatState {
   const merged = mergeToolResultEntry(state, message);
   if (merged) return merged;
-
   const expected = messageFields(message);
   if (state.entries.some((entry) => sameMessage(entry, expected))) return state;
   return {
@@ -812,14 +815,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         case "message_start": {
           const message = event.message;
           if (message.role !== "assistant") {
-            const merged = mergeToolResultEntry(state, message);
-            if (merged) return merged;
-            const expected = messageFields(message);
-            if (state.entries.some((entry) => sameMessage(entry, expected))) return state;
-            return {
-              ...state,
-              entries: [...state.entries, entryFromMessage(message, action.key, true)],
-            };
+            return appendMessage(state, message, action.key);
           }
           const active = state.activeAssistantKey
             ? state.entries.find((entry) => entry.key === state.activeAssistantKey)
@@ -1025,8 +1021,6 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         entries: state.entries.filter((entry) => entry.key !== action.key),
         running: action.running ?? false,
       };
-    case "reset":
-      return { ...INITIAL_CHAT_STATE };
   }
 }
 
