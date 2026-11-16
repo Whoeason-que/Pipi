@@ -26,7 +26,7 @@ mod pricing;
 mod usage;
 use cache::{CacheKey, cache_lookup, cache_store};
 use pricing::Pricing;
-use usage::{AddUsage, token_total};
+use usage::token_total;
 
 /// 单次最多扫描的会话数（按最近活跃倒序）。
 const MAX_SESSIONS: usize = 300;

@@ -53,16 +53,17 @@ impl RuntimeState {
         )
     }
 
-    pub(super) fn send_prompt_with_profile(
+    fn send_prompt_content(
         &self,
         agent_name: &str,
         session_id: Option<&str>,
         prompt: &str,
         model: Option<Model>,
         event_sink: EventEmitter,
+        images: &[pipi_protocol::UserImage],
         profile: RunProfile,
     ) -> Result<SessionInfo, String> {
-        let content = attachments::user_content(prompt, &[])?;
+        let content = attachments::user_content(prompt, images)?;
         let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
         let info = self.send_prompt_locked(
             &mut sessions,
@@ -91,6 +92,26 @@ impl RuntimeState {
         Ok(info)
     }
 
+    pub(super) fn send_prompt_with_profile(
+        &self,
+        agent_name: &str,
+        session_id: Option<&str>,
+        prompt: &str,
+        model: Option<Model>,
+        event_sink: EventEmitter,
+        profile: RunProfile,
+    ) -> Result<SessionInfo, String> {
+        self.send_prompt_content(
+            agent_name,
+            session_id,
+            prompt,
+            model,
+            event_sink,
+            &[],
+            profile,
+        )
+    }
+
     pub fn send_prompt_with_images(
         &self,
         agent_name: &str,
@@ -100,33 +121,15 @@ impl RuntimeState {
         event_sink: EventEmitter,
         images: &[pipi_protocol::UserImage],
     ) -> Result<SessionInfo, String> {
-        let content = attachments::user_content(prompt, images)?;
-        let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
-        let info = self.send_prompt_locked(
-            &mut sessions,
+        self.send_prompt_content(
             agent_name,
             session_id,
-            PromptInput::User {
-                prompt: prompt.to_string(),
-                content,
-                model,
-                mode_snapshot: None,
-            },
+            prompt,
+            model,
             event_sink,
+            images,
             RunProfile::Interactive,
-        )?;
-        // A fresh manual turn resumes a stop-induced pause when there is no
-        // pending work. Otherwise future completions could remain hidden in a
-        // paused empty queue after the user explicitly starts working again.
-        if let Some(session) = sessions.get_mut(&SessionKey::new(agent_name, &info.session_id))
-            && session.queue.snapshot.paused
-            && session.queue.snapshot.messages.is_empty()
-        {
-            session.queue.snapshot.paused = false;
-            session.queue.snapshot.error = None;
-            let _ = self.publish_queue(session);
-        }
-        Ok(info)
+        )
     }
 
     /// 排队取出与运行预约共享 sessions 锁，避免取消/停止与发送之间留下竞态。
@@ -279,15 +282,8 @@ impl RuntimeState {
         if profile == RunProfile::Automation {
             let mut permissions = (*tool_context.permissions).clone();
             permissions.tools.retain(|tool| {
-                !matches!(
-                    tool.as_str(),
-                    "ask_question"
-                        | "create_agent"
-                        | "submit_background_task"
-                        | "query_background_tasks"
-                        | "manage_background_task"
-                        | "browser"
-                )
+                !matches!(tool.as_str(), "ask_question" | "create_agent" | "browser")
+                    && !pipi_protocol::permissions::BACKGROUND_TASK_TOOLS.contains(&tool.as_str())
             });
             tool_context.permissions = Arc::new(permissions);
         }

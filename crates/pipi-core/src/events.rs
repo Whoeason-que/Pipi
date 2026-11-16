@@ -95,6 +95,29 @@ pub struct QueuedQuestionAnswer {
     pub question_id: String,
     pub answer: pipi_protocol::interaction::QuestionAnswer,
 }
+
+impl QueuedPrompt {
+    /// 排队的问题回答：字段形状只在这里定义一次。
+    pub fn question_answer(
+        question_id: &str,
+        answer: pipi_protocol::interaction::QuestionAnswer,
+        permission_mode: Option<pipi_protocol::permissions::PermissionMode>,
+    ) -> Self {
+        Self {
+            id: format!("question-{question_id}"),
+            text: "Question answer".into(),
+            send_at: pipi_protocol::now_millis(),
+            image_count: 0,
+            content: None,
+            background_result: None,
+            question_answer: Some(QueuedQuestionAnswer {
+                question_id: question_id.to_string(),
+                answer,
+            }),
+            permission_mode,
+        }
+    }
+}
 fn is_zero(value: &usize) -> bool {
     *value == 0
 }

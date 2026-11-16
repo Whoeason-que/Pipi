@@ -307,25 +307,19 @@ impl RuntimeState {
 
     /// 中止某个 Agent 的全部自动化（归档 / 删除 Agent 之前调用）。
     pub(crate) fn abort_automations_for_agent(&self, agent_name: &str) {
-        for (key, active) in self.automation.active_values() {
-            if key.agent_name != agent_name {
-                continue;
-            }
-            active.abort.abort();
-            let session_id = active
-                .session_id
-                .lock()
-                .ok()
-                .and_then(|session| session.as_ref().cloned());
-            if let Some(session_id) = session_id {
-                let _ = self.stop_run(&key.agent_name, &session_id);
-            }
-        }
+        self.abort_automations_matching(|name| name == agent_name);
     }
 
     /// 宿主退出：中止全部自动化，并尽量停止它们的 Agent 会话。
     pub(crate) fn abort_automations(&self) {
+        self.abort_automations_matching(|_| true);
+    }
+
+    fn abort_automations_matching(&self, keep: impl Fn(&str) -> bool) {
         for (key, active) in self.automation.active_values() {
+            if !keep(&key.agent_name) {
+                continue;
+            }
             active.abort.abort();
             let session_id = active
                 .session_id

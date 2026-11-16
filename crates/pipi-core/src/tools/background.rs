@@ -92,6 +92,19 @@ pub enum BackgroundTaskCommand {
     WriteStdin(String),
 }
 
+impl BackgroundTaskCommand {
+    /// 解析 `manage_background_task` 的 action；模型工具与宿主命令共用。
+    pub fn from_action(action: &str, data: Option<&str>) -> Result<Self, String> {
+        match action {
+            "terminate" => Ok(Self::Terminate),
+            "writeStdin" => Ok(Self::WriteStdin(
+                data.ok_or("writeStdin requires data")?.to_string(),
+            )),
+            _ => Err("action must be terminate or writeStdin".into()),
+        }
+    }
+}
+
 /// 后台任务的应用层能力端口。实现必须再次校验 owner，不能把一个 session
 /// 拿到另一个 session 的任务或控制权。
 #[async_trait]
@@ -357,16 +370,10 @@ impl AgentTool for ManageBackgroundTaskTool {
             .get("action")
             .and_then(Value::as_str)
             .ok_or("Missing action")?;
-        let command = match action {
-            "terminate" => BackgroundTaskCommand::Terminate,
-            "writeStdin" => BackgroundTaskCommand::WriteStdin(
-                args.get("data")
-                    .and_then(Value::as_str)
-                    .ok_or("writeStdin requires data")?
-                    .to_string(),
-            ),
-            _ => return Err("action must be terminate or writeStdin".into()),
-        };
+        let command = BackgroundTaskCommand::from_action(
+            action,
+            args.get("data").and_then(Value::as_str),
+        )?;
         let snapshot = self.service.manage(&self.owner, job_id, command).await?;
         Ok(ToolOutput {
             content: vec![ToolResultContent::Text {

@@ -471,13 +471,8 @@ impl RuntimeState {
             };
             session.engine.snapshot()?.run_id
         };
-        let command = match action {
-            "terminate" => crate::tools::background::BackgroundTaskCommand::Terminate,
-            "writeStdin" => crate::tools::background::BackgroundTaskCommand::WriteStdin(
-                data.ok_or("writeStdin requires data")?,
-            ),
-            _ => return Err("action must be terminate or writeStdin".into()),
-        };
+        let command =
+            crate::tools::background::BackgroundTaskCommand::from_action(action, data.as_deref())?;
         let owner = BackgroundTaskOwner::new(agent_name, session_id, run_id);
         self.background.manage(&owner, job_id, command).await
     }

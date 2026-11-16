@@ -13,19 +13,11 @@ pub(super) fn recovered_queue(
         if let QuestionState::Answered { answer } = &record.status
             && !record.question.sync
         {
-            queue.snapshot.messages.push(QueuedPrompt {
-                id: format!("question-{}", record.question_id),
-                text: "Question answer".into(),
-                send_at: pipi_protocol::now_millis(),
-                image_count: 0,
-                content: None,
-                background_result: None,
-                question_answer: Some(QueuedQuestionAnswer {
-                    question_id: record.question_id.clone(),
-                    answer: answer.clone(),
-                }),
-                permission_mode: None,
-            });
+            queue.snapshot.messages.push(QueuedPrompt::question_answer(
+                &record.question_id,
+                answer.clone(),
+                None,
+            ));
         }
     }
     if !queue.snapshot.messages.is_empty() {
@@ -174,19 +166,11 @@ impl RuntimeState {
             },
         )?;
         if !sync {
-            session.queue.snapshot.messages.push(QueuedPrompt {
-                id: format!("question-{question_id}"),
-                text: "Question answer".into(),
-                send_at: pipi_protocol::now_millis(),
-                image_count: 0,
-                content: None,
-                background_result: None,
-                question_answer: Some(QueuedQuestionAnswer {
-                    question_id: question_id.into(),
-                    answer,
-                }),
+            session.queue.snapshot.messages.push(QueuedPrompt::question_answer(
+                question_id,
+                answer,
                 permission_mode,
-            });
+            ));
             self.publish_queue(session)?;
             self.start_queue_worker(session);
         }
