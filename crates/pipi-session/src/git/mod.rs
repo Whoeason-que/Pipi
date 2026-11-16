@@ -397,30 +397,38 @@ impl SessionRepo for GitSessionRepo {
     }
 
     fn delete(&self, session_id: &str) -> Result<(), String> {
-        validate_session_id(session_id)?;
         let ref_name = refs::session_ref(session_id);
-        if !self.exec.ref_exists(&ref_name)? {
-            return Err("Session does not exist".into());
-        }
-        // 先删来源元数据 ref，再删分支：否则 marker 会把分支对象继续保活，
-        // 紧随其后的 gc --prune=now 清不掉。
-        if let Err(error) = refs::delete_fork_markers(&self.exec, session_id) {
-            eprintln!("pipi: failed to remove fork lineage refs for {session_id}: {error}");
-        }
-        refs::delete_branch(&self.exec, &ref_name)?;
+        self.delete_session_ref(session_id, &ref_name, "Session does not exist")?;
         journal::clear(&self.exec, session_id).map_err(|e| e.to_string())
     }
 
     fn delete_archived(&self, session_id: &str) -> Result<(), String> {
-        validate_session_id(session_id)?;
         let ref_name = refs::archive_ref(session_id);
-        if !self.exec.ref_exists(&ref_name)? {
-            return Err("Session does not exist in archive".into());
+        self.delete_session_ref(
+            session_id,
+            &ref_name,
+            "Session does not exist in archive",
+        )
+    }
+}
+
+impl GitSessionRepo {
+    /// 删除一条会话分支：先删分叉来源 ref，再删分支（否则 marker 会把分支
+    /// 对象继续保活，紧随其后的 gc --prune=now 清不掉）。
+    fn delete_session_ref(
+        &self,
+        session_id: &str,
+        ref_name: &str,
+        missing: &str,
+    ) -> Result<(), String> {
+        validate_session_id(session_id)?;
+        if !self.exec.ref_exists(ref_name)? {
+            return Err(missing.into());
         }
         if let Err(error) = refs::delete_fork_markers(&self.exec, session_id) {
             eprintln!("pipi: failed to remove fork lineage refs for {session_id}: {error}");
         }
-        refs::delete_branch(&self.exec, &ref_name)
+        refs::delete_branch(&self.exec, ref_name)
     }
 }
 
@@ -459,13 +467,9 @@ fn flush_batch(sink: &mut GitSink, batch: &[&SessionEntry]) -> Result<(), String
     sink.commit_point().map_err(|error| error.to_string())
 }
 
-/// 两个条目序列是否逐条等价（按各自重新序列化的形式比较）。
+/// 两个条目序列是否逐条等价。
 fn same_entries(left: &[SessionEntry], right: &[SessionEntry]) -> bool {
-    left.len() == right.len()
-        && left
-            .iter()
-            .zip(right)
-            .all(|(a, b)| serde_json::to_string(a).ok() == serde_json::to_string(b).ok())
+    left == right
 }
 
 #[cfg(test)]

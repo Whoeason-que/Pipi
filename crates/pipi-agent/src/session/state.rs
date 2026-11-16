@@ -148,7 +148,10 @@ impl AgentSession {
     ) -> Result<Self, String> {
         let active = active_path(&entries);
         let mut messages = rebuild_messages(&active);
-        let model = active_model_from_entries(&entries);
+        let model = active.iter().rev().find_map(|entry| match &entry.kind {
+            EntryKind::ModelChange { provider } => Some(provider.clone()),
+            _ => None,
+        });
         let context_max = model
             .as_ref()
             .or(default_model.as_ref())
@@ -296,23 +299,29 @@ impl AgentSession {
 
     /// Journal an interaction before publishing it. Idle events also have a
     /// commit point, while events within a run use that run's normal commit.
-    pub fn record_question(
+    fn journal_event(
         &self,
-        event: &pipi_protocol::interaction::QuestionEvent,
+        label: &str,
+        append: impl FnOnce(&mut dyn SessionLog) -> std::io::Result<String>,
     ) -> Result<(), String> {
         let _control = self.state.control.lock().map_err(|e| e.to_string())?;
         let mut writer = self.state.writer.lock().map_err(|e| e.to_string())?;
-        writer
-            .append_question(event)
-            .map_err(|e| format!("Cannot save question: {e}"))?;
+        append(&mut **writer).map_err(|e| format!("Cannot save {label}: {e}"))?;
         if !self.state.running.is_running()
             && let Err(error) = writer.commit_point()
         {
             // The event is already in the recovery journal. Returning failure
             // would encourage the caller to repeat an operation that succeeded.
-            eprintln!("pipi: cannot commit question event; recovery journal retained: {error}");
+            eprintln!("pipi: cannot commit {label} event; recovery journal retained: {error}");
         }
         Ok(())
+    }
+
+    pub fn record_question(
+        &self,
+        event: &pipi_protocol::interaction::QuestionEvent,
+    ) -> Result<(), String> {
+        self.journal_event("question", |writer| writer.append_question(event))
     }
 
     /// Record the authorization decision before allowing a waiting tool to run.
@@ -320,17 +329,7 @@ impl AgentSession {
         &self,
         audit: &pipi_protocol::permissions::ApprovalAudit,
     ) -> Result<(), String> {
-        let _control = self.state.control.lock().map_err(|e| e.to_string())?;
-        let mut writer = self.state.writer.lock().map_err(|e| e.to_string())?;
-        writer
-            .append_approval(audit)
-            .map_err(|e| format!("Cannot save approval: {e}"))?;
-        if !self.state.running.is_running()
-            && let Err(error) = writer.commit_point()
-        {
-            eprintln!("pipi: cannot commit approval event; recovery journal retained: {error}");
-        }
-        Ok(())
+        self.journal_event("approval", |writer| writer.append_approval(audit))
     }
 
     pub fn record_env(&self, declarations: Vec<EnvDeclared>) -> Result<(), String> {

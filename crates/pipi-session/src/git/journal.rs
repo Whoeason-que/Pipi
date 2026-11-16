@@ -154,7 +154,7 @@ pub(super) fn recover(
                 .iter()
                 .find(|item| item.seq == entry.seq)
                 .ok_or("Session recovery does not match committed history")?;
-            if serde_json::to_vec(existing).ok() != serde_json::to_vec(&entry).ok() {
+            if existing != &entry {
                 return Err("Session recovery conflicts with committed history".into());
             }
             continue;

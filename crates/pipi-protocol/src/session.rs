@@ -118,7 +118,7 @@ pub struct EnvDeclared {
 }
 
 /// 会话条目。对应 pi 的 `Entry`。
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionEntry {
     pub id: String,
@@ -444,16 +444,6 @@ pub trait SessionRepo: Send + Sync {
     fn delete(&self, session_id: &str) -> Result<(), String>;
     /// 彻底删除归档区会话。不可恢复。
     fn delete_archived(&self, session_id: &str) -> Result<(), String>;
-}
-
-/// 从条目列表中检索活跃路径上最新的模型配置（若无则返回 None，由上层回退到 Agent 默认模型）。
-pub fn active_model_from_entries(entries: &[SessionEntry]) -> Option<Model> {
-    for entry in active_path(entries).into_iter().rev() {
-        if let EntryKind::ModelChange { provider } = &entry.kind {
-            return Some(provider.clone());
-        }
-    }
-    None
 }
 
 /// 重建「活跃路径」：从 tip 沿 parentId 回溯到根（pi 的树状回放）。
@@ -1001,51 +991,6 @@ mod tests {
         ];
         let messages = rebuild_messages(&active_path(&entries));
         assert_eq!(messages.len(), 1);
-    }
-
-    #[test]
-    fn active_model_reads_latest_model_change() {
-        let entries = vec![
-            message_entry("m1", None, 0, "a"),
-            SessionEntry {
-                id: "c1".into(),
-                parent_id: Some("m1".into()),
-                seq: 1,
-                timestamp: 1,
-                kind: EntryKind::ModelChange {
-                    provider: Model {
-                        id: "first".into(),
-                        name: "first".into(),
-                        api: Api::AnthropicMessages,
-                        base_url: String::new(),
-                        max_tokens: 4096,
-                        context_window: 100_000,
-                        reasoning_effort: None,
-                    },
-                },
-            },
-            SessionEntry {
-                id: "c2".into(),
-                parent_id: Some("c1".into()),
-                seq: 2,
-                timestamp: 2,
-                kind: EntryKind::ModelChange {
-                    provider: Model {
-                        id: "second".into(),
-                        name: "second".into(),
-                        api: Api::OpenAICompletions,
-                        base_url: String::new(),
-                        max_tokens: 4096,
-                        context_window: 100_000,
-                        reasoning_effort: None,
-                    },
-                },
-            },
-        ];
-        assert_eq!(
-            active_model_from_entries(&entries).map(|model| model.id),
-            Some("second".into())
-        );
     }
 
     #[test]

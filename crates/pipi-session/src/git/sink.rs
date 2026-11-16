@@ -145,6 +145,17 @@ impl GitSink {
         stream.push_str("done\n");
         stream.into_bytes()
     }
+
+    /// 压缩 / 上下文编辑是仅有的可回滚追加：提交失败时保留上一份账本快照。
+    /// 普通消息与工具结果的热路径不承担整份账本克隆。
+    fn append_rewrite(&mut self, kind: EntryKind) -> std::io::Result<String> {
+        let previous = self.ledger.clone();
+        let result = self.append_entry(kind, now_millis());
+        if result.is_ok() {
+            self.last_append_ledger = Some(previous);
+        }
+        result
+    }
 }
 
 impl SessionLog for GitSink {
@@ -232,24 +243,11 @@ impl SessionLog for GitSink {
     }
 
     fn append_compaction(&mut self, record: &CompactionRecord<'_>) -> std::io::Result<String> {
-        // 只有压缩条目需要回滚；快照放在这里，普通消息/工具结果的热路径
-        // 不承担整份账本克隆。
-        let previous = self.ledger.clone();
-        let result = self.append_entry(record.to_entry_kind(), now_millis());
-        if result.is_ok() {
-            self.last_append_ledger = Some(previous);
-        }
-        result
+        self.append_rewrite(record.to_entry_kind())
     }
 
     fn append_context_edit(&mut self, record: &ContextEditRecord<'_>) -> std::io::Result<String> {
-        // 与 append_compaction 同一套提交失败回滚语义。
-        let previous = self.ledger.clone();
-        let result = self.append_entry(record.to_entry_kind(), now_millis());
-        if result.is_ok() {
-            self.last_append_ledger = Some(previous);
-        }
-        result
+        self.append_rewrite(record.to_entry_kind())
     }
 
     fn append_model_change(&mut self, model: &Model) -> std::io::Result<String> {

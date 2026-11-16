@@ -30,30 +30,42 @@ pub fn branch_at(exec: &GitExec, ref_name: &str, commit: &str) -> Result<(), Str
 
 /// 归档：`session/<id>` → `archive/<id>`。先建新 ref 再删旧 ref。
 pub fn archive(exec: &GitExec, session_id: &str) -> Result<(), String> {
-    let source = session_ref(session_id);
-    let Some(tip) = exec.resolve_ref(&source)? else {
-        return Err("Session does not exist".into());
-    };
-    let target = archive_ref(session_id);
-    if exec.resolve_ref(&target)?.is_some() {
-        return Err("Session with the same ID already exists in archive".into());
-    }
-    branch_at(exec, &target, &tip)?;
-    exec.run(&["update-ref", "-d", &source]).map(|_| ())
+    move_ref(
+        exec,
+        &session_ref(session_id),
+        &archive_ref(session_id),
+        "Session does not exist",
+        "Session with the same ID already exists in archive",
+    )
 }
 
 /// 恢复：`archive/<id>` → `session/<id>`。
 pub fn restore(exec: &GitExec, session_id: &str) -> Result<(), String> {
-    let source = archive_ref(session_id);
-    let Some(tip) = exec.resolve_ref(&source)? else {
-        return Err("Session does not exist in archive".into());
+    move_ref(
+        exec,
+        &archive_ref(session_id),
+        &session_ref(session_id),
+        "Session does not exist in archive",
+        "Session with the same ID already exists in active region",
+    )
+}
+
+/// 把一条已有分支迁移到目标 ref（归档与恢复共用）。
+fn move_ref(
+    exec: &GitExec,
+    source: &str,
+    target: &str,
+    missing: &str,
+    conflict: &str,
+) -> Result<(), String> {
+    let Some(tip) = exec.resolve_ref(source)? else {
+        return Err(missing.into());
     };
-    let target = session_ref(session_id);
-    if exec.resolve_ref(&target)?.is_some() {
-        return Err("Session with the same ID already exists in active region".into());
+    if exec.resolve_ref(target)?.is_some() {
+        return Err(conflict.into());
     }
-    branch_at(exec, &target, &tip)?;
-    exec.run(&["update-ref", "-d", &source]).map(|_| ())
+    branch_at(exec, target, &tip)?;
+    exec.run(&["update-ref", "-d", source]).map(|_| ())
 }
 
 /// 彻底删除一条分支，并立刻回收只被它引用的对象。

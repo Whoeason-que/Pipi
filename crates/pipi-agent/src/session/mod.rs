@@ -14,7 +14,7 @@ use pipi_context::retry::RetryPolicy;
 use pipi_protocol::provider::Provider;
 use pipi_protocol::session::{
     ClearedToolResult, CompactionRecord, ContextEditRecord, EntryKind, EnvDeclared, SessionEntry,
-    SessionLog, SessionRepo, active_model_from_entries, active_path, rebuild_messages,
+    SessionLog, SessionRepo, active_path, rebuild_messages,
 };
 use pipi_protocol::tools::{ToolContext, ToolRegistry};
 use pipi_protocol::{AbortSignal, Message, Model, StopReason, StreamOptions};

@@ -254,29 +254,12 @@ fn anchor_stream(timestamp_secs: u64) -> Vec<u8> {
 
 /// 错误信息里的 stderr 尾部（trim 后截尾 500 字节）。
 fn tail(stderr: &str) -> String {
-    let trimmed = stderr.trim();
-    if trimmed.len() <= STDERR_TAIL_BYTES {
-        return trimmed.to_string();
-    }
-    let mut cut = trimmed.len() - STDERR_TAIL_BYTES;
-    while !trimmed.is_char_boundary(cut) {
-        cut += 1;
-    }
-    trimmed[cut..].to_string()
+    pipi_protocol::text::tail_at_char_boundary(stderr.trim(), STDERR_TAIL_BYTES).to_string()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn tail_keeps_the_end_and_respects_char_boundaries() {
-        assert_eq!(tail("  boom  "), "boom");
-        let long = "字".repeat(400);
-        let cut = tail(&long);
-        assert!(cut.len() <= STDERR_TAIL_BYTES);
-        assert!(long.ends_with(&cut));
-    }
 
     #[test]
     fn ensure_initialized_is_idempotent() {

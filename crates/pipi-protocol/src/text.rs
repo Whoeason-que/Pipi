@@ -81,7 +81,7 @@ pub fn tail_at_char_boundary(text: &str, max_bytes: usize) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::{escape_path_for_prompt, hex};
+    use super::{escape_path_for_prompt, hex, tail_at_char_boundary};
 
     #[test]
     fn hex_is_lowercase_and_zero_padded() {
@@ -89,6 +89,15 @@ mod tests {
         assert_eq!(hex(&[0x00]), "00");
         assert_eq!(hex(&[0xff]), "ff");
         assert_eq!(hex(&[0x0f, 0x10, 0xab]), "0f10ab");
+    }
+
+    #[test]
+    fn tail_keeps_the_end_on_a_char_boundary() {
+        assert_eq!(tail_at_char_boundary("short", 10), "short");
+        let long = "字".repeat(400);
+        let cut = tail_at_char_boundary(&long, 500);
+        assert!(cut.len() <= 500);
+        assert!(long.ends_with(cut));
     }
 
     #[test]

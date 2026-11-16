@@ -1,44 +1,40 @@
 //! 压缩编排与持久化；算法、预算和验证仍由 context 拥有。
 use super::*;
 
-/// 把「保留区间下标」换算成条目 id（compaction 条目的 `keep_from_entry`）。
+/// 内存历史与落盘条目必须一一对应（见 `session::replay` 的 id 语义）。
 ///
-/// 内存历史与落盘条目必须一一对应（见 `session::replay` 的 id 语义）。两边
-/// 长度不一致说明二者脱节 —— 此时退回空 id：宁可只留摘要，也不让回放去猜
-/// 一个错误的位置（猜错会让保留段整体错位）。
-fn keep_from_entry_id(writer: &SharedLog, history: &[Message], keep_from: Option<usize>) -> String {
-    let Some(index) = keep_from else {
-        return String::new();
-    };
-    let Ok(writer) = writer.lock() else {
-        return String::new();
-    };
-    let ids = writer.message_ids();
-    if ids.len() != history.len() {
-        eprintln!(
-            "pipi: 压缩时内存历史（{} 条）与落盘条目（{} 条）不一致，本轮只保留摘要",
-            history.len(),
-            ids.len()
-        );
-        return String::new();
-    }
-    ids.get(index).cloned().unwrap_or_default()
-}
-
-/// 编辑式压缩必须精确换算每一个下标：长度不一致时 fail-closed，不猜位置。
-fn entry_ids_for_edit(writer: &SharedLog, history: &[Message]) -> Result<Vec<String>, String> {
+/// 长度不一致说明二者脱节；调用方决定是退回空 id（摘要）还是 fail-closed（编辑）。
+fn message_ids_for(writer: &SharedLog, history: &[Message]) -> Result<Vec<String>, String> {
     let writer = writer
         .lock()
         .map_err(|error| format!("Cannot lock session writer: {error}"))?;
     let ids = writer.message_ids();
     if ids.len() != history.len() {
         return Err(format!(
-            "Cannot compact: in-memory history ({}) and persisted entries ({}) disagree",
+            "in-memory history ({}) and persisted entries ({}) disagree",
             history.len(),
             ids.len()
         ));
     }
     Ok(ids.to_vec())
+}
+
+fn keep_from_entry_id(writer: &SharedLog, history: &[Message], keep_from: Option<usize>) -> String {
+    let Some(index) = keep_from else {
+        return String::new();
+    };
+    match message_ids_for(writer, history) {
+        Ok(ids) => ids.get(index).cloned().unwrap_or_default(),
+        Err(error) => {
+            eprintln!("pipi: 压缩时{error}，本轮只保留摘要");
+            String::new()
+        }
+    }
+}
+
+/// 编辑式压缩必须精确换算每一个下标：长度不一致时 fail-closed，不猜位置。
+fn entry_ids_for_edit(writer: &SharedLog, history: &[Message]) -> Result<Vec<String>, String> {
+    message_ids_for(writer, history).map_err(|error| format!("Cannot compact: {error}"))
 }
 
 /// 一条替换式压缩的落盘内容：摘要或 Agent 编辑。

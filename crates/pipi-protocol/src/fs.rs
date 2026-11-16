@@ -19,23 +19,7 @@ use std::path::Path;
 
 /// 原子写入 `path`。父目录不存在时自动创建。
 pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    let contents = contents.as_ref();
-    let parent = path.parent().filter(|dir| !dir.as_os_str().is_empty());
-    if let Some(dir) = parent {
-        std::fs::create_dir_all(dir)?;
-    }
-    if !path.exists() {
-        return std::fs::write(path, contents);
-    }
-
-    let dir = parent.unwrap_or_else(|| Path::new("."));
-    let existing = std::fs::metadata(path)?.permissions();
-    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
-    tmp.write_all(contents)?;
-    tmp.as_file().sync_all()?;
-    tmp.as_file().set_permissions(existing)?;
-    tmp.persist(path)?;
-    Ok(())
+    persist_atomic(path, contents.as_ref(), false)
 }
 
 /// 原子写入秘密文件：父目录不存在时自动创建，落盘后权限固定为 0600。
@@ -43,21 +27,38 @@ pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<
 /// `tempfile::NamedTempFile` 在 Unix 上本来就以 0600 创建，这里显式设置一次，
 /// 保证跨平台语义不依赖第三方实现的默认值。
 pub fn write_private_atomic(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
-    let contents = contents.as_ref();
-    let parent = path
-        .parent()
-        .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(parent)?;
-    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        tmp.as_file()
-            .set_permissions(fs::Permissions::from_mode(0o600))?;
+    persist_atomic(path, contents.as_ref(), true)
+}
+
+fn persist_atomic(path: &Path, contents: &[u8], private: bool) -> std::io::Result<()> {
+    let parent = path.parent().filter(|dir| !dir.as_os_str().is_empty());
+    if let Some(dir) = parent {
+        fs::create_dir_all(dir)?;
+    }
+    if !private && !path.exists() {
+        return fs::write(path, contents);
+    }
+
+    let dir = parent.unwrap_or_else(|| Path::new("."));
+    let existing = if private {
+        None
+    } else {
+        Some(fs::metadata(path)?.permissions())
+    };
+    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+    if private {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            tmp.as_file()
+                .set_permissions(fs::Permissions::from_mode(0o600))?;
+        }
     }
     tmp.write_all(contents)?;
     tmp.as_file().sync_all()?;
+    if let Some(permissions) = existing {
+        tmp.as_file().set_permissions(permissions)?;
+    }
     tmp.persist(path)?;
     Ok(())
 }
