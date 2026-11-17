@@ -1,11 +1,16 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { Tabs } from "radix-ui";
 import { overlayOpen } from "../components/overlays";
 import { useI18n } from "../i18n";
 import { IconClose } from "../icons";
 import { LayoutContext } from "./layout-context";
+import {
+  readRailOpen,
+  useNarrowViewport,
+  useRailEscape,
+  useRailOpen,
+} from "./rail-state.ts";
 import { useResizableWidth, type ResizableHandleProps } from "../resizable";
-import { readStored, writeStored } from "../storage.ts";
 
 /** 右栏在窄屏改为抽屉；与左侧导航互斥地占用屏幕边缘。 */
 export const RIGHT_RAIL_BREAKPOINT = 1180;
@@ -21,8 +26,7 @@ export interface RightRailController {
 }
 
 function readStoredOpen(key: string, fallback: boolean): boolean {
-  const value = readStored(`pipi:right-rail:${key}:open`, "");
-  return value === "" ? fallback : value === "true";
+  return readRailOpen(`pipi:right-rail:${key}:open`, fallback);
 }
 
 /**
@@ -30,10 +34,10 @@ function readStoredOpen(key: string, fallback: boolean): boolean {
  * 页面只负责“放什么”，不重复实现拖拽、Esc 与断点逻辑。
  */
 export function useRightRail(key: string, defaultOpen = false): RightRailController {
-  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth <= RIGHT_RAIL_BREAKPOINT);
-  const [open, setOpenState] = useState(() => {
-    const currentlyNarrow = typeof window !== "undefined" && window.innerWidth <= RIGHT_RAIL_BREAKPOINT;
-    return currentlyNarrow ? false : readStoredOpen(key, defaultOpen);
+  const narrow = useNarrowViewport(RIGHT_RAIL_BREAKPOINT);
+  const rail = useRailOpen(narrow, {
+    storageKey: `pipi:right-rail:${key}:open`,
+    initial: (narrow) => !narrow && readStoredOpen(key, defaultOpen),
   });
   const resize = useResizableWidth({
     storageKey: `right-rail-${key}-width`,
@@ -42,36 +46,20 @@ export function useRightRail(key: string, defaultOpen = false): RightRailControl
     max: 460,
     edge: "left",
   });
-  const openRef = useRef(open);
-  openRef.current = open;
-
-  const setOpen = useCallback((next: boolean) => {
-    setOpenState(next);
-    writeStored(`pipi:right-rail:${key}:open`, String(next));
-  }, [key]);
-  const close = useCallback(() => setOpen(false), [setOpen]);
-  const toggle = useCallback(() => setOpen(!openRef.current), [setOpen]);
-
+  useRailEscape(narrow && rail.open, rail.close, () => !overlayOpen());
   useEffect(() => {
-    const onResize = () => {
-      const next = window.innerWidth <= RIGHT_RAIL_BREAKPOINT;
-      setNarrow(next);
-      if (next && openRef.current) close();
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
+    if (narrow) rail.close();
+  }, [narrow, rail.close]);
 
-  useEffect(() => {
-    if (!open || !narrow) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !overlayOpen()) close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [narrow, open]);
-
-  return { open, setOpen, toggle, close, narrow, width: resize.width, handleProps: resize.handleProps };
+  return {
+    open: rail.open,
+    setOpen: rail.setOpen,
+    toggle: rail.toggle,
+    close: rail.close,
+    narrow,
+    width: resize.width,
+    handleProps: resize.handleProps,
+  };
 }
 
 /**
