@@ -239,20 +239,13 @@ body.resizing * {
 /* 右栏里的标签墙（工具、能力清单）：.tag 自身不带外边距，靠 gap 隔开。 */
 .rail-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 
-/* 右栏里的终端标签行：整行是选择按钮，右侧留给关闭按钮。 */
-.rail-tab-select {
+/* 右栏行里的两行主体（名称 + 次级说明）。 */
+.rail-item-stack {
   display: flex;
   flex: 1;
-  align-items: center;
-  gap: 7px;
   min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .right-rail-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }

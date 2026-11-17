@@ -5,7 +5,6 @@ import { RightRail, type RightRailController } from "../app/right-rail";
 import { useI18n } from "../i18n";
 import { IconChart } from "../icons";
 import type { AgentDefinition, AgentStatsView } from "../types";
-import { cacheHitPct, formatCost, formatCount, formatPercent } from "./format";
 
 interface StatsRailProps {
   controller: RightRailController;
@@ -30,7 +29,6 @@ export function StatsRail({
     hour: "2-digit",
     minute: "2-digit",
   });
-  const hit = stats ? cacheHitPct(stats.totals) : null;
   const top = stats
     ? [...stats.sessions].sort((a, b) => b.tokens - a.tokens).slice(0, 6)
     : [];
@@ -87,26 +85,6 @@ export function StatsRail({
             )}
             {stats?.sessionsTruncated && (
               <p className="right-rail-note">{t("stats.truncated")}</p>
-            )}
-            {stats && (
-              <div className="right-rail-stats">
-                <div className="right-rail-stat">
-                  <span>{t("stats.calls")}</span>
-                  <strong>{formatCount(stats.totals.assistantCalls)}</strong>
-                </div>
-                <div className="right-rail-stat">
-                  <span>{t("stats.tokens")}</span>
-                  <strong>{formatTokens(stats.totals.tokens)}</strong>
-                </div>
-                <div className="right-rail-stat">
-                  <span>{t("stats.cacheHit")}</span>
-                  <strong>{formatPercent(hit)}</strong>
-                </div>
-                <div className="right-rail-stat">
-                  <span>{t("stats.estimatedCost")}</span>
-                  <strong>{formatCost(stats.totals.cost)}</strong>
-                </div>
-              </div>
             )}
           </section>
 

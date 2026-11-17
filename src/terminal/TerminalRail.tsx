@@ -1,8 +1,6 @@
 import { RightRail, type RightRailController } from "../app/right-rail";
 import type { WorkspaceInfo } from "../app/workspaces";
-import { RightRailEmpty } from "../components/RightRailEmpty";
 import { useI18n } from "../i18n";
-import { IconClose, IconPlus, IconTerminal } from "../icons";
 import type { AgentDefinition } from "../types";
 import { useTerminalTabs } from "./terminal-tabs";
 
@@ -12,10 +10,15 @@ interface TerminalRailProps {
   agent: AgentDefinition | null;
 }
 
-/** 终端页右栏：工作区身份 + 该工作区终端的实时标签快照。 */
+/**
+ * 终端页右栏：只放工作区身份与终端概况。标签列表由左侧栏拥有，
+ * 这里不再镜像，避免同一个列表出现两次。
+ */
 export function TerminalRail({ controller, workspace, agent }: TerminalRailProps) {
   const { t } = useI18n();
   const tabs = useTerminalTabs();
+  const total = tabs?.tabs.length ?? 0;
+  const running = tabs?.tabs.filter((tab) => tab.running).length ?? 0;
 
   return (
     <RightRail
@@ -46,59 +49,15 @@ export function TerminalRail({ controller, workspace, agent }: TerminalRailProps
             <span>{agent.name}</span>
           </div>
         )}
+        <div className="right-rail-kv">
+          <span>{t("terminal.railTabs")}</span>
+          <span>{total}</span>
+        </div>
+        <div className="right-rail-kv">
+          <span>{t("terminal.running")}</span>
+          <span>{running}</span>
+        </div>
         <p className="right-rail-note">{t("terminal.railNote")}</p>
-      </section>
-
-      <section className="right-rail-section">
-        <h3>{t("terminal.railTabs")}</h3>
-        {tabs && tabs.tabs.length ? (
-          <>
-            <div className="right-rail-list">
-              {tabs.tabs.map((tab) => (
-                <div
-                  className={`right-rail-item${tabs.selected === tab.id ? " active" : ""}`}
-                  key={tab.id}
-                  style={{ cursor: "default" }}
-                >
-                  <button
-                    type="button"
-                    className="rail-tab-select"
-                    onClick={() => tabs.select(tab.id)}
-                  >
-                    <span className={`status-dot${tab.running ? " ok halo" : " muted"}`} />
-                    <span className="truncate">{tab.title}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn compact"
-                    title={t("terminal.close")}
-                    aria-label={t("terminal.close")}
-                    onClick={() => tabs.close(tab.id)}
-                  >
-                    <IconClose />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <div className="right-rail-actions-row">
-              <button
-                type="button"
-                className="btn small"
-                disabled={!tabs.canCreate}
-                onClick={tabs.create}
-              >
-                <IconPlus />
-                {t("terminal.new")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <RightRailEmpty
-            icon={<IconTerminal />}
-            title={t("terminal.railEmptyTitle")}
-            description={t("terminal.railEmptyHint")}
-          />
-        )}
       </section>
     </RightRail>
   );

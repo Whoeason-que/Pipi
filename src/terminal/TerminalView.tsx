@@ -59,23 +59,19 @@ export function TerminalView({
       className="terminal-workbench"
       style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
     >
-      <div className="terminal-main">
-        <div className="terminal-page-body">
-          {anchor ? (
-            <TerminalPanel
-              key={target?.path ?? `agent:${anchor.name}`}
-              agentName={anchor.name}
-              workspace={target?.path ?? null}
-              active
-              variant="page"
-            />
-          ) : (
-            <div className="empty-state terminal-empty">
-              <strong>{t("terminal.unavailable")}</strong>
-            </div>
-          )}
+      {anchor ? (
+        <TerminalPanel
+          key={target?.path ?? `agent:${anchor.name}`}
+          agentName={anchor.name}
+          workspace={target?.path ?? null}
+          active
+          variant="page"
+        />
+      ) : (
+        <div className="empty-state terminal-empty">
+          <strong>{t("terminal.unavailable")}</strong>
         </div>
-      </div>
+      )}
       <TerminalRail controller={rail} workspace={target} agent={anchor} />
     </div>
   );

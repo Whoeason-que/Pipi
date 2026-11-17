@@ -136,9 +136,10 @@
   margin-bottom: 24px;
 }
 
+/* 标题列保留一个可读下限：主区被右栏压窄时让操作组换行，而不是把标题挤成竖排。 */
 .page-heading-intro {
   flex: 1;
-  min-width: 0;
+  min-width: min(280px, 100%);
 }
 
 .page-heading h1 {
@@ -616,6 +617,50 @@
 }
 
 .segmented-item:disabled { opacity: .45; cursor: not-allowed; }
+
+/* 开关：轨道 + 圆钮，开启态用 accent 实底。状态由页面用 role="switch" +
+   aria-checked 表达，样式只看 .on。 */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: var(--hover-2);
+  cursor: pointer;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.switch:hover:not(:disabled) { border-color: var(--line-2); }
+
+.switch:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.switch:disabled { opacity: .5; cursor: default; }
+
+.switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform var(--motion-fast);
+}
+
+.switch.on {
+  border-color: transparent;
+  background: var(--switch-on);
+}
+
+.switch.on .switch-thumb { transform: translateX(18px); }
 
 .link {
   background: transparent;

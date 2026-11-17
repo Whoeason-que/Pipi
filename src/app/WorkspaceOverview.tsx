@@ -633,9 +633,9 @@ export default function WorkspaceOverview({
         sessions={sessions}
         running={running}
         groups={groups}
+        onOpenFiles={groupActions.onOpenFiles}
+        onOpenGit={groupActions.onOpenGit}
         onSession={onSession}
-        onNewSession={onNewSession}
-        onConfigure={onConfigure}
       />
     </div>
   );

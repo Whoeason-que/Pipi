@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { formatRuntimeError } from "../chat-runtime";
+import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
 import { useI18n } from "../i18n";
 import {
@@ -437,43 +438,41 @@ export default function AutomationView() {
           </span>
         </div>
         <div className="automation-actions">
-          <input
-            className="text-input automation-run-input"
-            value={runInput}
-            placeholder={t("automation.inputPlaceholder")}
-            aria-label={t("automation.runWithInput")}
-            onChange={event => setRunInput(event.target.value)}
-          />
-          {dirty || busy === "save" ? (
-            <button
-              type="button"
-              className="btn ghost small"
-              disabled={busy !== null}
-              onClick={() => void saveDraft()}
-            >
-              {busy === "save" ? t("automation.saving") : t("automation.save")}
-            </button>
-          ) : (
-            <span className="caption automation-saved">
-              <span className="status-dot ok" aria-hidden="true" />
-              {t("automation.saved")}
-            </span>
-          )}
           <button
             type="button"
-            className={`btn small${draft.enabled ? "" : " ghost"}`}
+            role="switch"
+            aria-checked={draft.enabled}
+            aria-label={t("automation.enabled")}
+            title={draft.enabled ? t("automation.enabled") : t("automation.paused")}
+            className={`switch${draft.enabled ? " on" : ""}`}
             disabled={busy !== null}
             onClick={() => void handleToggleEnabled()}
           >
-            {draft.enabled ? t("automation.enabled") : t("automation.paused")}
+            <span className="switch-thumb" />
           </button>
+          <ActionMenu
+            label={t("automation.moreActions")}
+            actions={[
+              ...(dirty || busy === "save"
+                ? [{
+                    label: busy === "save" ? t("automation.saving") : t("automation.save"),
+                    run: () => void saveDraft(),
+                  }]
+                : []),
+              {
+                label: t("automation.delete"),
+                run: () => setDeleteOpen(true),
+                danger: true,
+              },
+            ]}
+          />
           {selected.running ? (
-            <button type="button" className="btn danger small" disabled={busy !== null} onClick={() => void handleStop()}>
+            <button type="button" className="btn danger small automation-run-action" disabled={busy !== null} onClick={() => void handleStop()}>
               <IconStop /> {t("automation.stop")}
             </button>
           ) : (
-            <button type="button" className="btn primary small" disabled={busy !== null} onClick={() => void handleRun()}>
-              <IconPlay /> {t("automation.run")}
+            <button type="button" className="btn primary small automation-run-action" disabled={busy !== null} onClick={() => void handleRun()}>
+              <IconPlay /> {t("automation.runNow")}
             </button>
           )}
         </div>
@@ -629,36 +628,50 @@ export default function AutomationView() {
             </button>
           </div>
           {railTab === "runs" ? (
-            runs.length === 0 ? (
-              <div className="empty-state compact fill">
-                <IconClock size={18} />
-                <p>{t("automation.noRuns")}</p>
+            <div className="automation-rail-body">
+              <div className="automation-rail-run">
+                <label className="caption" htmlFor="automation-run-input">
+                  {t("automation.runInput")}
+                </label>
+                <input
+                  id="automation-run-input"
+                  className="text-input"
+                  value={runInput}
+                  placeholder={t("automation.inputPlaceholder")}
+                  onChange={event => setRunInput(event.target.value)}
+                />
               </div>
-            ) : (
-              <div className="automation-rail-body">
-                <div className="automation-run-list">
-                  {runs.map(item => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`automation-run-chip${item.id === currentRun?.id ? " selected" : ""}`}
-                      onClick={() => setSelectedRunId(item.id)}
-                    >
-                      <span className="automation-run-chip-top">
-                        <StatusIcon status={item.status} />
-                        <strong>{formatTime(item.startedAtMs)}</strong>
-                        <span className="tag">{item.trigger === "manual" ? t("automation.triggerManual") : t("automation.triggerSchedule")}</span>
-                      </span>
-                      <span className="automation-run-chip-meta">
-                        {statusLabel(item.status)}
-                        {item.durationMs !== undefined ? ` · ${formatDuration(item.durationMs)}` : ""}
-                      </span>
-                    </button>
-                  ))}
+              {runs.length === 0 ? (
+                <div className="empty-state compact fill">
+                  <IconClock size={18} />
+                  <p>{t("automation.noRuns")}</p>
                 </div>
-                {currentRun && <RunDetail run={currentRun} />}
-              </div>
-            )
+              ) : (
+                <>
+                  <div className="automation-run-list">
+                    {runs.map(item => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`automation-run-chip${item.id === currentRun?.id ? " selected" : ""}`}
+                        onClick={() => setSelectedRunId(item.id)}
+                      >
+                        <span className="automation-run-chip-top">
+                          <StatusIcon status={item.status} />
+                          <strong>{formatTime(item.startedAtMs)}</strong>
+                          <span className="tag">{item.trigger === "manual" ? t("automation.triggerManual") : t("automation.triggerSchedule")}</span>
+                        </span>
+                        <span className="automation-run-chip-meta">
+                          {statusLabel(item.status)}
+                          {item.durationMs !== undefined ? ` · ${formatDuration(item.durationMs)}` : ""}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {currentRun && <RunDetail run={currentRun} />}
+                </>
+              )}
+            </div>
           ) : inspector ? (
             <AutomationInspector
               draft={draft}

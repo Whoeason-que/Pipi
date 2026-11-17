@@ -1,6 +1,6 @@
 import { RightRailEmpty } from "../components/RightRailEmpty";
 import { useI18n } from "../i18n";
-import { IconGear, IconMessage, IconPlus } from "../icons";
+import { IconFile, IconGit, IconMessage } from "../icons";
 import { sessionKey } from "../session-key.ts";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { RightRail, type RightRailController } from "./right-rail";
@@ -13,14 +13,18 @@ interface OverviewRailProps {
   sessions: Record<string, SessionSummaryView[]>;
   running: Set<string>;
   groups: WorkspaceGroupInfo[] | null;
+  onOpenFiles: (path: string) => void;
+  onOpenGit: (path: string) => void;
   onSession: (name: string, id: string) => void;
-  onNewSession: (name: string) => void;
-  onConfigure: (name: string) => void;
 }
 
 type Entry = { agent: AgentDefinition; session: SessionSummaryView };
 
-/** 概览、子 Agent 与单 Agent 共用一条右栏：Agent 视图给事实与会话，其余给工作区汇总。 */
+/**
+ * 概览/单 Agent/子 Agent 的右栏。只放主区没有的东西：
+ * 单 Agent 给配置上下文（提示词来源、压缩阈值、MCP）与完整工具清单；
+ * 概览给汇总计数与工作区索引（路径 + Files/Git 入口），不再镜像会话列表。
+ */
 function relativeLabel(millis: number, locale: string): string {
   if (!millis) return "";
   const diff = millis - Date.now();
@@ -36,6 +40,11 @@ function relativeLabel(millis: number, locale: string): string {
   }).format(millis);
 }
 
+function promptScopeKey(agent: AgentDefinition): string {
+  const scope = agent.systemPrompt;
+  return `agents.promptScope${scope.charAt(0).toUpperCase()}${scope.slice(1)}`;
+}
+
 export function OverviewRail({
   controller,
   agents,
@@ -43,9 +52,9 @@ export function OverviewRail({
   sessions,
   running,
   groups,
+  onOpenFiles,
+  onOpenGit,
   onSession,
-  onNewSession,
-  onConfigure,
 }: OverviewRailProps) {
   const { locale, t } = useI18n();
   const visible = agent ? [agent] : agents;
@@ -56,8 +65,7 @@ export function OverviewRail({
     .sort((a, b) => b.session.lastActive - a.session.lastActive);
   const isRunning = (entry: Entry) =>
     running.has(sessionKey(entry.agent.name, entry.session.id));
-  const active = entries.filter(isRunning);
-  const recent = entries.filter((entry) => !isRunning(entry)).slice(0, 8);
+  const runningCount = entries.filter(isRunning).length;
   const label = agent ? t("workspace.railAgentTitle") : t("workspace.railTitle");
   const subtitle = agent
     ? agent.workspace || t("workspace.defaultDirectory")
@@ -73,9 +81,7 @@ export function OverviewRail({
         onClick={() => onSession(entry.agent.name, entry.session.id)}
       >
         {isRunning(entry) && <span className="status-dot ok halo" />}
-        <span className="truncate right-rail-item-main">
-          {agent ? title : `${entry.agent.name} · ${title}`}
-        </span>
+        <span className="truncate right-rail-item-main">{title}</span>
         <small>{relativeLabel(entry.session.lastActive, locale)}</small>
       </button>
     );
@@ -86,44 +92,32 @@ export function OverviewRail({
       {agent ? (
         <>
           <section className="right-rail-section">
-            <h3>{t("workspace.railAgentSection")}</h3>
-            {agent.description && <p>{agent.description}</p>}
+            <h3>{t("workspace.railConfigSection")}</h3>
             <div className="right-rail-kv">
-              <span>{t("workspace.directory")}</span>
-              <span className="mono">{agent.workspace || t("workspace.defaultDirectory")}</span>
+              <span>{t("agents.promptScope")}</span>
+              <span>{t(promptScopeKey(agent))}</span>
             </div>
             <div className="right-rail-kv">
-              <span>{t("workspace.defaultModel")}</span>
-              <span className="mono">
-                {agent.provider?.id || agent.model || t("workspace.noModel")}
-              </span>
+              <span>{t("agents.compactThreshold")}</span>
+              <span>{agent.compactThresholdPercent}%</span>
             </div>
+            {agent.compactTargetPercent != null && (
+              <div className="right-rail-kv">
+                <span>{t("agents.compactTarget")}</span>
+                <span>{agent.compactTargetPercent}%</span>
+              </div>
+            )}
             <div className="right-rail-kv">
-              <span>{t("agents.sandbox")}</span>
-              <span>{t(`workspace.sandbox.${agent.permissions.sandbox}`)}</span>
-            </div>
-            <div className="right-rail-kv">
-              <span>{t("workspace.railToolsLabel")}</span>
-              <span>
-                {t(
-                  agent.permissions.tools.length === 1
-                    ? "workspace.toolsOne"
-                    : "workspace.tools",
-                  { count: agent.permissions.tools.length },
-                )}
-              </span>
+              <span>{t("agents.mcpServers")}</span>
+              <span>{agent.mcpServers.length}</span>
             </div>
           </section>
           <section className="right-rail-section">
-            <div className="right-rail-actions-row">
-              <button type="button" className="btn small" onClick={() => onNewSession(agent.name)}>
-                <IconPlus />
-                {t("nav.newSession")}
-              </button>
-              <button type="button" className="btn ghost small" onClick={() => onConfigure(agent.name)}>
-                <IconGear />
-                {t("workspace.configure")}
-              </button>
+            <h3>{t("agents.tools")}</h3>
+            <div className="rail-tags">
+              {agent.permissions.tools.map((tool) => (
+                <span className="tag" key={tool}>{tool}</span>
+              ))}
             </div>
           </section>
           <section className="right-rail-section">
@@ -167,37 +161,48 @@ export function OverviewRail({
             </div>
             <div className="right-rail-kv">
               <span>{t("workspace.railRunningLabel")}</span>
-              <span>{active.length}</span>
+              <span>{runningCount}</span>
             </div>
-            {groups !== null && (
-              <div className="right-rail-kv">
-                <span>{t("workspace.railGroupsLabel")}</span>
-                <span>{groups.length}</span>
-              </div>
-            )}
           </section>
-          {active.length > 0 && (
+          {groups !== null && groups.length > 0 && (
             <section className="right-rail-section">
-              <h3>{t("workspace.railRunning")}</h3>
-              <div className="right-rail-list">{active.map(row)}</div>
+              <h3>{t("workspace.railGroupsLabel")}</h3>
+              <div className="right-rail-list">
+                {groups.map((group) => (
+                  <div
+                    className="right-rail-item"
+                    key={group.path || "(ungrouped)"}
+                    style={{ cursor: "default" }}
+                  >
+                    <span className="rail-item-stack">
+                      <span className="truncate">{group.name}</span>
+                      <span className="caption mono truncate" title={group.path || undefined}>
+                        {group.path || t("workspace.groupUngrouped")}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn compact"
+                      title={t("workspace.groupOpenFiles")}
+                      aria-label={t("workspace.groupOpenFiles")}
+                      onClick={() => onOpenFiles(group.path)}
+                    >
+                      <IconFile />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn compact"
+                      title={t("workspace.groupOpenGit")}
+                      aria-label={t("workspace.groupOpenGit")}
+                      onClick={() => onOpenGit(group.path)}
+                    >
+                      <IconGit />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </section>
           )}
-          <section className="right-rail-section">
-            <h3>{t("workspace.railSessions")}</h3>
-            {entries.length ? (
-              recent.length ? (
-                <div className="right-rail-list">{recent.map(row)}</div>
-              ) : (
-                <p className="caption">{t("workspace.noOtherActivity")}</p>
-              )
-            ) : (
-              <RightRailEmpty
-                icon={<IconMessage />}
-                title={t("workspace.railNoSessions")}
-                description={t("workspace.railNoSessionsHint")}
-              />
-            )}
-          </section>
         </>
       )}
     </RightRail>
