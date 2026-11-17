@@ -141,7 +141,7 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
               {sameName && <small className="truncate">{tab.path.slice(0, tab.path.lastIndexOf("/"))}</small>}
               {tab.mode !== "combined" && <small>{tab.mode === "commit" ? tab.commit.slice(0, 8) : t(`files.diffMode.${tab.mode}`)}</small>}
             </button>
-            <button className="icon-btn small workbench-tab-close" aria-label={t("files.closeEditor", { path: tab.path })} type="button" onClick={() => close(id)}>
+            <button className="icon-btn compact workbench-tab-close" aria-label={t("files.closeEditor", { path: tab.path })} type="button" onClick={() => close(id)}>
               {dirty && <span className="editor-dirty" />}<IconClose />
             </button>
           </div>;

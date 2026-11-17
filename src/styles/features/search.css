@@ -319,59 +319,7 @@
   border-radius: 2px;
 }
 
-/* 快捷命令搜索、结果与键盘提示。 */
-.palette-backdrop {
-  z-index: 120;
-  align-items: flex-start;
-  padding: min(15vh, 120px) 20px 20px;
-}
-
-.command-palette {
-  width: min(600px, 100%);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--panel-2);
-}
-
-.palette-input {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 15px 17px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-}
-
-.palette-input input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  font-size: var(--text-body);
-}
-
-.palette-results {
-  padding: 7px;
-  max-height: min(430px, 60dvh);
-  overflow-y: auto;
-}
-
-.palette-item {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 11px 13px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.palette-item.selected {
-  background: var(--accent-soft);
-}
-
+/* 快捷命令特有的分类、两行结果与键盘提示。 */
 .palette-kind {
   min-width: 44px;
   flex-shrink: 0;
@@ -407,7 +355,7 @@
   visibility: hidden;
 }
 
-.palette-item.selected .palette-return {
+.palette-item[aria-selected="true"] .palette-return {
   visibility: visible;
 }
 
@@ -416,27 +364,4 @@
   gap: 18px;
   border-top: 1px solid var(--line);
   padding: 10px 18px;
-}
-
-@media (max-width: 860px) {
-  .palette-input input {
-    font-size: 16px;
-  }
-
-  .palette-backdrop {
-    padding: 65px 12px 12px;
-  }
-}
-
-@media (max-width: 520px) {
-  /* 与普通弹窗一致，手机上贴底并保留安全区。 */
-  .palette-backdrop {
-    align-items: flex-end;
-    padding: 8px;
-    padding-bottom: calc(8px + var(--safe-bottom));
-  }
-
-  .palette-results {
-    max-height: 58dvh;
-  }
 }

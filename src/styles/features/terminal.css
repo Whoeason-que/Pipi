@@ -39,17 +39,13 @@
 }
 
 .terminal-tab {
-  display: inline-flex;
   flex-shrink: 0;
-  align-items: center;
-  border-radius: var(--r-sm);
-  color: var(--muted);
 }
 
 .terminal-tab > button[role="tab"] {
   display: inline-flex;
   max-width: 170px;
-  height: var(--control-sm);
+  align-self: stretch;
   align-items: center;
   gap: 6px;
   border: 0;
@@ -67,10 +63,7 @@
   white-space: nowrap;
 }
 
-.terminal-tab.active {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
+.terminal-tab-close { margin-right: 2px; }
 
 .terminal-tab-dot {
   width: 7px;
@@ -81,48 +74,13 @@
 }
 
 .terminal-tab-dot.running {
-  background: var(--ok);
-}
-
-.terminal-tab-close,
-.terminal-side-close {
-  display: inline-flex;
-  width: 24px;
-  min-height: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--faint);
-  cursor: pointer;
-}
-
-.terminal-tab-close {
-  height: var(--control-sm);
+  background: var(--status-running);
 }
 
 .terminal-side-close {
-  height: 20px;
-  width: 20px;
   flex-shrink: 0;
   margin-right: 2px;
-  border-radius: 3px;
   opacity: 0;
-  transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast);
-}
-
-.terminal-tab-close svg,
-.terminal-side-close svg {
-  width: 12px;
-  height: 12px;
-}
-
-.terminal-tab-close:hover,
-.terminal-side-close:hover {
-  background: var(--danger-soft);
-  color: var(--danger);
 }
 
 .terminal-side-item:hover .terminal-side-close,
@@ -135,25 +93,7 @@
   padding-top: 1px;
 }
 
-.terminal-side-item {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  color: var(--muted);
-  transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
-}
-
-.terminal-side-item:hover {
-  background: var(--hover);
-}
-
-.terminal-side-item.active {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
+.terminal-side-item { min-width: 0; }
 
 .terminal-side-open {
   display: flex;

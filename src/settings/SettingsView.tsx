@@ -164,15 +164,15 @@ export default function SettingsView({
         id="settings-content"
         aria-labelledby={`settings-tab-${section}`}
       >
-        <div className="settings-main-head">
+        <header className="page-heading settings-main-head">
           <span className="icon-tile settings-section-icon">
             <SettingsSectionIcon section={section} />
           </span>
-          <div>
-            <h2>{sectionInfo.label}</h2>
+          <div className="page-heading-intro">
+            <h1>{sectionInfo.label}</h1>
             <p>{sectionInfo.description}</p>
           </div>
-        </div>
+        </header>
 
         <div className="settings-main-body">
           {section === "notifications" && <NotificationsPanel settings={draft.notifications} onChange={notifications => commit(previous => ({ ...previous, notifications }))} />}

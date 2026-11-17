@@ -21,6 +21,9 @@
 - `.page-scroll`：页面级滚动主体（统一留白、居中与滚动条占位）；`.page-section` 提供分区之间的默认间距。
 - `.page-heading`：页面标题区；`.page-heading-intro`、`.page-heading-spaced`、`.page-heading-actions` 分别负责标题列、标题后间距与右侧操作组。
 - `.section-heading`：分区标题行（标题 + 计数/提示）；`.section-heading-ruled` 追加细分隔线，`.section-count` 是计数徽标。
+- `.sidebar-row`：侧栏单行控件与选中态，`.sidebar-item` 用于带副标题的列表；行内图标按钮使用 `.icon-btn.compact`。
+- `.action-menu` / `.action-menu-item`：操作菜单外壳与高亮行。命令面板和文件快开使用 `.quick-picker`、`.quick-picker-input`、`.quick-picker-results` 和 `.quick-picker-item`。
+- `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板空态复用 `RightRailEmpty`。
 - `.empty-state`：居中的空状态内容列；`.empty-card` 是带边框/留白的空状态卡片（`.compact` 为横向紧凑变体），`.empty-icon` 是卡片内的图标块。
 - `.icon-tile`：方形图标容器；通过 `--tile-size`、`--tile-icon-size` 指定容器和图标尺寸，功能样式负责颜色、边框和圆角。
 

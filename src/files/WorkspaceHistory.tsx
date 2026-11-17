@@ -50,7 +50,7 @@ export function WorkspaceHistory({ state, repository, onOpenDiff, path }: {
         const description = [entry.subject, entry.author, entry.authoredAt, entry.id].join("\n");
         const row = graph[index];
         return <div key={entry.id}>
-          <button type="button" className={`scm-history-row${opened ? " active" : ""}`}
+          <button type="button" className={`sidebar-row scm-history-row${opened ? " active" : ""}`}
             aria-expanded={path === undefined ? opened : undefined} title={description}
             onClick={() => {
               if (path !== undefined) onOpenDiff(repository, entry.id, path);
@@ -81,7 +81,7 @@ function CommitFile({ file, onOpen }: { file: WorkspaceGitCommitFile; onOpen: ()
   const { locale } = useI18n();
   const meta = gitStatusMeta(`${file.status} `, locale);
   const slash = file.path.lastIndexOf("/");
-  return <button className="scm-history-file" type="button" title={file.path} onClick={onOpen}>
+  return <button className="sidebar-row scm-history-file" type="button" title={file.path} onClick={onOpen}>
     <FileGlyph path={file.path} size="sm" />
     <span className="truncate">{file.path.slice(slash + 1)}</span>
     {slash >= 0 && <span className="truncate scm-directory">{file.path.slice(0, slash)}</span>}

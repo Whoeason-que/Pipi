@@ -123,7 +123,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
       return (
         <div key={session.id} className="repo-branch">
           <div
-            className={`session branch-row${statusClass}${current ? " active" : ""}${archived ? " archived-session" : ""}`}
+            className={`sidebar-row session branch-row${statusClass}${current ? " active" : ""}${archived ? " archived-session" : ""}`}
           >
             <button
               type="button"
@@ -168,7 +168,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
     return (
       <div className="agent" key={agent.name}>
         <div
-          className={`agent-row${props.selected === agent.name && !props.chatOpen ? " selected" : ""}${repoActive ? " draft-active" : ""}`}
+          className={`sidebar-row agent-row${(props.selected === agent.name && !props.chatOpen) || repoActive ? " active" : ""}`}
         >
           <button
             type="button"
@@ -223,7 +223,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
           <span className="agent-row-actions">
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn compact"
               aria-label={t("app.newSessionFor", { name: agent.name })}
               title={t("nav.newSession")}
               onClick={() => props.onStartNewSession(agent.name)}
@@ -308,7 +308,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
           </button>
           {props.archivedOpen &&
             props.archivedAgents.map((agent) => (
-              <div className="agent-row archived-agent" key={agent.name}>
+              <div className="sidebar-row agent-row archived-agent" key={agent.name}>
                 <span className="truncate session-title fade-end">{agent.name}</span>
                 <ActionMenu
                   label={t("app.archivedAgentMenu", { name: agent.name })}

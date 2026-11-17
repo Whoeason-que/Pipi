@@ -100,8 +100,8 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
   const changeView = tree ? t("files.viewAsList") : t("files.viewAsTree");
   const notRepo = changes.value?.isRepo === false;
   return <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
-    <div className="sb-sec workbench-pane-title">
-      <span>{t("files.sourceControl")}</span>
+    <div className="sb-sec">
+      <span>{t("files.sourceControl")}</span><span className="spacer" />
       <ActionMenu label={t("files.sourceControlActions")} actions={[
         { label: t("common.refresh"), run: state.refresh },
         { label: changeView, run: toggleTree },
@@ -112,7 +112,7 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
       <div className="workbench-section-header">
         <div className="workbench-section-title"><IconCaret expanded />{t("files.changes")}</div>
         <div className="workbench-actions">
-          <button type="button" className="icon-btn small" aria-label={t("common.refresh")} title={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
+          <button type="button" className="icon-btn compact" aria-label={t("common.refresh")} title={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
           <ActionMenu label={t("files.changeActions")} actions={[
             { label: changeView, run: toggleTree },
             { label: t("files.collapseAll"), run: collapseGroups },
@@ -124,7 +124,7 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
       {error && <p className="file-error" role="alert">{error}</p>}
       {notRepo && <div className="scm-message">
         <p>{t("files.notGitRepoDetected")}</p>
-        <button type="button" className="scm-primary" disabled={busy} onClick={() => void run({ kind: "init" })}>{t("files.initializeRepository")}</button>
+        <button type="button" className="btn primary small" disabled={busy} onClick={() => void run({ kind: "init" })}>{t("files.initializeRepository")}</button>
       </div>}
       {changes.value?.isRepo && <>
         {repos.length > 1 && <DropdownMenu.Root>
@@ -135,7 +135,7 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
             value={repo?.path ?? ""} onSelect={path => { setRepoPath(path); setError(""); }} ariaLabel={t("files.selectRepository")} />
         </DropdownMenu.Root>}
         <form className="scm-commit" onSubmit={event => { event.preventDefault(); commit(); }}>
-          <textarea className="workbench-input" rows={2} aria-label={t("files.commitMessage")} value={message}
+          <textarea className="text-input" rows={2} aria-label={t("files.commitMessage")} value={message}
             placeholder={t("files.commitMessagePlaceholder", { key: /mac/i.test(navigator.platform) ? "⌘" : "Ctrl" })}
             onChange={event => setMessage(event.target.value)}
             onKeyDown={event => {
@@ -144,24 +144,24 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
                 commit();
               }
             }} />
-          <button type="submit" className="scm-primary" disabled={commitDisabled}><IconCheck />{t("files.commit")}</button>
+          <button type="submit" className="btn primary small" disabled={commitDisabled}><IconCheck />{t("files.commit")}</button>
         </form>
         <div className="workspace-file-list scm-resource-list" aria-label={t("files.gitChangesList")}>
           {groups.filter(group => group.files.length > 0).map(group => {
             const closed = collapsed.has(group.key);
             const operation = group.key === "staged" ? "unstage" : "stage";
             return <section key={group.key} className="scm-group">
-              <div className="scm-group-header">
+              <div className="sidebar-row scm-group-header">
                 <button type="button" className="scm-row-open" aria-expanded={!closed} onClick={() => toggle(group.key)}>
                   <IconCaret expanded={!closed} /><span className="truncate">{group.label}</span>
                 </button>
-                {group.key !== "conflicts" && <button type="button" className="icon-btn small scm-row-action"
+                {group.key !== "conflicts" && <button type="button" className="icon-btn compact scm-row-action"
                   title={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
                   aria-label={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
                   disabled={busy} onClick={() => void run({ kind: operation, paths: group.files.map(file => file.path) })}>
                   {operation === "stage" ? <IconPlus /> : <span className="scm-minus" />}
                 </button>}
-                <span className="scm-count-pill">{group.files.length}</span>
+                <span className="sb-count">{group.files.length}</span>
               </div>
               {!closed && (tree
                 ? <ChangeTree files={group.files} render={(file, depth) => renderRow(file, group.key, depth)} />
@@ -189,10 +189,10 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
       </>}
     </>}
     <Dialog.Root open={branchDialog} onOpenChange={setBranchDialog}>
-      <Dialog.Portal><Dialog.Overlay className="workbench-quick-overlay" />
-        <Dialog.Content className="workbench-quick-open" aria-describedby={undefined}>
+      <Dialog.Portal><Dialog.Overlay className="quick-picker-backdrop" />
+        <Dialog.Content className="quick-picker" aria-describedby={undefined}>
           <Dialog.Title className="sr-only">{t("files.createBranch")}</Dialog.Title>
-          <form className="workbench-quick-input" onSubmit={event => {
+          <form className="quick-picker-input" onSubmit={event => {
             event.preventDefault();
             if (!branchName.trim()) return;
             setBranchDialog(false);
@@ -200,7 +200,7 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
           }}>
             <IconGitBranch />
             <input aria-label={t("files.branchName")} placeholder={t("files.branchName")} value={branchName} onChange={event => setBranchName(event.target.value)} />
-            <button type="submit" className="scm-primary" disabled={!branchName.trim()}>{t("common.create")}</button>
+            <button type="submit" className="btn primary small" disabled={!branchName.trim()}>{t("common.create")}</button>
           </form>
         </Dialog.Content>
       </Dialog.Portal>
@@ -231,17 +231,17 @@ function ChangeRow({ file, group, depth, selected, disabled, onOpen, onPin, onSt
   const actionLabel = t(group === "staged" ? "files.unstageChanges" : "files.stageChanges");
   return <ContextMenu.Root>
     <ContextMenu.Trigger asChild>
-      <div className={`scm-row${selected ? " active" : ""}`} style={{ paddingLeft: depth === undefined ? 16 : 26 + depth * 16 }}>
+      <div className={`sidebar-row scm-row${selected ? " active" : ""}`} style={{ paddingLeft: depth === undefined ? 16 : 26 + depth * 16 }}>
         <button type="button" className="scm-row-open" aria-pressed={selected} title={file.path} onClick={onOpen} onDoubleClick={onPin}>
           <FileGlyph path={file.path} size="sm" />
           <span className={`truncate scm-filename ${meta.tone}`}>{label}</span>
           {depth === undefined && slash >= 0 && <span className="truncate scm-directory">{file.path.slice(0, slash)}</span>}
         </button>
         <div className="scm-row-actions">
-          {onOpenFile && <button type="button" className="icon-btn small scm-row-action" title={t("files.openInFile")} aria-label={t("files.openInFile")} onClick={onOpenFile}><IconFile /></button>}
-          {group === "working" && <button type="button" className="icon-btn small scm-row-action" title={t("files.discardChanges")}
+          {onOpenFile && <button type="button" className="icon-btn compact scm-row-action" title={t("files.openInFile")} aria-label={t("files.openInFile")} onClick={onOpenFile}><IconFile /></button>}
+          {group === "working" && <button type="button" className="icon-btn compact scm-row-action" title={t("files.discardChanges")}
             aria-label={t("files.discardChanges")} disabled={disabled} onClick={onDiscard}>↶</button>}
-          <button type="button" className="icon-btn small scm-row-action" title={actionLabel} aria-label={actionLabel} disabled={disabled} onClick={onStage}>
+          <button type="button" className="icon-btn compact scm-row-action" title={actionLabel} aria-label={actionLabel} disabled={disabled} onClick={onStage}>
             {group === "staged" ? <span className="scm-minus" /> : <IconPlus />}
           </button>
         </div>
@@ -294,7 +294,7 @@ function ChangeFolder({ name, path, files, depth, render }: {
 }) {
   const [expanded, setExpanded] = useState(true);
   return <div>
-    <button className="scm-row" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
+    <button className="sidebar-row scm-row" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
       style={{ paddingLeft: 12 + depth * 16 }}>
       <IconCaret expanded={expanded} /><FolderGlyph path={path} expanded={expanded} />
       <span className="truncate">{name}</span>

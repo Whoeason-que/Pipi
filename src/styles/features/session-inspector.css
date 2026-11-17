@@ -89,41 +89,6 @@
   line-height: 1.7;
 }
 
-/* 右栏列表型面板共用的空态：详情、历史、子任务、笔记本、会话文件、浏览器。
-   搜索面板有自己的大图标 + 键盘提示变体，不套这一套。 */
-.inspector-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 18px 10px 8px;
-  text-align: center;
-}
-
-.inspector-empty-icon {
-  --tile-size: 38px;
-  --tile-icon-size: 19px;
-  margin-bottom: 2px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r);
-  background: var(--stripe);
-  color: var(--faint);
-}
-
-.inspector-empty strong {
-  color: var(--fg);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.inspector-empty p {
-  max-width: 34ch;
-  margin: 0;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: 1.6;
-}
-
 .inspector-loading {
   display: flex;
   align-items: center;
@@ -634,36 +599,13 @@
 
 .inspector-tab {
   position: relative;
-  display: inline-flex;
   flex: 1 1 0;
-  align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 32px;
   padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition:
-    color var(--motion-fast),
-    background var(--motion-fast),
-    box-shadow var(--motion-fast);
 }
 
 .inspector-tab-label { display: none; }
-
-.inspector-tab:hover:not(.active) {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.inspector-tab.active {
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
-}
 
 .inspector-tab-icon {
   width: 16px;

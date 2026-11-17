@@ -96,14 +96,14 @@ export default function AppTitleBar({
 
             <DropdownMenu.Portal>
               <DropdownMenu.Content
-                className="vs-menu"
+                className="action-menu vs-menu"
                 align="start"
                 sideOffset={4}
                 collisionPadding={8}
               >
                 {/* 选项 1: 全部工作区 */}
                 <DropdownMenu.Item
-                  className={`vs-menu-item${activeWorkspace === "all" ? " is-selected" : ""}`}
+                  className={`action-menu-item vs-menu-item${activeWorkspace === "all" ? " is-selected" : ""}`}
                   onSelect={() => onSelectWorkspace("all")}
                 >
                   <div className="vs-menu-item-main">
@@ -129,7 +129,7 @@ export default function AppTitleBar({
                   return (
                     <DropdownMenu.Item
                       key={ws.path}
-                      className={`vs-menu-item${isSelected ? " is-selected" : ""}`}
+                      className={`action-menu-item vs-menu-item${isSelected ? " is-selected" : ""}`}
                       onSelect={() => onSelectWorkspace(ws.path)}
                       title={ws.path}
                     >

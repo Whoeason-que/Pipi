@@ -26,7 +26,7 @@ export function ScopeRadioMenu({
   return (
     <DropdownMenu.Portal>
       <DropdownMenu.Content
-        className="scope-menu"
+        className="action-menu scope-menu"
         aria-label={ariaLabel}
         align="start"
         sideOffset={4}
@@ -37,7 +37,7 @@ export function ScopeRadioMenu({
             <DropdownMenu.RadioItem
               key={option.value}
               value={option.value}
-              className="scope-menu-item"
+              className="action-menu-item scope-menu-item"
               title={option.title}
             >
               <span className="scope-menu-text">

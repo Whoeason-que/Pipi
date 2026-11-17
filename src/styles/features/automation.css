@@ -340,7 +340,7 @@
 }
 
 .automation-status-running {
-  color: var(--accent);
+  color: var(--status-running);
 }
 
 .automation-node strong {
@@ -955,7 +955,7 @@
 .automation-side-item {
   display: flex;
   width: 100%;
-  min-height: 38px;
+  min-height: var(--row-detail-height);
   align-items: center;
   gap: 8px;
   padding: 5px 8px;
@@ -988,8 +988,8 @@
 }
 
 .automation-side-item.running .automation-side-dot {
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--status-running);
+  box-shadow: 0 0 0 3px var(--ok-soft);
 }
 
 .automation-side-copy {
@@ -1018,7 +1018,7 @@
 
 .automation-side-running {
   flex-shrink: 0;
-  color: var(--accent-text);
+  color: var(--status-running);
   font-size: 9.5px;
 }
 

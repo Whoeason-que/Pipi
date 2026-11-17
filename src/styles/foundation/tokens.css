@@ -35,6 +35,7 @@
   --accent-soft: rgba(126, 157, 255, 0.14);
   --accent-border: rgba(140, 166, 255, 0.32);
   /* 会话状态字体色（参考 Git 文件名状态色）：蓝 = 完成且未读，其余复用主题 --ok/--warn/--danger。 */
+  --status-running: var(--ok);
   --status-unread-text: #8fb4ff;
   --primary-bg: #e9eef7;
   --primary-fg: #10151e;
@@ -83,6 +84,8 @@
   --row-height: 24px;
   --row-font: 13px;
   --row-line: 1.35;
+  --row-detail-height: 38px;
+  --compact-icon-button-size: 22px;
   --icon-sm: 14px;
   --icon: 16px;
   --toolbar-height: 56px;
@@ -158,4 +161,11 @@
   --card-shadow: 0 1px 2px rgba(20, 22, 26, 0.04), 0 8px 24px rgba(20, 22, 26, 0.04);
   --composer-shadow: 0 16px 40px rgba(20, 22, 26, 0.08), 0 2px 8px rgba(20, 22, 26, 0.04);
   --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :root, :root[data-theme="dark"] {
+    --row-height: 34px;
+    --compact-icon-button-size: 32px;
+  }
 }

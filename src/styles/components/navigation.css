@@ -62,15 +62,35 @@
   overflow: hidden;
 }
 
-/* 侧栏列表行共用同一套密度：调 --row-* 即可统一 Agent / 会话 / 文件 / Git / 分组标题。 */
-.sidebar .agent-row,
-.sidebar .session,
-.sidebar .file-workbench .file-row,
-.sidebar .scm-row,
-.sidebar .scm-group-header {
+/* 单行树节点与列表项使用同一密度、选中态和焦点。 */
+.sidebar-row {
+  display: flex;
+  align-items: center;
   min-height: var(--row-height);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
   font-size: var(--row-font);
   line-height: var(--row-line);
+  text-align: left;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.sidebar-row:hover:not(.active, :disabled) {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.sidebar-row.active {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+  color: var(--fg);
+}
+
+.sidebar-row:focus-visible,
+.sidebar-row :focus-visible {
+  outline-offset: -2px;
 }
 
 /* 侧栏分区标题：对齐 VS Code 侧栏标题几何（35px 高、大写、11px 加粗、左右 8px/12px）。 */
@@ -115,17 +135,12 @@
   background: var(--hover);
 }
 
-/* 标题行操作按钮统一 22px 命中区、14px 图标；全局 icon-btn 在窄屏会把
-   min-height 抬到 34px，这里必须清零，否则标题行会被撑高。 */
+/* 标题行的操作与列表中的行尾操作使用同一尺寸。 */
 .sb-sec .icon-btn {
-  width: 22px;
-  height: 22px;
+  width: var(--compact-icon-button-size);
+  height: var(--compact-icon-button-size);
   min-height: 0;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--faint);
+  border-radius: var(--r-sm);
 }
 
 .sb-sec .icon-btn svg {
@@ -133,33 +148,8 @@
   height: var(--icon-sm);
 }
 
-.sb-sec .icon-btn:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--hover);
-  color: var(--fg);
-}
-
-.sb-sec .icon-btn:active:not(:disabled) {
-  background: var(--hover-2);
-  box-shadow: none;
-}
-
-.sb-sec .icon-btn.active {
-  border-color: transparent;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-/* 触屏需要更大的命中区；标题行跟着抬高，避免按钮贴边。 */
 @media (hover: none) and (pointer: coarse) {
-  .sb-sec {
-    height: 40px;
-  }
-
-  .sb-sec .icon-btn {
-    width: 28px;
-    height: 28px;
-  }
+  .sb-sec { height: 40px; }
 }
 
 /* 各分区共用列表间距与选中态；树形列表保留自己的层级布局。 */
@@ -175,8 +165,9 @@
 }
 
 .sidebar .sidebar-item {
+  min-height: var(--row-detail-height);
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: transparent;
   text-align: left;
 }
@@ -491,44 +482,16 @@
   height: 12px;
 }
 
-/* VS Code 风格全局菜单浮层 (参考截图) */
+/* 标题栏工作区菜单的双行内容。 */
 .vs-menu {
-  z-index: 1000;
-  min-width: 290px;
-  max-width: 440px;
-  padding: 4px;
-  background-color: #1a212d;
-  background-color: var(--panel-2);
-  border: 1px solid var(--line-2);
-  border-radius: 6px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
-  display: flex;
-  flex-direction: column;
+  width: max-content;
+  min-width: min(290px, calc(100vw - 16px));
+  max-width: min(440px, calc(100vw - 16px));
 }
 
 .vs-menu-item {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  outline: none !important;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  font-size: 12.5px;
-  cursor: pointer;
-  user-select: none;
-  transition: background var(--motion-fast), color var(--motion-fast);
-}
-
-.vs-menu-item:focus,
-.vs-menu-item:focus-visible,
-.vs-menu-item[data-highlighted] {
-  outline: none !important;
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  gap: var(--space-4);
 }
 
 .vs-menu-item.is-selected {

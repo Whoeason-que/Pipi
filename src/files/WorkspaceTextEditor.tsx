@@ -74,7 +74,7 @@ export function WorkspaceTextEditor({ path, content, onChange, onSave, scroll, o
     <div className="workbench-code-editor">
       {find && <div className="workbench-find">
         <IconSearch />
-        <input ref={search} className="workbench-input" placeholder={t("files.findPlaceholder")} aria-label={t("files.findInFile")} value={query}
+        <input ref={search} className="text-input" placeholder={t("files.findPlaceholder")} aria-label={t("files.findInFile")} value={query}
           onChange={event => { setQuery(event.target.value); setMatch(-1); }}
           onKeyDown={event => {
             if (event.key === "Enter") { event.preventDefault(); findNext(query, event.shiftKey); }

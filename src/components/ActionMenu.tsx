@@ -29,7 +29,7 @@ export default function ActionMenu({ label, actions }: { label: string; actions:
       }}
     >
       <DropdownMenu.Trigger asChild>
-        <button ref={trigger} type="button" className="icon-btn more-trigger" aria-label={label} title={label}>
+        <button ref={trigger} type="button" className="icon-btn compact more-trigger" aria-label={label} title={label}>
           <IconMore />
         </button>
       </DropdownMenu.Trigger>

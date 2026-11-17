@@ -50,10 +50,10 @@ export function WorkspaceQuickOpen({ state, open, onOpenChange, onOpenFile }: {
   };
   return <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
-      <Dialog.Overlay className="workbench-quick-overlay" />
-      <Dialog.Content className="workbench-quick-open" aria-describedby={undefined} onOpenAutoFocus={event => { event.preventDefault(); input.current?.focus(); }}>
+      <Dialog.Overlay className="quick-picker-backdrop" />
+      <Dialog.Content className="quick-picker" aria-describedby={undefined} onOpenAutoFocus={event => { event.preventDefault(); input.current?.focus(); }}>
         <Dialog.Title className="sr-only">{t("files.quickOpenFile")}</Dialog.Title>
-        <div className="workbench-quick-input"><IconSearch />
+        <div className="quick-picker-input"><IconSearch />
           <input ref={input} role="combobox" aria-label={t("files.quickOpenFile")} aria-expanded={true} aria-controls="workspace-quick-results"
             aria-activedescendant={files.length ? `workspace-quick-result-${selected}` : undefined} aria-autocomplete="list"
             placeholder={t("files.quickOpenPlaceholder")} value={query}
@@ -71,9 +71,9 @@ export function WorkspaceQuickOpen({ state, open, onOpenChange, onOpenFile }: {
               }
             }} />
         </div>
-        <div ref={results} className="workbench-quick-results" role="listbox" id="workspace-quick-results">
+        <div ref={results} className="quick-picker-results" role="listbox" id="workspace-quick-results">
           {files.map((path, index) => <div key={path} id={`workspace-quick-result-${index}`}
-            role="option" aria-selected={index === selected} onMouseEnter={() => setSelected(index)}
+            role="option" className="quick-picker-item" aria-selected={index === selected} onMouseEnter={() => setSelected(index)}
             onMouseDown={event => event.preventDefault()} onClick={() => choose(path)}>
             <FileGlyph path={path} size="sm" /><span className="truncate">{path.split("/").pop()}</span><small className="truncate">{path.slice(0, Math.max(0, path.lastIndexOf("/")))}</small>
           </div>)}

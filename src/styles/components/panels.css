@@ -133,22 +133,43 @@ body.resizing * {
   overflow-x: auto;
 }
 
-.right-rail-tab {
+/* 工具面板的视图切换。文档页签仍由文件工作台拥有。 */
+.panel-tab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 9px;
+  min-height: 30px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--r-sm);
   background: transparent;
-  white-space: nowrap;
+  color: var(--muted);
   cursor: pointer;
 }
 
-.right-rail-tab:hover { color: var(--fg); }
+.panel-tab:hover:not(.active) {
+  background: var(--hover);
+  color: var(--fg);
+}
 
-.right-rail-tab.active { border-bottom-color: var(--accent); color: var(--fg); }
+.panel-tab.active {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--fg);
+}
+
+.panel-tab:focus-visible,
+.panel-tab :focus-visible {
+  outline-offset: -2px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .panel-tab { min-height: var(--control-lg); }
+}
+
+.right-rail-tab {
+  gap: 5px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
 
 .right-rail-tab svg { width: 12px; height: 12px; }
 
@@ -190,16 +211,31 @@ body.resizing * {
 .right-rail-section p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; }
 
 .right-rail-empty {
-  gap: 8px;
-  padding: 32px 14px;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-3);
   color: var(--faint);
 }
 
-.right-rail-empty svg { width: 24px; height: 24px; opacity: .7; }
+.right-rail-empty-icon {
+  --tile-size: 38px;
+  --tile-icon-size: 20px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  background: var(--stripe);
+}
 
-.right-rail-empty strong { color: var(--muted); font-size: var(--text-md); }
+.right-rail-empty strong {
+  color: var(--fg);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
 
-.right-rail-empty p { margin: 0; font-size: var(--text-sm); line-height: 1.6; }
+.right-rail-empty p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
 
 .right-rail-kv {
   display: flex;

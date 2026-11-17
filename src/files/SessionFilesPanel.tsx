@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ChatEntry } from "../chat-runtime";
 import { useI18n } from "../i18n";
-import { InspectorEmpty } from "../components/InspectorEmpty";
+import { RightRailEmpty } from "../components/RightRailEmpty";
 import { IconFile } from "../icons";
 import { FileGlyph } from "./FileGlyph";
 import { FilePreview, type PreviewSource } from "./FilePreview";
@@ -21,7 +21,7 @@ export function SessionFilesPanel({ entries, onOpenFile, active }: { entries: Ch
   }
   return <div className="file-workbench session-files-panel">
     {!files.length ? (
-      <InspectorEmpty
+      <RightRailEmpty
         icon={<IconFile />}
         title={t("files.noFileOperationsTitle")}
         description={t("files.sessionFilesHint")}

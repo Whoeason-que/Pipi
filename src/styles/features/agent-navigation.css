@@ -61,32 +61,10 @@
   margin: 1px 0;
 }
 
-.agent-row,
-.session {
-  display: flex;
-  align-items: center;
-  border-radius: 4px;
-}
-
 .agent-row {
   min-width: 0;
   gap: 2px;
   padding: 0 4px;
-  transition:
-    background var(--motion-fast),
-    box-shadow var(--motion-fast);
-}
-
-.agent-row:hover,
-.session:hover {
-  background: var(--hover);
-}
-
-.agent-row.selected,
-.agent-row.draft-active {
-  color: var(--fg);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 /* Agent 标识：默认显示头像，行 hover / focus 时换成 > 展开箭头。 */
@@ -204,36 +182,18 @@
   pointer-events: auto;
 }
 
-/* Agent / 会话行内的操作图标统一到 14px（1+ / ⋯）。 */
-.agent-row .icon-btn svg,
-.session .icon-btn svg {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-}
-
 .sessions {
   margin: 1px 0 4px;
 }
 
 .session {
   position: relative;
-  gap: 0;
-  margin: 0;
   padding: 0 4px;
-  border: 0;
-  color: var(--muted);
-  background: none;
-  transition: background var(--motion-fast);
-}
-
-.session.active {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 /* 会话状态只染标题字体（参考 Git 文件名状态色）：绿 = 运行、红 = 出错 / 中断、
    黄 = 重试中；蓝 = 完成且未读，打开后回到常态色。 */
-.session.status-running .session-title { color: var(--ok); }
+.session.status-running .session-title { color: var(--status-running); }
 
 .session.status-completed .session-title { color: var(--status-unread-text); }
 
@@ -255,24 +215,20 @@
   border-radius: 50%;
 }
 
-.repo-dot.status-running { background: var(--ok); }
+.repo-dot.status-running { background: var(--status-running); }
 .repo-dot.status-retrying { background: var(--warn); }
 .repo-dot.status-error { background: var(--danger); }
 .repo-dot.status-completed { background: var(--status-unread-text); }
 
-/* SCM 历史图：22px 连续行、11px 泳道和贯穿整行的选中背景。 */
+/* 会话与 Git 的历史图共用侧栏行高。 */
 .repo-branch {
   min-width: 0;
   --graph-background: var(--nav-bg);
 }
 
-.sidebar .repo-branch .session {
-  height: 22px;
-  min-height: 22px;
-  margin: 0;
+.repo-branch .session {
+  height: var(--row-height);
   padding: 0;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 .repo-branch .session-link {
@@ -280,20 +236,11 @@
   gap: 4px;
 }
 
-.repo-branch .session-title {
-  font-size: 13px;
-}
-
-.repo-branch .session > .more-trigger {
-  width: 22px;
-  height: 22px;
-}
-
 /* 行尾相对时间（1m/2h/3d）与 ⋯ 共用一个槽位：不悬浮时显示间隔，
    悬浮 / 聚焦时换成操作按钮（换位见下方 .session-when 的淡出规则）。 */
 .session-when {
   flex: none;
-  width: 22px;
+  width: var(--compact-icon-button-size);
   margin-right: 2px;
   color: var(--faint);
   font-size: var(--text-xs);
@@ -326,16 +273,6 @@
   min-width: 0;
 }
 
-/* 行内操作按钮统一 20px；取消全局 icon-btn 的触屏最小高度，否则会把行撑高。 */
-.agent-row-actions .icon-btn,
-.session > .more-trigger {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  min-height: 0;
-  border-radius: 3px;
-}
-
 /* 会话操作按钮悬浮在行尾，标题占满整行并在右缘渐隐。 */
 .session > .more-trigger {
   position: absolute;
@@ -363,6 +300,9 @@
 }
 
 .session.pending {
+  display: flex;
+  align-items: center;
+  min-height: var(--row-height);
   font-size: var(--text-sm);
   color: var(--faint);
 }

@@ -165,27 +165,41 @@
   display: flex;
   flex-direction: column;
   width: 176px;
+  max-width: calc(100vw - 16px);
+  max-height: var(--radix-dropdown-menu-content-available-height,
+    var(--radix-context-menu-content-available-height, 75dvh));
+  overflow-y: auto;
   border: 1px solid var(--line);
   background: var(--panel-2);
   box-shadow: var(--shadow);
-  padding: 6px;
-  border-radius: 12px;
+  padding: var(--space-1);
+  border-radius: var(--r);
 }
 
 .action-menu-item {
-  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: var(--control-sm);
+  padding: 5px var(--space-2);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   outline: none;
   text-align: left;
   background: none;
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
   cursor: pointer;
   user-select: none;
 }
 
 .action-menu-item[data-highlighted] {
-  background: var(--hover);
+  background: var(--accent-soft);
+}
+
+.action-menu-item[data-disabled] {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
 .action-menu-item.danger {
@@ -194,36 +208,12 @@
 
 /* 工作区 pill 下拉：行内「标题 + 灰色描述 + 选中对勾」。 */
 .scope-menu {
-  z-index: 110;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 240px;
-  max-width: 320px;
-  padding: 6px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
+  width: max-content;
+  min-width: min(240px, calc(100vw - 16px));
+  max-width: min(320px, calc(100vw - 16px));
 }
 
-.scope-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: 8px;
-  outline: none;
-  text-align: left;
-  background: none;
-  cursor: pointer;
-  user-select: none;
-}
-
-.scope-menu-item[data-highlighted] {
-  background: var(--hover);
-}
+.scope-menu-item { gap: var(--space-2); }
 
 .scope-menu-text {
   flex: 1;
@@ -256,6 +246,101 @@
 .scope-menu-check svg {
   width: 15px;
   height: 15px;
+}
+
+/* 顶部键盘选择器共用弹层、输入区和结果行。 */
+.quick-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgb(0 0 0 / 28%);
+}
+
+.quick-picker {
+  position: fixed;
+  z-index: 121;
+  top: calc(var(--titlebar-height) + var(--safe-top) + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  width: min(600px, calc(100vw - var(--space-6)));
+  max-height: calc(100dvh - var(--titlebar-height) - var(--safe-top) - var(--safe-bottom) - var(--space-4));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel-2);
+  box-shadow: var(--shadow);
+}
+
+.quick-picker-input {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  min-height: var(--control-lg);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.quick-picker-input > svg {
+  width: var(--icon);
+  height: var(--icon);
+  flex-shrink: 0;
+}
+
+.quick-picker-input input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-sm);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font-size: var(--text-body);
+}
+
+.quick-picker-input:focus-within {
+  box-shadow: inset 0 -1px var(--accent-border);
+}
+
+.quick-picker-results {
+  max-height: min(430px, 55dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.quick-picker-results:not(:empty) { padding: var(--space-1); }
+
+.quick-picker-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-sm);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.quick-picker-item[aria-selected="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.quick-picker-item small {
+  color: var(--faint);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 860px) {
+  .quick-picker-input input { font-size: 16px; }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .action-menu-item,
+  .quick-picker-item { min-height: var(--control-lg); }
 }
 
 @media (max-width: 520px) {

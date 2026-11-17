@@ -5,7 +5,7 @@ import { Tabs } from "radix-ui";
 import { formatTokens } from "../chat-runtime";
 
 import { IconClose, IconSearch } from "../icons";
-import { InspectorEmpty } from "../components/InspectorEmpty";
+import { RightRailEmpty } from "../components/RightRailEmpty";
 import type { ChatInspectorContext } from "./inspector-context";
 import { ChipDetailPane, formatClock } from "./ToolDetails";
 import { extractSnippet, type SearchHit } from "./find";
@@ -275,7 +275,7 @@ export default function Inspector({
                   aria-controls={`ipanel-${item.id}`}
                   aria-label={label}
                   title={label}
-                  className={`inspector-tab${tab === item.id ? " active" : ""}`}
+                  className={`panel-tab inspector-tab${tab === item.id ? " active" : ""}`}
                 >
                   <InspectorTabIcon
                     tab={item.id}
@@ -368,8 +368,7 @@ export default function Inspector({
               onUnpin={onUnpinChip}
             />
           ) : (
-            <InspectorEmpty
-              className="empty-state"
+            <RightRailEmpty
               icon={<InspectorTabIcon tab="detail" />}
               title={t("inspector.detailTitle")}
               description={t("inspector.noDetail")}

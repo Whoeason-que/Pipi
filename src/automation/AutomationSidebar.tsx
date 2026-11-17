@@ -66,7 +66,7 @@ export function AutomationSidebar() {
                 <button
                   key={view.id}
                   type="button"
-                  className={`automation-side-item${active ? " active" : ""}${view.running ? " running" : ""}${definition && !definition.enabled ? " disabled" : ""}`}
+                  className={`sidebar-item automation-side-item${active ? " active" : ""}${view.running ? " running" : ""}${definition && !definition.enabled ? " disabled" : ""}`}
                   title={view.error ?? definition?.name ?? view.id}
                   aria-current={active ? "page" : undefined}
                   onClick={() => {

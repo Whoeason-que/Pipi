@@ -263,7 +263,7 @@ export function TerminalPanel({
           {tabViews.map((tab) => (
             <div
               key={tab.id}
-              className={`terminal-tab${tab.id === selectedId ? " active" : ""}`}
+              className={`panel-tab terminal-tab${tab.id === selectedId ? " active" : ""}`}
             >
               <button
                 type="button"
@@ -280,7 +280,7 @@ export function TerminalPanel({
               </button>
               <button
                 type="button"
-                className="terminal-tab-close"
+                className="icon-btn compact terminal-tab-close"
                 aria-label={t("terminal.close")}
                 title={t("terminal.close")}
                 onClick={() => void closeTab(tab.id)}

@@ -3,7 +3,7 @@ import type { AgentDefinition, SessionCommitView } from "../types";
 import { formatRuntimeError } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
-import { InspectorEmpty } from "../components/InspectorEmpty";
+import { RightRailEmpty } from "../components/RightRailEmpty";
 import { GraphRow } from "../components/GraphRow";
 import { layoutGraph } from "../components/graph-layout";
 import { IconGitBranch, IconRefresh } from "../icons";
@@ -117,7 +117,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
           </p>
         )}
         {!sessionId ? (
-          <InspectorEmpty
+          <RightRailEmpty
             icon={<IconGitBranch size={19} />}
             title={t("inspector.historyEmptyTitle")}
             description={t("inspector.historyNoSession")}
@@ -129,7 +129,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
               {t("common.loading")}
             </div>
           ) : (
-            <InspectorEmpty
+            <RightRailEmpty
               icon={<IconGitBranch size={19} />}
               title={t("inspector.historyEmptyTitle")}
               description={t("inspector.historyEmptyHint")}

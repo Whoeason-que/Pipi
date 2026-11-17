@@ -40,7 +40,7 @@ export function TerminalSidebar() {
           {tabs.map((tab) => {
             const active = tab.id === view?.selected;
             return (
-              <div key={tab.id} className={`terminal-side-item${active ? " active" : ""}`}>
+              <div key={tab.id} className={`sidebar-row terminal-side-item${active ? " active" : ""}`}>
                 <button
                   type="button"
                   className="terminal-side-open"
@@ -59,7 +59,7 @@ export function TerminalSidebar() {
                 </button>
                 <button
                   type="button"
-                  className="terminal-side-close"
+                  className="icon-btn compact terminal-side-close"
                   title={t("terminal.close")}
                   aria-label={t("terminal.close")}
                   onClick={() => view?.close(tab.id)}

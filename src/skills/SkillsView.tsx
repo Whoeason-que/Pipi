@@ -130,14 +130,14 @@ export function SkillsView({
             </div>
           ) : (
             <>
-              <header className="surface skills-hero skills-overview-hero">
+              <header className="surface page-heading skills-hero">
                 <span className="icon-tile skills-hero-icon"><IconSkill /></span>
-                <div className="skills-hero-copy">
-                  <h2>{t("skills.storeTitle")}</h2>
+                <div className="page-heading-intro skills-hero-copy">
+                  <h1>{t("skills.storeTitle")}</h1>
                   <p className="mono">{library.storePath}</p>
                   <p>{t("skills.storeDescription")}</p>
                 </div>
-                <div className="skills-hero-actions">
+                <div className="page-heading-actions skills-hero-actions">
                   <button
                     type="button"
                     className="btn ghost"

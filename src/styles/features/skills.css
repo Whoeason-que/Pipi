@@ -93,12 +93,7 @@
 
 .skills-notice span { flex: 1; }
 
-.skills-hero {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 20px;
-}
+.skills-hero { padding: var(--space-5); }
 
 .skills-hero-icon {
   --tile-icon-size: 24px;
@@ -109,38 +104,13 @@
   color: var(--accent-text);
 }
 
-.skills-hero-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-
-.skills-hero-copy h2 {
-  margin: 0;
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+.skills-hero-copy p.mono {
+  margin-top: var(--space-1);
+  color: var(--faint);
+  font-size: var(--text-xs);
 }
 
-.skills-hero-copy p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-md);
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.skills-hero-copy p.mono,
-.skills-stat span { color: var(--faint); font-size: var(--text-xs); }
-
-/* 顶栏精简后，安装与全量校验留在 store 概览卡右侧。 */
-.skills-hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  align-self: center;
-  margin-left: auto;
-}
-
-.skills-overview-hero .btn { align-self: center; }
+.skills-hero-actions { align-self: center; }
 
 .skills-stat-grid {
   display: grid;
@@ -158,6 +128,8 @@
   border-radius: var(--r);
   background: var(--stripe);
 }
+
+.skills-stat span { color: var(--faint); font-size: var(--text-xs); }
 
 .skills-stat strong {
   overflow: hidden;

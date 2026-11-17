@@ -163,7 +163,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
     next?.focus();
   };
   const inputRow = (depth: number) => <form className="explorer-name-form" style={{ paddingLeft: 24 + depth * 16 }} onSubmit={event => { event.preventDefault(); void submitName(); }}>
-    <input className="workbench-input" aria-label={input?.kind === "rename" ? t("files.rename") : input?.kind === "createFolder" ? t("files.newFolder") : t("files.newFile")}
+    <input className="text-input" aria-label={input?.kind === "rename" ? t("files.rename") : input?.kind === "createFolder" ? t("files.newFolder") : t("files.newFile")}
       value={name} autoFocus onFocus={event => event.target.select()} onChange={event => setName(event.target.value)}
       onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setInput(null); setError(""); } }} />
   </form>;
@@ -191,7 +191,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
       const expanded = directory && view.expanded.includes(entry.path);
       const selected = directory ? entry.path === selectedFolder : !selectedFolder && entry.path === view.selected;
       const decoration = decorations.get(entry.path);
-      const row = <button type="button" role="treeitem" className={`file-row${selected ? " active" : ""}${dropTarget === entry.path ? " drop-target" : ""}${clipboard?.cut && clipboard.path === entry.path ? " cut" : ""}`}
+      const row = <button type="button" role="treeitem" className={`sidebar-row file-row${selected ? " active" : ""}${dropTarget === entry.path ? " drop-target" : ""}${clipboard?.cut && clipboard.path === entry.path ? " cut" : ""}`}
         style={{ paddingLeft: 8 + depth * 16 }} title={entry.path} aria-level={depth + 1} aria-selected={selected}
         aria-expanded={directory ? expanded : undefined} disabled={!supported} data-tree-path={entry.path}
         onClick={() => directory ? selectFolder(entry.path) : open(entry.path)}
@@ -226,8 +226,8 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
   }
   const parent = selectedFolder ?? (view.selected ? parentPath(view.selected) : "");
   return <div className="file-workbench workspace-files-sidebar explorer-sidebar">
-    <div className="sb-sec workbench-pane-title">
-      <span>{t("files.explorer")}</span>
+    <div className="sb-sec">
+      <span>{t("files.explorer")}</span><span className="spacer" />
       <ActionMenu label={t("files.explorerActions")} actions={[
         { label: t("files.quickOpenFile"), run: onQuickOpen },
         { label: t("files.showHiddenFiles"), run: () => store?.setHidden(!view.showHidden) },
@@ -238,7 +238,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
       <button type="button" className="workbench-section-title" aria-expanded={editorsOpen} onClick={() => setEditorsOpen(open => !open)}>
         <IconCaret expanded={editorsOpen} />{t("files.openEditors")}
       </button>
-      {editorsOpen && view.tabs.map(path => <button key={path} type="button" className={`explorer-editor-row${path === view.selected ? " active" : ""}`}
+      {editorsOpen && view.tabs.map(path => <button key={path} type="button" className={`sidebar-row explorer-editor-row${path === view.selected ? " active" : ""}`}
         aria-pressed={path === view.selected} title={path} onClick={() => { setSelectedFolder(null); store?.select(path); closeNavigation(); }}>
         {view.drafts.has(path) && <span className="editor-dirty" />}
         <FileGlyph path={path} size="sm" /><span className={`truncate${view.previewTab === path ? " preview" : ""}`}>{basename(path)}</span>
@@ -252,10 +252,10 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
           <IconCaret expanded={rootOpen} /><span className="truncate">{state.target?.name}</span>
         </button>
         <div className="workbench-actions">
-          <button className="icon-btn small" title={t("files.newFile")} aria-label={t("files.newFile")} onClick={() => startInput("createFile", parent)}><span className="explorer-new-icon"><IconFile /><IconPlus /></span></button>
-          <button className="icon-btn small" title={t("files.newFolder")} aria-label={t("files.newFolder")} onClick={() => startInput("createFolder", parent)}><span className="explorer-new-icon"><IconFolder /><IconPlus /></span></button>
-          <button className="icon-btn small" title={t("common.refresh")} aria-label={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
-          <button className="icon-btn small" title={t("files.collapseAll")} aria-label={t("files.collapseAll")} onClick={() => store?.collapseFolders()}><IconCollapseAll /></button>
+          <button className="icon-btn compact" title={t("files.newFile")} aria-label={t("files.newFile")} onClick={() => startInput("createFile", parent)}><span className="explorer-new-icon"><IconFile /><IconPlus /></span></button>
+          <button className="icon-btn compact" title={t("files.newFolder")} aria-label={t("files.newFolder")} onClick={() => startInput("createFolder", parent)}><span className="explorer-new-icon"><IconFolder /><IconPlus /></span></button>
+          <button className="icon-btn compact" title={t("common.refresh")} aria-label={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
+          <button className="icon-btn compact" title={t("files.collapseAll")} aria-label={t("files.collapseAll")} onClick={() => store?.collapseFolders()}><IconCollapseAll /></button>
         </div>
       </div>
       {error && <p className="file-error" role="alert">{error}</p>}

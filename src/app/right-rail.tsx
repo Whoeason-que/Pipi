@@ -161,7 +161,7 @@ export function RightRail({
           <Tabs.List className="right-rail-tabs" aria-label={t("app.rightRailTabs", { label })}>
             {tabs.map((tab) => (
               <Tabs.Trigger key={tab.id} value={tab.id}
-                className={`caption right-rail-tab${tab.id === selected?.id ? " active" : ""}`}>
+                className={`caption panel-tab right-rail-tab${tab.id === selected?.id ? " active" : ""}`}>
                 {tab.icon}{tab.label}{tab.badge !== undefined && <span className="right-rail-badge">{tab.badge}</span>}
               </Tabs.Trigger>
             ))}
