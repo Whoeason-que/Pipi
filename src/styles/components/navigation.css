@@ -545,17 +545,22 @@
   color: var(--fg);
 }
 
-.titlebar-menu-scope-badge {
+.titlebar-menu-icon {
   display: inline-flex;
   align-items: center;
-  max-width: 140px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--line-soft);
-  color: var(--accent-text);
-  font-size: 11px;
-  font-weight: 500;
+  flex-shrink: 0;
+  color: var(--faint);
+}
+
+.titlebar-menu-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.titlebar-menu-label {
+  max-width: 160px;
   overflow: hidden;
+  color: var(--fg);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -571,90 +576,231 @@
   height: 12px;
 }
 
-/* 标题栏工作区菜单的双行内容。 */
+/* Workspaces：紧凑作用域 + 可搜索菜单，Manage 里可添加/移除自定义工作区。 */
 .vs-menu {
-  width: max-content;
-  min-width: min(290px, calc(100vw - 16px));
-  max-width: min(440px, calc(100vw - 16px));
+  width: 340px;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: min(70dvh, 560px);
 }
 
-.vs-menu-item {
-  justify-content: space-between;
-  gap: var(--space-4);
-}
+.vs-menu:focus { outline: none; }
 
-.vs-menu-item.is-selected {
-  font-weight: 500;
-}
-
-.vs-menu-item-main {
+.vs-search {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
+  gap: 7px;
+  height: 30px;
+  margin: 4px 2px 5px;
+  padding: 0 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  color: var(--faint);
 }
 
-.vs-menu-item-main svg {
-  width: 14px;
-  height: 14px;
+.vs-search:focus-within {
+  border-color: var(--line-2);
+}
+
+.vs-search svg {
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
-  color: var(--accent);
 }
 
-.vs-menu-item-labels {
+.vs-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: var(--text-sm);
+}
+
+.vs-search input::placeholder { color: var(--faint); }
+
+.vs-workspace-row {
   display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vs-workspace-row:hover { background: var(--hover); }
+.vs-workspace-row.is-selected { background: var(--accent-soft); }
+
+.vs-workspace-tile {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: var(--hover);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.vs-workspace-tile.all { color: var(--fg); }
+.vs-workspace-tile svg { width: 14px; height: 14px; }
+
+.vs-workspace-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   flex-direction: column;
   gap: 1px;
-  min-width: 0;
 }
 
-.vs-menu-title {
-  font-size: 12.5px;
+.vs-workspace-name {
+  overflow: hidden;
   color: var(--fg);
-  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.vs-menu-subpath {
-  font-size: 11px;
-  font-family: var(--font-mono);
+.vs-workspace-path {
+  overflow: hidden;
   color: var(--faint);
-  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 240px;
 }
 
-.vs-menu-item-meta {
+.vs-workspace-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--faint);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vs-run-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok-soft);
+}
+
+.vs-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.vs-check svg { width: 10px; height: 10px; }
+
+.vs-menu-section {
+  padding: 8px 10px 4px;
+  color: var(--faint);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vs-menu-empty {
+  padding: 10px;
+  color: var(--faint);
+  font-size: var(--text-sm);
+}
+
+.vs-manage-entry {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 10px;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
 }
 
-.vs-menu-desc {
-  font-size: 11px;
+.vs-manage-entry:hover { background: var(--hover); color: var(--fg); }
+.vs-manage-entry svg { width: 13px; height: 13px; color: var(--faint); }
+
+.vs-manage-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 6px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.vs-manage-head strong {
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.vs-add-form {
+  display: flex;
+  gap: 6px;
+  padding: 8px 2px 4px;
+}
+
+.vs-add-form .text-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-sm);
+  min-height: var(--control-sm);
+  font-size: var(--text-sm);
+}
+
+.vs-add-error {
+  margin: 0 2px 4px;
+  color: var(--danger);
+  font-size: var(--text-xs);
+}
+
+.vs-add-hint {
+  margin: 0 2px 4px;
+  color: var(--faint);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.vs-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+}
+
+.vs-custom-row:hover { background: var(--hover); }
+
+.vs-custom-remove {
+  width: 24px;
+  height: 24px;
   color: var(--faint);
 }
 
-.vs-menu-check {
-  display: inline-flex;
-  align-items: center;
-  color: var(--accent);
-}
-
-.vs-menu-check svg {
-  width: 14px;
-  height: 14px;
-}
-
-.vs-menu-separator {
-  height: 1px;
-  background: var(--line-soft);
-  margin: 4px 2px;
-}
+.vs-custom-remove:hover { color: var(--danger); }
 
 /* 左/右栏开关分列搜索两侧；中间只放 Command Center。 */
 .titlebar-center {
@@ -768,8 +914,8 @@
     padding: 0 6px;
   }
 
-  .titlebar-menu-scope-badge {
-    max-width: 92px;
+  .titlebar-menu-label {
+    max-width: 108px;
   }
 
   .titlebar-center {
@@ -786,12 +932,6 @@
 
   .titlebar-command-label,
   .titlebar-command-shortcut {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .titlebar-menu-label {
     display: none;
   }
 }

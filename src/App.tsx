@@ -156,6 +156,7 @@ export default function App() {
     filteredArchivedAgents,
     filteredSessionsByAgent,
     select: selectWorkspacePath,
+    addCustom: addCustomWorkspaceEntry,
     removeCustom: removeCustomWorkspaceEntry,
   } = useWorkspaceFilter({ agents, archivedAgents, sessionsByAgent: visibleActiveSessions });
   const statsAgents = useMemo(
@@ -182,6 +183,17 @@ export default function App() {
     forgetRunningSession, forgetRunningAgent } = useHostEvents({ sessionRuntime, refreshSessions,
     safeSetError, setError, setActiveSession, selectedRef, activeSessionRef, viewedSessionRef,
     blockedSessionIdsRef: navigation.blockedSessionIdsRef, sessionInfoRequestRef: navigation.sessionInfoRequestRef });
+
+  // 顶栏 Workspaces 菜单的运行点：按主 Agent 的 workspace 聚合，与列表计数同口径。
+  const runningWorkspacePaths = useMemo(() => {
+    const result = new Set<string>();
+    for (const agent of agents) {
+      if (agent.subagent || !agentHasRunning(agent.name)) continue;
+      const path = normalizeWorkspacePath(agent.workspace);
+      if (path) result.add(path);
+    }
+    return result;
+  }, [agents, runningSessions]);
 
   // 打开会话即视为已读：未读蓝点只在离开期间完成时保留。
   const viewedAgent = view.kind === "chat" ? view.agentName : null;
@@ -475,7 +487,10 @@ export default function App() {
       onOpenPalette={() => setPaletteOpen(true)}
       workspaces={workspaces}
       activeWorkspace={activeWorkspace}
+      runningWorkspaces={runningWorkspacePaths}
       onSelectWorkspace={handleSelectWorkspace}
+      onAddWorkspace={addCustomWorkspaceEntry}
+      onRemoveWorkspace={handleRemoveCustomWorkspace}
     />
     <div className="app-body">
       <AppNavigation navSection={navSection} settingsOpen={view.kind === "settings"} onToggleSettings={toggleSettings}

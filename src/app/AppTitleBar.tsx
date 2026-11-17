@@ -1,19 +1,36 @@
-import { useContext, useEffect, useMemo, useState } from "react";
-import { DropdownMenu } from "radix-ui";
+import { useContext, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Popover } from "radix-ui";
 import { getWindowManager } from "./window-manager.ts";
 import { NavigationToggle } from "./AppNavigation";
 import { LayoutContext } from "./layout-context";
 import { isTauriRuntime } from "../platform.ts";
 import { useI18n } from "../i18n";
-import { IconCheck, IconChevronDown, IconFolder, IconPanelRight, IconSearch } from "../icons";
-import { getWorkspaceBasename, type WorkspaceInfo } from "./workspaces";
+import {
+  IconBack,
+  IconCheck,
+  IconChevronDown,
+  IconClose,
+  IconFolder,
+  IconGear,
+  IconLayers,
+  IconPanelRight,
+  IconSearch,
+} from "../icons";
+import { getWorkspaceBasename, normalizeWorkspacePath, type WorkspaceInfo } from "./workspaces";
+
+/** 工作区首字母块：比重复的 folder 图标更容易在列表里扫读。 */
+const workspaceInitial = (name: string) => name.trim().charAt(0).toUpperCase() || "?";
 
 interface AppTitleBarProps {
   title?: string;
   onOpenPalette?: () => void;
   workspaces?: WorkspaceInfo[];
   activeWorkspace?: string;
+  /** 正在运行的主 Agent 所属工作区（归一化路径）。 */
+  runningWorkspaces?: Set<string>;
   onSelectWorkspace?: (path: string) => void;
+  onAddWorkspace?: (path: string) => void;
+  onRemoveWorkspace?: (path: string) => void;
 }
 
 export default function AppTitleBar({
@@ -21,12 +38,19 @@ export default function AppTitleBar({
   onOpenPalette,
   workspaces = [],
   activeWorkspace = "all",
+  runningWorkspaces,
   onSelectWorkspace,
+  onAddWorkspace,
+  onRemoveWorkspace,
 }: AppTitleBarProps) {
   const { t } = useI18n();
   const { rightPanel, navigationOpen } = useContext(LayoutContext);
   const [isMaximized, setIsMaximized] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [managing, setManaging] = useState(false);
+  const [newPath, setNewPath] = useState("");
+  const [addError, setAddError] = useState<string | null>(null);
   const isDesktop = isTauriRuntime();
   const wm = getWindowManager();
 
@@ -55,12 +79,14 @@ export default function AppTitleBar({
     }
   };
 
+  const normalizedActive = normalizeWorkspacePath(activeWorkspace);
+
   // 当前选中工作区标签
   const activeWorkspaceName = useMemo(() => {
-    if (activeWorkspace === "all") return t("app.workspaceFilterAll") || "All";
-    const found = workspaces.find((w) => w.path === activeWorkspace);
+    if (activeWorkspace === "all") return t("app.workspaceFilterAll");
+    const found = workspaces.find((w) => normalizeWorkspacePath(w.path) === normalizedActive);
     return found?.name || (activeWorkspace ? getWorkspaceBasename(activeWorkspace) : "");
-  }, [activeWorkspace, workspaces, t]);
+  }, [activeWorkspace, normalizedActive, workspaces, t]);
 
   const countText = (n: number) =>
     t(n === 1 ? "workspace.groupAgentCountOne" : "workspace.groupAgentCount", { count: n });
@@ -70,90 +96,221 @@ export default function AppTitleBar({
     [workspaces],
   );
 
+  const visibleWorkspaces = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return workspaces;
+    return workspaces.filter((ws) =>
+      ws.name.toLowerCase().includes(needle) || ws.path.toLowerCase().includes(needle),
+    );
+  }, [query, workspaces]);
+
+  const customWorkspaces = useMemo(
+    () => workspaces.filter((ws) => ws.custom),
+    [workspaces],
+  );
+
+  const resetMenuState = () => {
+    setManaging(false);
+    setQuery("");
+    setNewPath("");
+    setAddError(null);
+  };
+
+  const handleMenuOpenChange = (open: boolean) => {
+    setMenuOpen(open);
+    if (!open) resetMenuState();
+  };
+
+  const chooseWorkspace = (path: string) => {
+    onSelectWorkspace?.(path);
+    setMenuOpen(false);
+    resetMenuState();
+  };
+
+  const openManage = () => {
+    setManaging(true);
+    setQuery("");
+    setAddError(null);
+  };
+
+  const submitAdd = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const norm = normalizeWorkspacePath(newPath);
+    if (!norm) {
+      setAddError(t("app.workspaceAddEmpty"));
+      return;
+    }
+    if (workspaces.some((ws) => normalizeWorkspacePath(ws.path) === norm)) {
+      setAddError(t("app.workspaceAddDuplicate"));
+      return;
+    }
+    onAddWorkspace?.(norm);
+    setNewPath("");
+    setAddError(null);
+  };
+
   return (
     <header className="app-titlebar" data-tauri-drag-region onDoubleClick={handleDoubleClick}>
       {/* 左侧：菜单栏（Workspaces 下拉切换） */}
       <div className="titlebar-menu-bar" data-tauri-drag-region="false">
-        {/* Workspaces 菜单项 (VS Code 风格下拉菜单) */}
+        {/* Workspaces：触发器显示当前作用域，菜单可搜索、管理自定义工作区。 */}
         {workspaces && onSelectWorkspace && (
-          <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
-            <DropdownMenu.Trigger asChild>
+          <Popover.Root open={menuOpen} onOpenChange={handleMenuOpenChange}>
+            <Popover.Trigger asChild>
               <button
                 type="button"
                 className={`titlebar-menu-item${menuOpen ? " active" : ""}`}
-                title={t("app.workspaceFilterLabel") || "Workspaces"}
-                aria-label={t("app.workspaceFilterLabel") || "Workspaces"}
+                title={t("app.workspaceFilterLabel")}
+                aria-label={t("app.workspaceFilterLabel")}
               >
-                <span className="titlebar-menu-label">Workspaces</span>
-                {activeWorkspaceName && (
-                  <span className="titlebar-menu-scope-badge">{activeWorkspaceName}</span>
-                )}
+                <span className="titlebar-menu-icon">
+                  {activeWorkspace === "all" ? <IconLayers size={14} /> : <IconFolder />}
+                </span>
+                <span className="titlebar-menu-label" title={activeWorkspaceName}>{activeWorkspaceName}</span>
                 <span className="titlebar-menu-chevron">
                   <IconChevronDown />
                 </span>
               </button>
-            </DropdownMenu.Trigger>
+            </Popover.Trigger>
 
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
+            <Popover.Portal>
+              <Popover.Content
                 className="action-menu vs-menu"
                 align="start"
                 sideOffset={4}
                 collisionPadding={8}
+                aria-label={t("app.workspaceFilterLabel")}
               >
-                {/* 选项 1: 全部工作区 */}
-                <DropdownMenu.Item
-                  className={`action-menu-item vs-menu-item${activeWorkspace === "all" ? " is-selected" : ""}`}
-                  onSelect={() => onSelectWorkspace("all")}
-                >
-                  <div className="vs-menu-item-main">
-                    <IconFolder />
-                    <span className="vs-menu-title">{t("app.workspaceFilterAll") || "All Workspaces"}</span>
-                  </div>
-                  <div className="vs-menu-item-meta">
-                    <span className="vs-menu-desc">{countText(totalAgentCount)}</span>
-                    {activeWorkspace === "all" && (
-                      <span className="vs-menu-check">
-                        <IconCheck />
-                      </span>
-                    )}
-                  </div>
-                </DropdownMenu.Item>
-
-                {workspaces.length > 0 && <DropdownMenu.Separator className="vs-menu-separator" />}
-
-                {/* 各工作区列表 */}
-                {workspaces.map((ws) => {
-                  const isSelected = activeWorkspace === ws.path;
-                  const name = ws.name || getWorkspaceBasename(ws.path);
-                  return (
-                    <DropdownMenu.Item
-                      key={ws.path}
-                      className={`action-menu-item vs-menu-item${isSelected ? " is-selected" : ""}`}
-                      onSelect={() => onSelectWorkspace(ws.path)}
-                      title={ws.path}
-                    >
-                      <div className="vs-menu-item-main">
-                        <IconFolder />
-                        <div className="vs-menu-item-labels">
-                          <span className="vs-menu-title">{name}</span>
-                          <span className="vs-menu-subpath">{ws.path}</span>
-                        </div>
-                      </div>
-                      <div className="vs-menu-item-meta">
-                        <span className="vs-menu-desc">{countText(ws.agentCount)}</span>
-                        {isSelected && (
-                          <span className="vs-menu-check">
-                            <IconCheck />
+                {managing ? (
+                  <>
+                    <div className="vs-manage-head">
+                      <button
+                        type="button"
+                        className="icon-btn compact"
+                        title={t("app.workspaceManageBack")}
+                        aria-label={t("app.workspaceManageBack")}
+                        onClick={() => { setManaging(false); setAddError(null); }}
+                      >
+                        <IconBack />
+                      </button>
+                      <strong>{t("app.workspaceManage")}</strong>
+                    </div>
+                    <form className="vs-add-form" onSubmit={submitAdd}>
+                      <input
+                        className="text-input"
+                        value={newPath}
+                        onChange={(event) => { setNewPath(event.target.value); setAddError(null); }}
+                        placeholder={t("app.workspaceAddPlaceholder")}
+                        aria-label={t("app.workspaceAddPath")}
+                        autoFocus
+                      />
+                      <button type="submit" className="btn primary small" disabled={!newPath.trim() || !onAddWorkspace}>
+                        {t("app.workspaceAddAction")}
+                      </button>
+                    </form>
+                    {addError && <p className="vs-add-error" role="alert">{addError}</p>}
+                    <p className="vs-add-hint">{t("app.workspaceAddHint")}</p>
+                    <div className="vs-menu-section">{t("app.workspaceCustomSection")}</div>
+                    {customWorkspaces.length === 0 ? (
+                      <div className="vs-menu-empty">{t("app.workspaceCustomEmpty")}</div>
+                    ) : customWorkspaces.map((ws) => {
+                      const name = ws.name || getWorkspaceBasename(ws.path);
+                      return (
+                        <div className="vs-custom-row" key={ws.path}>
+                          <span className="vs-workspace-tile">{workspaceInitial(name)}</span>
+                          <span className="vs-workspace-main">
+                            <span className="vs-workspace-name">{name}</span>
+                            <span className="vs-workspace-path" title={ws.path}>{ws.path}</span>
                           </span>
-                        )}
+                          {onRemoveWorkspace && (
+                            <button
+                              type="button"
+                              className="icon-btn compact vs-custom-remove"
+                              title={t("app.workspaceRemove")}
+                              aria-label={t("app.workspaceRemove")}
+                              onClick={() => onRemoveWorkspace(ws.path)}
+                            >
+                              <IconClose />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <>
+                    <label className="vs-search">
+                      <IconSearch />
+                      <input
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder={t("app.workspaceFilterSearch")}
+                        aria-label={t("app.workspaceFilterSearch")}
+                        autoFocus
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      className={`vs-workspace-row${activeWorkspace === "all" ? " is-selected" : ""}`}
+                      onClick={() => chooseWorkspace("all")}
+                    >
+                      <span className="vs-workspace-tile all"><IconLayers size={14} /></span>
+                      <span className="vs-workspace-main">
+                        <span className="vs-workspace-name">{t("app.workspaceFilterAll")}</span>
+                        <span className="vs-workspace-path">{t("app.workspaceFilterAllHint")}</span>
+                      </span>
+                      <span className="vs-workspace-meta">
+                        <span>{countText(totalAgentCount)}</span>
+                        {activeWorkspace === "all" && <span className="vs-check"><IconCheck /></span>}
+                      </span>
+                    </button>
+
+                    <div className="vs-menu-section">{t("app.workspaceSection")}</div>
+
+                    {visibleWorkspaces.map((ws) => {
+                      const name = ws.name || getWorkspaceBasename(ws.path);
+                      const selected = activeWorkspace !== "all" && normalizeWorkspacePath(ws.path) === normalizedActive;
+                      const running = runningWorkspaces?.has(normalizeWorkspacePath(ws.path));
+                      return (
+                        <button
+                          key={ws.path}
+                          type="button"
+                          className={`vs-workspace-row${selected ? " is-selected" : ""}`}
+                          title={ws.path}
+                          onClick={() => chooseWorkspace(ws.path)}
+                        >
+                          <span className="vs-workspace-tile">{workspaceInitial(name)}</span>
+                          <span className="vs-workspace-main">
+                            <span className="vs-workspace-name">{name}</span>
+                            <span className="vs-workspace-path">{ws.path}</span>
+                          </span>
+                          <span className="vs-workspace-meta">
+                            {running && <span className="vs-run-dot" title={t("common.running")} />}
+                            <span>{countText(ws.agentCount)}</span>
+                            {selected && <span className="vs-check"><IconCheck /></span>}
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {visibleWorkspaces.length === 0 && (
+                      <div className="vs-menu-empty">
+                        {query.trim() ? t("app.workspaceFilterEmpty") : t("app.workspaceEmpty")}
                       </div>
-                    </DropdownMenu.Item>
-                  );
-                })}
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+                    )}
+
+                    {(onAddWorkspace || onRemoveWorkspace) && (
+                      <button type="button" className="vs-manage-entry" onClick={openManage}>
+                        <IconGear />
+                        {t("app.workspaceManage")}
+                      </button>
+                    )}
+                  </>
+                )}
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
         )}
       </div>
 

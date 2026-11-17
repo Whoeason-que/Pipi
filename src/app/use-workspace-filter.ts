@@ -23,8 +23,8 @@ export function useWorkspaceFilter(args: {
   sessionsByAgent: Record<string, SessionSummaryView[]>;
 }) {
   const { agents, archivedAgents, sessionsByAgent } = args;
-  // 自定义工作区只减不增：历史 localStorage 条目保留为概览页的空组，新增入口已随
-  // WorkspacesView 一起移除，需要时在创建 Agent 时直接填目录。
+  // 自定义工作区由顶栏的 Workspaces 选择器管理：可以加一个空目录作为过滤目标，
+  // 也可以移除；Agent 自己的 workspace 仍会自动汇总进来。
   const [customWorkspaces, setCustomWorkspaces] = useState(() => loadCustomWorkspaces());
   const [activeWorkspace, setActiveWorkspace] = useState(() => loadActiveWorkspace());
 
@@ -67,6 +67,17 @@ export function useWorkspaceFilter(args: {
     saveActiveWorkspace(next);
   }, []);
 
+  const addCustom = useCallback((path: string) => {
+    const norm = normalizeWorkspacePath(path);
+    if (!norm) return;
+    setCustomWorkspaces((previous) => {
+      if (previous.some((item) => normalizeWorkspacePath(item.path) === norm)) return previous;
+      const next = [...previous, { path: norm }];
+      saveCustomWorkspaces(next);
+      return next;
+    });
+  }, []);
+
   const removeCustom = useCallback((path: string) => {
     const norm = normalizeWorkspacePath(path);
     setCustomWorkspaces((previous) => {
@@ -84,6 +95,7 @@ export function useWorkspaceFilter(args: {
     filteredArchivedAgents,
     filteredSessionsByAgent,
     select,
+    addCustom,
     removeCustom,
   };
 }
