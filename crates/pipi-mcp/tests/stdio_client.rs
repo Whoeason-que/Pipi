@@ -53,14 +53,14 @@ async fn call_tool_maps_text_image_and_error_results() {
     let client = connect("").await;
 
     let echo = client
-        .call_tool("echo", serde_json::json!({ "message": "hi" }))
+        .call_tool("echo", serde_json::json!({ "message": "hi" }), None, None)
         .await
         .expect("echo should succeed");
     assert!(!echo.is_error);
     assert!(matches!(&echo.content[0], ContentPart::Text(text) if text == "echo: hi"));
 
     let image = client
-        .call_tool("image", serde_json::json!({}))
+        .call_tool("image", serde_json::json!({}), None, None)
         .await
         .expect("image should succeed");
     assert!(matches!(
@@ -69,7 +69,7 @@ async fn call_tool_maps_text_image_and_error_results() {
     ));
 
     let failure = client
-        .call_tool("fail", serde_json::json!({}))
+        .call_tool("fail", serde_json::json!({}), None, None)
         .await
         .expect("a tool-level failure is still a successful call");
     assert!(failure.is_error);
@@ -81,7 +81,7 @@ async fn call_tool_maps_text_image_and_error_results() {
 async fn rpc_errors_surface_with_code_and_message() {
     let client = connect("").await;
     let error = client
-        .call_tool("missing", serde_json::json!({}))
+        .call_tool("missing", serde_json::json!({}), None, None)
         .await
         .expect_err("unknown tool should be an RPC error");
     match error {
@@ -98,13 +98,23 @@ async fn rpc_errors_surface_with_code_and_message() {
 async fn slow_calls_time_out_without_killing_the_connection() {
     let client = connect("").await;
     let error = client
-        .call_tool_with_timeout("slow", serde_json::json!({}), Duration::from_millis(150))
+        .call_tool(
+            "slow",
+            serde_json::json!({}),
+            Some(Duration::from_millis(150)),
+            None,
+        )
         .await
         .expect_err("slow call should time out");
     assert!(matches!(error, McpError::Timeout { .. }));
     // 超时只影响那一次调用：连接仍可复用。
     let echo = client
-        .call_tool("echo", serde_json::json!({ "message": "after" }))
+        .call_tool(
+            "echo",
+            serde_json::json!({ "message": "after" }),
+            None,
+            None,
+        )
         .await
         .expect("connection should still work");
     assert!(matches!(&echo.content[0], ContentPart::Text(text) if text == "echo: after"));
@@ -148,10 +158,10 @@ async fn cancellation_drops_the_wait_and_keeps_the_connection() {
         canceller.cancel();
     });
     let error = client
-        .call_tool_cancellable(
+        .call_tool(
             "slow",
             serde_json::json!({}),
-            Duration::from_secs(5),
+            Some(Duration::from_secs(5)),
             Some(&token),
         )
         .await
@@ -160,7 +170,12 @@ async fn cancellation_drops_the_wait_and_keeps_the_connection() {
 
     // 服务器还在睡那 2 秒；睡完后连接照常可用（迟到的响应被丢弃）。
     let echo = client
-        .call_tool("echo", serde_json::json!({ "message": "alive" }))
+        .call_tool(
+            "echo",
+            serde_json::json!({ "message": "alive" }),
+            None,
+            None,
+        )
         .await
         .expect("connection should survive cancellation");
     assert!(matches!(&echo.content[0], ContentPart::Text(text) if text == "echo: alive"));
@@ -173,7 +188,7 @@ async fn tools_changed_notification_bumps_the_watch_version() {
     let mut watch = client.watch_tools();
     assert_eq!(client.tools().await.expect("list").len(), 5);
     client
-        .call_tool("grow", serde_json::json!({}))
+        .call_tool("grow", serde_json::json!({}), None, None)
         .await
         .expect("grow should succeed");
     tokio::time::timeout(Duration::from_secs(2), watch.changed())

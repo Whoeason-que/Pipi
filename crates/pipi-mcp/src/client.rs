@@ -242,34 +242,17 @@ impl McpClient {
         Ok(tools)
     }
 
+    /// 调用工具。`timeout = None` 用客户端默认请求超时；`cancel = None` 表示
+    /// 不绑定取消令牌。取消时移除等待者并发 `notifications/cancelled`
+    /// （MCP 的取消是建议性的：服务器可能仍然执行完，只是我们不再等结果）。
     pub async fn call_tool(
         &self,
         name: &str,
         arguments: Value,
-    ) -> Result<CallToolResult, McpError> {
-        self.call_tool_with_timeout(name, arguments, self.inner.request_timeout)
-            .await
-    }
-
-    pub async fn call_tool_with_timeout(
-        &self,
-        name: &str,
-        arguments: Value,
-        timeout: Duration,
-    ) -> Result<CallToolResult, McpError> {
-        self.call_tool_cancellable(name, arguments, timeout, None)
-            .await
-    }
-
-    /// 可取消的工具调用。取消时移除等待者并发 `notifications/cancelled`
-    /// （MCP 的取消是建议性的：服务器可能仍然执行完，只是我们不再等结果）。
-    pub async fn call_tool_cancellable(
-        &self,
-        name: &str,
-        arguments: Value,
-        timeout: Duration,
+        timeout: Option<Duration>,
         cancel: Option<&CancellationToken>,
     ) -> Result<CallToolResult, McpError> {
+        let timeout = timeout.unwrap_or(self.inner.request_timeout);
         let arguments = if arguments.is_object() {
             arguments
         } else {

@@ -467,15 +467,18 @@ function mergeToolResultEntry(state: ChatState, message: MessageView): ChatState
   };
 }
 
-/** 工具事件按 key 替换已有条目，缺失时追加。 */
-function upsertEntry(state: ChatState, entry: ChatEntry): ChatState {
-  const exists = state.entries.some((existing) => existing.key === entry.key);
-  return {
-    ...state,
-    entries: exists
-      ? state.entries.map((existing) => (existing.key === entry.key ? { ...existing, ...entry } : existing))
-      : [...state.entries, entry],
-  };
+/** 工具事件按 key 替换已有条目，缺失时追加；只扫描一次。 */
+function upsertToolEntry(
+  state: ChatState,
+  key: string,
+  build: (existing: ChatEntry | undefined) => ChatEntry,
+): ChatState {
+  const index = state.entries.findIndex((entry) => entry.key === key);
+  const entry = build(index < 0 ? undefined : state.entries[index]);
+  const entries = state.entries.slice();
+  if (index < 0) entries.push(entry);
+  else entries[index] = { ...entries[index], ...entry };
+  return { ...state, entries };
 }
 
 function mergeHydratedEntries(state: ChatState, messages: MessageView[]): ChatEntry[] {
@@ -865,20 +868,18 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         }
         case "tool_execution_start": {
           const key = `tool-${event.toolCallId}`;
-          const existing = state.entries.find((entry) => entry.key === key);
-          const nextEntry: ChatEntry = {
-            key,
-            role: "toolResult",
-            text: `⚙ ${event.toolName} running…`,
-            toolName: event.toolName,
-            toolCallId: event.toolCallId,
-            toolArgs: event.args ?? existing?.toolArgs,
-            timestamp: existing?.timestamp ?? Date.now(),
-            toolRunning: true,
-            transient: true,
-          };
           return {
-            ...upsertEntry(state, nextEntry),
+            ...upsertToolEntry(state, key, (existing) => ({
+              key,
+              role: "toolResult",
+              text: `⚙ ${event.toolName} running…`,
+              toolName: event.toolName,
+              toolCallId: event.toolCallId,
+              toolArgs: event.args ?? existing?.toolArgs,
+              timestamp: existing?.timestamp ?? Date.now(),
+              toolRunning: true,
+              transient: true,
+            })),
             running: true,
           };
         }
@@ -886,8 +887,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           const key = `tool-${event.toolCallId}`;
           const partialText = toolOutputText(event.partial, "");
           if (!partialText) return state;
-          const existing = state.entries.find((entry) => entry.key === key);
-          const nextEntry: ChatEntry = {
+          return upsertToolEntry(state, key, (existing) => ({
             key,
             role: "toolResult",
             text: `⚙ ${event.toolName}\n${partialText}`,
@@ -897,13 +897,11 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             toolDetails: event.partial.details ?? existing?.toolDetails,
             toolRunning: true,
             transient: true,
-          };
-          return upsertEntry(state, nextEntry);
+          }));
         }
         case "tool_execution_end": {
           const key = `tool-${event.toolCallId}`;
-          const existing = state.entries.find((entry) => entry.key === key);
-          const nextEntry: ChatEntry = {
+          return upsertToolEntry(state, key, (existing) => ({
             key,
             role: "toolResult",
             text: event.isError
@@ -917,8 +915,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             status: event.isError ? "tool-error" : undefined,
             toolRunning: false,
             transient: true,
-          };
-          return upsertEntry(state, nextEntry);
+          }));
         }
 
         case "retry_start": {

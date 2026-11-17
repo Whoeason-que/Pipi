@@ -67,15 +67,10 @@ impl AgentTool for ReadTool {
         let offset = args["offset"].as_u64().map(|v| v as usize);
         let limit = args["limit"].as_u64().map(|v| v as usize);
 
-        let abs = resolve_read_path(&ctx.workspace, &ctx.read_roots, path)?;
-        // Open through trusted directory handles. A path validated above may
-        // have been replaced by a symlink before the actual read.
-        let root = std::iter::once(&ctx.workspace)
-            .chain(ctx.read_roots.iter())
-            .filter_map(|root| std::fs::canonicalize(root).ok())
-            .find(|root| abs.starts_with(root))
-            .ok_or("No trusted root for read")?;
-        let file = crate::secure_file::open_read(&root, &abs)
+        let resolved = resolve_read_path(&ctx.workspace, &ctx.read_roots, path)?;
+        // Open through the trusted directory handle that validation matched.
+        // A path validated above may have been replaced by a symlink before the read.
+        let file = crate::secure_file::open_read(&resolved.root, &resolved.path)
             .map_err(|e| format!("Could not read path: {path}. {e}"))?;
         let metadata = file
             .metadata()

@@ -136,15 +136,24 @@ pub fn resolve_path(workspace: &Path, path: &str) -> PathBuf {
     }
 }
 
+/// `read` 的解析结果：canonical 目标 + 命中的 canonical 信任根。
+///
+/// 调用方直接拿 `root` 打开目录句柄，不要重新 canonicalize 全部根 —— 那会
+/// 让「已校验」和「实际打开」之间多出一次可能失败/漂移的换算。
+pub struct ResolvedReadPath {
+    pub path: PathBuf,
+    pub root: PathBuf,
+}
+
 /// 解析并校验 `read` 的目标，只允许工作目录或受信任读取根内的现有文件。
 ///
 /// 目标和每个根都会先 canonicalize；因此 `..` 与指向外部的符号链接都按
-/// 真实路径判断。返回 canonical 目标，供调用方直接读取，避免再次跟随原始链接。
+/// 真实路径判断。返回 canonical 目标与命中的 canonical 根，供调用方直接读取。
 pub fn resolve_read_path(
     workspace: &Path,
     read_roots: &[PathBuf],
     path: &str,
-) -> Result<PathBuf, String> {
+) -> Result<ResolvedReadPath, String> {
     let requested = resolve_path(workspace, path);
     let target = std::fs::canonicalize(&requested)
         .map_err(|e| format!("Cannot read file {path}: failed to resolve path (file does not exist or link is invalid): {e}"))?;
@@ -172,7 +181,10 @@ pub fn resolve_read_path(
             ));
         }
         if target == canonical_root || target.starts_with(&canonical_root) {
-            return Ok(target);
+            return Ok(ResolvedReadPath {
+                path: target,
+                root: canonical_root,
+            });
         }
     }
 

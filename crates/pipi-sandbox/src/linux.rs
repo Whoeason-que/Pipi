@@ -36,9 +36,6 @@ const WRITABLE_DEVICES: [&str; 8] = [
 
 /// 安装 Landlock + seccomp 后返回；调用方紧接着 `exec` 目标程序。
 pub fn apply(policy: &SandboxPolicy) -> Result<(), String> {
-    if !policy.is_enforced() {
-        return Ok(());
-    }
     apply_landlock(policy)?;
     if !policy.network_access {
         apply_no_network()?;
@@ -161,7 +158,7 @@ mod tests {
     #[test]
     fn danger_mode_is_a_noop() {
         let policy = SandboxPolicy::for_workspace(SandboxMode::DangerFullAccess, Path::new("/tmp"));
-        assert!(apply(&policy).is_ok());
+        assert!(crate::apply(&policy).is_ok());
     }
 
     #[test]

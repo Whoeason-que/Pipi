@@ -367,7 +367,9 @@ impl McpManager {
         }
         // Once a request may have reached the server, never replay it: a closed
         // connection cannot tell us whether an external side effect completed.
-        match client.call_tool_cancellable(tool, arguments, timeout, Some(&token)).await {
+        match client
+            .call_tool(tool, arguments, Some(timeout), Some(&token))
+            .await {
             Ok(result) => Ok(result),
             Err(pipi_mcp::McpError::Cancelled) => Err("Operation aborted; the MCP server may still execute the request. Verify its outcome before retrying.".into()),
             Err(error @ (pipi_mcp::McpError::Closed | pipi_mcp::McpError::Io(_) | pipi_mcp::McpError::Timeout { .. } | pipi_mcp::McpError::Protocol(_))) => Err(format!("MCP call outcome is unknown; verify before retrying. {}", describe(&error, &client.stderr_tail()))),

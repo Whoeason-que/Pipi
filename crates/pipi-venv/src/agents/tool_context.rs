@@ -151,7 +151,8 @@ mod tests {
             &memory_dir.join("note.md").display().to_string(),
         )
         .unwrap();
-        assert!(resolved.starts_with(read_root));
+        assert_eq!(resolved.root, std::fs::canonicalize(read_root).unwrap());
+        assert!(resolved.path.starts_with(&resolved.root));
 
         let _ = fs::remove_dir_all(agent_dir(&name).unwrap());
     }

@@ -250,18 +250,9 @@ where
 pub const USAGE: &str = "usage: pipi-sandbox --policy <json> -- <program> [args...]";
 
 /// 在 helper 进程内安装沙箱（之后调用方立即 `exec`）。
+#[cfg(target_os = "linux")]
 pub fn apply(policy: &SandboxPolicy) -> Result<(), String> {
-    if !policy.is_enforced() {
-        return Ok(());
-    }
-    #[cfg(target_os = "linux")]
-    {
-        linux::apply(policy)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        Err("sandbox on this platform must be installed via the helper exec path".into())
-    }
+    linux::apply(policy)
 }
 
 #[cfg(test)]
