@@ -31,6 +31,18 @@ use pipi_protocol::compaction::normalize_threshold_percent;
 use pipi_protocol::provider::Provider;
 use pipi_protocol::{AbortSignal, Message, Model, StreamOptions, Usage};
 
+/// 工具结果正文：文本逐块拼接，图片给占位符（摘要与编辑共用）。
+fn tool_result_body(content: &[pipi_protocol::ToolResultContent]) -> String {
+    content
+        .iter()
+        .map(|part| match part {
+            pipi_protocol::ToolResultContent::Text { text } => text.clone(),
+            pipi_protocol::ToolResultContent::Image { .. } => "[image]".into(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// 保留近期原文轮次的 token 预算（对齐 pi 的 keepRecentTokens 默认值）。
 pub const KEEP_RECENT_TOKENS: u64 = 20_000;
 

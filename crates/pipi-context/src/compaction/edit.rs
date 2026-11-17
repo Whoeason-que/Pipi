@@ -16,9 +16,9 @@ use super::llm::{call_plain, find_keep_start};
 use super::tool_output::cleared_replacement;
 use super::{
     AGENT_EDIT_MAX_INPUT_TOKENS, AGENT_EDIT_MAX_OUTPUT_TOKENS, ClearedOp, EditOps, Plan,
-    Preparation, StrategyEnv,
+    Preparation, StrategyEnv, tool_result_body,
 };
-use pipi_protocol::{ContentBlock, Context, Message, ToolResultContent, Usage};
+use pipi_protocol::{ContentBlock, Context, Message, Usage};
 
 /// 编辑调用的系统提示：限定为编辑器角色，禁止把对话接下去。
 const EDIT_SYSTEM_PROMPT: &str = "You are a context editor. \
@@ -203,14 +203,7 @@ fn render_transcript(messages: &[Message]) -> String {
                 is_error,
                 ..
             } => {
-                let body: String = content
-                    .iter()
-                    .map(|part| match part {
-                        ToolResultContent::Text { text } => text.clone(),
-                        ToolResultContent::Image { .. } => "[image]".to_string(),
-                    })
-                    .collect::<Vec<_>>()
-                    .join("\n");
+                let body = tool_result_body(content);
                 let tag = if *is_error { "error" } else { "ok" };
                 out.push_str(&format!(
                     "[#{index}] tool result ({tool_name}, {tag}):\n{body}\n\n"
@@ -441,7 +434,7 @@ fn normalize_note(note: &str, removed: usize, cleared: usize, thinking: usize) -
 mod tests {
     use super::*;
     use crate::test_support::{assistant_text, tool_result};
-    use pipi_protocol::StopReason;
+    use pipi_protocol::{StopReason, ToolResultContent};
 
     fn user(text: &str) -> Message {
         Message::user_text(text)

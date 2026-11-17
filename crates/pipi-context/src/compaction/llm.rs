@@ -5,7 +5,9 @@
 //! 清单。新增的是「产出 [`Plan`] 而不是直接改历史」，以及把摘要调用的
 //! usage 带回上层（计入会话账本）。
 
-use super::{MIN_SUMMARY_MAX_TOKENS, Plan, Preparation, StrategyEnv, file_operations};
+use super::{
+    MIN_SUMMARY_MAX_TOKENS, Plan, Preparation, StrategyEnv, file_operations, tool_result_body,
+};
 use pipi_protocol::{AbortSignal, Context, Message, StopReason, StreamEvent, StreamOptions, Usage};
 
 /// 摘要调用的系统提示：限定为总结者角色，禁止把对话接下去（对齐 pi）。
@@ -112,14 +114,7 @@ fn render_message(message: &Message) -> String {
             is_error,
             ..
         } => {
-            let body: String = content
-                .iter()
-                .map(|c| match c {
-                    pipi_protocol::ToolResultContent::Text { text } => text.clone(),
-                    pipi_protocol::ToolResultContent::Image { .. } => "[image]".into(),
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
+            let body = tool_result_body(content);
             let tag = if *is_error { "error" } else { "ok" };
             format!("[tool result: {tool_name} ({tag})]\n{body}")
         }
