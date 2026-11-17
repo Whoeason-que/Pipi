@@ -538,7 +538,8 @@
   justify-content: flex-start;
   align-items: center;
   height: auto;
-  padding: 10px;
+  /* 纵向不留内边距：面板头与中栏工具栏同为 40px。 */
+  padding: 0 10px;
   gap: 8px;
 }
 

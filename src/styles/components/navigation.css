@@ -99,13 +99,13 @@
   outline-offset: -2px;
 }
 
-/* 侧栏分区标题：对齐 VS Code 侧栏标题几何（35px 高、大写、11px 加粗、左右 8px/12px）。 */
+/* 侧栏分区标题：几何与列头一致（40px 高，跟随 --toolbar-height），大写、11px 加粗、左右 8px/12px。 */
 .sb-sec {
   display: flex;
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
-  height: 35px;
+  height: var(--toolbar-height);
   padding: 0 8px 0 12px;
   margin-bottom: 2px;
   color: var(--muted);
@@ -152,10 +152,6 @@
 .sb-sec .icon-btn svg {
   width: var(--icon-sm);
   height: var(--icon-sm);
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .sb-sec { height: 40px; }
 }
 
 /* 各分区共用列表间距与选中态；树形列表保留自己的层级布局。 */

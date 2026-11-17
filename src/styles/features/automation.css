@@ -28,7 +28,8 @@
   align-items: center;
   gap: var(--space-4);
   min-height: var(--toolbar-height);
-  padding: 8px var(--space-6);
+  /* 两行标题自己就占满 40px，纵向不再加内边距。 */
+  padding: 0 var(--space-6);
   border-bottom: 1px solid var(--line);
   background: var(--panel);
 }
