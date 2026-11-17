@@ -68,11 +68,15 @@ use pipi_core::commands::{
 };
 use pipi_core::commands::{
     FindWorkspaceFilesArgs, ListWorkspaceFilesArgs, PreviewWorkspaceFileArgs, WorkspaceChangesArgs,
-    WorkspaceDiffArgs, WorkspaceFileActionArgs, WorkspaceGitActionArgs, WorkspaceGitHistoryArgs, WorkspaceGitCommitFilesArgs, WorkspaceGitCommitDiffArgs,
+    WorkspaceDiffArgs, WorkspaceFileActionArgs, WorkspaceGitActionArgs, WorkspaceGitCommitDiffArgs,
+    WorkspaceGitCommitFilesArgs, WorkspaceGitHistoryArgs,
 };
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::Settings;
-use pipi_core::workspace::{WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceListing, WorkspaceGitCommit, WorkspaceGitCommitFile};
+use pipi_core::workspace::{
+    WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceGitCommit, WorkspaceGitCommitFile,
+    WorkspaceListing,
+};
 use pipi_protocol::automation::AutomationRun;
 use pipi_protocol::forum::{Post, SearchHit, Thread, ThreadSummary};
 use pipi_provider::catalog::ModelCatalog;
@@ -175,7 +179,9 @@ pub async fn workspace_diff(args: InvokeArgs<WorkspaceDiffArgs>) -> Result<Works
 }
 
 #[tauri::command]
-pub async fn workspace_file_action(args: InvokeArgs<WorkspaceFileActionArgs>) -> Result<Option<WorkspaceFile>, String> {
+pub async fn workspace_file_action(
+    args: InvokeArgs<WorkspaceFileActionArgs>,
+) -> Result<Option<WorkspaceFile>, String> {
     pipi_core::commands::workspace_file_action(args.0).await
 }
 
@@ -185,22 +191,30 @@ pub async fn workspace_git_action(args: InvokeArgs<WorkspaceGitActionArgs>) -> R
 }
 
 #[tauri::command]
-pub async fn workspace_git_history(args: InvokeArgs<WorkspaceGitHistoryArgs>) -> Result<Vec<WorkspaceGitCommit>, String> {
+pub async fn workspace_git_history(
+    args: InvokeArgs<WorkspaceGitHistoryArgs>,
+) -> Result<Vec<WorkspaceGitCommit>, String> {
     pipi_core::commands::workspace_git_history(args.0).await
 }
 
 #[tauri::command]
-pub async fn workspace_git_commit_files(args: InvokeArgs<WorkspaceGitCommitFilesArgs>) -> Result<Vec<WorkspaceGitCommitFile>, String> {
+pub async fn workspace_git_commit_files(
+    args: InvokeArgs<WorkspaceGitCommitFilesArgs>,
+) -> Result<Vec<WorkspaceGitCommitFile>, String> {
     pipi_core::commands::workspace_git_commit_files(args.0).await
 }
 
 #[tauri::command]
-pub async fn workspace_git_commit_diff(args: InvokeArgs<WorkspaceGitCommitDiffArgs>) -> Result<WorkspaceDiff, String> {
+pub async fn workspace_git_commit_diff(
+    args: InvokeArgs<WorkspaceGitCommitDiffArgs>,
+) -> Result<WorkspaceDiff, String> {
     pipi_core::commands::workspace_git_commit_diff(args.0).await
 }
 
 #[tauri::command]
-pub async fn find_workspace_files(args: InvokeArgs<FindWorkspaceFilesArgs>) -> Result<Vec<String>, String> {
+pub async fn find_workspace_files(
+    args: InvokeArgs<FindWorkspaceFilesArgs>,
+) -> Result<Vec<String>, String> {
     pipi_core::commands::find_workspace_files(args.0).await
 }
 

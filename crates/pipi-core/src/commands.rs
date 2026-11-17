@@ -17,7 +17,7 @@ use crate::settings::{self, Settings};
 use crate::tools::browser::{BrowserBounds, BrowserViewState};
 use crate::workspace::{
     WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceFile, WorkspaceFileOperation,
-    WorkspaceGitOperation, WorkspaceGitCommit, WorkspaceGitCommitFile, WorkspaceListing,
+    WorkspaceGitCommit, WorkspaceGitCommitFile, WorkspaceGitOperation, WorkspaceListing,
 };
 use pipi_agent::stats::SessionStats;
 use pipi_protocol::automation::{
@@ -406,7 +406,9 @@ pub struct WorkspaceGitHistoryArgs {
     pub path: Option<String>,
 }
 
-pub async fn workspace_git_history(args: WorkspaceGitHistoryArgs) -> Result<Vec<WorkspaceGitCommit>, String> {
+pub async fn workspace_git_history(
+    args: WorkspaceGitHistoryArgs,
+) -> Result<Vec<WorkspaceGitCommit>, String> {
     crate::workspace::history(&args.agent_name, &args.repository, args.path.as_deref()).await
 }
 
@@ -418,7 +420,9 @@ pub struct WorkspaceGitCommitFilesArgs {
     pub commit: String,
 }
 
-pub async fn workspace_git_commit_files(args: WorkspaceGitCommitFilesArgs) -> Result<Vec<WorkspaceGitCommitFile>, String> {
+pub async fn workspace_git_commit_files(
+    args: WorkspaceGitCommitFilesArgs,
+) -> Result<Vec<WorkspaceGitCommitFile>, String> {
     crate::workspace::commit_files(&args.agent_name, &args.repository, &args.commit).await
 }
 
@@ -431,8 +435,11 @@ pub struct WorkspaceGitCommitDiffArgs {
     pub path: String,
 }
 
-pub async fn workspace_git_commit_diff(args: WorkspaceGitCommitDiffArgs) -> Result<WorkspaceDiff, String> {
-    crate::workspace::commit_diff(&args.agent_name, &args.repository, &args.commit, &args.path).await
+pub async fn workspace_git_commit_diff(
+    args: WorkspaceGitCommitDiffArgs,
+) -> Result<WorkspaceDiff, String> {
+    crate::workspace::commit_diff(&args.agent_name, &args.repository, &args.commit, &args.path)
+        .await
 }
 
 #[derive(Debug, Deserialize)]

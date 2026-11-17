@@ -42,6 +42,38 @@ fn python3() -> Option<&'static str> {
 }
 
 #[test]
+fn full_access_helper_restores_env_and_allows_writes() {
+    let root = pipi_test_support::temp_dir("pipi-sandbox-full-access");
+    let file = root.join("full-access.txt");
+    let output = Command::new(env!("CARGO_BIN_EXE_pipi-sandbox"))
+        .env(pipi_sandbox::AGENT_ENV_TRANSFER, "1")
+        .env(
+            format!("{}0", pipi_sandbox::AGENT_ENV_CHUNK_PREFIX),
+            r#"{"TEST_AGENT_ENV":"restored"}"#,
+        )
+        .arg("--restore-agent-env")
+        .arg("--policy")
+        .arg(policy("danger-full-access", false, &[]))
+        .args([
+            "--",
+            "/bin/sh",
+            "-c",
+            "printf '%s' \"$TEST_AGENT_ENV\" > \"$1\"",
+            "sh",
+        ])
+        .arg(&file)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "restored");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn workspace_write_confines_filesystem_writes() {
     let root = tempfile::tempdir().unwrap();
     let workspace = root.path().join("workspace");

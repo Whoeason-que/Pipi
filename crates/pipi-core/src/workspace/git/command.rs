@@ -1,10 +1,20 @@
-use std::{path::Path, process::Stdio, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    process::Stdio,
+    time::Duration,
+};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     process::Command,
 };
 
 const OUTPUT_LIMIT: u64 = 1024 * 1024;
+
+#[derive(Clone)]
+pub(super) struct GitLocation {
+    pub(super) git_dir: PathBuf,
+    pub(super) common_dir: PathBuf,
+}
 
 /// 固定 Git 命令；去掉环境注入，禁用可选锁、fsmonitor 与 hooks。
 /// stdout 有硬上限，超时/超限会杀掉子进程，不能在远程请求中无限读输出。
@@ -13,11 +23,12 @@ pub(super) async fn git(
     overrides: &[String],
     args: &[&str],
 ) -> Result<Vec<u8>, String> {
-    git_with_input(dir, overrides, args, None).await
+    git_with_input(dir, None, overrides, args, None).await
 }
 
 pub(super) async fn git_with_input(
     dir: &Path,
+    location: Option<&GitLocation>,
     overrides: &[String],
     args: &[&str],
     input: Option<&[u8]>,
@@ -37,6 +48,12 @@ pub(super) async fn git_with_input(
         if key.to_string_lossy().starts_with("GIT_") {
             command.env_remove(key);
         }
+    }
+    if let Some(location) = location {
+        command
+            .env("GIT_WORK_TREE", dir)
+            .env("GIT_DIR", &location.git_dir)
+            .env("GIT_COMMON_DIR", &location.common_dir);
     }
     command
         .env("GIT_TERMINAL_PROMPT", "0")

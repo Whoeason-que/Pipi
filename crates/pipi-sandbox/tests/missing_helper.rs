@@ -11,19 +11,15 @@ fn missing_helper_fails_closed() {
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     pipi_test_support::set_env_var("PIPI_SANDBOX_BIN", "/nonexistent/pipi-sandbox");
 
-    let policy = SandboxPolicy::for_workspace(
-        SandboxMode::WorkspaceWrite,
-        std::path::Path::new("/tmp"),
-    );
-    let error = pipi_sandbox::tokio_command(&policy, "true", std::iter::empty::<&str>())
-        .unwrap_err();
+    let policy =
+        SandboxPolicy::for_workspace(SandboxMode::WorkspaceWrite, std::path::Path::new("/tmp"));
+    let error =
+        pipi_sandbox::tokio_command(&policy, "true", std::iter::empty::<&str>()).unwrap_err();
     assert!(error.contains("helper"), "{error}");
 
     // danger-full-access 是显式逃生门，不要求 helper。
-    let full = SandboxPolicy::for_workspace(
-        SandboxMode::DangerFullAccess,
-        std::path::Path::new("/tmp"),
-    );
+    let full =
+        SandboxPolicy::for_workspace(SandboxMode::DangerFullAccess, std::path::Path::new("/tmp"));
     assert!(pipi_sandbox::tokio_command(&full, "true", std::iter::empty::<&str>()).is_ok());
 
     pipi_test_support::remove_env_var("PIPI_SANDBOX_BIN");

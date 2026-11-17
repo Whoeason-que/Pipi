@@ -4,7 +4,9 @@ static LAYOUT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicU
 
 #[cfg(target_os = "linux")]
 #[tauri::command]
-fn probe_sensitive(state: tauri::State<'_, std::sync::Arc<std::sync::atomic::AtomicUsize>>) -> &'static str {
+fn probe_sensitive(
+    state: tauri::State<'_, std::sync::Arc<std::sync::atomic::AtomicUsize>>,
+) -> &'static str {
     state.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     "ok"
 }
@@ -24,7 +26,14 @@ async fn browser_view(
         LAYOUT_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
     state
-        .ui(&agent_name, &session_id, &action, url.as_deref(), bounds, &state.lease_session(&agent_name, &session_id))
+        .ui(
+            &agent_name,
+            &session_id,
+            &action,
+            url.as_deref(),
+            bounds,
+            &state.lease_session(&agent_name, &session_id),
+        )
         .await
 }
 

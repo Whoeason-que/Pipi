@@ -153,13 +153,6 @@ fn apply_no_network() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pipi_protocol::permissions::SandboxMode;
-
-    #[test]
-    fn danger_mode_is_a_noop() {
-        let policy = SandboxPolicy::for_workspace(SandboxMode::DangerFullAccess, Path::new("/tmp"));
-        assert!(crate::apply(&policy).is_ok());
-    }
 
     #[test]
     fn writable_devices_are_real_paths_on_linux() {

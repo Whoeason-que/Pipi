@@ -57,7 +57,8 @@ pub async fn git_action(
         git(&workspace, &[], &["init", "--template="]).await?;
         return Ok(());
     }
-    let repo = selected_repository(&workspace, repo_path).await?;
+    let mut repo = selected_repository(&workspace, repo_path).await?;
+    let filters = repo.pin_for_write().await?;
     if let WorkspaceGitOperation::StageHunk {
         path,
         hunk,
@@ -71,6 +72,9 @@ pub async fn git_action(
     {
         let path = file_in_repo(&workspace, &repo, path)?;
         let reverse = matches!(action, WorkspaceGitOperation::UnstageHunk { .. });
+        if !reverse {
+            filters.check_stage(&repo, [path.as_str()]).await?;
+        }
         return apply_hunk(&repo, &path, *hunk, version, reverse).await;
     }
     if let WorkspaceGitOperation::SwitchBranch { name }
@@ -82,37 +86,21 @@ pub async fn git_action(
         if name.starts_with('-') || name.is_empty() || name.len() > 1024 {
             return Err("Enter a valid branch name".into());
         }
-        git(
-            &repo.root,
-            &repo.overrides,
-            &["check-ref-format", &format!("refs/heads/{name}")],
-        )
-        .await?;
+        let branch_ref = format!("refs/heads/{name}");
+        repo.run(&["check-ref-format", &branch_ref]).await?;
         if matches!(action, WorkspaceGitOperation::CreateBranch { .. }) {
-            git(
-                &repo.root,
-                &repo.overrides,
-                &["switch", "--no-recurse-submodules", "-c", name],
-            )
-            .await?;
+            repo.run(&["switch", "--no-recurse-submodules", "-c", name])
+                .await?;
         } else {
-            git(
-                &repo.root,
-                &repo.overrides,
-                &["show-ref", "--verify", &format!("refs/heads/{name}")],
-            )
-            .await?;
-            git(
-                &repo.root,
-                &repo.overrides,
-                &[
-                    "switch",
-                    "--no-recurse-submodules",
-                    "--no-guess",
-                    "--",
-                    name,
-                ],
-            )
+            repo.run(&["show-ref", "--verify", &branch_ref]).await?;
+            filters.check_switch(&repo, &branch_ref).await?;
+            repo.run(&[
+                "switch",
+                "--no-recurse-submodules",
+                "--no-guess",
+                "--",
+                name,
+            ])
             .await?;
         }
         return Ok(());
@@ -126,18 +114,14 @@ pub async fn git_action(
         if message.is_empty() || message.len() > 64 * 1024 || message.contains('\0') {
             return Err("Enter a non-empty commit message of up to 64 KiB".into());
         }
-        git(
-            &repo.root,
-            &repo.overrides,
-            &[
-                "commit",
-                "--no-status",
-                "--no-gpg-sign",
-                "--no-verify",
-                "-m",
-                message,
-            ],
-        )
+        repo.run(&[
+            "commit",
+            "--no-status",
+            "--no-gpg-sign",
+            "--no-verify",
+            "-m",
+            message,
+        ])
         .await?;
         return Ok(());
     }
@@ -158,16 +142,15 @@ pub async fn git_action(
         .collect::<Result<_, _>>()?;
 
     let mut args = match action {
-        WorkspaceGitOperation::Stage { .. } => vec!["add", "-A", "--"],
+        WorkspaceGitOperation::Stage { .. } => {
+            filters
+                .check_stage(&repo, paths.iter().map(String::as_str))
+                .await?;
+            filters.fail_on_stage_conversion(&mut repo);
+            vec!["add", "-A", "--"]
+        }
         WorkspaceGitOperation::Unstage { .. } => {
-            if git(
-                &repo.root,
-                &repo.overrides,
-                &["rev-parse", "--verify", "HEAD"],
-            )
-            .await
-            .is_ok()
-            {
+            if repo.run(&["rev-parse", "--verify", "HEAD"]).await.is_ok() {
                 vec!["restore", "--staged", "--"]
             } else {
                 vec!["rm", "-f", "--cached", "--"]
@@ -175,25 +158,25 @@ pub async fn git_action(
         }
         WorkspaceGitOperation::Discard {
             untracked: false, ..
-        } => vec!["restore", "--worktree", "--"],
+        } => {
+            filters.check_restore(&repo, &paths[0]).await?;
+            vec!["restore", "--worktree", "--"]
+        }
         WorkspaceGitOperation::Discard {
             path,
             untracked: true,
         } => {
             let file = resolve(&workspace, &path, false)?;
-            let untracked = git(
-                &repo.root,
-                &repo.overrides,
-                &[
+            let untracked = repo
+                .run(&[
                     "ls-files",
                     "--others",
                     "--exclude-standard",
                     "-z",
                     "--",
                     &paths[0],
-                ],
-            )
-            .await?;
+                ])
+                .await?;
             if !file.is_file() || untracked.strip_suffix(&[0]) != Some(paths[0].as_bytes()) {
                 return Err("The file is no longer untracked. Refresh the changes list.".into());
             }
@@ -204,7 +187,7 @@ pub async fn git_action(
         _ => unreachable!(),
     };
     args.extend(paths.iter().map(String::as_str));
-    git(&repo.root, &repo.overrides, &args).await?;
+    repo.run(&args).await?;
     Ok(())
 }
 

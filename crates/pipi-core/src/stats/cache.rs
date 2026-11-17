@@ -4,8 +4,8 @@
 //! 缓存只是加速，不改变「会话条目是唯一真相」：摘要（id / 最后活跃 / 条数 /
 //! 标题 / 模型）任何一项变化都会换 key。
 
-use std::collections::hash_map::DefaultHasher;
 use std::collections::VecDeque;
+use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};

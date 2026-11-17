@@ -1,7 +1,7 @@
 use pipi_protocol::text::hex;
 use sha2::{Digest, Sha256};
 
-use super::{command::git_with_input, diff::file_patch, git, repository::Repository};
+use super::{diff::file_patch, repository::Repository};
 
 pub(super) fn hunk_version(patch: &[u8]) -> Option<String> {
     let text = std::str::from_utf8(patch).ok()?;
@@ -32,13 +32,10 @@ pub(super) async fn apply_hunk(
     expected_version: &str,
     reverse: bool,
 ) -> Result<(), String> {
-    if !git(
-        &repo.root,
-        &repo.overrides,
-        &["ls-files", "--unmerged", "--", path],
-    )
-    .await?
-    .is_empty()
+    if !repo
+        .run(&["ls-files", "--unmerged", "--", path])
+        .await?
+        .is_empty()
     {
         return Err("Resolve merge conflicts before applying a diff hunk".into());
     }
@@ -71,6 +68,6 @@ pub(super) async fn apply_hunk(
         args.push("--reverse");
     }
     args.push("-");
-    git_with_input(&repo.root, &repo.overrides, &args, Some(headers.as_bytes())).await?;
+    repo.run_with_input(&args, Some(headers.as_bytes())).await?;
     Ok(())
 }

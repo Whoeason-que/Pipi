@@ -7,6 +7,7 @@ use super::paths::{relative, resolve, root};
 mod actions;
 mod command;
 mod diff;
+mod filters;
 mod history;
 mod hunks;
 mod repository;

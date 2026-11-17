@@ -31,6 +31,10 @@ impl Drop for Environment {
     }
 }
 fn git(root: &Path, args: &[&str]) {
+    git_output(root, args);
+}
+
+fn git_output(root: &Path, args: &[&str]) -> Vec<u8> {
     let output = std::process::Command::new("git")
         .current_dir(root)
         .args(args)
@@ -41,6 +45,7 @@ fn git(root: &Path, args: &[&str]) {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    output.stdout
 }
 async fn patch(path: &str) -> pipi_core::workspace::WorkspaceDiff {
     commands::workspace_diff(WorkspaceDiffArgs {
@@ -446,6 +451,201 @@ async fn git_actions_preserve_separate_index_and_working_versions() {
             .any(|name| name == "test-branch")
     );
     std::fs::remove_dir_all(&home).unwrap();
+}
+
+#[tokio::test]
+async fn git_writes_validate_gitfiles_but_allow_linked_worktrees() {
+    use pipi_core::{commands::WorkspaceGitActionArgs, workspace::WorkspaceGitOperation::*};
+
+    let _guard = HOME_LOCK.lock().unwrap();
+    let home = temp_dir("workspace-git-metadata");
+    let _env = Environment::isolated(&home);
+    let original = home.join("original");
+    let foreign = home.join("foreign");
+    let linked = home.join("linked");
+    std::fs::create_dir(&original).unwrap();
+    std::fs::create_dir(&foreign).unwrap();
+    git(&original, &["init", "--initial-branch=main"]);
+    git(&original, &["config", "user.name", "Fixture"]);
+    git(
+        &original,
+        &["config", "user.email", "fixture@example.invalid"],
+    );
+    std::fs::write(original.join("file.txt"), "original\n").unwrap();
+    git(&original, &["add", "file.txt"]);
+    git(&original, &["commit", "-m", "Initial"]);
+    git(
+        &original,
+        &["worktree", "add", "-b", "linked", linked.to_str().unwrap()],
+    );
+
+    let stage = |workspace: &Path| {
+        commands::workspace_git_action(WorkspaceGitActionArgs {
+            agent_name: workspace.to_str().unwrap().into(),
+            repository: String::new(),
+            operation: Stage {
+                paths: vec!["file.txt".into()],
+            },
+        })
+    };
+    std::fs::write(foreign.join("file.txt"), "wrong worktree\n").unwrap();
+    std::fs::write(
+        foreign.join(".git"),
+        format!("gitdir: {}\n", original.join(".git").display()),
+    )
+    .unwrap();
+    assert!(stage(&foreign).await.unwrap_err().contains("Git metadata"));
+    assert_eq!(git_output(&original, &["show", ":file.txt"]), b"original\n");
+
+    // Point the foreign worktree at a real linked-worktree admin directory.
+    // Only the registered worktree may write that index.
+    std::fs::copy(linked.join(".git"), foreign.join(".git")).unwrap();
+    assert!(stage(&foreign).await.unwrap_err().contains("Git metadata"));
+    assert_eq!(git_output(&linked, &["show", ":file.txt"]), b"original\n");
+
+    std::fs::remove_file(foreign.join(".git")).unwrap();
+    git(&foreign, &["init", "--initial-branch=main"]);
+    std::fs::write(
+        foreign.join(".git/commondir"),
+        format!("{}\n", original.join(".git").display()),
+    )
+    .unwrap();
+    assert!(stage(&foreign).await.unwrap_err().contains("Git metadata"));
+
+    std::fs::write(linked.join("file.txt"), "linked edit\n").unwrap();
+    stage(&linked).await.unwrap();
+    assert_eq!(
+        git_output(&linked, &["show", ":file.txt"]),
+        b"linked edit\n"
+    );
+    commands::workspace_git_action(WorkspaceGitActionArgs {
+        agent_name: linked.to_str().unwrap().into(),
+        repository: String::new(),
+        operation: Commit {
+            message: "Commit from linked worktree".into(),
+        },
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        git_output(&original, &["show", "linked:file.txt"]),
+        b"linked edit\n"
+    );
+    assert_eq!(git_output(&original, &["show", ":file.txt"]), b"original\n");
+    std::fs::remove_dir_all(home).unwrap();
+}
+
+#[tokio::test]
+async fn git_writes_stop_before_bypassing_a_configured_filter() {
+    use pipi_core::{
+        commands::WorkspaceGitActionArgs,
+        workspace::{WorkspaceDiffMode, WorkspaceGitOperation::*},
+    };
+
+    let _guard = HOME_LOCK.lock().unwrap();
+    let home = temp_dir("workspace-git-filters");
+    let _env = Environment::isolated(&home);
+    let root = home.join("project");
+    std::fs::create_dir(&root).unwrap();
+    git(&root, &["init", "--initial-branch=main"]);
+    git(&root, &["config", "user.name", "Fixture"]);
+    git(&root, &["config", "user.email", "fixture@example.invalid"]);
+    let filtered = root.join("file.data");
+    let plain = root.join("plain.txt");
+    let attributes = root.join(".gitattributes");
+    let rule = "*.data filter=fixture\n";
+    std::fs::write(&filtered, "original\n").unwrap();
+    std::fs::write(&plain, "original\n").unwrap();
+    git(&root, &["add", "file.data", "plain.txt"]);
+    git(&root, &["commit", "-m", "Initial"]);
+    git(&root, &["switch", "-c", "filtered"]);
+    std::fs::write(&attributes, rule).unwrap();
+    std::fs::write(&filtered, "branch contents\n").unwrap();
+    std::fs::write(&plain, "branch contents\n").unwrap();
+    git(&root, &["add", ".gitattributes", "file.data", "plain.txt"]);
+    git(&root, &["commit", "-m", "Introduce filter"]);
+    git(&root, &["switch", "main"]);
+    for setting in ["filter.fixture.clean", "filter.fixture.smudge"] {
+        git(&root, &["config", setting, "touch FILTER_EXECUTED; cat"]);
+    }
+    git(&root, &["config", "filter.fixture.required", "true"]);
+
+    let apply = |operation| {
+        commands::workspace_git_action(WorkspaceGitActionArgs {
+            agent_name: root.to_str().unwrap().into(),
+            repository: String::new(),
+            operation,
+        })
+    };
+    let error = apply(SwitchBranch {
+        name: "filtered".into(),
+    })
+    .await
+    .unwrap_err();
+    assert!(error.contains("Use an external Git tool"), "{error}");
+    assert_eq!(git_output(&root, &["branch", "--show-current"]), b"main\n");
+    assert_eq!(std::fs::read_to_string(&plain).unwrap(), "original\n");
+    assert!(!attributes.exists());
+
+    std::fs::write(&attributes, rule).unwrap();
+    std::fs::write(&filtered, "working content\n").unwrap();
+    std::fs::write(&plain, "unfiltered edit\n").unwrap();
+    for required in ["true", "false"] {
+        git(&root, &["config", "filter.fixture.required", required]);
+        let error = apply(Stage {
+            paths: vec!["plain.txt".into(), "file.data".into()],
+        })
+        .await
+        .unwrap_err();
+        assert!(error.contains("Git filter \"fixture\""), "{error}");
+        assert_eq!(git_output(&root, &["show", ":file.data"]), b"original\n");
+        assert_eq!(git_output(&root, &["show", ":plain.txt"]), b"original\n");
+    }
+    let diff = commands::workspace_diff(WorkspaceDiffArgs {
+        agent_name: root.to_str().unwrap().into(),
+        path: "file.data".into(),
+        mode: Some(WorkspaceDiffMode::Working),
+    })
+    .await
+    .unwrap();
+    let error = apply(StageHunk {
+        path: "file.data".into(),
+        hunk: 0,
+        version: diff.hunk_version.unwrap(),
+    })
+    .await
+    .unwrap_err();
+    assert!(error.contains("Git filter \"fixture\""), "{error}");
+    let error = apply(Discard {
+        path: "file.data".into(),
+        untracked: false,
+    })
+    .await
+    .unwrap_err();
+    assert!(error.contains("Git filter \"fixture\""), "{error}");
+    assert_eq!(
+        std::fs::read_to_string(&filtered).unwrap(),
+        "working content\n"
+    );
+
+    apply(Stage {
+        paths: vec!["plain.txt".into()],
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        git_output(&root, &["show", ":plain.txt"]),
+        b"unfiltered edit\n"
+    );
+    std::fs::remove_file(filtered).unwrap();
+    apply(Stage {
+        paths: vec!["file.data".into()],
+    })
+    .await
+    .unwrap();
+    assert!(git_output(&root, &["ls-files", "--", "file.data"]).is_empty());
+    assert!(!root.join("FILTER_EXECUTED").exists());
+    std::fs::remove_dir_all(home).unwrap();
 }
 
 #[tokio::test]

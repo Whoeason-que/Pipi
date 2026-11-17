@@ -160,7 +160,7 @@ pub(super) async fn file_patch(
     ];
     args.extend(comparison);
     args.extend(["--", path]);
-    git(&repo.root, &repo.overrides, &args).await
+    repo.run(&args).await
 }
 
 fn new_file_patch(path: &str, text: &str) -> String {

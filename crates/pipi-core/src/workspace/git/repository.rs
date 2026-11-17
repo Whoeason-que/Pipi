@@ -1,12 +1,111 @@
 use serde::Deserialize;
-use std::path::{Path, PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
-use super::{WorkspaceRepoInfo, git, relative};
+use super::{
+    WorkspaceRepoInfo,
+    command::{GitLocation, git_with_input},
+    filters::Filters,
+    git, relative,
+};
 
 #[derive(Clone)]
 pub(super) struct Repository {
     pub(super) root: PathBuf,
     pub(super) overrides: Vec<String>,
+    write_location: Option<GitLocation>,
+}
+
+impl Repository {
+    pub(super) async fn run(&self, args: &[&str]) -> Result<Vec<u8>, String> {
+        self.run_with_input(args, None).await
+    }
+
+    pub(super) async fn run_with_input(
+        &self,
+        args: &[&str],
+        input: Option<&[u8]>,
+    ) -> Result<Vec<u8>, String> {
+        git_with_input(
+            &self.root,
+            self.write_location.as_ref(),
+            &self.overrides,
+            args,
+            input,
+        )
+        .await
+    }
+
+    pub(super) async fn config(&self) -> Result<Vec<u8>, String> {
+        git_with_input(
+            &self.root,
+            self.write_location.as_ref(),
+            &[],
+            &["config", "--null", "--list"],
+            None,
+        )
+        .await
+    }
+
+    pub(super) async fn pin_for_write(&mut self) -> Result<Filters, String> {
+        let (git_dir, common_dir) = tokio::try_join!(
+            metadata_path(&self.root, &["rev-parse", "--absolute-git-dir"]),
+            metadata_path(
+                &self.root,
+                &["rev-parse", "--path-format=absolute", "--git-common-dir"]
+            ),
+        )?;
+        let dot_git = self.root.join(".git");
+        let regular_repo = git_dir == dot_git && common_dir == dot_git;
+        if !regular_repo && !linked_worktree(&dot_git, &git_dir, &common_dir) {
+            return Err("Git metadata does not belong to the selected worktree. Use an external Git tool for this repository.".into());
+        }
+        // Pin the validated directories so later Git commands cannot rediscover a
+        // different repository through a changed .git file or commondir.
+        self.write_location = Some(GitLocation {
+            git_dir,
+            common_dir,
+        });
+        let filters = Filters::load(self).await?;
+        self.overrides = filters.read_overrides();
+        Ok(filters)
+    }
+}
+
+async fn metadata_path(root: &Path, args: &[&str]) -> Result<PathBuf, String> {
+    let output = git(root, &[], args).await?;
+    let path = std::str::from_utf8(&output).map_err(|_| "Git metadata path is not valid UTF-8")?;
+    let path = Path::new(path.strip_suffix('\n').ok_or("Invalid Git metadata path")?);
+    if !path.is_absolute() {
+        return Err("Git metadata path must be absolute".into());
+    }
+    path.canonicalize()
+        .map_err(|e| format!("Cannot resolve Git metadata path: {e}"))
+}
+
+fn linked_worktree(dot_git: &Path, git_dir: &Path, common_dir: &Path) -> bool {
+    // A linked worktree has a per-worktree admin directory in the common repo
+    // and a backlink authored by that repo. A stand-alone gitfile has no backlink.
+    if git_dir.parent() != Some(common_dir.join("worktrees").as_path())
+        || !fs::symlink_metadata(dot_git).is_ok_and(|meta| meta.is_file())
+    {
+        return false;
+    }
+    let backlink = git_dir.join("gitdir");
+    if !fs::symlink_metadata(&backlink).is_ok_and(|meta| meta.is_file() && meta.len() <= 64 * 1024)
+    {
+        return false;
+    }
+    fs::read_to_string(backlink).is_ok_and(|target| {
+        let target = target.strip_suffix('\n').unwrap_or(&target);
+        !target.is_empty()
+            && git_dir
+                .join(target)
+                .canonicalize()
+                .is_ok_and(|path| path == dot_git)
+    })
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -218,26 +317,11 @@ pub(super) async fn repository(workspace: &Path) -> Result<Option<Repository>, S
     if !workspace.starts_with(&root) && !root.starts_with(workspace) {
         return Err("Git root directory does not match workspace directory".into());
     }
-    // Git 在判断内容是否改变时可能执行 clean/process filter；读取配置本身不运行它们。
-    let mut overrides = Vec::new();
-    let config = git(
-        workspace,
-        &[],
-        &["config", "--null", "--name-only", "--list"],
-    )
-    .await?;
-    for name in std::str::from_utf8(&config)
-        .map_err(|_| "Git config name is not valid UTF-8")?
-        .split('\0')
-    {
-        if name.starts_with("filter.") {
-            let suffix = name.rsplit('.').next().unwrap_or_default();
-            match suffix {
-                "clean" | "smudge" | "process" => overrides.push(format!("{name}=")),
-                "required" => overrides.push(format!("{name}=false")),
-                _ => (),
-            }
-        }
-    }
-    Ok(Some(Repository { root, overrides }))
+    let mut repo = Repository {
+        root,
+        overrides: Vec::new(),
+        write_location: None,
+    };
+    repo.overrides = Filters::load(&repo).await?.read_overrides();
+    Ok(Some(repo))
 }

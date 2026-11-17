@@ -57,6 +57,8 @@ File、Git 与会话操作记录共用 FilePreview / FileContent 渲染，读取
   UTF-8 截断保持字符边界；截断内容不标记完整版本、不允许选区引用。
 - Git stdout 最多 1 MiB，每条 Git 命令最多 8 秒；取消或超限会终止子进程。
   固定参数、字面路径，禁用 fsmonitor、hooks、clean/smudge/process filter、external diff 和 textconv。
+  Git 写入验证元数据归属，支持普通仓库和由 Git 注册的 linked worktree。
+  Git 操作需要执行已配置的内容 filter 时（例如 Git LFS），界面会提示改用外部 Git 工具。
 - Markdown 不启用 raw HTML；外部图片只显示说明，本地链接重新经过宿主读取路径检查。
 
 ## 实现与验证
