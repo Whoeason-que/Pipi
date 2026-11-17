@@ -52,7 +52,7 @@ export function AutomationSidebar() {
       )}
 
       {views.length === 0 && !loading && (
-        <div className="session pending">{t("automation.emptyHint")}</div>
+        <div className="list-status">{t("automation.emptyHint")}</div>
       )}
 
       <nav className="sidebar-list automation-side-list" aria-label={t("automation.title")}>

@@ -72,10 +72,16 @@ textarea.text-input,
   line-height: 1.8;
 }
 
+/* 字段容器：标签 + 说明 + 控件。历史类名（form-row / settings-field / automation-field）
+   共用同一份布局，功能文件不再各写一遍。 */
 .field,
+.form-row,
+.settings-field,
+.automation-field,
 .setting-checks,
 .vertical-choices {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 6px;
 }
@@ -86,6 +92,17 @@ textarea.text-input,
   letter-spacing: 0;
   text-transform: none;
   color: var(--muted);
+}
+
+/* 字段标签只有一档：12.5px / muted / 500。 */
+.field-label,
+.automation-field-label,
+.settings-field > label,
+.settings-field > .field-label,
+.settings-summary-row > .field-label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .field .hint,
@@ -113,7 +130,7 @@ textarea.text-input,
   align-items: center;
   gap: 6px;
   font-size: var(--text-md);
-  color: var(--text);
+  color: var(--fg);
   cursor: pointer;
 }
 
@@ -134,7 +151,7 @@ textarea.text-input,
   align-items: center;
   gap: 10px;
   font-size: var(--text-md);
-  color: var(--text);
+  color: var(--fg);
   cursor: pointer;
   user-select: none;
 }
@@ -224,41 +241,58 @@ textarea.text-input,
   padding-top: 4px;
 }
 
-.form-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
 .form-row.full,
 .settings-choice-grid .tool-grid-toggle.wide {
   grid-column: 1 / -1;
 }
 
-/* 内联提示条：外观共用，间距由宿主决定。 */
-.error-banner,
-.form-error-banner {
+/* 提示条：一条系统信息（错误 / 警告 / 成功 / 中性）。tone 决定配色，
+   .compact 用于面板内的窄条，.banner 是贴住容器边缘的整行横幅。 */
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: 8px 12px;
+  border: 1px solid var(--danger-border);
   border-radius: var(--r-sm);
   background: var(--danger-soft);
-  border: 1px solid var(--danger-border);
   color: var(--danger);
   font-size: var(--text-md);
+  line-height: 1.6;
 }
+
+.notice.warn { border-color: var(--warn-border); background: var(--warn-soft); color: var(--warn); }
+
+.notice.ok { border-color: var(--ok-border); background: var(--ok-soft); color: var(--ok); }
+
+.notice.info { border-color: var(--line); background: var(--hover); color: var(--muted); }
+
+.notice > span { min-width: 0; flex: 1; }
+
+.notice.compact {
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 9px;
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.notice.banner {
+  gap: var(--space-2);
+  padding: 7px var(--space-6);
+  border: 0;
+  border-bottom: 1px solid var(--danger-border);
+  border-radius: 0;
+  font-size: var(--text-xs);
+}
+
+.notice.banner.warn { border-bottom-color: var(--warn-border); }
+
+.notice.banner.ok { border-bottom-color: var(--ok-border); }
 
 .form-error-banner {
   margin: 0 16px 12px;
-}
-
-.form-warning {
-  padding: 8px 12px;
-  border-radius: var(--r-sm);
-  background: var(--warn-soft);
-  border: 1px solid var(--warn-border);
-  color: var(--warn);
-  font-size: var(--text-md);
-  line-height: 1.6;
 }
 
 .settings-section {
@@ -266,21 +300,6 @@ textarea.text-input,
   flex-direction: column;
   padding: 12px 20px 24px;
   gap: 24px;
-}
-
-.settings-field {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.settings-field > label,
-.settings-field > .field-label,
-.settings-summary-row > .field-label {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
 }
 
 .inline-value {
@@ -453,7 +472,7 @@ textarea.text-input,
   font-size: var(--text-md);
   padding: 3px 8px 3px 10px;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .pipi-select__control--is-focused {
@@ -510,7 +529,7 @@ textarea.text-input,
   height: 18px;
   color: var(--faint);
   cursor: pointer;
-  transition: color 0.13s;
+  transition: color var(--motion-fast);
 }
 
 .pipi-select__indicator:hover {
@@ -553,7 +572,7 @@ textarea.text-input,
 .pipi-select__option {
   padding: 7px 10px;
   border-radius: var(--r-sm);
-  color: var(--text);
+  color: var(--fg);
   font-size: var(--text-md);
   cursor: pointer;
 }

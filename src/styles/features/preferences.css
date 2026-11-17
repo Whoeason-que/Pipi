@@ -19,28 +19,7 @@
   padding-left: 2px;
 }
 
-.settings-nav-item {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 4px;
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-}
-
-.settings-nav-item:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
+/* 行基座（布局、hover、焦点）由 .sidebar-item 拥有，这里只保留设置项的选中色。 */
 .settings-nav-item.active { color: var(--accent-text); }
 
 .settings-nav-icon {
@@ -106,13 +85,9 @@
   background: var(--accent-soft);
 }
 
+/* 滚动、留白与滚动条占位由 .page-scroll 拥有；标题区在上方，所以只去掉顶部内边距。 */
 .settings-main-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  padding: 0 var(--space-8) var(--space-8);
+  padding-top: 0;
 }
 
 .settings-block {
@@ -265,8 +240,8 @@
   cursor: pointer;
   text-align: left;
   transition:
-    border-color 0.15s,
-    background 0.15s;
+    border-color var(--motion-fast),
+    background var(--motion-fast);
 }
 
 .theme-option:hover,

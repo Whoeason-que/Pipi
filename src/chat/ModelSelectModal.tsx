@@ -207,7 +207,7 @@ export default function ModelSelectModal({
                   menuInPortal
                 />
               ) : (
-                <div className="form-warning">
+                <div className="notice warn">
                   {t("chat.noProviders")}
                 </div>
               )}
@@ -283,7 +283,7 @@ export default function ModelSelectModal({
           </div>
         )}
 
-        {modalError && <div className="form-error-banner">{modalError}</div>}
+        {modalError && <div className="notice form-error-banner">{modalError}</div>}
 
         <div className="modal-actions">
           <button type="button" className="btn ghost" onClick={onClose} disabled={saving}>

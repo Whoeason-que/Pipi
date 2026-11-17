@@ -61,7 +61,7 @@ export default function ModelEffortPicker({ model, customModel, disabled, disabl
       setOpen(next);
     }}>
       <Popover.Trigger asChild>
-        <button type="button" className="model-effort-trigger" disabled={disabled}
+        <button type="button" className="composer-trigger model-effort-trigger" disabled={disabled}
           aria-label={t("chat.modelEffortAria", { title: t("chat.modelAndEffort"), model: modelName, effort: currentLabel })}
           title={disabledReason || (customModel ? t("chat.modelCustomTitle", { model: modelName }) : modelName)}
           onClick={event => {
@@ -73,7 +73,7 @@ export default function ModelEffortPicker({ model, customModel, disabled, disabl
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content className="model-effort-panel" side="top" align="end" sideOffset={10}
+        <Popover.Content className="composer-popover model-effort-panel" side="top" align="end" sideOffset={10}
           collisionPadding={8} aria-labelledby={titleId}
           // 焦点交给 input 的 autoFocus（直接可拖档位），别让 FocusScope 抢到重置按钮。
           onOpenAutoFocus={event => event.preventDefault()}>

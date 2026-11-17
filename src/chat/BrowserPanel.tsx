@@ -258,7 +258,7 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
       <button type="button" className="icon-btn browser-close" aria-label={t("inspector.browserClose")} title={t("inspector.browserClose")}
         disabled={!hasBrowser} onClick={() => void close()}><IconClose /></button>
     </form>
-    {error && <p className="browser-error" role="alert"><IconAlertTriangle size={13} /><span>{error}</span></p>}
+    {error && <p className="notice compact browser-error" role="alert"><IconAlertTriangle size={13} /><span>{error}</span></p>}
     <div className="browser-viewport" ref={viewport}>
       {!hasBrowser && (
         <RightRailEmpty

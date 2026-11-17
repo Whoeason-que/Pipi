@@ -109,9 +109,9 @@ export function SkillsView({
   return (
     <div className="screen skills-screen" style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
       <div className="content-pane skills-main">
-        <div className="skills-body">
+        <div className="page-scroll skills-body">
           {notice && (
-            <div className="skills-notice" role="status">
+            <div className="notice ok" role="status">
               <span>{notice}</span>
               <button type="button" className="error-dismiss" onClick={() => setNotice(null)} aria-label={t("common.close")}>
                 ✕

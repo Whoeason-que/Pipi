@@ -38,10 +38,10 @@ export function SkillsSidebar({
         </button>
       </SidebarSectionHeader>
 
-      {error && <div className="session pending skills-side-error">{error}</div>}
-      {!library && !error && <div className="session pending">{t("skills.loadingStore")}</div>}
+      {error && <div className="skills-side-error">{error}</div>}
+      {!library && !error && <div className="list-status">{t("skills.loadingStore")}</div>}
       {library && skills.length === 0 && (
-        <div className="session pending">{t("skills.storeEmptySidebar")}</div>
+        <div className="list-status">{t("skills.storeEmptySidebar")}</div>
       )}
 
       <nav className="sidebar-list skills-list" aria-label={t("skills.installed")}>
@@ -52,18 +52,18 @@ export function SkillsSidebar({
             <button
               key={skill.name}
               type="button"
-              className={`search-item sidebar-item skills-item${selected === skill.name ? " active" : ""}`}
+              className={`sidebar-item skills-item${selected === skill.name ? " active" : ""}`}
               title={skill.description || skill.name}
               aria-current={selected === skill.name ? "true" : undefined}
               onClick={() => onSelect(selected === skill.name ? null : skill.name)}
             >
               <span className="icon-tile skills-item-icon"><IconSkill /></span>
               <span className="skills-item-body">
-                <span className="truncate search-item-name">
+                <span className="truncate sidebar-item-title">
                   {skill.name}
                   {missing && <span className="skill-dot error" title={t("skills.currentVersionMissing")} />}
                 </span>
-                <span className="truncate caption search-item-meta">
+                <span className="truncate sidebar-item-meta">
                   {sourceLabel(t, skill.source, skill.sourceType, current?.revision ?? null)}
                 </span>
                 <span className="caption skills-item-foot">

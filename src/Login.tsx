@@ -78,7 +78,7 @@ export default function Login({ onSuccess }: LoginProps) {
           </div>
 
           {error && (
-            <div className="login-error" role="alert">
+            <div className="notice" role="alert">
               <span>{error}</span>
             </div>
           )}

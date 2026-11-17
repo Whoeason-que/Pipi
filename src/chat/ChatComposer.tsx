@@ -222,7 +222,7 @@ export default function ChatComposer({
         />
         <div className="composer-bar">
           <input ref={fileInput} type="file" multiple hidden onChange={event => { const picked = Array.from(event.target.files ?? []); if (picked.length) draft.setFiles([...draft.getSnapshot().files, ...picked]); event.target.value = ""; }} />
-          <button type="button" className="composer-attach" disabled={!ready || sending} title={t("chat.attachFilesTitle")} aria-label={t("chat.attachFiles")} onClick={() => fileInput.current?.click()}>+</button>
+          <button type="button" className="composer-trigger icon composer-attach" disabled={!ready || sending} title={t("chat.attachFilesTitle")} aria-label={t("chat.attachFiles")} onClick={() => fileInput.current?.click()}>+</button>
           {!temporary && <PermissionModePicker mode={permissionMode} activeMode={activePermissionMode} agentSandbox={agentSandbox}
             running={running} disabled={!ready || stopping || uncertain} onChange={onPermissionMode} onError={onError} />}
           <span className="spacer" />

@@ -4,47 +4,6 @@
   background: var(--hover);
 }
 
-.search-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 5px 8px;
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  color: var(--muted);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background 0.13s,
-    color 0.13s;
-}
-
-.search-item:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-
-.search-item-name,
-.search-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.search-item-name {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.search-item-meta {
-  font-size: 11px;
-  color: var(--faint);
-}
-
 .find-hit .row-inner {
   background: var(--warn-soft);
   box-shadow: 0 0 0 6px var(--warn-soft);
@@ -94,8 +53,8 @@
   background: var(--chat-surface);
   color: var(--muted);
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 .search-input-wrap:focus-within {
@@ -138,8 +97,8 @@
   color: var(--faint);
   cursor: pointer;
   transition:
-    color 0.12s,
-    background 0.12s;
+    color var(--motion-fast),
+    background var(--motion-fast);
 }
 
 .search-stats-bar {
@@ -202,9 +161,9 @@
   text-align: left;
   width: 100%;
   transition:
-    border-color 0.15s,
-    background-color 0.15s,
-    box-shadow 0.15s;
+    border-color var(--motion-fast),
+    background-color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 
 .search-hit-card:hover {

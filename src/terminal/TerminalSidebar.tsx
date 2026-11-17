@@ -33,7 +33,7 @@ export function TerminalSidebar() {
         </button>
       </SidebarSectionHeader>
 
-      {view && tabs.length === 0 && <div className="session pending">{t("terminal.emptyTitle")}</div>}
+      {view && tabs.length === 0 && <div className="list-status">{t("terminal.emptyTitle")}</div>}
 
       {tabs.length > 0 && (
         <nav className="sidebar-list terminal-side-list" aria-label={t("terminal.title")}>

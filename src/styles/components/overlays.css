@@ -62,7 +62,7 @@
 .confirm-message {
   font-size: var(--text-md);
   line-height: 1.7;
-  color: var(--text);
+  color: var(--fg);
 }
 
 /* ============ 弹窗 ============ */
@@ -70,7 +70,7 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,7 +100,7 @@
 }
 
 .modal-header h2 {
-  font-size: var(--text-prose);
+  font-size: var(--text-body);
   font-weight: 650;
   flex: 1;
 }
@@ -126,7 +126,7 @@
 }
 
 .action-menu {
-  z-index: 110;
+  z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
   width: 176px;
@@ -217,13 +217,13 @@
 .quick-picker-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 120;
-  background: rgb(0 0 0 / 28%);
+  z-index: var(--z-picker-backdrop);
+  background: var(--scrim-faint);
 }
 
 .quick-picker {
   position: fixed;
-  z-index: 121;
+  z-index: var(--z-picker);
   top: calc(var(--titlebar-height) + var(--safe-top) + var(--space-2));
   left: 50%;
   transform: translateX(-50%);

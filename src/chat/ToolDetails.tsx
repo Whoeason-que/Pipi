@@ -144,7 +144,7 @@ function ToolResultCard({ entry }: { entry: ChatEntry }) {
             {summary}
           </span>
         )}
-        <span className="caption tool-meta">
+        <span className="meta-row tool-meta">
           {running ? (
             <span className="run">● {t("common.running")}</span>
           ) : failed ? (

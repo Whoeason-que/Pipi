@@ -378,7 +378,7 @@ export default function AgentWorkbench({
           <Tabs.Root className="tablist-host" value={settingsTab}
             onValueChange={(next) => setSettingsTab(next as AgentSettingsTab)}>
             <Tabs.List
-              className="agent-settings-tabs"
+              className="segmented agent-settings-tabs"
               aria-label={t("agents.settingsAria")}
             >
               {(
@@ -393,7 +393,7 @@ export default function AgentWorkbench({
                 <Tabs.Trigger
                   key={tab}
                   value={tab}
-                  className={settingsTab === tab ? "active" : ""}
+                  className={`segmented-item${settingsTab === tab ? " active" : ""}`}
                 >
                   {label}
                 </Tabs.Trigger>

@@ -108,12 +108,12 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="automation-seg" role="group">
+    <div className="segmented automation-seg" role="group">
       {options.map(option => (
         <button
           key={option.value}
           type="button"
-          className={`automation-seg-item${value === option.value ? " active" : ""}`}
+          className={`segmented-item automation-seg-item${value === option.value ? " active" : ""}`}
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
         >

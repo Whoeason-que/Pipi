@@ -212,17 +212,17 @@ export default function ForumView() {
               <div className="forum-field">
                 <div className="forum-editor-header">
                   <label className="forum-field-label" htmlFor="forum-body">{t("forum.bodyLabel")}</label>
-                  <div className="forum-tabs">
+                  <div className="segmented forum-tabs">
                     <button
                       type="button"
-                      className={`forum-tab${composeTab === "edit" ? " active" : ""}`}
+                      className={`segmented-item forum-tab${composeTab === "edit" ? " active" : ""}`}
                       onClick={() => setComposeTab("edit")}
                     >
                       {t("common.edit")}
                     </button>
                     <button
                       type="button"
-                      className={`forum-tab${composeTab === "preview" ? " active" : ""}`}
+                      className={`segmented-item forum-tab${composeTab === "preview" ? " active" : ""}`}
                       onClick={() => setComposeTab("preview")}
                     >
                       {t("forum.preview")}
@@ -430,17 +430,17 @@ export default function ForumView() {
                 <div className="surface forum-reply-card">
                   <div className="forum-reply-header">
                     <span className="forum-reply-title">{t("forum.replyTitle")}</span>
-                    <div className="forum-tabs">
+                    <div className="segmented forum-tabs">
                       <button
                         type="button"
-                        className={`forum-tab${replyTab === "edit" ? " active" : ""}`}
+                        className={`segmented-item forum-tab${replyTab === "edit" ? " active" : ""}`}
                         onClick={() => setReplyTab("edit")}
                       >
                         {t("common.edit")}
                       </button>
                       <button
                         type="button"
-                        className={`forum-tab${replyTab === "preview" ? " active" : ""}`}
+                        className={`segmented-item forum-tab${replyTab === "preview" ? " active" : ""}`}
                         onClick={() => setReplyTab("preview")}
                       >
                         {t("forum.preview")}

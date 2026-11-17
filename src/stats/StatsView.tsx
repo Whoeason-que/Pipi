@@ -138,12 +138,12 @@ export default function StatsView({
               className="stats-agent-select"
             />
             <div className="stats-control-row">
-              <div className="stats-range" role="group" aria-label={t("stats.range")}>
+              <div className="segmented stats-range" role="group" aria-label={t("stats.range")}>
                 {RANGES.map((item) => (
                   <button
                     key={item.label}
                     type="button"
-                    className={`stats-range-btn${rangeDays === item.value ? " active" : ""}`}
+                    className={`segmented-item stats-range-btn${rangeDays === item.value ? " active" : ""}`}
                     aria-pressed={rangeDays === item.value}
                     onClick={() => setRangeDays(item.value)}
                   >
@@ -185,7 +185,7 @@ export default function StatsView({
         )}
 
         {agent && !error && loading && !stats && (
-          <div className="session pending">{t("stats.loading")}</div>
+          <div className="list-status">{t("stats.loading")}</div>
         )}
 
         {agent && !error && stats && !hasData && (

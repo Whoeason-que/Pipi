@@ -161,7 +161,7 @@
   align-items: center;
   flex-shrink: 0;
   opacity: 0;
-  transition: opacity 0.13s;
+  transition: opacity var(--motion-fast);
 }
 
 /* 头部右侧常显 meta：分支计数 + 聚合状态点；操作按钮 hover 才浮现，位置预留不动。 */
@@ -245,7 +245,7 @@
   color: var(--faint);
   font-size: var(--text-xs);
   text-align: center;
-  transition: opacity 0.12s 0.12s;
+  transition: opacity var(--motion-fast) var(--motion-fast);
 }
 
 /* 鼠标离开时先等 ⋯ 淡出，再让间隔淡入，避免两个字形叠在同一个槽里。 */
@@ -263,7 +263,7 @@
 
 .agent-name,
 .session-title {
-  font-size: var(--row-font);
+  font-size: var(--text-md);
   line-height: var(--row-line);
 }
 
@@ -281,7 +281,7 @@
   transform: translateY(-50%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.12s;
+  transition: opacity var(--motion-fast);
 }
 
 /* 悬停出现操作按钮时，把会话标题的渐隐区拉宽到按钮下方。 */
@@ -297,14 +297,6 @@
     #000 calc(100% - 56px),
     transparent
   );
-}
-
-.session.pending {
-  display: flex;
-  align-items: center;
-  min-height: var(--row-height);
-  font-size: var(--text-sm);
-  color: var(--faint);
 }
 
 .archive-toggle {

@@ -156,7 +156,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
                       <span className="history-title" title={title}>
                         {title || t("inspector.historyEmptySummary")}
                       </span>
-                      <span className="history-meta">
+                      <span className="meta-row">
                         {commit.turn != null && (
                           <span>{t("inspector.historyTurn", { turn: commit.turn })}</span>
                         )}

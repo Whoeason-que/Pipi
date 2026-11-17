@@ -65,24 +65,24 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
         </button>
       </SidebarSectionHeader>
 
-      <div className="forum-sidebar-filter-tabs">
+      <div className="segmented forum-sidebar-filter-tabs">
         <button
           type="button"
-          className={`caption forum-sidebar-tab${statusFilter === "all" ? " active" : ""}`}
+          className={`segmented-item forum-sidebar-tab${statusFilter === "all" ? " active" : ""}`}
           onClick={() => setStatusFilter("all")}
         >
           {t("forum.filterAll")}
         </button>
         <button
           type="button"
-          className={`caption forum-sidebar-tab${statusFilter === "open" ? " active" : ""}`}
+          className={`segmented-item forum-sidebar-tab${statusFilter === "open" ? " active" : ""}`}
           onClick={() => setStatusFilter("open")}
         >
           {t("forum.statusOpen")}
         </button>
         <button
           type="button"
-          className={`caption forum-sidebar-tab${statusFilter === "closed" ? " active" : ""}`}
+          className={`segmented-item forum-sidebar-tab${statusFilter === "closed" ? " active" : ""}`}
           onClick={() => setStatusFilter("closed")}
         >
           {t("forum.statusClosed")}
@@ -90,7 +90,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
       </div>
 
       {error && (
-        <div className="session pending forum-side-error">
+        <div className="forum-side-error">
           <span>{error}</span>
           <button type="button" className="forum-link-btn" onClick={clearError}>
             {t("forum.dismiss")}
@@ -99,7 +99,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
       )}
 
       {loading && threads.length === 0 && (
-        <div className="session pending">{t("forum.loadingThreads")}</div>
+        <div className="list-status">{t("forum.loadingThreads")}</div>
       )}
 
       {!loading && threads.length === 0 && (
@@ -111,7 +111,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
       )}
 
       {threads.length > 0 && filteredThreads.length === 0 && (
-        <div className="session pending">{t("forum.noMatches")}</div>
+        <div className="list-status">{t("forum.noMatches")}</div>
       )}
 
       <nav className="sidebar-list forum-sidebar-list" aria-label={t("forum.threadListLabel")}>
@@ -123,7 +123,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
             <button
               key={summary.thread.id}
               type="button"
-              className={`search-item sidebar-item forum-sidebar-item${isSelected ? " active" : ""}`}
+              className={`sidebar-item stacked forum-sidebar-item${isSelected ? " active" : ""}`}
               aria-current={isSelected ? "true" : undefined}
               onClick={() => handleSelect(summary.thread.id)}
             >
@@ -134,8 +134,8 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
                 </span>
                 {isClosed && <span className="badge">{t("forum.statusClosed")}</span>}
               </div>
-              <div className="caption forum-item-meta">
-                <span className={`forum-item-state ${isClosed ? "closed" : "open"}`} aria-hidden="true" />
+              <div className="meta-row forum-item-meta">
+                <span className={`status-dot forum-item-state ${isClosed ? "muted" : "ok halo"}`} aria-hidden="true" />
                 <span className="forum-item-author" title={t("forum.authorTitle", { name: summary.thread.author })}>
                   {summary.thread.author}
                 </span>

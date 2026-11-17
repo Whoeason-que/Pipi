@@ -24,9 +24,9 @@
   color: var(--muted);
   cursor: pointer;
   transition:
-    color 0.13s,
-    border-color 0.13s,
-    background 0.13s;
+    color var(--motion-fast),
+    border-color var(--motion-fast),
+    background var(--motion-fast);
 }
 
 .chip:hover,
@@ -122,7 +122,7 @@
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  transition: background 0.13s;
+  transition: background var(--motion-fast);
 }
 
 .tool-head:hover {
@@ -144,11 +144,10 @@
   min-width: 0;
 }
 
+/* 布局由 .meta-row 拥有；工具行靠右且不换行。 */
 .tool-meta {
   margin-left: auto;
-  display: flex;
-  gap: 8px;
-  align-items: center;
+  flex-wrap: nowrap;
   font-family: var(--font-mono);
   white-space: nowrap;
   flex-shrink: 0;
@@ -195,7 +194,7 @@ pre.code {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: 1.6;
-  color: var(--text);
+  color: var(--fg);
   white-space: pre;
   overflow-x: auto;
   user-select: text;

@@ -56,7 +56,7 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
   return <div className="permission-picker">
     <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={`permission-trigger ${currentOption?.tone ?? "tone-neutral"}`}
+        <button type="button" className={`composer-trigger pill permission-trigger ${currentOption?.tone ?? "tone-neutral"}`}
           disabled={disabled || busy} data-pending={pending || undefined}
           aria-label={`${t("chat.permissionMode")}: ${label}${pending ? ` · ${t("chat.permissionNextTurn")}` : ""}`}
           title={pending ? `${label} · ${t("chat.permissionNextTurn")}` : label}>
@@ -68,7 +68,7 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className="permission-menu" side="top" align="start" sideOffset={8}
+        <DropdownMenu.Content className="composer-popover permission-menu" side="top" align="start" sideOffset={8}
           collisionPadding={8} aria-label={t("chat.permissionMode")}>
           <div className="permission-menu-head">
             <span className="permission-menu-title">{t("chat.permissionMode")}</span>

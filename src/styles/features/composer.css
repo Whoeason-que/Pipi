@@ -16,8 +16,8 @@
   font-family: inherit;
   color: var(--muted);
   transition:
-    border-color 0.15s,
-    color 0.15s;
+    border-color var(--motion-fast),
+    color var(--motion-fast);
 }
 
 .mode-toggle-card:hover,
@@ -62,9 +62,8 @@
 .composer-attachments { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px 0; }
 .composer-attachment { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; max-width: 180px; padding: 3px 4px 3px 9px; border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--stripe); color: var(--muted); font-size: var(--text-xs); }
 .composer-attachment button { border: 0; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; }
-.composer-attach { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; height: 32px; border: 0; border-radius: 9px; color: var(--faint); background: transparent; font-size: 22px; cursor: pointer; transition: color var(--motion-fast), background var(--motion-fast); }
-.composer-attach:hover { color: var(--fg); background: var(--hover); }
-.composer-attach:disabled { opacity: .5; cursor: not-allowed; }
+/* 外观与尺寸由 .composer-trigger.icon 拥有，这里只放大 “+” 字形。 */
+.composer-attach { font-size: 22px; }
 .user-images { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .user-images img { max-width: min(240px, 100%); max-height: 200px; object-fit: contain; border-radius: var(--r); }
 .jump-to-latest {
@@ -185,6 +184,60 @@
   padding: 0 10px 10px 12px;
 }
 
+/* 底栏触发器带：附件、模型、权限、延迟共用同一 36px 高、同一圆角与 hover 底色。
+   形状差异用修饰符：.pill 是权限 chip 的胶囊，.icon 是纯图标方钮。 */
+.composer-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--faint);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--motion-fast),
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.composer-trigger:hover:not(:disabled),
+.composer-trigger[data-state="open"],
+.composer-trigger.active {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.composer-trigger:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+
+.composer-trigger:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.composer-trigger.pill { border-radius: var(--r-full); }
+
+.composer-trigger.icon { width: 36px; padding: 0; }
+
+/* 输入栏弹出的浮层：与操作菜单/选择器同一套表面，宽度和内部排布由各面板决定。 */
+.composer-popover {
+  z-index: var(--z-popover);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel-2);
+  box-shadow: var(--shadow);
+}
+
 /* 计时拨盘圆钮。 */
 
 .btn.send {
@@ -217,38 +270,24 @@
 }
 
 .model-effort { min-width: 0; max-width: min(100%, 420px); }
+/* 外观由 .composer-trigger 拥有；模型选择器要铺满自身宽度并左对齐两行文案。 */
 .model-effort-trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   width: 100%;
-  min-height: 36px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: var(--r);
-  background: transparent;
-  color: var(--fg);
-  font-size: var(--text-sm);
+  justify-content: flex-start;
   text-align: left;
-  transition: background var(--motion-fast);
+  color: var(--fg);
 }
-.model-effort-trigger:hover:not(:disabled) { background: var(--hover); }
-.model-effort-trigger:disabled { opacity: .6; }
 /* 模型名在上、推理强度在下：两行叠放，触发器保持 36px 高。 */
 .model-effort-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; line-height: 1.35; }
 .model-effort-name { flex: 0 0 auto; min-width: 0; max-width: 100%; }
 .model-effort-value, .model-effort-chevron { flex-shrink: 0; color: var(--muted); white-space: nowrap; }
 .model-effort-value { flex-shrink: 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-xs); }
 /* 定位与碰撞翻转由 Radix Popover 负责，这里只管外观。 */
+/* 表面由 .composer-popover 拥有，这里只管宽度与内部留白。 */
 .model-effort-panel {
-  z-index: 110;
   width: 300px;
   max-width: calc(100vw - 48px);
   padding: 12px 16px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--panel);
-  box-shadow: var(--composer-shadow);
 }
 .model-effort-heading { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; }
 .model-effort-current { color: var(--accent-text); font-size: var(--text-md); font-weight: 500; }
@@ -282,27 +321,8 @@
 
 .delay-picker { flex-shrink: 0; }
 .send-action { position: relative; flex-shrink: 0; }
-.delay-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 36px;
-  border: 0;
-  border-radius: var(--r);
-  padding: 0 9px;
-  background: transparent;
-  color: var(--faint);
-  font: inherit;
-  font-size: var(--text-xs);
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    color var(--motion-fast),
-    background var(--motion-fast);
-}
-.delay-trigger { min-width: 36px; }
-.delay-trigger.active, .delay-trigger:hover { background: var(--stripe); color: var(--fg); }
+/* 外观由 .composer-trigger 拥有；延迟按钮更紧凑，且始终保留方形最小宽度。 */
+.delay-trigger { min-width: 36px; gap: 4px; font-size: var(--text-xs); }
 .send-action { display: flex; align-items: center; gap: 3px; margin-left: 2px; }
 .composer-mode-hint {
   padding: 0 10px 6px;
@@ -337,15 +357,13 @@
 .traffic-send { background: #4fb884; }
 .send-waiting { position: absolute; right: 0; bottom: calc(100% + 6px); color: var(--muted); background: var(--panel); padding: 3px 8px; border-radius: var(--r-full); font-size: var(--text-xs); white-space: nowrap; }
 /* 定位与碰撞翻转由 Radix Popover 负责，这里只管外观。 */
+/* 表面由 .composer-popover 拥有，这里只管宽度与内部排版。 */
 .delay-panel {
-  z-index: 110;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--panel);
-  box-shadow: var(--composer-shadow);
+  width: 250px;
+  padding: 12px;
   color: var(--fg);
+  font-size: var(--text-xs);
 }
-.delay-panel { width: 250px; padding: 12px; font-size: var(--text-xs); }
 .delay-panel-title { font-weight: 600; margin-bottom: 10px; }
 .delay-presets { display: flex; gap: 6px; }
 .delay-presets button, .delay-clear {
@@ -360,11 +378,11 @@
 .delay-presets button { flex: 1; padding: 0 6px; white-space: nowrap; }
 .delay-presets button.active { background: var(--accent-soft); color: var(--accent-text); }
 .delay-custom, .delay-dial-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); }
-.delay-custom input { flex: 1; width: 0; min-height: 40px; padding: 0 8px; }
+.delay-custom input { flex: 1; width: 0; }
 .delay-dial-row { border-top: 1px solid var(--line); padding-top: 10px; }
 .delay-dial-row > span { flex: 1; }
 .delay-dial-row label { white-space: nowrap; }
-.delay-dial-row label input { width: 4ch; padding: 2px; font: inherit; }
+.delay-dial-row label input { width: 5ch; padding: 0 var(--space-1); text-align: center; font-size: var(--text-xs); }
 .delay-clear { width: 100%; margin-top: 10px; background: transparent; color: var(--muted); }
 .btn.send.composer-send {
   position: relative;
@@ -470,14 +488,6 @@
   box-shadow: 0 0 0 3px var(--warn-soft);
 }
 
-.composer-queue-toggle {
-  flex-shrink: 0;
-  height: 26px;
-  min-height: 0;
-  padding-inline: 8px;
-  font-size: var(--text-xs);
-}
-
 .composer-queue-error {
   display: flex;
   align-items: flex-start;
@@ -568,26 +578,8 @@
   line-height: 1.45;
 }
 
-.composer-queue-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  color: var(--faint);
-  font-size: 10.5px;
-}
-
-.composer-queue-meta > span + span::before {
-  content: "·";
-  margin-right: 8px;
-  color: var(--line-2);
-}
-
+/* 尺寸由 .icon-btn.compact 拥有。 */
 .composer-queue-cancel {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  min-height: 0;
   opacity: 0;
   transition: opacity var(--motion-fast), color var(--motion-fast);
 }
@@ -724,40 +716,12 @@
 /* 会话权限：输入栏右侧的 chip + 说明式下拉（与延迟/发送同一视觉语言）。 */
 .permission-picker { position: relative; flex-shrink: 0; }
 
+/* 外观由 .composer-trigger 拥有；权限 chip 是胶囊形状，右侧留出待生效提示点。 */
 .permission-trigger {
   position: relative;
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  min-height: 36px;
   padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-full);
-  background: transparent;
   color: var(--muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  white-space: nowrap;
-  transition:
-    color var(--motion-fast),
-    background var(--motion-fast),
-    border-color var(--motion-fast);
-}
-
-.permission-trigger:hover:not(:disabled),
-.permission-trigger[data-state="open"] {
-  background: var(--stripe);
-  color: var(--fg);
-}
-
-.permission-trigger:focus-visible {
-  outline: 0;
-  box-shadow: var(--focus-ring);
-}
-
-.permission-trigger:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .permission-trigger-icon,
@@ -787,8 +751,8 @@
   background: var(--warn);
 }
 
+/* 表面由 .composer-popover 拥有，这里只管宽度、限高与内部排布。 */
 .permission-menu {
-  z-index: 110;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -797,10 +761,6 @@
   max-height: min(var(--radix-dropdown-menu-content-available-height, 70vh), 560px);
   overflow: hidden;
   padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel-2);
-  box-shadow: var(--shadow);
 }
 
 .permission-menu-head {

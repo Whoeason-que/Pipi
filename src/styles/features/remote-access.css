@@ -62,7 +62,7 @@
   font-size: var(--text-md);
   padding: 9px 36px 9px 11px;
   outline: 0;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .login-input-wrap input:focus {
@@ -81,15 +81,6 @@
   padding: 4px 6px;
   border-radius: 6px;
   line-height: 1;
-}
-
-.login-error {
-  padding: 8px 12px;
-  border-radius: var(--r-sm);
-  background: var(--danger-soft);
-  border: 1px solid var(--danger-border);
-  color: var(--danger);
-  font-size: var(--text-md);
 }
 
 .login-hint {

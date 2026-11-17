@@ -9,8 +9,6 @@
   flex-direction: column;
 }
 
-.stats-page { padding-top: 28px; }
-
 .stats-controls {
   display: flex;
   flex-direction: column;
@@ -28,34 +26,10 @@
 
 .stats-agent-select { width: 220px; }
 
-.stats-range {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-sm);
-  background: var(--stripe);
-}
-
+/* 外观由 .segmented 拥有，这里只固定按钮宽度，避免切换范围时列宽跳动。 */
 .stats-range-btn {
   min-width: 42px;
-  height: 24px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: 600;
   letter-spacing: .2px;
-}
-
-.stats-range-btn:hover { background: var(--hover); color: var(--fg); }
-
-.stats-range-btn.active {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 .stats-primary-only {
@@ -302,17 +276,8 @@
   overflow-wrap: anywhere;
 }
 
-/* .search-item 在 search.css 中纵向堆叠，且该文件晚于 stats.css 加载；
-   用复合选择器固定横排，避免被通用规则覆盖回竖排。 */
-.search-item.stats-agent-item {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 4px;
-}
-
-.search-item.stats-agent-item.active .stats-agent-name { color: var(--accent-text); }
+/* 行基座与横排由 .sidebar-item 拥有；这里只保留选中后的文字颜色。 */
+.stats-agent-item.active .stats-agent-name { color: var(--accent-text); }
 
 .stats-agent-avatar {
   width: 24px;

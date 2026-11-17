@@ -19,7 +19,6 @@
   --code-fg: #e9eef7;
   --inline-code: rgba(148, 170, 210, 0.12);
   --fg: #e9eef7;
-  --text: #e9eef7;
   --muted: #a8b4c7;
   --faint: #8a96aa;
   --line: rgba(160, 178, 210, 0.14);
@@ -68,7 +67,6 @@
   --text-md: 13px;
   --text-body: 14px;
   --text-lg: 16px;
-  --text-prose: 14px;
   --text-title: 26px;
   --space-1: 4px;
   --space-2: 8px;
@@ -83,7 +81,6 @@
   --touch-target: 44px;
   /* 侧栏列表行（Agent / 会话 / 文件 / Git / 分组标题）共用同一套密度：对齐 VS Code */
   --row-height: 24px;
-  --row-font: 13px;
   --row-line: 1.35;
   --row-detail-height: 38px;
   --compact-icon-button-size: 22px;
@@ -92,7 +89,18 @@
   --toolbar-height: 56px;
   --titlebar-height: 40px;
   --motion-fast: 140ms;
+  --motion-slow: 240ms;
   --focus-ring: 0 0 0 3px var(--accent-soft);
+  /* 遮罩透明度：模式对话框最重，抽屉/侧栏略轻，命令面板最轻。 */
+  --scrim: rgba(0, 0, 0, 0.5);
+  --scrim-light: rgba(0, 0, 0, 0.45);
+  --scrim-faint: rgba(0, 0, 0, 0.28);
+  /* 浮层层级：只有这几档跨模块共用；同一档内靠 DOM 顺序决定前后。 */
+  --z-titlebar: 100;
+  --z-popover: 110;
+  --z-picker-backdrop: 120;
+  --z-picker: 121;
+  --z-image: 220;
   --r-sm: 4px;
   --r: 8px;
   --r-lg: 14px;
@@ -120,7 +128,6 @@
   --code-fg: #ececec;
   --inline-code: #edeef0;
   --fg: #1d1f23;
-  --text: #1d1f23;
   --muted: #5c626c;
   --faint: #6e747e;
   --line: rgba(20, 22, 26, 0.12);

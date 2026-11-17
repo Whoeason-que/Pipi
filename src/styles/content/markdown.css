@@ -1,6 +1,6 @@
 /* Markdown 正文、代码块与语法高亮。 */
 .md {
-  font-size: var(--text-prose);
+  font-size: var(--text-body);
   line-height: 1.78;
   color: var(--fg);
   user-select: text;
@@ -117,7 +117,7 @@
   cursor: pointer;
   padding: 3px 8px;
   border-radius: 6px;
-  transition: background 0.13s, color 0.13s;
+  transition: background var(--motion-fast), color var(--motion-fast);
 }
 
 .codeblock-copy:hover {
@@ -263,7 +263,7 @@
 .chat-image-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 220;
+  z-index: var(--z-image);
   display: flex;
   align-items: center;
   justify-content: center;

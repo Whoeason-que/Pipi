@@ -27,10 +27,7 @@
 .file-error,
 .diff-stat.removed { color: var(--danger); }
 
-.workspace-list-state,
 .file-state { display: flex; align-items: center; gap: var(--space-2); padding: 18px 14px; color: var(--faint); font-size: var(--text-sm); }
-
-.workspace-list-state { padding: 12px 8px; }
 
 /* ---- 工作区页面 ---- */
 
@@ -47,17 +44,11 @@
 
 .workspace-files-sidebar .file-row small { margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; }
 
-.file-row-icon { display: inline-grid; place-items: center; width: 18px; color: var(--warn); }
-
-.file-row-icon svg { width: 14px; height: 14px; }
-
 .file-caret { flex-shrink: 0; color: var(--faint); transition: transform var(--motion-fast); }
 
 .file-caret.open { transform: rotate(90deg); }
 
 .file-caret-spacer { width: 10px; flex-shrink: 0; }
-
-.file-tree-node.nested { position: relative; }
 
 .workspace-files-page { flex: 1; min-height: 0; overflow: hidden; padding: 0; gap: 0; flex-direction: row; }
 
@@ -246,7 +237,7 @@
 .workbench-tab.preview .workbench-tab-label > span { font-style: italic; }
 .workbench-tab-label {
   display: flex; align-items: center; gap: 5px; min-width: 0;
-  padding: 0 4px 0 10px; border: 0; color: inherit; background: transparent; font-size: var(--row-font);
+  padding: 0 4px 0 10px; border: 0; color: inherit; background: transparent; font-size: var(--text-md);
 }
 .workbench-tab-label small { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .workbench-tab .workbench-tab-close { align-self: center; flex-shrink: 0; position: relative; margin-right: 4px; visibility: hidden; }

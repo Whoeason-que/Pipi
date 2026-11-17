@@ -40,7 +40,7 @@ export default function ComposerQueue({ queue, onCancel, onPause, onError }: Pro
           {message.backgroundResult && <strong>{t(message.backgroundResult.status === "failed" ? "chat.backgroundFailed" : "chat.backgroundDone")} · </strong>}
           {message.text}
         </span>
-        <small className="composer-queue-meta">
+        <small className="meta-row sep">
           {!!message.imageCount && <span>{t("chat.imageCount", { count: message.imageCount })}</span>}
           <span>{message.sendAt > now
             ? t("chat.sendAfter", {
@@ -51,7 +51,7 @@ export default function ComposerQueue({ queue, onCancel, onPause, onError }: Pro
       </span>
       {!message.questionAnswer && <button
         type="button"
-        className="icon-btn composer-queue-cancel"
+        className="icon-btn compact composer-queue-cancel"
         disabled={busy}
         aria-label={t("chat.cancelQueued", { text: message.text })}
         title={t("chat.cancelQueued", { text: message.text })}
@@ -81,7 +81,7 @@ export default function ComposerQueue({ queue, onCancel, onPause, onError }: Pro
         </span>
         <button
           type="button"
-          className="btn small ghost composer-queue-toggle"
+          className="btn small ghost"
           disabled={busy}
           onClick={() => void act(() => onPause(!queue.paused))}
         >

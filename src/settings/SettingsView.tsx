@@ -174,7 +174,7 @@ export default function SettingsView({
           </div>
         </header>
 
-        <div className="settings-main-body">
+        <div className="page-scroll settings-main-body">
           {section === "notifications" && <NotificationsPanel settings={draft.notifications} onChange={notifications => commit(previous => ({ ...previous, notifications }))} />}
           {section === "appearance" && (
             <>

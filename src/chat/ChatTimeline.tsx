@@ -201,7 +201,7 @@ export default function ChatTimeline({
               {entry.text && <div className="user-text">{entry.text}</div>}
               {!!entry.images?.length && <div className="user-images">{entry.images.map((image, index) => ["image/png", "image/jpeg", "image/gif", "image/webp"].includes(image.mimeType) ? <img key={index} src={`data:${image.mimeType};base64,${image.data}`} alt={t("chat.attachedImage")} /> : null)}</div>}
             </div>
-            <div className="row-meta">
+            <div className="row-meta meta-row">
               {entry.timestamp ? (
                 <span className="caption time">{formatClock(entry.timestamp)}</span>
               ) : null}
@@ -245,7 +245,7 @@ export default function ChatTimeline({
 
           {!entry.streaming && (
             // 统计信息与时间、按钮同一行；时间与按钮靠右（hover 时淡入）
-            <div className="row-meta">
+            <div className="row-meta meta-row">
               {footer && <span className="hint truncate meta-info">{footer}</span>}
               <span className="spacer" />
               {entry.timestamp ? (

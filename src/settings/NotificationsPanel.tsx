@@ -52,7 +52,7 @@ export default function NotificationsPanel({ settings, onChange }: { settings: N
       }
       setNote(t("notifications.testSent"));
     })}>{t("notifications.test")}</button>
-    {error && <p role="alert" className="error-banner">{error}</p>}
+    {error && <p role="alert" className="notice">{error}</p>}
     {note && <p role="status" className="hint">{note}</p>}
     <span className="label">{t("notifications.categories")}</span>
     <div className="setting-checks">

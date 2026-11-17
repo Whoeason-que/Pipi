@@ -125,10 +125,10 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
               aria-label={`${run.title || t("chat.newSessionTitle")} · ${running ? t("common.running") : t("chat.statusDone")}`}
               onClick={() => setSelectedId(run.id)}
             >
-              <span className={`subagent-dot${running ? " running" : ""}`} aria-hidden="true" />
+              <span className={`status-dot subagent-dot${running ? " ok halo" : ""}`} aria-hidden="true" />
               <span className="subagent-run-main">
                 <span className="truncate subagent-run-title">{run.title || t("chat.newSessionTitle")}</span>
-                <span className="subagent-run-meta">
+                <span className="meta-row">
                   <span>{messageCount(run.messageCount)}</span>
                   {run.lastActive > 0 && <span>{formatClock(run.lastActive)}</span>}
                 </span>
@@ -180,13 +180,13 @@ function SubagentPreview({ run, agent, runtime, running }: {
   return <section className="ip">
     <h4>{t("inspector.subagentPreview")}</h4>
     <div className="subagent-preview-head">
-      <span className={`subagent-dot${liveRunning ? " running" : ""}`} aria-hidden="true" />
+      <span className={`status-dot subagent-dot${liveRunning ? " ok halo" : ""}`} aria-hidden="true" />
       <strong className="truncate" title={run.title}>{run.title || t("chat.newSessionTitle")}</strong>
       <span className={`subagent-status${liveRunning ? " running" : ""}`}>
         {liveRunning ? t("common.running") : t("chat.statusDone")}
       </span>
     </div>
-    <div className="subagent-preview-meta">
+    <div className="meta-row subagent-preview-meta">
       <span>{messageCount(count)}</span>
       {run.lastActive > 0 && <span>{formatClock(run.lastActive)}</span>}
     </div>

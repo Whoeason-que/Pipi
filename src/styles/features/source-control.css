@@ -41,7 +41,6 @@
 .scm-directory { min-width: 0; color: var(--muted); font-size: 12px; }
 .workspace-files-sidebar .file-row.cut { opacity: .55; }
 .workspace-files-sidebar .drop-target { background: var(--hover); outline: 1px dashed var(--accent); outline-offset: -1px; }
-.explorer-path { padding: 4px 8px; }
 .explorer-name-form { height: var(--row-height); padding-right: 5px; }
 .explorer-name-form .text-input {
   height: 100%;

@@ -1,10 +1,7 @@
 /* 技能安装、版本、使用关系与 Agent 启用状态。 */
-.search-item.skills-item {
-  flex-direction: row;
+.skills-item {
   align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 4px;
+  gap: var(--space-2);
 }
 
 .skills-item-icon {
@@ -20,17 +17,11 @@
 
 .skills-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 
-.skills-item .search-item-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg);
-  font-size: 13px;
+.skills-item .sidebar-item-title {
   font-weight: 600;
 }
 
-.skills-item .search-item-meta {
-  font-size: 11px;
+.skills-item .sidebar-item-meta {
   line-height: 1.4;
 }
 
@@ -45,8 +36,10 @@
 .skills-item-foot .mono { color: var(--muted); }
 
 .skills-side-error {
+  min-height: var(--row-height);
   padding: 8px 14px;
   color: var(--danger);
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -67,31 +60,12 @@
   min-height: 0;
 }
 
+/* 滚动、留白与滚动条占位由 .page-scroll 拥有。 */
 .skills-body {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  padding: 32px max(var(--page-gutter), calc((100% - var(--page-width)) / 2)) 48px;
-  gap: 20px;
+  gap: var(--space-5);
 }
-
-.skills-loading { margin: auto; }
-
-.skills-notice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--ok-border);
-  border-radius: var(--r);
-  background: var(--ok-soft);
-  font-size: var(--text-md);
-}
-
-.skills-notice span { flex: 1; }
 
 .skills-hero { padding: var(--space-5); }
 
@@ -361,8 +335,6 @@
   .skills-hero-copy { flex-basis: calc(100% - 64px); }
 
   .skills-hero-actions { width: 100%; margin-left: 0; }
-
-  .skills-overview-hero .btn { flex: 1; width: auto; }
 
   .skills-cards { grid-template-columns: 1fr; }
 }

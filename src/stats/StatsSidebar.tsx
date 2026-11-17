@@ -20,7 +20,7 @@ export function StatsSidebar({ agents, selected, sessionsByAgent, onSelect }: St
     <>
       <SidebarSectionHeader title={t("stats.agents")} count={primaryAgents.length} />
 
-      {primaryAgents.length === 0 && <div className="session pending">{t("stats.noAgents")}</div>}
+      {primaryAgents.length === 0 && <div className="list-status">{t("stats.noAgents")}</div>}
 
       <nav className="sidebar-list stats-agent-list" aria-label={t("stats.agents")}>
         {primaryAgents.map((agent) => {
@@ -30,7 +30,7 @@ export function StatsSidebar({ agents, selected, sessionsByAgent, onSelect }: St
             <button
               key={agent.name}
               type="button"
-              className={`search-item sidebar-item stats-agent-item${active ? " active" : ""}`}
+              className={`sidebar-item stats-agent-item${active ? " active" : ""}`}
               title={agent.description || agent.name}
               aria-current={active ? "true" : undefined}
               onClick={() => onSelect(agent.name)}

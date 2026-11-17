@@ -21,9 +21,13 @@
 - `.page-scroll`：页面级滚动主体（统一留白、居中与滚动条占位）；`.page-section` 提供分区之间的默认间距。
 - `.page-heading`：页面标题区；`.page-heading-intro`、`.page-heading-spaced`、`.page-heading-actions` 分别负责标题列、标题后间距与右侧操作组。
 - `.section-heading`：分区标题行（标题 + 计数/提示）；`.section-heading-ruled` 追加细分隔线，`.section-count` 是计数徽标。
-- `.sidebar-row`：侧栏单行控件与选中态，`.sidebar-item` 用于带副标题的列表；行内图标按钮使用 `.icon-btn.compact`。
+- `.sidebar-row`：侧栏单行控件与选中态；行内图标按钮使用 `.icon-btn.compact`。
+- `.sidebar-item`：侧栏详细行（hover / 选中 / 焦点），默认横排，`.stacked` 改成两行；`.sidebar-item-title` / `.sidebar-item-meta` 是行内标题与元信息。列表里的加载与无结果用 `.list-status`。
 - `.action-menu` / `.action-menu-item`：操作菜单外壳与高亮行。命令面板和文件快开使用 `.quick-picker`、`.quick-picker-input`、`.quick-picker-results` 和 `.quick-picker-item`。
 - `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板空态复用 `RightRailEmpty`。
+- `.segmented` / `.segmented-item`：互斥的视图或范围切换（统计范围、步骤类型、设置分栏、筛选 tab）；选中态统一是 accent-soft。功能样式只保留宽度、网格与密度。
+- `.notice`：提示条（默认危险色），tone 用 `.warn` / `.ok` / `.info`；`.compact` 是面板内的窄条，`.banner` 是贴容器边缘的整行横幅。
+- `.meta-row`：一行灰色元信息，只用 gap 排版，需要 `·` 分隔时加 `.sep`。`.status-dot` 是状态点，tone 用 `.ok` / `.warn` / `.danger` / `.accent` / `.muted`，`.halo` 加光晕。
 - `.empty-state`：完整空状态（图标 + 标题 + 说明）；默认密度用于页面/主区，`.compact` 用于侧栏/右栏/检查器，`.fill` 撑满父容器。图标直接写 `.icon-tile`，尺寸与配色由 `.empty-state` 决定。`.empty-card` 是带虚线边框的空状态卡片（`.compact` 为横向紧凑变体）。
 - `.icon-tile`：方形图标容器；通过 `--tile-size`、`--tile-icon-size` 指定容器和图标尺寸，功能样式负责颜色、边框和圆角。
 - 标签族只有两个基类：`.badge`（状态/角色，sans）与 `.tag`（等宽标识）；`.pill` 换胶囊圆角，`.mono` 让 badge 用等宽字体，语义色用 `.neutral` / `.ok` / `.warn` / `.danger` / `.accent`。计数用 `.count-badge`。不要再新增 `*-badge` / `*-pill` / `*-tag` 之类的功能级变体。

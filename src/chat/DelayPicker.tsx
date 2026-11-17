@@ -45,19 +45,19 @@ export default function DelayPicker({ value, onChange }: Props) {
   return <div className="delay-picker">
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" className={`delay-trigger${selected ? " active" : ""}`} aria-label={selected ? t("chat.setDelayWithValue", { minutes: value }) : t("chat.setDelay")} title={t("chat.setDelay")}>
+        <button type="button" className={`composer-trigger delay-trigger${selected ? " active" : ""}`} aria-label={selected ? t("chat.setDelayWithValue", { minutes: value }) : t("chat.setDelay")} title={t("chat.setDelay")}>
           <IconClock size={16} />{selected && <span>{t("chat.delayShort", { minutes: value })}</span>}
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content ref={setPanel} className="delay-panel" side="top" align="end" sideOffset={8} collisionPadding={8}>
+        <Popover.Content ref={setPanel} className="composer-popover delay-panel" side="top" align="end" sideOffset={8} collisionPadding={8}>
           <div className="delay-panel-title">{t("chat.sendLater")}</div>
           <div className="delay-presets">
             {[5, 15, 60].map(minutes => <button type="button" key={minutes} className={Number(value) === minutes ? "active" : ""} onClick={() => { onChange(String(minutes)); setOpen(false); }}>{minutes === 60 ? t("chat.oneHour") : t("chat.minutesShort", { count: minutes })}</button>)}
           </div>
-          <label className="delay-custom"><span>{t("chat.minutes")}</span><input type="number" min="1" max="43200" step="1" value={value === "0" ? "" : value} aria-label={t("chat.delayMinutesAria")} aria-invalid={value !== "0" && (!Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 43200)} onChange={event => onChange(event.target.value)} onBlur={() => { if (!value.trim()) onChange("0"); }} /></label>
+          <label className="delay-custom"><span>{t("chat.minutes")}</span><input className="text-input" type="number" min="1" max="43200" step="1" value={value === "0" ? "" : value} aria-label={t("chat.delayMinutesAria")} aria-invalid={value !== "0" && (!Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 43200)} onChange={event => onChange(event.target.value)} onBlur={() => { if (!value.trim()) onChange("0"); }} /></label>
           <div className="delay-dial-row">
-            <label>MAX <input type="number" min="5" max="360" value={maxInput} aria-label={t("chat.maxDialMinutes")} onChange={event => setMaxInput(event.target.value)} onBlur={() => { const n = Number(maxInput); if (maxInput.trim() && Number.isFinite(n)) setLimit(n); else setMaxInput(String(max)); }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>
+            <label>MAX <input className="text-input" type="number" min="5" max="360" value={maxInput} aria-label={t("chat.maxDialMinutes")} onChange={event => setMaxInput(event.target.value)} onBlur={() => { const n = Number(maxInput); if (maxInput.trim() && Number.isFinite(n)) setLimit(n); else setMaxInput(String(max)); }} onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }} /></label>
             <span>{t("chat.dragDialHint")}</span>
             <DelayDial minutes={Number(value) || 0} maxMinutes={max} onMaxChange={setLimit} label={t("chat.adjustDelay")} hint={t("chat.adjustDelayHint")} onChange={n => onChange(String(n))} />
           </div>

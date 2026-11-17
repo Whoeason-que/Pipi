@@ -69,14 +69,6 @@
   white-space: nowrap;
 }
 
-.history-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-}
-
 .history-hash {
   font-family: var(--font-mono);
 }

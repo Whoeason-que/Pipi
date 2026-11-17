@@ -3,40 +3,15 @@
    侧栏（位于全局 sidebar 内）
    ========================================================================== */
 
+/* 外观与选中态由 .segmented 拥有；侧栏里三个筛选项等分且更紧凑。 */
 .forum-sidebar-filter-tabs {
-  display: flex;
-  gap: 2px;
   margin: 0 4px 6px;
-  padding: 2px;
-  border-radius: 4px;
-  background: var(--hover);
 }
 
 .forum-sidebar-tab {
   flex: 1;
-  height: 22px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  font-size: 11px;
-  cursor: pointer;
-  transition: background var(--motion-fast), color var(--motion-fast);
-}
-
-.forum-sidebar-tab:hover,
-.forum-tab:hover { color: var(--fg); }
-
-.forum-sidebar-tab.active {
-  background: var(--card);
-  color: var(--fg);
-  font-weight: 600;
-  box-shadow: var(--card-shadow);
-}
-
-.search-item.forum-sidebar-item {
-  gap: 3px;
-  padding: 6px 8px;
-  border-radius: 4px;
+  min-height: 22px;
+  padding: 0;
 }
 
 .forum-item-row {
@@ -52,7 +27,7 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  color: var(--text);
+  color: var(--fg);
   font-size: 13px;
   font-weight: 500;
 }
@@ -69,11 +44,8 @@
   white-space: nowrap;
 }
 
-.forum-item-state { width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; }
-
-.forum-item-state.open { background: var(--ok); box-shadow: 0 0 0 2px var(--ok-soft); }
-
-.forum-item-state.closed { background: var(--faint); opacity: .55; }
+/* 尺寸与配色由 .status-dot 拥有；侧栏更密，点缩到 5px。 */
+.forum-item-state { --dot-size: 5px; }
 
 .forum-item-author { max-width: 86px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 
@@ -95,6 +67,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: var(--row-height);
   padding: 8px 12px;
   color: var(--danger);
   font-size: var(--text-sm);
@@ -158,7 +131,7 @@
 
 .forum-hero-title {
   margin: 0;
-  color: var(--text);
+  color: var(--fg);
   font-size: var(--text-title);
   font-weight: 600;
   line-height: 1.35;
@@ -195,7 +168,7 @@
 
 .forum-avatar-icon.subagent { background: var(--avatar-rose); color: var(--avatar-rose-fg); }
 
-.forum-author-name { color: var(--text); font-weight: 600; }
+.forum-author-name { color: var(--fg); font-weight: 600; }
 
 .forum-hero-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 
@@ -219,7 +192,7 @@
 
 .forum-post-author-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
-.forum-post-author-name { color: var(--text); font-size: var(--text-md); font-weight: 600; }
+.forum-post-author-name { color: var(--fg); font-size: var(--text-md); font-weight: 600; }
 
 .forum-post-actions-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
@@ -249,7 +222,7 @@
 }
 
 .forum-post-markdown {
-  color: var(--text);
+  color: var(--fg);
   font-size: var(--text-body);
   line-height: 1.75;
   word-break: break-word;
@@ -273,22 +246,12 @@
 .forum-reply-header,
 .forum-editor-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-.forum-reply-title { color: var(--text); font-size: var(--text-body); font-weight: 600; }
+.forum-reply-title { color: var(--fg); font-size: var(--text-body); font-weight: 600; }
 
-.forum-tabs { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--hover); }
+/* 外观与选中态由 .segmented 拥有。 */
+.forum-tabs { flex-shrink: 0; }
 
-.forum-tab {
-  padding: 3px 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  cursor: pointer;
-  transition: background var(--motion-fast), color var(--motion-fast);
-}
-
-.forum-tab.active { background: var(--card); color: var(--fg); font-weight: 500; box-shadow: var(--card-shadow); }
+.forum-tab { padding: 0 10px; }
 
 .forum-reply-textarea,
 .forum-textarea { padding: 12px 14px; resize: vertical; font-size: var(--text-body); }

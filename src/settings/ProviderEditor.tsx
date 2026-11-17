@@ -69,7 +69,7 @@ export function PresetPicker({ existingIds, onPick, onCancel }: PresetPickerProp
           }}
         />
         {error && (
-          <div className="form-warning">
+          <div className="notice warn">
             {error}
             <button type="button" className="link" onClick={reload}>
               {t("common.retry")}
@@ -225,7 +225,7 @@ export function ProviderForm({ initial, preset, existingIds, onSave, onCancel }:
         </div>
       </div>
       {idTaken && (
-        <div className="form-warning">
+        <div className="notice warn">
           {t("settings.idTaken", { id })}
         </div>
       )}

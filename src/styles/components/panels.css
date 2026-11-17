@@ -19,8 +19,8 @@
   transform: translateX(-50%);
   background: transparent;
   transition:
-    background 0.12s,
-    width 0.12s;
+    background var(--motion-fast),
+    width var(--motion-fast);
 }
 
 .resize-handle:hover::after,
@@ -31,6 +31,13 @@
 
 .resize-handle:focus-visible {
   outline: none;
+}
+
+/* 右侧栏的拖拽条与栏体同色：静止时无接缝，悬停才浮出强调线。
+   左栏的对应规则在 navigation.css；自动化右栏用自己的 --panel。 */
+.resize-handle.inspector-resize,
+.resize-handle.right-rail-resize {
+  background: var(--nav-bg);
 }
 
 body.resizing,
@@ -67,7 +74,7 @@ body.resizing * {
   position: fixed;
   inset: 0;
   z-index: 29;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--scrim-light);
   border: 0;
   cursor: pointer;
 }
@@ -86,11 +93,12 @@ body.resizing * {
   background: var(--nav-bg);
 }
 
+/* 面板头与页面工具栏同高，换页时顶栏不会跳。 */
 .right-rail-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 68px;
+  min-height: var(--toolbar-height);
   padding: 0 var(--space-3) 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   flex-shrink: 0;
@@ -150,9 +158,9 @@ body.resizing * {
   color: var(--fg);
 }
 
+/* 选中态只用底色与前景色，不再画底部强调线（那条 2px accent 太抢眼）。 */
 .panel-tab.active {
   background: var(--accent-soft);
-  box-shadow: inset 0 -2px var(--accent);
   color: var(--fg);
 }
 

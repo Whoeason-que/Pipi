@@ -18,38 +18,12 @@
   display: block;
 }
 
-.itabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line-soft);
-  padding: 10px 10px;
-  flex-shrink: 0;
-}
-
+/* 外观与选中态由 .panel-tab 拥有；文本 tab 等分占满一行。 */
 .itab {
   flex: 1;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
+  padding: 0 var(--space-1);
   font-family: inherit;
   font-size: var(--text-md);
-  color: var(--muted);
-  padding: 7px 4px;
-  white-space: nowrap;
-  border-radius: var(--r-sm);
-  transition:
-    color 0.13s,
-    background 0.13s;
-}
-
-.itab:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-.itab.active {
-  color: var(--accent-text);
-  background: var(--accent-soft);
 }
 
 .ipanels {
@@ -332,7 +306,7 @@
 
 .state-field-value {
   min-width: 0;
-  color: var(--text);
+  color: var(--fg);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
   user-select: text;
@@ -495,7 +469,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text);
+  color: var(--fg);
   font-family: var(--font-mono);
 }
 
@@ -545,11 +519,12 @@
   cursor: default;
 }
 
+/* 面板头与页面工具栏同高，切换 tab / 换页时顶栏不会跳。 */
 .inspector-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 68px;
+  min-height: var(--toolbar-height);
   gap: 10px;
   padding: 0 var(--space-3) 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
@@ -562,7 +537,6 @@
 .inspector-head-tabs {
   justify-content: flex-start;
   align-items: center;
-  min-height: var(--toolbar-height);
   height: auto;
   padding: 10px;
   gap: 8px;
@@ -612,11 +586,6 @@
 }
 
 @media (max-width: 520px) {
-  .itabs {
-    gap: 2px;
-    padding-inline: 6px;
-  }
-
   .itab {
     padding-inline: 2px;
     font-size: var(--text-xs);
@@ -699,18 +668,9 @@
 
 .subagent-run.active { background: var(--accent-soft); color: var(--fg); }
 
+/* 尺寸与配色由 .status-dot 拥有；这里只对齐两行标题的首行。 */
 .subagent-dot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
   margin-top: 6px;
-  border-radius: 50%;
-  background: var(--line-2);
-}
-
-.subagent-dot.running {
-  background: var(--ok);
-  box-shadow: 0 0 0 3px var(--ok-soft);
 }
 
 .subagent-run-main {
@@ -727,14 +687,7 @@
   font-weight: 550;
 }
 
-.subagent-run-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  color: var(--faint);
-  font-size: 10.5px;
-}
-
+/* 布局与排版由 .meta-row 拥有。 */
 .subagent-preview-head {
   display: flex;
   align-items: center;
@@ -761,13 +714,9 @@
 
 .subagent-status.running { color: var(--ok); }
 
+/* 与标题之间留 10px；其余由 .meta-row 拥有。 */
 .subagent-preview-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
   margin-bottom: 10px;
-  color: var(--faint);
-  font-size: 10.5px;
 }
 
 .subagent-preview-body {
@@ -990,21 +939,7 @@
   color: var(--danger);
 }
 
-.browser-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 0;
-  padding: 7px 9px;
-  border: 1px solid var(--danger-border);
-  border-radius: var(--r-sm);
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: var(--text-xs);
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
+/* 外观由 .notice.compact 拥有。 */
 .browser-error svg {
   flex-shrink: 0;
   margin-top: 1px;

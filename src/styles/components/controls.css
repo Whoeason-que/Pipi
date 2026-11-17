@@ -326,6 +326,44 @@
   height: var(--tile-icon-size);
 }
 
+/* 元信息行：一行灰色小字。只用 gap 排版；需要 “·” 分隔时加 .sep。 */
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  color: var(--faint);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.meta-row.sep > * + *::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--line-2);
+}
+
+/* 状态点：尺寸由 --dot-size 决定，tone 决定颜色。 */
+.status-dot {
+  --dot-size: 6px;
+  flex-shrink: 0;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.status-dot.ok { background: var(--ok); }
+.status-dot.warn { background: var(--warn); }
+.status-dot.danger { background: var(--danger); }
+.status-dot.accent { background: var(--accent); }
+.status-dot.muted { opacity: .55; }
+
+.status-dot.halo.ok { box-shadow: 0 0 0 3px var(--ok-soft); }
+.status-dot.halo.warn { box-shadow: 0 0 0 3px var(--warn-soft); }
+.status-dot.halo.danger { box-shadow: 0 0 0 3px var(--danger-soft); }
+
 /* 未读/有内容的角标点，位置由宿主组件决定。 */
 .tab-dot {
   width: 5px;
@@ -339,7 +377,7 @@
   display: block;
   flex-shrink: 0;
   transform-origin: center;
-  transition: transform 0.16s;
+  transition: transform var(--motion-fast);
 }
 
 .disclosure-chevron.open {
@@ -538,6 +576,47 @@
   text-align: center;
 }
 
+/* 分段控件：互斥的视图/范围切换。选中态与 .panel-tab / .sidebar-row 一致用 accent-soft，
+   功能样式只保留布局（宽度、网格、密度），不再各写一套背景与选中态。 */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--stripe);
+}
+
+.segmented-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.segmented-item:hover:not(:disabled):not(.active) { color: var(--fg); }
+
+.segmented-item.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.segmented-item:disabled { opacity: .45; cursor: not-allowed; }
+
 .link {
   background: transparent;
   border: 0;
@@ -546,7 +625,7 @@
   font-size: var(--text-md);
   cursor: pointer;
   padding: 0;
-  transition: color 0.13s;
+  transition: color var(--motion-fast);
 }
 
 .link:hover {

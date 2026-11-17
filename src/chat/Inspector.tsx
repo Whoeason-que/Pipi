@@ -308,7 +308,7 @@ export default function Inspector({
       ) : (
         <Tabs.Root className="tablist-host" value={tab} onValueChange={(next) => setTab(next as InspectorTab)}>
           <Tabs.List
-            className="itabs"
+            className="right-rail-tabs"
             aria-label={t("inspector.viewsLabel")}
           >
             {tabs.map((item) => (
@@ -317,7 +317,7 @@ export default function Inspector({
                 value={item.id}
                 id={`itab-${item.id}`}
                 aria-controls={`ipanel-${item.id}`}
-                className={`itab${tab === item.id ? " active" : ""}`}
+                className={`panel-tab itab${tab === item.id ? " active" : ""}`}
               >
                 {getInspectorTabLabel(item.id, t)}
               </Tabs.Trigger>
