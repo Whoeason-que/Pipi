@@ -71,7 +71,10 @@ export default function App() {
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [showArchivedSessions, setShowArchivedSessions] = useState(false);
   const [chatKey, setChatKey] = useState(0);
-  const [activeSession, setActiveSession] = useState<SessionInfoView | null>(null);
+  const activeSessionRef = useRef<SessionInfoView | null>(null);
+  const setActiveSession = useCallback((info: SessionInfoView | null) => {
+    activeSessionRef.current = info;
+  }, []);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 860px)").matches);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -87,10 +90,8 @@ export default function App() {
   const [confirmState, setConfirmState] = useState<ConfirmRequest | null>(null);
   const selected = "agentName" in view ? view.agentName : null;
   const selectedRef = useRef<string | null>(selected);
-  const activeSessionRef = useRef(activeSession);
   viewRef.current = view;
   selectedRef.current = selected;
-  activeSessionRef.current = activeSession;
   viewedSessionRef.current = view.kind === "chat"
     ? { agentName: view.agentName, sessionId: view.sessionId }
     : null;

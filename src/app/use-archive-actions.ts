@@ -25,7 +25,7 @@ export interface ArchiveActionOptions {
   invalidateNavigation: () => void;
   viewRef: { current: AppView };
   onNavigate: (view: AppView) => void;
-  setActiveSession: Dispatch<SetStateAction<SessionInfoView | null>>;
+  setActiveSession: (info: SessionInfoView | null) => void;
   forgetRunningSession: (agentName: string, sessionId: string) => void;
   forgetRunningAgent: (agentName: string) => void;
   forgetNavigationSession: (agentName: string, sessionId: string) => void;

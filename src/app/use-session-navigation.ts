@@ -9,7 +9,7 @@ export interface SessionNavigationOptions {
   activeSessionRef: { current: SessionInfoView | null };
   onOpenChat: (agentName: string, sessionId: string | null, temporary?: boolean) => void;
   setSidebarOpen: Dispatch<SetStateAction<boolean>>;
-  setActiveSession: Dispatch<SetStateAction<SessionInfoView | null>>;
+  setActiveSession: (info: SessionInfoView | null) => void;
   setChatKey: Dispatch<SetStateAction<number>>;
 }
 
