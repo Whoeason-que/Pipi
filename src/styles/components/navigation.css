@@ -299,11 +299,11 @@
     transition: transform 0.2s ease;
     box-shadow: var(--shadow);
     /* 抽屉从顶栏下沿开始，否则标题行会被顶栏盖住。 */
-    top: calc(var(--safe-top) + var(--titlebar-height));
+    top: calc(var(--safe-top) + var(--header-height));
     left: var(--rail-width);
     z-index: 42;
     width: min(320px, calc(100vw - var(--rail-width) - 16px));
-    height: calc(100dvh - var(--safe-top) - var(--titlebar-height));
+    height: calc(100dvh - var(--safe-top) - var(--header-height));
     padding-top: 0;
   }
 
@@ -339,7 +339,7 @@
     border: 0;
     cursor: pointer;
     touch-action: none;
-    top: calc(var(--safe-top) + var(--titlebar-height));
+    top: calc(var(--safe-top) + var(--header-height));
     left: 0;
     z-index: 41;
   }
@@ -349,7 +349,7 @@
     position: fixed;
     left: 0;
     /* 图标栏从顶栏下沿开始，否则第一个图标会被顶栏压住。 */
-    top: calc(var(--safe-top) + var(--titlebar-height));
+    top: calc(var(--safe-top) + var(--header-height));
     bottom: 0;
     z-index: 42;
     width: var(--rail-width);
@@ -378,8 +378,8 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  height: var(--toolbar-height);
-  min-height: var(--toolbar-height);
+  height: var(--header-height);
+  min-height: var(--header-height);
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
 }
@@ -440,9 +440,9 @@
   /* 窄屏页头仍是紧凑操作条：标题占剩余空间，按钮组需要时换到下一行。 */
 
   .screen-header {
-    padding: 8px 12px;
+    padding: 5px 12px;
     height: auto;
-    min-height: 52px;
+    min-height: var(--header-height);
     flex-wrap: wrap;
     gap: 6px;
   }
@@ -498,8 +498,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--titlebar-height);
-  min-height: var(--titlebar-height);
+  height: var(--header-height);
+  min-height: var(--header-height);
   background: var(--rail-bg);
   border-bottom: 1px solid var(--nav-divider);
   user-select: none;
@@ -525,7 +525,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 30px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--r-sm);
@@ -668,6 +668,12 @@
   padding: 0 8px;
 }
 
+/* 顶栏内的图标按钮与菜单、命令中心同高，避免一排控件高低不齐。 */
+.app-titlebar .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+
 .app-titlebar .navigation-toggle,
 .titlebar-right-toggle {
   flex-shrink: 0;
@@ -700,7 +706,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 30px;
   max-width: 360px;
   width: 100%;
   padding: 0 8px;
@@ -758,7 +764,7 @@
   }
 
   .titlebar-menu-item {
-    height: 28px;
+    height: 30px;
     padding: 0 6px;
   }
 

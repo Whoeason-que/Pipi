@@ -88,9 +88,8 @@
   --compact-icon-button-size: 22px;
   --icon-sm: 14px;
   --icon: 16px;
-  /* 列头与页面工具栏：与顶栏同高，左中右三栏的 header 连成一条线。 */
-  --toolbar-height: 40px;
-  --titlebar-height: 40px;
+  /* 顶栏与左中右三列列头共用同一高度：四者连成一条线。 */
+  --header-height: 48px;
   --motion-fast: 140ms;
   --motion-slow: 240ms;
   --focus-ring: 0 0 0 3px var(--accent-soft);

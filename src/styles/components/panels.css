@@ -336,11 +336,11 @@ body.resizing * {
   .right-rail {
     position: fixed;
     /* 抽屉从顶栏下沿开始，否则自己的头部被顶栏盖住。 */
-    top: calc(var(--safe-top) + var(--titlebar-height));
+    top: calc(var(--safe-top) + var(--header-height));
     right: 0;
     bottom: 0;
     width: min(360px, 90vw);
-    height: calc(100dvh - var(--safe-top) - var(--titlebar-height));
+    height: calc(100dvh - var(--safe-top) - var(--header-height));
     z-index: 47;
     border-radius: 0;
     box-shadow: var(--shadow);
@@ -374,8 +374,8 @@ body.resizing * {
     box-shadow: var(--shadow);
     transform: translateX(100%);
     transition: transform 0.2s ease;
-    top: calc(var(--safe-top) + var(--titlebar-height));
-    height: calc(100dvh - var(--safe-top) - var(--titlebar-height));
+    top: calc(var(--safe-top) + var(--header-height));
+    height: calc(100dvh - var(--safe-top) - var(--header-height));
     padding-top: 0;
     z-index: 45;
   }

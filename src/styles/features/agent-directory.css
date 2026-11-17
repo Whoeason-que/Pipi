@@ -305,7 +305,7 @@
   user-select: text;
 }
 
-/* 页头里的 Agent 头像：与 40px 列头同高，不再用大标题区的 58px。 */
+/* 页头里的 Agent 头像：按列头高度收小，不再用大标题区的 58px。 */
 .screen-header .overview-avatar {
   width: 28px;
   height: 28px;
