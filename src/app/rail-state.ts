@@ -59,11 +59,6 @@ export interface RailOpenOptions {
   serialize?: (open: boolean) => string;
   /** 是否写 storage（test 模式传 false）；默认 true。 */
   persist?: boolean;
-  /**
-   * 窄屏时是否也写 storage；默认 true（保持 generic rail 的既有行为）。
-   * 传 false 时，进入/离开窄屏不会覆盖宽屏下的开合偏好。
-   */
-  persistWhenNarrow?: boolean;
 }
 
 export interface RailOpenController {
@@ -73,16 +68,15 @@ export interface RailOpenController {
   close: () => void;
 }
 
-/** 右栏开合：唯一的初始化/持久化策略。 */
+/**
+ * 右栏开合：唯一的初始化/持久化策略。
+ *
+ * 窄屏是抽屉：窄屏下的开合不写入 storage，避免用户临时拉窄窗口就覆盖
+ * 宽屏下的偏好（重挂/重载后应恢复宽屏的选择）。
+ */
 export function useRailOpen(
   narrow: boolean,
-  {
-    storageKey,
-    initial,
-    serialize = String,
-    persist = true,
-    persistWhenNarrow = true,
-  }: RailOpenOptions,
+  { storageKey, initial, serialize = String, persist = true }: RailOpenOptions,
 ): RailOpenController {
   const [open, setOpenState] = useState(() => initial(narrow));
   const openRef = useRef(open);
@@ -95,11 +89,11 @@ export function useRailOpen(
   const setOpen = useCallback(
     (next: boolean) => {
       setOpenState(next);
-      if (persist && (persistWhenNarrow || !narrowRef.current)) {
+      if (persist && !narrowRef.current) {
         writeRailOpen(storageKey, next, serializeRef.current);
       }
     },
-    [persist, persistWhenNarrow, storageKey],
+    [persist, storageKey],
   );
   const close = useCallback(() => setOpen(false), [setOpen]);
   const toggle = useCallback(() => setOpen(!openRef.current), [setOpen]);

@@ -156,7 +156,6 @@ export default function ChatView({
         : !narrow && readRailOpen("pipi-inspector-open", false, raw => raw === "1"),
     serialize: (open) => (open ? "1" : "0"),
     persist: !isTest,
-    persistWhenNarrow: false,
   });
   const inspectorOpen = inspectorRail.open;
   const setInspectorOpen = inspectorRail.setOpen;
