@@ -61,11 +61,7 @@
   overflow: hidden;
 }
 
-/* 左栏拖拽条与侧栏同色：静止时看不出接缝，只有悬停/聚焦才浮出强调线。
-   选择器带上 .resize-handle，压过 panels.css 里通用的透明底。 */
-.resize-handle.sidebar-resize {
-  background: var(--nav-bg);
-}
+/* 左栏拖拽条保持透明（panels.css 的通用底），只在悬停/聚焦时浮出强调线。 */
 
 /* 单行树节点与列表项使用同一密度、选中态和焦点。 */
 .sidebar-row {
