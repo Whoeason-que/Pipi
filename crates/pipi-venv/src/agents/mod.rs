@@ -27,8 +27,8 @@ pub use archive::{
     archive_agent, delete_agent, delete_archived_agent, list_archived_agents, restore_agent,
 };
 pub use contract::{
-    AgentInstruction, AgentMaterial, DEFAULT_AGENT_CONTRACT, DEFAULT_HARNESS_DIR, agent_material,
-    collect_contract_layers,
+    AgentInstruction, AgentMaterial, ContractLayers, DEFAULT_AGENT_CONTRACT, DEFAULT_HARNESS_DIR,
+    agent_material, collect_contract_layers, contract_layers,
 };
 pub use files::{
     AgentEditableFiles, list_agent_editable_files, memory_index, read_agent_file, write_agent_file,

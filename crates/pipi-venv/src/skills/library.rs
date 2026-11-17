@@ -10,8 +10,7 @@ use crate::agents;
 
 use crate::skills::agent_skills::{declared_context, declared_status, read_lock_lossy};
 use crate::skills::model::{
-    AgentSkillStatus, SkillLibrary, SkillUsage, SkillVerify, SkillVerifyStatus, SkillVersion,
-    StoreSkill,
+    SkillLibrary, SkillUsage, SkillVerify, SkillVerifyStatus, SkillVersion, StoreSkill,
 };
 
 /// 全局 store 一览（索引 + 内容目录存在性 + 当前版本描述）。
@@ -128,17 +127,12 @@ pub fn skill_usage(name: &str) -> Result<Vec<SkillUsage>, String> {
         let only = filter.and_then(|skills| skills.only.as_deref());
         let exclude = filter.and_then(|skills| skills.exclude.as_deref());
         let (lock, _lock_error) = read_lock_lossy(&context.lock_path);
-        let (status, _entry, _dir) = declared_status(name, &lock, only, exclude)?;
-        let filter_hit = if status == AgentSkillStatus::Filtered {
-            crate::av::skills::skill_name_filter_reason(name, only, exclude)?
-        } else {
-            None
-        };
+        let check = declared_status(name, &lock, only, exclude)?;
         usage.push(SkillUsage {
             agent_name: def.name.clone(),
             enabled: true,
-            status: Some(status),
-            filter: filter_hit,
+            status: Some(check.status),
+            filter: check.filter,
             declared_by: context.declared_by,
         });
     }

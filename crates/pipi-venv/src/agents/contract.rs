@@ -241,6 +241,38 @@ pub fn collect_contract_layers(
     Ok((agent_layer, project_layers))
 }
 
+/// Agent 的契约层集合与派生路径。workspace 先 canonicalize（与工具上下文
+/// 同口径），Agent 目录也以 canonical 形式返回。
+pub struct ContractLayers {
+    pub agent: Option<crate::av::Layer>,
+    pub project: Vec<crate::av::Layer>,
+    pub agent_dir: PathBuf,
+    pub agent_contract_path: PathBuf,
+    pub agent_contract_exists: bool,
+}
+
+/// 会话启动与技能页共用的层组装：同一份 workspace canonicalize、同一份发现结果。
+pub fn contract_layers(def: &AgentDefinition) -> Result<ContractLayers, String> {
+    let workspace = def
+        .resolve_workspace()
+        .map(|workspace| fs::canonicalize(&workspace).unwrap_or(workspace));
+    let (agent, project) = collect_contract_layers(def, workspace.as_deref())?;
+    let dir = def
+        .dir()
+        .ok_or_else(|| format!("无法定位 Agent 目录（{}）", def.name))?;
+    let agent_dir = fs::canonicalize(&dir)
+        .map_err(|e| format!("无法规范化 Agent 目录 {}: {e}", dir.display()))?;
+    let agent_contract_path = dir.join(crate::av::discovery::AGENT_TOML_FILENAME);
+    let agent_contract_exists = agent_contract_path.is_file();
+    Ok(ContractLayers {
+        agent,
+        project,
+        agent_dir,
+        agent_contract_path,
+        agent_contract_exists,
+    })
+}
+
 pub(super) fn layer_path_dir(layer: &crate::av::Layer) -> PathBuf {
     layer
         .path
@@ -462,6 +494,42 @@ mod tests {
 
         // 回归到最初的症状：准备阶段此前会因重复层的 memory 声明失败。
         crate::agents::prepare_agent(&def).expect("默认 workspace 必须能完成准备");
+
+        pipi_test_support::set_env_var("HOME", previous_home);
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    /// 技能页与会话启动共用 `contract_layers`：符号链接 workspace 也按 canonical
+    /// 路径发现项目层（否则两侧看到的层集合会不一致）。
+    #[cfg(unix)]
+    #[test]
+    fn contract_layers_canonicalizes_a_symlinked_workspace() {
+        let _guard = HOME_LOCK.lock().unwrap();
+        let home = pipi_test_support::temp_dir("pipi-agent-workspace-link");
+        let previous_home = std::env::var("HOME").unwrap();
+        pipi_test_support::set_env_var("HOME", &home);
+
+        let name = format!("workspace-link-{}", pipi_protocol::new_id());
+        let mut def = create_agent(&name, "", None, None, None, None).unwrap();
+        let repo = home.join("repo");
+        let workspace = repo.join("sub");
+        fs::create_dir_all(&workspace).unwrap();
+        fs::create_dir_all(repo.join(".git")).unwrap();
+        fs::write(
+            repo.join("agent.toml"),
+            "schema = 1\n[resources]\ninstructions = []\n[resources.skills]\nsources = []\n",
+        )
+        .unwrap();
+        let link = home.join("workspace-link");
+        std::os::unix::fs::symlink(&workspace, &link).unwrap();
+        def.workspace = Some(link.display().to_string());
+
+        let layers = contract_layers(&def).unwrap();
+        assert_eq!(layers.project.len(), 1, "{:?}", layers.project);
+        assert_eq!(
+            layers.project[0].path,
+            fs::canonicalize(repo.join("agent.toml")).unwrap()
+        );
 
         pipi_test_support::set_env_var("HOME", previous_home);
         let _ = fs::remove_dir_all(&home);

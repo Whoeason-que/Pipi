@@ -1,7 +1,6 @@
 //! 单个 Agent 的技能启用视图：契约层与 `use` 声明解析、解析锁读取、声明状态
 //! 判定与可启用清单。
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::av::store::{self, SKILL_LOCK_FILENAME, SkillLock, SkillLockEntry};
@@ -26,41 +25,30 @@ pub(super) struct DeclaredContext {
 }
 
 pub(super) fn declared_context(def: &AgentDefinition) -> Result<DeclaredContext, String> {
-    let workspace = def.resolve_workspace();
-    let (agent_layer, project_layers) = agents::collect_contract_layers(def, workspace.as_deref())?;
-    let dir = def
-        .dir()
-        .ok_or_else(|| format!("无法定位 Agent 目录（{}）", def.name))?;
-    let canonical_dir = fs::canonicalize(&dir)
-        .map_err(|e| format!("无法规范化 Agent 目录 {}: {e}", dir.display()))?;
-    let agent_contract_path = dir.join(crate::av::discovery::AGENT_TOML_FILENAME);
-    let agent_contract_exists = agent_contract_path.is_file();
-
-    let mut layers: Vec<crate::av::Layer> = Vec::new();
-    if let Some(layer) = agent_layer {
+    let contract = agents::contract_layers(def)?;
+    let mut layers: Vec<crate::av::Layer> = Vec::with_capacity(contract.project.len() + 1);
+    if let Some(layer) = contract.agent {
         layers.push(layer);
     }
-    layers.extend(project_layers);
+    layers.extend(contract.project);
 
     let mut context = DeclaredContext {
-        contract_path: agent_contract_path.clone(),
-        lock_path: dir.join(SKILL_LOCK_FILENAME),
+        contract_path: contract.agent_contract_path.clone(),
+        lock_path: contract.agent_dir.join(SKILL_LOCK_FILENAME),
         names: Vec::new(),
         declared_by: None,
         declared_by_path: None,
         declares_in_project: false,
-        agent_contract_path,
-        agent_contract_exists,
+        agent_contract_path: contract.agent_contract_path,
+        agent_contract_exists: contract.agent_contract_exists,
         layers,
     };
     // winning_use 借用 layers；先把结果取成 owned 值再改 context
     let winner = crate::av::store::winning_use(&context.layers).map(|declared| {
-        let kind = if declared.layer.path.parent() == Some(canonical_dir.as_path()) {
-            "agent"
-        } else if declared.layer.label == crate::av::discovery::AGENT_LOCAL_TOML_FILENAME {
-            "project-local"
-        } else {
-            "project"
+        let kind = match declared.layer.kind {
+            crate::av::LayerKind::Agent => "agent",
+            crate::av::LayerKind::ProjectLocal => "project-local",
+            crate::av::LayerKind::Project => "project",
         };
         (
             declared.layer.path.clone(),
@@ -93,6 +81,14 @@ pub(super) fn read_lock_lossy(path: &Path) -> (SkillLock, Option<String>) {
     }
 }
 
+/// 已声明技能的状态与解析结果：一次读 SKILL.md、一次编译过滤器。
+pub(super) struct DeclaredCheck {
+    pub(super) status: AgentSkillStatus,
+    pub(super) entry: Option<SkillLockEntry>,
+    pub(super) meta: Option<crate::av::SkillMeta>,
+    pub(super) filter: Option<String>,
+}
+
 /// 已声明技能的状态判定（与会话启动同一套判据，只做廉价检查）。
 ///
 /// 顺序：锁记录 → store 内容 → SKILL.md → only/exclude 过滤。
@@ -101,20 +97,43 @@ pub(super) fn declared_status(
     lock: &SkillLock,
     only: Option<&[String]>,
     exclude: Option<&[String]>,
-) -> Result<(AgentSkillStatus, Option<SkillLockEntry>, Option<PathBuf>), String> {
-    let Some(entry) = lock.get(name) else {
-        return Ok((AgentSkillStatus::Unresolved, None, None));
+) -> Result<DeclaredCheck, String> {
+    let Some(entry) = lock.get(name).cloned() else {
+        return Ok(DeclaredCheck {
+            status: AgentSkillStatus::Unresolved,
+            entry: None,
+            meta: None,
+            filter: None,
+        });
     };
     let Some(dir) = content_dir(name, &entry.content_hash) else {
-        return Ok((AgentSkillStatus::Missing, Some(entry.clone()), None));
+        return Ok(DeclaredCheck {
+            status: AgentSkillStatus::Missing,
+            entry: Some(entry),
+            meta: None,
+            filter: None,
+        });
     };
-    if crate::av::skills::read_skill_meta(&dir).is_none() {
-        return Ok((AgentSkillStatus::Broken, Some(entry.clone()), Some(dir)));
-    }
-    if crate::av::skills::skill_name_filter_reason(name, only, exclude)?.is_some() {
-        return Ok((AgentSkillStatus::Filtered, Some(entry.clone()), Some(dir)));
-    }
-    Ok((AgentSkillStatus::Ready, Some(entry.clone()), Some(dir)))
+    let Some(meta) = crate::av::skills::read_skill_meta(&dir) else {
+        return Ok(DeclaredCheck {
+            status: AgentSkillStatus::Broken,
+            entry: Some(entry),
+            meta: None,
+            filter: None,
+        });
+    };
+    let filter = crate::av::skills::skill_name_filter_reason(name, only, exclude)?;
+    let status = if filter.is_some() {
+        AgentSkillStatus::Filtered
+    } else {
+        AgentSkillStatus::Ready
+    };
+    Ok(DeclaredCheck {
+        status,
+        entry: Some(entry),
+        meta: Some(meta),
+        filter,
+    })
 }
 
 /// store 索引里某技能当前版本的描述。
@@ -153,27 +172,23 @@ pub(super) fn agent_skills_for(def: &AgentDefinition) -> Result<AgentSkills, Str
 
     let mut declared = Vec::new();
     for name in &context.names {
-        let (status, entry, _dir) =
-            declared_status(name, &lock, only.as_deref(), exclude.as_deref())?;
-        let filter = if status == AgentSkillStatus::Filtered {
-            crate::av::skills::skill_name_filter_reason(name, only.as_deref(), exclude.as_deref())?
-        } else {
-            None
-        };
-        let description = entry
+        let check = declared_status(name, &lock, only.as_deref(), exclude.as_deref())?;
+        let description = check
+            .meta
             .as_ref()
-            .and_then(|entry| content_dir(name, &entry.content_hash))
-            .and_then(|dir| crate::av::skills::read_skill_meta(&dir))
-            .and_then(|meta| meta.description)
+            .and_then(|meta| meta.description.clone())
             .or_else(|| index_description(&index, name));
         declared.push(AgentSkill {
             name: name.clone(),
             description,
-            status,
-            content_hash: entry.as_ref().map(|entry| entry.content_hash.clone()),
-            source: entry.as_ref().map(|entry| entry.source.clone()),
-            revision: entry.as_ref().and_then(|entry| entry.revision.clone()),
-            filter,
+            status: check.status,
+            content_hash: check.entry.as_ref().map(|entry| entry.content_hash.clone()),
+            source: check.entry.as_ref().map(|entry| entry.source.clone()),
+            revision: check
+                .entry
+                .as_ref()
+                .and_then(|entry| entry.revision.clone()),
+            filter: check.filter,
         });
     }
 

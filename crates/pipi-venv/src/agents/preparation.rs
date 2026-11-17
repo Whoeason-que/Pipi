@@ -8,9 +8,7 @@
 //! [`PreparedAgent`]；`PreparedAgent` 是一次性快照，定稿后盘上文件再变也不
 //! 影响本轮已备好的结果。
 
-use std::fs;
-
-use super::contract::{AgentMaterial, agent_material, collect_contract_layers};
+use super::contract::{AgentMaterial, agent_material, contract_layers};
 use super::types::AgentDefinition;
 
 /// 一次会话启动所需契约解析结果（[`prepare_agent`] 的产物）。
@@ -67,23 +65,15 @@ impl PreparedAgent {
 /// `av skill sync` 提示）。工具上下文本来就不受提示词策略影响，因此本函数
 /// 不区分 `systemPrompt` 策略；策略只决定提示词消费哪些已备好的素材。
 pub fn prepare_agent(def: &AgentDefinition) -> Result<PreparedAgent, String> {
-    // 发现基准与 build_tool_context 同口径：工作目录存在时用规范路径（工具
-    // 上下文始终以 canonical workspace 做发现）；尚未创建时退回原路径 ——
-    // 向上发现只看已存在的目录，结果一致。
-    let workspace = def
-        .resolve_workspace()
-        .map(|workspace| fs::canonicalize(&workspace).unwrap_or(workspace));
-    let (agent_layer, project_layers) = collect_contract_layers(def, workspace.as_deref())?;
+    let contract = contract_layers(def)?;
+    let material = agent_material(contract.agent.as_ref(), &contract.agent_dir)?;
 
-    let agent_dir = def.dir().ok_or("无法定位 Agent 目录")?;
-    let material = agent_material(agent_layer.as_ref(), &agent_dir)?;
-
-    let mut layers = Vec::with_capacity(project_layers.len() + 1);
-    if let Some(layer) = agent_layer {
+    let mut layers = Vec::with_capacity(contract.project.len() + 1);
+    if let Some(layer) = contract.agent {
         layers.push(layer);
     }
     let project_start = layers.len();
-    layers.extend(project_layers);
+    layers.extend(contract.project);
 
     let store_skills = load_declared_store_skills(&layers)?;
     let merged = crate::av::merge_layers(&layers)?;
@@ -115,6 +105,8 @@ fn load_declared_store_skills(
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use crate::agents::{
         DEFAULT_HARNESS_DIR, agent_dir, build_system_prompt_with_tools, build_tool_context,
