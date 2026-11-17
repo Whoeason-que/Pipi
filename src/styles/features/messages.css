@@ -492,7 +492,7 @@
 }
 
 :root[data-theme="light"] .chat-error-card.chat-error-rate_limit,
-.chat-error-card.chat-error-quota {
+:root[data-theme="light"] .chat-error-card.chat-error-quota {
   --error-accent: var(--warn);
   --error-bg: var(--warn-soft);
   --error-border: var(--warn-border);
