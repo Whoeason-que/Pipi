@@ -70,11 +70,7 @@ fn check_request_authorized(
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
         .map(str::trim);
-    let query_token = uri.query().and_then(|query| {
-        query
-            .split('&')
-            .find_map(|part| part.strip_prefix("token="))
-    });
+    let query_token = query_token(uri);
     let cookie_token = headers
         .get(header::COOKIE)
         .and_then(|value| value.to_str().ok())
@@ -88,6 +84,34 @@ fn check_request_authorized(
         .into_iter()
         .flatten()
         .any(|candidate| candidate == expected)
+}
+
+fn query_token(uri: &axum::http::Uri) -> Option<&str> {
+    uri.query()?
+        .split('&')
+        .find_map(|part| part.strip_prefix("token="))
+}
+
+fn auth_cookie(token: &str, secure: bool) -> Option<HeaderValue> {
+    let secure = if secure { "; Secure" } else { "" };
+    HeaderValue::from_str(&format!(
+        "pipi_token={token}; HttpOnly; Path=/; SameSite=Lax{secure}"
+    ))
+    .ok()
+}
+
+fn clear_auth_cookie(secure: bool) -> Option<HeaderValue> {
+    let secure = if secure { "; Secure" } else { "" };
+    HeaderValue::from_str(&format!(
+        "pipi_token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax{secure}"
+    ))
+    .ok()
+}
+
+fn set_auth_cookie(response: &mut Response, cookie: Option<HeaderValue>) {
+    if let Some(cookie) = cookie {
+        response.headers_mut().insert(header::SET_COOKIE, cookie);
+    }
 }
 
 fn build_app(state: AppState) -> Router {
@@ -222,18 +246,10 @@ async fn auth_login_handler(
     if let Some(expected) = state.auth_token.as_deref() {
         if payload.token.trim() == expected {
             let mut response = Json(json!({ "ok": true })).into_response();
-            let secure = if is_https_request(&headers) {
-                "; Secure"
-            } else {
-                ""
-            };
-            if let Ok(cookie_val) = HeaderValue::from_str(&format!(
-                "pipi_token={expected}; HttpOnly; Path=/; SameSite=Lax{secure}"
-            )) {
-                response
-                    .headers_mut()
-                    .insert(header::SET_COOKIE, cookie_val);
-            }
+            set_auth_cookie(
+                &mut response,
+                auth_cookie(expected, is_https_request(&headers)),
+            );
             response
         } else {
             (
@@ -249,18 +265,7 @@ async fn auth_login_handler(
 
 async fn auth_logout_handler(headers: header::HeaderMap) -> Response {
     let mut response = Json(json!({ "ok": true })).into_response();
-    let secure = if is_https_request(&headers) {
-        "; Secure"
-    } else {
-        ""
-    };
-    if let Ok(cookie_val) = HeaderValue::from_str(&format!(
-        "pipi_token=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax{secure}"
-    )) {
-        response
-            .headers_mut()
-            .insert(header::SET_COOKIE, cookie_val);
-    }
+    set_auth_cookie(&mut response, clear_auth_cookie(is_https_request(&headers)));
     response
 }
 
@@ -288,22 +293,11 @@ async fn auth_middleware(
     }
 
     let is_https = is_https_request(req.headers());
-    let query_token = req.uri().query().and_then(|query| {
-        query
-            .split('&')
-            .find_map(|part| part.strip_prefix("token="))
-    });
+    let query_token = query_token(req.uri());
     let is_query_auth = query_token == Some(expected);
     let mut response = next.run(req).await;
     if is_query_auth {
-        let secure = if is_https { "; Secure" } else { "" };
-        if let Ok(cookie_val) = HeaderValue::from_str(&format!(
-            "pipi_token={expected}; HttpOnly; Path=/; SameSite=Lax{secure}"
-        )) {
-            response
-                .headers_mut()
-                .insert(header::SET_COOKIE, cookie_val);
-        }
+        set_auth_cookie(&mut response, auth_cookie(expected, is_https));
     }
     response
 }

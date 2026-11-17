@@ -109,24 +109,20 @@ impl RuntimeState {
                 if !snapshot.running || snapshot.run_id != audit_owner.run_id {
                     return Err("Review belongs to an inactive run".into());
                 }
-                let digest = arguments_sha256(&request.arguments)?;
-                session
-                    .engine
-                    .record_approval(&pipi_protocol::permissions::ApprovalAudit {
-                        approval_id: request.approval_id.clone(),
-                        run_id: audit_owner.run_id,
-                        tool_call_id: request.tool_call_id.clone(),
-                        tool_name: request.tool_name.clone(),
-                        arguments_sha256: digest,
-                        decision: match review.verdict {
-                            crate::approvals::ReviewVerdict::Allow => "allow",
-                            crate::approvals::ReviewVerdict::Deny => "deny",
-                            crate::approvals::ReviewVerdict::AskUser => "ask_user",
-                        }
-                        .into(),
-                        reviewer: "model".into(),
-                        reason: review.reason.clone(),
-                    })
+                let decision = match review.verdict {
+                    crate::approvals::ReviewVerdict::Allow => "allow",
+                    crate::approvals::ReviewVerdict::Deny => "deny",
+                    crate::approvals::ReviewVerdict::AskUser => "ask_user",
+                };
+                record_approval(
+                    &session,
+                    &request.approval_id,
+                    audit_owner.run_id,
+                    &request,
+                    decision,
+                    "model",
+                    &review.reason,
+                )
             }),
             publish: Arc::new(move |request| {
                 emitter(RuntimeEvent::SessionApproval(
@@ -160,29 +156,49 @@ impl RuntimeState {
         let owner = ApprovalOwner::new(agent_name, session_id, run_id);
         self.approvals
             .resolve_with(&owner, approval_id, decision, |request| {
-                let digest = arguments_sha256(&request.arguments)?;
-                session
-                    .engine
-                    .record_approval(&pipi_protocol::permissions::ApprovalAudit {
-                        approval_id: approval_id.into(),
-                        run_id,
-                        tool_call_id: request.tool_call_id.clone(),
-                        tool_name: request.tool_name.clone(),
-                        arguments_sha256: digest,
-                        decision: match decision {
-                            ApprovalDecision::AllowOnce => "allow_once",
-                            ApprovalDecision::Deny => "deny",
-                        }
-                        .into(),
-                        reviewer: "user".into(),
-                        reason: request.reason.clone(),
-                    })
+                let decision = match decision {
+                    ApprovalDecision::AllowOnce => "allow_once",
+                    ApprovalDecision::Deny => "deny",
+                };
+                record_approval(
+                    &session,
+                    approval_id,
+                    run_id,
+                    request,
+                    decision,
+                    "user",
+                    &request.reason,
+                )
             })?;
         self.events.emitter()(RuntimeEvent::SessionApproval(
             ApprovalEnvelope::for_request(&owner, approval_id, None),
         ));
         Ok(())
     }
+}
+
+/// 记录一条审批审计；字段映射（含参数摘要）只在这里定义一次。
+fn record_approval(
+    session: &HostSession,
+    approval_id: &str,
+    run_id: usize,
+    request: &crate::approvals::ApprovalRequest,
+    decision: &str,
+    reviewer: &str,
+    reason: &str,
+) -> Result<(), String> {
+    session
+        .engine
+        .record_approval(&pipi_protocol::permissions::ApprovalAudit {
+            approval_id: approval_id.into(),
+            run_id,
+            tool_call_id: request.tool_call_id.clone(),
+            tool_name: request.tool_name.clone(),
+            arguments_sha256: arguments_sha256(&request.arguments)?,
+            decision: decision.into(),
+            reviewer: reviewer.into(),
+            reason: reason.into(),
+        })
 }
 
 /// 审批审计里的参数摘要：序列化后 SHA-256，小写十六进制。
