@@ -755,6 +755,20 @@
 
 @container (min-width: 864px) {
   .turn-nav { display: block; }
+
+  /* 给轨道留出左侧沟槽，并在右侧留同样宽度，正文列左右对称。 */
+  .chat:has(> .turn-nav-host > .turn-nav) {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+
+  /* 输入区是绝对定位且带 width:100%，chat 的 padding 不会带它移动；
+     左右边线单独对齐，并让 width 由 left/right 计算。 */
+  .chat:has(> .turn-nav-host > .turn-nav) > .composer {
+    left: 48px;
+    right: 48px;
+    width: auto;
+  }
 }
 
 .turn-nav-rail {
