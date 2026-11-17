@@ -210,15 +210,11 @@ pub fn collect_contract_layers(
     if let Some(dir) = def.dir() {
         let path = dir.join("agent.toml");
         if path.is_file() {
-            let canonical =
-                fs::canonicalize(&path).map_err(|e| format!("无法读取 agent.toml：{e}"))?;
-            let config = crate::av::load_contract_file(&canonical)?;
-            agent_layer = Some(crate::av::Layer {
-                kind: crate::av::LayerKind::Agent,
-                label: "agent/agent.toml".into(),
-                path: canonical,
-                config,
-            });
+            agent_layer = Some(crate::av::load_layer(
+                &path,
+                "agent/agent.toml",
+                crate::av::LayerKind::Agent,
+            )?);
         }
     }
     let project_layers = match workspace {
@@ -243,6 +239,7 @@ pub fn collect_contract_layers(
 
 /// Agent 的契约层集合与派生路径。workspace 先 canonicalize（与工具上下文
 /// 同口径），Agent 目录也以 canonical 形式返回。
+#[derive(Debug)]
 pub struct ContractLayers {
     pub agent: Option<crate::av::Layer>,
     pub project: Vec<crate::av::Layer>,
@@ -530,6 +527,31 @@ mod tests {
             layers.project[0].path,
             fs::canonicalize(repo.join("agent.toml")).unwrap()
         );
+
+        pipi_test_support::set_env_var("HOME", previous_home);
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    /// Agent 自己的 `agent.toml` 是指向目录外的符号链接 → fail-closed
+    /// （与项目层/记忆目录同一条包含规则）。
+    #[cfg(unix)]
+    #[test]
+    fn agent_contract_symlink_outside_the_agent_dir_fails_closed() {
+        let _guard = HOME_LOCK.lock().unwrap();
+        let home = pipi_test_support::temp_dir("pipi-agent-contract-link");
+        let previous_home = std::env::var("HOME").unwrap();
+        pipi_test_support::set_env_var("HOME", &home);
+
+        let name = format!("contract-link-{}", pipi_protocol::new_id());
+        let def = create_agent(&name, "", None, None, None, None).unwrap();
+        let dir = agent_dir(&name).unwrap();
+        let outside = home.join("outside.toml");
+        fs::write(&outside, "schema = 1\n").unwrap();
+        fs::remove_file(dir.join("agent.toml")).unwrap();
+        std::os::unix::fs::symlink(&outside, dir.join("agent.toml")).unwrap();
+
+        let error = contract_layers(&def).unwrap_err();
+        assert!(error.contains("符号链接"), "{error}");
 
         pipi_test_support::set_env_var("HOME", previous_home);
         let _ = fs::remove_dir_all(&home);

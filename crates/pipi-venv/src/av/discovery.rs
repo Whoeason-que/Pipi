@@ -121,7 +121,7 @@ pub fn load_contract_file(path: &Path) -> Result<AgentToml, String> {
     Ok(config)
 }
 
-fn load_layer(path: &Path, label: &str, kind: LayerKind) -> Result<Layer, String> {
+pub(crate) fn load_layer(path: &Path, label: &str, kind: LayerKind) -> Result<Layer, String> {
     // symlink 逃逸 fail-closed：契约文件必须真实存在于所在目录内
     let canonical =
         std::fs::canonicalize(path).map_err(|e| format!("无法读取 {}: {e}", path.display()))?;
