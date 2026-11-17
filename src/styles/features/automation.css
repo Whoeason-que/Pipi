@@ -9,6 +9,16 @@
   background: var(--bg);
 }
 
+/* 中栏：自己的工具栏 + 画布。和聊天/文件页一样，中栏与右栏各有一条头，
+   工具栏不再横跨右栏上方。 */
+.automation-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
 /* ==========================================================================
    工具栏
    ========================================================================== */
@@ -54,12 +64,22 @@
   white-space: nowrap;
 }
 
+/* 工具栏动作：输入、侧栏开关、保存状态、启用开关、主操作平铺一排。 */
 .automation-actions {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+/* 干净状态是说明文字而不是一个禁用按钮。 */
+.automation-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  white-space: nowrap;
 }
 
 .automation-run-input {
@@ -80,22 +100,7 @@
   height: 12px;
 }
 
-.automation-rail-toggle.active {
-  background: var(--hover);
-  color: var(--fg);
-}
-
-.automation-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 7px var(--space-6);
-  border-bottom: 1px solid var(--danger-border);
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: var(--text-xs);
-}
-
+/* 外观由 .notice.banner 拥有。 */
 .automation-error span {
   min-width: 0;
   flex: 1;
@@ -451,8 +456,11 @@
   background: var(--panel);
 }
 
-.automation-rail-resize {
+/* 拖拽条与右栏同色：静止时看不出接缝，只有悬停/聚焦才浮出强调线。
+   选择器带上 .resize-handle，压过 panels.css 里通用的透明底。 */
+.resize-handle.automation-rail-resize {
   z-index: 4;
+  background: var(--panel);
 }
 
 .automation-rail-head {
@@ -472,28 +480,10 @@
   gap: 2px;
 }
 
+/* 外观与选中态由 .panel-tab 拥有。 */
 .automation-rail-tab {
-  display: inline-flex;
-  height: 26px;
-  align-items: center;
   gap: 6px;
   padding: 0 9px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: 550;
-}
-
-.automation-rail-tab:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-
-.automation-rail-tab.active {
-  background: var(--stripe);
-  color: var(--fg);
 }
 
 .automation-rail-body {
@@ -740,65 +730,28 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.automation-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.automation-field-label {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
 .automation-field .mono {
   font-family: var(--font-mono);
   font-size: 11px;
 }
 
+/* 检查器里的字段标题用 span 而非 label，字号跟 .field-label 一致。 */
 .automation-inspector .field > span {
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .automation-inspector .field textarea {
   min-height: 120px;
 }
 
+/* 外观由 .segmented 拥有；这一步切换要铺满检查器宽度，所以按钮等分。 */
 .automation-seg {
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--stripe);
 }
 
 .automation-seg-item {
-  min-height: 26px;
   flex: 1;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 10.5px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--motion-fast),
-    color var(--motion-fast);
-}
-
-.automation-seg-item:hover {
-  color: var(--fg);
-}
-
-.automation-seg-item.active {
-  background: var(--card);
-  color: var(--fg);
-  font-weight: 600;
-  box-shadow: var(--card-shadow);
 }
 
 .automation-weekdays {
@@ -891,29 +844,7 @@
   text-transform: uppercase;
 }
 
-.automation-side-item {
-  display: flex;
-  width: 100%;
-  min-height: var(--row-detail-height);
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: var(--r-sm);
-  color: var(--muted);
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--motion-fast);
-}
-
-.automation-side-item:hover {
-  background: var(--hover);
-}
-
-.automation-side-item.active {
-  background: var(--accent-soft);
-  color: var(--fg);
-}
-
+/* 行基座与 hover/选中由 .sidebar-item 拥有，这里只保留运行/停用状态。 */
 .automation-side-item.disabled {
   opacity: 0.6;
 }
@@ -1020,7 +951,7 @@
     z-index: 5;
     display: block;
     border: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--scrim-light);
     cursor: pointer;
   }
 

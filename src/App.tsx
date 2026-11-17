@@ -281,8 +281,9 @@ export default function App() {
     : view.kind === "skills" ? "skills"
       : view.kind === "forum" ? "forum"
         : view.kind === "settings" ? "settings"
-          : view.kind === "chat" || view.kind === "workbench" ? "chat"
-            : null;
+          : view.kind === "automations" ? "automations"
+            : view.kind === "chat" || view.kind === "workbench" ? "chat"
+              : null;
   const rightPanel = rightPanelKey ? rightPanels[rightPanelKey] ?? null : null;
   const layout = useMemo(
     () => ({

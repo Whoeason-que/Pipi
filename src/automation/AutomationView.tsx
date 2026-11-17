@@ -18,7 +18,6 @@ import {
   IconClock,
   IconClose,
   IconGear,
-  IconPanelRight,
   IconPlay,
   IconPlus,
   IconStop,
@@ -26,6 +25,7 @@ import {
 } from "../icons";
 import { invoke } from "../platform";
 import { useResizableWidth } from "../resizable";
+import { useRegisterRightPanel } from "../app/right-rail";
 import { useAutomations } from "./automation-state";
 import { AutomationInspector, type InspectorTarget } from "./AutomationInspector";
 import {
@@ -94,6 +94,10 @@ export default function AutomationView() {
     max: 560,
     edge: "left",
   });
+
+  // 右栏开关登记到顶栏，和聊天/文件/技能页同一个位置。
+  const toggleRail = useCallback(() => setRailOpen(open => !open), []);
+  useRegisterRightPanel("automations", { open: railOpen, toggle: toggleRail }, t("automation.rail"));
 
   const openInspector = (target: Exclude<InspectorTarget, null>) => {
     setInspector(target);
@@ -415,6 +419,11 @@ export default function AutomationView() {
 
   return (
     <div className="automation-workbench">
+      <div
+        className="automation-stage"
+        style={{ "--automation-rail-width": `${railResize.width}px` } as CSSProperties}
+      >
+      <div className="automation-main">
       <header className="automation-toolbar">
         <div className="automation-heading">
           <span className="automation-kicker">
@@ -435,33 +444,21 @@ export default function AutomationView() {
             aria-label={t("automation.runWithInput")}
             onChange={event => setRunInput(event.target.value)}
           />
-          <button
-            type="button"
-            className="btn ghost small"
-            title={t("automation.automationSettings")}
-            aria-label={t("automation.automationSettings")}
-            onClick={() => openInspector("automation")}
-          >
-            <IconGear />
-          </button>
-          <button
-            type="button"
-            className={`btn ghost small automation-rail-toggle${railOpen ? " active" : ""}`}
-            title={railOpen ? t("automation.collapseRail") : t("automation.expandRail")}
-            aria-label={railOpen ? t("automation.collapseRail") : t("automation.expandRail")}
-            aria-pressed={railOpen}
-            onClick={() => setRailOpen(open => !open)}
-          >
-            <IconPanelRight />
-          </button>
-          <button
-            type="button"
-            className="btn ghost small"
-            disabled={!dirty || busy !== null}
-            onClick={() => void saveDraft()}
-          >
-            {busy === "save" ? t("automation.saving") : dirty ? t("automation.save") : t("automation.saved")}
-          </button>
+          {dirty || busy === "save" ? (
+            <button
+              type="button"
+              className="btn ghost small"
+              disabled={busy !== null}
+              onClick={() => void saveDraft()}
+            >
+              {busy === "save" ? t("automation.saving") : t("automation.save")}
+            </button>
+          ) : (
+            <span className="caption automation-saved">
+              <span className="status-dot ok" aria-hidden="true" />
+              {t("automation.saved")}
+            </span>
+          )}
           <button
             type="button"
             className={`btn small${draft.enabled ? "" : " ghost"}`}
@@ -483,7 +480,7 @@ export default function AutomationView() {
       </header>
 
       {actionError && (
-        <div className="automation-error" role="alert">
+        <div className="notice banner automation-error" role="alert">
           <IconAlertTriangle size={14} />
           <span>{actionError}</span>
           <button type="button" className="icon-btn" onClick={() => setActionError(null)} aria-label={t("common.close")}>
@@ -492,10 +489,6 @@ export default function AutomationView() {
         </div>
       )}
 
-      <div
-        className="automation-stage"
-        style={{ "--automation-rail-width": `${railResize.width}px` } as CSSProperties}
-      >
       <div className="automation-canvas" ref={canvasRef}>
         <div className="automation-flow" ref={flowRef}>
           <svg
@@ -590,6 +583,7 @@ export default function AutomationView() {
           </button>
         </div>
       </div>
+      </div>
 
       {railOpen && (
         <div
@@ -608,7 +602,7 @@ export default function AutomationView() {
                 type="button"
                 role="tab"
                 aria-selected={railTab === "runs"}
-                className={`automation-rail-tab${railTab === "runs" ? " active" : ""}`}
+                className={`panel-tab automation-rail-tab${railTab === "runs" ? " active" : ""}`}
                 onClick={() => setRailTab("runs")}
               >
                 {t("automation.runs")}
@@ -618,7 +612,7 @@ export default function AutomationView() {
                 type="button"
                 role="tab"
                 aria-selected={railTab === "settings"}
-                className={`automation-rail-tab${railTab === "settings" ? " active" : ""}`}
+                className={`panel-tab automation-rail-tab${railTab === "settings" ? " active" : ""}`}
                 onClick={() => setRailTab("settings")}
               >
                 {t("automation.settingsTab")}
