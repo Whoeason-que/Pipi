@@ -1,4 +1,5 @@
 import type { SessionSummaryView } from "../types";
+import { layoutGraph, type GraphLayoutRow } from "../components/graph-layout.ts";
 
 /** Hide archived sessions and every descendant, including through multiple forks. */
 export function visibleSessions(
@@ -87,19 +88,8 @@ export function buildSessionTree(
   return tree;
 }
 
-export interface SessionGraphLane {
-  key: number;
-  targetId: string;
-  color: string;
-}
-
-export interface SessionGraphRow {
+export interface SessionGraphRow extends GraphLayoutRow {
   node: SessionTreeNode;
-  input: SessionGraphLane[];
-  output: SessionGraphLane[];
-  circleIndex: number;
-  color: string;
-  hasParent: boolean;
 }
 
 /** Children precede their source, like commits in the SCM history graph. */
@@ -111,25 +101,9 @@ export function buildSessionGraph(tree: SessionTreeNode[]): SessionGraphRow[] {
   };
   for (const root of tree) visit(root);
 
-  const palette = ["#3794FF", "#FFB000", "#DC267F", "#994F00", "#40B0A6", "#B66DFF"];
-  let nextLane = 0;
-  let lanes: SessionGraphLane[] = [];
-  return ordered.map(({ node, parentId }) => {
-    const input = lanes;
-    const matching = input.filter((lane) => lane.targetId === node.session.id);
-    const circleIndex = matching.length
-      ? input.findIndex((lane) => lane.targetId === node.session.id)
-      : input.length;
-    const color = matching[0]?.color ?? palette[nextLane % palette.length];
-    const output = input.filter((lane) => lane.targetId !== node.session.id);
-    if (parentId) {
-      const lane = matching[0] ?? { key: nextLane++, targetId: parentId, color };
-      output.splice(circleIndex, 0, { ...lane, targetId: parentId });
-    } else if (!matching.length) {
-      // Reserve a color for independent roots too.
-      nextLane++;
-    }
-    lanes = output;
-    return { node, input, output, circleIndex, color, hasParent: !!parentId };
-  });
+  const layout = layoutGraph(ordered.map(({ node, parentId }) => {
+    const source = parentId ?? node.missingParentId;
+    return { id: node.session.id, parentIds: source ? [source] : [] };
+  }));
+  return layout.map((row, index) => ({ ...row, node: ordered[index].node }));
 }

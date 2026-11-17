@@ -625,6 +625,7 @@ export default function Inspector({
             active={tab === "history"}
           />
           <SessionHistoryPanel
+            key={JSON.stringify([agent.name, sessionId])}
             agent={agent}
             sessionId={sessionId}
             running={running}

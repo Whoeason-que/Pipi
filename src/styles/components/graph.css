@@ -1,0 +1,49 @@
+.graph-row {
+  display: block;
+  position: relative;
+  align-self: stretch;
+  flex: none;
+  min-height: 22px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.graph-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.graph-marker {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: 1px solid var(--graph-background, var(--panel));
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.graph-marker.boundary:not(.current) {
+  border: 1px dashed currentColor;
+  background: var(--graph-background, var(--panel));
+}
+
+.graph-marker.current {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 0;
+}
+
+.graph-marker.current::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--graph-background, var(--panel));
+}

@@ -263,6 +263,7 @@
 /* SCM 历史图：22px 连续行、11px 泳道和贯穿整行的选中背景。 */
 .repo-branch {
   min-width: 0;
+  --graph-background: var(--nav-bg);
 }
 
 .sidebar .repo-branch .session {
@@ -281,25 +282,6 @@
 
 .repo-branch .session-title {
   font-size: 13px;
-}
-
-.branch-graph {
-  display: block;
-  flex: none;
-  pointer-events: none;
-}
-
-.branch-graph-node {
-  stroke: var(--nav-bg);
-  stroke-width: 2px;
-}
-
-.branch-graph-current {
-  fill: var(--nav-bg);
-}
-
-.repo-branch .session:hover .branch-graph-node {
-  stroke: transparent;
 }
 
 .repo-branch .session > .more-trigger {

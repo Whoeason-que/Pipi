@@ -10,6 +10,7 @@
 @import "./styles/components/overlays.css";
 @import "./styles/components/navigation.css";
 @import "./styles/components/panels.css";
+@import "./styles/components/graph.css";
 @import "./styles/features/agent-navigation.css";
 @import "./styles/features/agent-directory.css";
 @import "./styles/features/agent-config.css";

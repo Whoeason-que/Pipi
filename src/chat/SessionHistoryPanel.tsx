@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentDefinition, SessionCommitView } from "../types";
 import { formatRuntimeError } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import { InspectorEmpty } from "../components/InspectorEmpty";
+import { GraphRow } from "../components/GraphRow";
+import { layoutGraph } from "../components/graph-layout";
 import { IconGitBranch, IconRefresh } from "../icons";
 import { formatClock } from "./ToolDetails";
 
@@ -34,6 +36,10 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const request = useRef(0);
   const wasRunning = useRef(running);
+  const graph = useMemo(() => layoutGraph(commits.map(commit => ({
+    id: commit.id,
+    parentIds: commit.parentId ? [commit.parentId] : [],
+  }))), [commits]);
 
   const kindLabels: Record<string, string> = {
     message: t("inspector.historyKindMessage"),
@@ -47,13 +53,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
   };
 
   const refresh = useCallback(async () => {
-    if (!sessionId) {
-      request.current += 1;
-      setCommits([]);
-      setLoading(false);
-      setError(null);
-      return;
-    }
+    if (!sessionId) return;
     const id = ++request.current;
     setLoading(true);
     try {
@@ -70,13 +70,6 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
       if (id === request.current) setLoading(false);
     }
   }, [agent.name, sessionId]);
-
-  // 切换会话时先清掉上一个会话的树，避免加载期间串台。
-  useEffect(() => {
-    setCommits([]);
-    setExpanded(new Set());
-    setError(null);
-  }, [sessionId]);
 
   // 打开 tab 时拉取；一轮从运行中落到空闲时再拉一次（提交点在轮末）。
   useEffect(() => {
@@ -144,7 +137,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
           )
         ) : (
           <ol className="history-list">
-            {commits.map((commit) => {
+            {commits.map((commit, index) => {
               const open = expanded.has(commit.id);
               const title = commit.summary.replace(/^user:\s*/, "");
               return (
@@ -152,13 +145,13 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
                   key={commit.id}
                   className={`history-item${commit.isTip ? " tip" : ""}`}
                 >
-                  <span className="history-dot" aria-hidden="true" />
                   <button
                     type="button"
                     className="history-head"
                     aria-expanded={open}
                     onClick={() => toggle(commit.id)}
                   >
+                    <GraphRow row={graph[index]} current={commit.isTip} />
                     <span className="history-main">
                       <span className="history-title" title={title}>
                         {title || t("inspector.historyEmptySummary")}
@@ -176,23 +169,26 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
                     </span>
                     <span className="history-entry-count">{commit.entries.length}</span>
                   </button>
-                  {open && (
-                    <ul className="history-entries">
-                      {commit.entries.map((entry) => (
-                        <li
-                          key={`${commit.id}-${entry.seq}-${entry.id}`}
-                          className="history-entry"
-                        >
-                          <span
-                            className={`history-kind history-kind-${entry.kind}`}
+                  {open && commit.entries.length > 0 && (
+                    <div className="history-details">
+                      <GraphRow row={graph[index]} continuation />
+                      <ul className="history-entries">
+                        {commit.entries.map((entry) => (
+                          <li
+                            key={`${commit.id}-${entry.seq}-${entry.id}`}
+                            className="history-entry"
                           >
-                            {kindLabels[entry.kind] ?? entry.kind}
-                          </span>
-                          <span className="history-seq">#{entry.seq}</span>
-                          <span className="history-entry-id">{entry.id}</span>
-                        </li>
-                      ))}
-                    </ul>
+                            <span
+                              className={`history-kind history-kind-${entry.kind}`}
+                            >
+                              {kindLabels[entry.kind] ?? entry.kind}
+                            </span>
+                            <span className="history-seq">#{entry.seq}</span>
+                            <span className="history-entry-id">{entry.id}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </li>
               );

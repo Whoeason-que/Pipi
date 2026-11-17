@@ -11,7 +11,7 @@ import {
   visibleSessions,
   type SessionGraphRow,
 } from "../chat/session-tree";
-import SessionGraph from "./SessionGraph";
+import { GraphRow } from "../components/GraphRow";
 import type { AgentSection } from "./navigation";
 import {
   sessionStatusLabel,
@@ -137,7 +137,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
               onClick={() => props.onOpenSession(agent.name, session.id)}
               aria-current={current ? "page" : undefined}
             >
-              <SessionGraph row={row} current={current} />
+              <GraphRow row={row} current={current} />
               <span className="truncate session-title fade-end">{title}</span>
               {age && (
                 <span

@@ -147,7 +147,7 @@
   .scm-row-action { visibility: visible; }
 }
 
-.scm-history { display: flex; flex-direction: column; flex-shrink: 0; min-height: 22px; max-height: min(40%, 290px); overflow: hidden; }
+.scm-history { --graph-background: var(--workbench-sidebar); display: flex; flex-direction: column; flex-shrink: 0; min-height: 22px; max-height: min(40%, 290px); overflow: hidden; }
 .scm-history-list { min-height: 0; overflow: auto; }
 .scm-history-row,
 .scm-history-file {
@@ -165,9 +165,7 @@
   background: var(--workbench-selected); font-size: 10px; line-height: 14px;
 }
 .scm-history-sha { flex-shrink: 0; color: var(--workbench-muted); font: 10px var(--font-mono); }
-.scm-history-files { background: var(--workbench-editor); }
-.scm-history-file { padding-left: 20px; }
+.scm-history-files { display: flex; gap: 5px; padding-left: 5px; background: var(--workbench-editor); }
+.scm-history-file-list { flex: 1; min-width: 0; }
+.scm-history-file { padding-left: 0; }
 .scm-history-file .scm-status-badge { margin-left: auto; }
-.scm-lanes { display: block; position: relative; flex-shrink: 0; height: 22px; }
-.scm-lane-edge { position: absolute; width: 1px; transform-origin: top center; }
-.scm-lane-node { position: absolute; top: 8px; width: 7px; height: 7px; transform: translateX(-3px); border-radius: 50%; }
