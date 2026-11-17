@@ -34,11 +34,79 @@
   flex-direction: column;
 }
 
+/* 空状态：默认密度用于页面/主区，.compact 用于侧栏/右栏/检查器，.fill 撑满父容器。
+   结构固定为 .icon-tile + strong/h2/h3 标题 + p 说明；图标尺寸与配色由这里统一。 */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
   text-align: center;
+  color: var(--muted);
+}
+
+.empty-state.fill { flex: 1; }
+
+.empty-state .icon-tile {
+  --tile-size: 52px;
+  --tile-icon-size: 24px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.empty-state .icon-tile.ok { background: var(--ok-soft); color: var(--ok); }
+
+.empty-state strong,
+.empty-state h2,
+.empty-state h3 {
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.empty-state p {
+  max-width: 46ch;
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.65;
+}
+
+.empty-state small {
+  color: var(--faint);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.empty-state.compact {
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-3);
+}
+
+.empty-state.compact .icon-tile {
+  --tile-size: 38px;
+  --tile-icon-size: 20px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  background: var(--stripe);
+  color: var(--faint);
+}
+
+.empty-state.compact strong,
+.empty-state.compact h2,
+.empty-state.compact h3 {
+  font-size: var(--text-md);
+}
+
+.empty-state.compact p {
+  max-width: 34ch;
+  font-size: var(--text-sm);
+  line-height: 1.6;
 }
 
 /* ============ 页面骨架 ============ */
@@ -166,20 +234,18 @@
   margin-top: 14px;
 }
 
-.empty-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+.empty-card .icon-tile {
+  --tile-size: 42px;
+  --tile-icon-size: 20px;
+  border-radius: var(--r-lg);
   background: var(--accent-soft);
   color: var(--accent-text);
 }
 
 .empty-card h3 {
   margin: 14px 0 9px;
-  font-size: 16px;
-  font-weight: 550;
+  font-size: var(--text-lg);
+  font-weight: 600;
   color: var(--fg);
 }
 
@@ -376,6 +442,8 @@
 .icon-btn svg,
 .btn svg { width: var(--icon); height: var(--icon); flex-shrink: 0; }
 
+/* 标签族：badge = 状态/角色（sans），tag = 等宽标识。
+   胶囊形状用 .pill，语义色用 tone 修饰符；不要再逐功能新建 *-badge / *-pill / *-tag。 */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -387,14 +455,23 @@
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 500;
+  font-style: normal;
   line-height: 1.5;
 }
+
+.badge.pill { border-radius: var(--r-full); }
+
+.badge.mono { font-family: var(--font-mono); }
 
 .badge.neutral { background: var(--hover); color: var(--muted); }
 
 .badge.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
 
 .badge.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+
+.badge.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+
+.badge.accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
 
 .btn[aria-busy="true"]::before {
   content: "";
@@ -421,9 +498,10 @@
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 1px 7px;
-  margin: 0 5px 3px 0;
   background: var(--stripe);
 }
+
+.tag.pill { border-radius: var(--r-full); }
 
 .tag.ok {
   color: var(--ok);
@@ -435,6 +513,29 @@
   color: var(--warn);
   border-color: var(--warn-border);
   background: var(--warn-soft);
+}
+
+.tag.accent {
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.tag.danger {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* 计数徽标：等宽数字、无边框，用于列表标题右侧的数量。 */
+.count-badge {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: var(--r-full);
+  background: var(--hover);
+  color: var(--faint);
+  font: 10px/16px var(--font-mono);
+  text-align: center;
 }
 
 .link {
@@ -453,12 +554,6 @@
 }
 
 .link.danger:hover {
-  color: var(--danger);
-}
-
-.tag.error {
-  border-color: var(--danger-border);
-  background: var(--danger-soft);
   color: var(--danger);
 }
 

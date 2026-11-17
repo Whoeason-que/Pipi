@@ -99,7 +99,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
         <h4>
           <IconGitBranch />
           {t("inspector.historyTitle")}
-          {commits.length > 0 && <span className="history-count">{commits.length}</span>}
+          {commits.length > 0 && <span className="count-badge">{commits.length}</span>}
           <button
             type="button"
             className="history-refresh"
@@ -163,7 +163,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
                         <span>{formatCommitTime(commit.timestamp)}</span>
                         <span className="history-hash">{commit.id.slice(0, 7)}</span>
                         {commit.isTip && (
-                          <span className="history-tip">{t("inspector.historyTip")}</span>
+                          <span className="badge pill accent">{t("inspector.historyTip")}</span>
                         )}
                       </span>
                     </span>
@@ -179,7 +179,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
                             className="history-entry"
                           >
                             <span
-                              className={`history-kind history-kind-${entry.kind}`}
+                              className={`badge pill ${entry.kind === "compaction" || entry.kind === "context_edit" ? "accent" : "neutral"} history-kind`}
                             >
                               {kindLabels[entry.kind] ?? entry.kind}
                             </span>

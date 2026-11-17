@@ -133,7 +133,7 @@ function Overview({ skill, current, verifyRows }: {
       <div className="right-rail-kv"><span>{t("skills.currentVersion")}</span><span className="mono" title={skill.currentHash}>{shortHash(skill.currentHash)}</span></div>
       <div className="right-rail-kv"><span>{t("skills.sourcePath")}</span><span className="mono">{skill.skillPath ?? "—"}</span></div>
       <div className="right-rail-kv"><span>{t("skills.installedAt")}</span><span>{formatInstalledAt(skill.installedAt)}</span></div>
-      <div className="right-rail-kv"><span>{t("skills.content")}</span><span className={current?.present ? "tag ok" : "tag error"}>{current?.present ? t("skills.present") : t("skills.missing")}</span></div>
+      <div className="right-rail-kv"><span>{t("skills.content")}</span><span className={current?.present ? "tag ok" : "tag danger"}>{current?.present ? t("skills.present") : t("skills.missing")}</span></div>
     </section>
     <section className="right-rail-section">
       <h3>{t("skills.versionsHeading", { count: skill.versions.length })}</h3>
@@ -144,7 +144,7 @@ function Overview({ skill, current, verifyRows }: {
           return <div className={`right-rail-item${active ? " active" : ""}`} key={version.contentHash}>
             <span className="mono truncate right-rail-item-main" title={version.contentHash}>{shortHash(version.contentHash)}</span>
             {active && <small>{t("skills.current")}</small>}
-            {version.present ? <span className="tag ok">{t("skills.present")}</span> : <span className="tag error">{t("skills.missing")}</span>}
+            {version.present ? <span className="tag ok">{t("skills.present")}</span> : <span className="tag danger">{t("skills.missing")}</span>}
             {rows.map((row) => <span key={`${row.status}:${row.actualHash ?? ""}`}
               className={toneClass(SKILL_VERIFY_TONES[row.status])}
               title={row.actualHash ? t("skills.actualHash", { hash: row.actualHash }) : undefined}>{t(SKILL_VERIFY_LABELS[row.status])}</span>)}

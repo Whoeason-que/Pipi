@@ -236,17 +236,6 @@
 
 .skills-card-foot .mono:last-child { flex-shrink: 0; color: var(--muted); }
 
-.skills-empty {
-  gap: 10px;
-  max-width: 560px;
-  padding: 36px 20px;
-  margin: 0 auto;
-}
-
-.skills-empty h2 { margin: 0; font-size: 19px; }
-
-.skills-empty p { margin: 0; color: var(--muted); font-size: var(--text-md); line-height: 1.6; }
-
 .skills-notes {
   max-width: 820px;
   padding: 14px 16px;

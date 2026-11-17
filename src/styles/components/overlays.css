@@ -1,7 +1,4 @@
 /* 共享反馈、空状态、弹窗与操作菜单。 */
-/* 文件预览空态的基础字号层级；布局与配色在 features/files.css。 */
-
-.file-preview-empty p { font-size: var(--text-md); line-height: 1.8; }
 
 /* ============ 错误提示 ============ */
 
@@ -48,39 +45,7 @@
 
 /* ============ 空状态 ============ */
 
-.empty {
-  flex: 1;
-  justify-content: center;
-  gap: 12px;
-  padding: 40px 24px;
-}
-
-.empty h1 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.empty p {
-  max-width: 48ch;
-  font-size: var(--text-md);
-  line-height: 1.85;
-  color: var(--muted);
-}
-
-.detail-empty {
-  gap: 8px;
-  padding: 36px 18px;
-  font-size: var(--text-md);
-  line-height: 1.7;
-  color: var(--faint);
-}
-
-.detail-empty strong {
-  color: var(--muted);
-  font-size: var(--text-md);
-  font-weight: 550;
-}
+/* 空状态外观由 controls.css 的 .empty-state 拥有，这里只保留弹层专属的间距变体。 */
 
 /* 弹窗、确认框与操作菜单；快捷命令面板由对应功能拥有。 */
 /* 删除确认弹窗 */

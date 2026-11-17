@@ -230,19 +230,7 @@
 }
 
 .terminal-empty {
-  flex: 1;
   min-height: 160px;
-  justify-content: center;
-  gap: 8px;
-  padding: 24px;
-}
-
-.terminal-empty p {
-  max-width: 40ch;
-  margin: 0;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: 1.6;
 }
 
 @media (max-width: 880px) {

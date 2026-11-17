@@ -103,8 +103,8 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
       )}
 
       {!loading && threads.length === 0 && (
-        <div className="empty-state forum-sidebar-empty">
-          <IconForum />
+        <div className="empty-state compact">
+          <span className="icon-tile"><IconForum /></span>
           <p>{t("forum.emptyThreads")}</p>
           <small>{t("forum.emptyThreadsHint")}</small>
         </div>
@@ -132,7 +132,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
                   {isPinned && <span className="forum-item-pin" title={t("forum.pinned")}>📌</span>}
                   {summary.thread.title}
                 </span>
-                {isClosed && <span className="forum-badge-closed">{t("forum.statusClosed")}</span>}
+                {isClosed && <span className="badge">{t("forum.statusClosed")}</span>}
               </div>
               <div className="caption forum-item-meta">
                 <span className={`forum-item-state ${isClosed ? "closed" : "open"}`} aria-hidden="true" />
@@ -153,12 +153,12 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
               {summary.thread.tags.length > 0 && (
                 <div className="forum-item-tags">
                   {summary.thread.tags.slice(0, 3).map((tag) => (
-                    <span key={tag} className="forum-tag-mini">
+                    <span key={tag} className="tag">
                       {tag}
                     </span>
                   ))}
                   {summary.thread.tags.length > 3 && (
-                    <span className="forum-tag-mini">+{summary.thread.tags.length - 3}</span>
+                    <span className="tag">+{summary.thread.tags.length - 3}</span>
                   )}
                 </div>
               )}

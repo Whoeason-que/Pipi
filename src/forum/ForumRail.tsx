@@ -103,7 +103,7 @@ function ThreadOverview({ thread, participants, jumpLatest, onJump }: {
     {thread.thread.tags.length > 0 && <section className="right-rail-section">
       <h3>{t("forum.tags")}</h3>
       <div className="right-rail-avatars">
-        {thread.thread.tags.map((tag) => <span className="forum-tag-pill" key={tag}>#{tag}</span>)}
+        {thread.thread.tags.map((tag) => <span className="tag pill accent" key={tag}>#{tag}</span>)}
       </div>
     </section>}
 

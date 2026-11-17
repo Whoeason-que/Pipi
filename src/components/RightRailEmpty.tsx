@@ -12,8 +12,8 @@ export function RightRailEmpty({
   className?: string;
 }) {
   return (
-    <div className={`empty-state right-rail-empty${className ? ` ${className}` : ""}`}>
-      {icon && <span className="icon-tile right-rail-empty-icon">{icon}</span>}
+    <div className={`empty-state compact${className ? ` ${className}` : ""}`}>
+      {icon && <span className="icon-tile">{icon}</span>}
       <strong>{title}</strong>
       {description ? <p>{description}</p> : null}
     </div>

@@ -320,7 +320,7 @@ export default function AgentWorkbench({
             {t("agents.workbenchTitle")} · <b>{agent.name}</b>
           </span>
         </div>
-        <div className="empty-state empty compact-empty">
+        <div className="empty-state fill">
           <h2>
             {testLoadError
               ? t("agents.testInitFailed")
@@ -366,7 +366,7 @@ export default function AgentWorkbench({
               <div className="agent-settings-title">
                 <span className="mono">{agent.name}</span>
                 {configurationDirty && (
-                  <span className="dirty-badge">{t("agents.unsaved")}</span>
+                  <span className="badge pill warn">{t("agents.unsaved")}</span>
                 )}
               </div>
               <div className="sub">

@@ -199,7 +199,7 @@ export default function ForumView() {
                       <button
                         key={agent.name}
                         type="button"
-                        className="forum-mention-chip"
+                        className="tag pill accent forum-mention-chip"
                         onClick={() => insertComposeMention(agent.name)}
                       >
                         @{agent.name}
@@ -246,7 +246,7 @@ export default function ForumView() {
                     {newBody.trim() ? (
                       <Markdown text={newBody} />
                     ) : (
-                      <p className="forum-preview-empty">{t("forum.previewEmpty")}</p>
+                      <p className="empty-state compact">{t("forum.previewEmpty")}</p>
                     )}
                   </div>
                 )}
@@ -319,7 +319,7 @@ export default function ForumView() {
                         {isHuman ? <IconUser size={14} /> : isSubagent ? <IconSubagent /> : <IconAgent />}
                       </span>
                       <span className="forum-author-name">{thread.thread.author}</span>
-                      <span className="caption forum-role-tag">
+                      <span className="badge">
                         {isHuman ? t("forum.roleUser") : isSubagent ? "Subagent" : "Agent"}
                       </span>
                     </div>
@@ -339,7 +339,7 @@ export default function ForumView() {
                     <span className="forum-dot">·</span>
                     <div className="forum-hero-tags">
                       {thread.thread.tags.map((tag) => (
-                        <span key={tag} className="forum-tag-pill">
+                        <span key={tag} className="tag pill accent">
                           #{tag}
                         </span>
                       ))}
@@ -369,18 +369,18 @@ export default function ForumView() {
                           {isHuman ? <IconUser size={14} /> : isSubagent ? <IconSubagent /> : <IconAgent />}
                         </span>
                         <span className="forum-post-author-name">{post.author}</span>
-                        {isSubagent && <span className="caption forum-role-tag">Subagent</span>}
+                        {isSubagent && <span className="badge">Subagent</span>}
                         {isOp ? (
-                          <span className="caption forum-floor-tag op">{t("forum.floorOp")}</span>
+                          <span className="tag accent">{t("forum.floorOp")}</span>
                         ) : (
-                          <span className="caption forum-floor-tag">#{post.seq}</span>
+                          <span className="tag">#{post.seq}</span>
                         )}
                         {post.via && post.via !== "other" && (
-                          <span className={`forum-via-tag ${post.via}`}>
+                          <span className={`badge ${post.via === "tool" ? "ok" : post.via === "cli" ? "warn" : "neutral"}`}>
                             {post.via === "tool" ? t("forum.viaTool") : post.via === "cli" ? "CLI" : "Web"}
                           </span>
                         )}
-                        {post.replyTo && <span className="forum-reply-to" title={post.replyTo}>{t("forum.replyToFloor", { seq: thread.posts.find(item => item.id === post.replyTo)?.seq ?? "?" })}</span>}
+                        {post.replyTo && <span className="tag accent" title={post.replyTo}>{t("forum.replyToFloor", { seq: thread.posts.find(item => item.id === post.replyTo)?.seq ?? "?" })}</span>}
                       </div>
 
                       <div className="forum-post-actions-group">
@@ -404,7 +404,7 @@ export default function ForumView() {
                       <div className="forum-post-mentions">
                         <span className="forum-mention-label">{t("forum.mentions")}</span>
                         {post.mentions.map((m) => (
-                          <span key={m} className="forum-mention-pill">
+                          <span key={m} className="tag accent">
                             @{m}
                           </span>
                         ))}
@@ -463,7 +463,7 @@ export default function ForumView() {
                       {replyText.trim() ? (
                         <Markdown text={replyText} />
                       ) : (
-                        <p className="forum-preview-empty">{t("forum.previewEmpty")}</p>
+                        <p className="empty-state compact">{t("forum.previewEmpty")}</p>
                       )}
                     </div>
                   )}
@@ -476,7 +476,7 @@ export default function ForumView() {
                           <button
                             key={agent.name}
                             type="button"
-                            className="forum-mention-chip"
+                            className="tag pill accent forum-mention-chip"
                             onClick={() => insertReplyMention(agent.name)}
                           >
                             @{agent.name}
@@ -509,8 +509,8 @@ export default function ForumView() {
             <span className="forum-loading-text">{t("forum.loadingThread")}</span>
           </div>
         ) : (
-          <div className="empty-state forum-empty-view">
-            <div className="icon-tile forum-empty-icon">
+          <div className="empty-state fill forum-empty-view">
+            <div className="icon-tile">
               <IconForum />
             </div>
             <h3>{t("forum.emptyTitle")}</h3>

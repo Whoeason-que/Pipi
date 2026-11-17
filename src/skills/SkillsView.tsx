@@ -119,7 +119,7 @@ export function SkillsView({
             </div>
           )}
           {!library ? (
-            <div className="empty-state empty compact-empty skills-loading">
+            <div className="empty-state fill">
               <span className="icon-tile skills-hero-icon"><IconSkill /></span>
               <h2>{loadError ? t("skills.loadError") : t("skills.loading")}</h2>
               {loadError && <p>{loadError}</p>}
@@ -178,7 +178,7 @@ export function SkillsView({
               </div>
 
               {library.skills.length === 0 ? (
-                <div className="empty-state skills-empty">
+                <div className="empty-state">
                   <span className="icon-tile skills-hero-icon"><IconDownload /></span>
                   <h2>{t("skills.storeEmptyTitle")}</h2>
                   <p>{t("skills.storeEmptyHint")}</p>

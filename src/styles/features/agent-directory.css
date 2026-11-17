@@ -424,18 +424,6 @@
   white-space: nowrap;
 }
 
-.activity-badge {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: var(--r-full);
-  background: var(--ok-soft);
-  color: var(--ok);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
 .activity-name small {
   display: flex;
   flex-wrap: wrap;

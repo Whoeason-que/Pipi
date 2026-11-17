@@ -527,7 +527,7 @@ export default function Inspector({
                 <span className={`state-model-value${sessionModel ? "" : " dim"}`}>
                   <span className="mono">{sessionModel?.id || t("inspector.notConfigured")}</span>
                   {sessionModel && (
-                    <span className="state-badge">
+                    <span className="badge pill">
                       {isCustomModel ? t("inspector.custom") : t("inspector.default")}
                     </span>
                   )}
@@ -564,7 +564,7 @@ export default function Inspector({
                 {agent.permissions.tools.length ? (
                   <div className="state-tool-chips">
                     {agent.permissions.tools.map((tool) => (
-                      <span className="state-tool-chip" key={tool}>{tool}</span>
+                      <span className="tag" key={tool}>{tool}</span>
                     ))}
                   </div>
                 ) : (
@@ -690,18 +690,18 @@ export default function Inspector({
             onMouseLeave={() => onPreviewFind?.(null)}
           >
             {!searchQuery.trim() ? (
-              <div className="empty-state search-empty-state">
-                <span className="icon-tile search-empty-icon">
+              <div className="empty-state compact">
+                <span className="icon-tile">
                   <IconSearch />
                 </span>
-                <p className="search-empty-text">{t("inspector.searchEmpty")}</p>
+                <p>{t("inspector.searchEmpty")}</p>
                 <span className="caption search-empty-kbd">
                   <kbd>Enter</kbd> / <kbd>↓</kbd> {t("inspector.searchNextHint")}
                 </span>
               </div>
             ) : searchHits.length === 0 ? (
-              <div className="empty-state search-empty-state">
-                <p className="search-empty-text">
+              <div className="empty-state compact">
+                <p>
                   {t("inspector.noSearchResults")}
                 </p>
               </div>
@@ -729,7 +729,7 @@ export default function Inspector({
                         aria-selected={isPinned}
                       >
                         <div className="search-hit-top">
-                          <span className={`search-hit-badge ${hit.role}`}>
+                          <span className={`badge pill ${hit.role === "user" ? "accent" : "neutral"}`}>
                             {hit.role === "user" ? t("inspector.userRole") : t("inspector.assistantRole")}
                           </span>
                           {hit.timestamp ? (
@@ -739,10 +739,10 @@ export default function Inspector({
                           ) : null}
                           <span className="spacer" />
                           {isPinned && (
-                            <span className="search-hit-status pinned">{t("inspector.pinned")}</span>
+                            <span className="badge pill search-hit-status pinned">{t("inspector.pinned")}</span>
                           )}
                           {!isPinned && isPreview && (
-                            <span className="search-hit-status preview">
+                            <span className="badge pill accent">
                               {t("inspector.previewing")}
                             </span>
                           )}

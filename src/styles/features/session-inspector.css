@@ -307,17 +307,6 @@
   overflow-wrap: anywhere;
 }
 
-.state-badge {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-full);
-  background: var(--stripe);
-  color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: 1.6;
-}
-
 .state-meta-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -377,17 +366,6 @@
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 2px;
-}
-
-.state-tool-chip {
-  padding: 1px 7px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-sm);
-  background: var(--stripe);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: 1.6;
 }
 
 .state-cache {
@@ -693,13 +671,6 @@
 
 .subagent-count {
   margin-left: auto;
-  min-width: 18px;
-  padding: 1px 6px;
-  border-radius: var(--r-full);
-  background: var(--hover);
-  color: var(--faint);
-  font: 10px/16px var(--font-mono);
-  text-align: center;
 }
 
 .subagent-run-list {

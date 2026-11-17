@@ -238,7 +238,7 @@ export function ChipDetailPane({
         ) : entry ? (
           <ToolResultCard entry={entry} />
         ) : (
-          <div className="empty-state detail-empty">{t("inspector.entryGone")}</div>
+          <div className="empty-state compact">{t("inspector.entryGone")}</div>
         )}
       </div>
     </div>

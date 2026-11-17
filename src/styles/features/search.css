@@ -179,31 +179,6 @@
   width: 100%;
 }
 
-.search-empty-state {
-  justify-content: center;
-  padding: 44px 16px;
-  color: var(--faint);
-  gap: 8px;
-}
-
-.search-empty-icon svg {
-  color: var(--accent-text);
-}
-
-.search-empty-icon {
-  --tile-icon-size: 24px;
-  --tile-size: 52px;
-  margin-bottom: 8px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--accent-soft);
-}
-
-.search-empty-text {
-  font-size: var(--text-sm);
-  margin: 0;
-}
-
 .search-empty-kbd kbd {
   display: inline-block;
   padding: 1px 5px;
@@ -259,45 +234,15 @@
   width: 100%;
 }
 
-.search-hit-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: var(--r-full);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.search-hit-badge.user {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.search-hit-badge.assistant {
-  background: var(--stripe);
-  color: var(--muted);
-  border: 1px solid var(--line-soft);
-}
-
 .search-hit-time {
   font-family: var(--font-mono);
 }
 
-.search-hit-status {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  padding: 1px 6px;
-  border-radius: var(--r-full);
-}
-
-.search-hit-status.preview {
-  color: var(--accent-text);
-  background: var(--accent-soft);
-}
-
+/* 外观由 .badge 拥有；这里只保留“固定”状态的实心强调。 */
 .search-hit-status.pinned {
   color: var(--on-accent);
   background: var(--accent);
+  border-color: transparent;
 }
 
 .search-hit-text {

@@ -24,8 +24,9 @@
 - `.sidebar-row`：侧栏单行控件与选中态，`.sidebar-item` 用于带副标题的列表；行内图标按钮使用 `.icon-btn.compact`。
 - `.action-menu` / `.action-menu-item`：操作菜单外壳与高亮行。命令面板和文件快开使用 `.quick-picker`、`.quick-picker-input`、`.quick-picker-results` 和 `.quick-picker-item`。
 - `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板空态复用 `RightRailEmpty`。
-- `.empty-state`：居中的空状态内容列；`.empty-card` 是带边框/留白的空状态卡片（`.compact` 为横向紧凑变体），`.empty-icon` 是卡片内的图标块。
+- `.empty-state`：完整空状态（图标 + 标题 + 说明）；默认密度用于页面/主区，`.compact` 用于侧栏/右栏/检查器，`.fill` 撑满父容器。图标直接写 `.icon-tile`，尺寸与配色由 `.empty-state` 决定。`.empty-card` 是带虚线边框的空状态卡片（`.compact` 为横向紧凑变体）。
 - `.icon-tile`：方形图标容器；通过 `--tile-size`、`--tile-icon-size` 指定容器和图标尺寸，功能样式负责颜色、边框和圆角。
+- 标签族只有两个基类：`.badge`（状态/角色，sans）与 `.tag`（等宽标识）；`.pill` 换胶囊圆角，`.mono` 让 badge 用等宽字体，语义色用 `.neutral` / `.ok` / `.warn` / `.danger` / `.accent`。计数用 `.count-badge`。不要再新增 `*-badge` / `*-pill` / `*-tag` 之类的功能级变体。
 
 共享类显式加在组件的 `className` 上，不通过跨功能选择器清单关联。关联紧密的小段样式合并维护，例如模型切换与输入区、Agent 文件编辑与配置、文件树与内容预览；不为每个子组件单独建立 CSS 文件。
 

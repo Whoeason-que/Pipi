@@ -349,7 +349,7 @@ export default function AutomationView() {
   if (!selected) {
     return (
       <div className="automation-workbench">
-        <div className="automation-empty">
+        <div className="empty-state fill">
           <strong>{t("automation.emptyTitle")}</strong>
           <p>{t("automation.emptyHint")}</p>
         </div>
@@ -360,7 +360,7 @@ export default function AutomationView() {
   if (!selected.definition || !draft) {
     return (
       <div className="automation-workbench">
-        <div className="automation-empty">
+        <div className="empty-state fill">
           <strong>{t("automation.invalidDefinition")}</strong>
           <pre className="automation-invalid">{selected.error ?? selected.id}</pre>
           <button type="button" className="btn danger ghost" onClick={() => setDeleteOpen(true)}>
@@ -423,8 +423,8 @@ export default function AutomationView() {
           </span>
           <span className="automation-title-row">
             <strong>{draft.name || selected.id}</strong>
-            {dirty && <span className="automation-dirty">{t("automation.unsaved")}</span>}
-            {!draft.enabled && <span className="automation-badge">{t("automation.paused")}</span>}
+            {dirty && <span className="badge pill warn">{t("automation.unsaved")}</span>}
+            {!draft.enabled && <span className="badge pill">{t("automation.paused")}</span>}
           </span>
         </div>
         <div className="automation-actions">
@@ -636,7 +636,7 @@ export default function AutomationView() {
           </div>
           {railTab === "runs" ? (
             runs.length === 0 ? (
-              <div className="automation-rail-empty">
+              <div className="empty-state compact fill">
                 <IconClock size={18} />
                 <p>{t("automation.noRuns")}</p>
               </div>
@@ -677,7 +677,7 @@ export default function AutomationView() {
               onRequestDelete={() => setDeleteOpen(true)}
             />
           ) : (
-            <div className="automation-rail-empty">
+            <div className="empty-state compact fill">
               <IconGear />
               <p>{t("automation.selectNodeHint")}</p>
               <button type="button" className="btn ghost small" onClick={() => openInspector("automation")}>

@@ -54,22 +54,6 @@
   white-space: nowrap;
 }
 
-.automation-dirty {
-  flex-shrink: 0;
-  color: var(--warn);
-  font-size: 10px;
-}
-
-.automation-badge {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-full);
-  background: var(--stripe);
-  color: var(--faint);
-  font-size: 9.5px;
-}
-
 .automation-actions {
   display: flex;
   min-width: 0;
@@ -519,26 +503,6 @@
   flex-direction: column;
 }
 
-.automation-rail-empty {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 28px 24px;
-  color: var(--faint);
-  text-align: center;
-}
-
-.automation-rail-empty p {
-  max-width: 230px;
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: 1.6;
-}
-
 .automation-caption {
   margin-left: 5px;
   color: var(--faint);
@@ -888,31 +852,6 @@
 .automation-delete {
   align-self: flex-start;
   margin-top: 4px;
-}
-
-.automation-empty {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-8);
-  text-align: center;
-}
-
-.automation-empty strong {
-  color: var(--fg);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.automation-empty p {
-  max-width: 46ch;
-  margin: 0;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: 1.7;
 }
 
 .automation-invalid {

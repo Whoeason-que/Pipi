@@ -108,8 +108,8 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
           <p role="status">{feedback}</p>
         </div>
       </div>}
-    </> : <div className="empty-state file-preview-empty">
-      <span className={`icon-tile file-empty-icon${emptyTone === "ok" ? " clean" : ""}`}>{emptyIcon ?? <IconFile />}</span>
+    </> : <div className="empty-state">
+      <span className={`icon-tile${emptyTone === "ok" ? " ok" : ""}`}>{emptyIcon ?? <IconFile />}</span>
       <strong>{resolvedEmptyTitle}</strong>
       <p>{resolvedEmptyHint}</p>
       {emptyExtra}

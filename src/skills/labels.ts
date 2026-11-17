@@ -62,10 +62,10 @@ export function sourceLabel(
   return revision ? `${source}@${revision.slice(0, 12)}` : source;
 }
 
-/** 色调 → 标签类名（`.tag.ok` / `.tag.warn` / `.tag.error` 均在 styles/components/controls.css）。 */
+/** 色调 → 标签类名（`.tag.ok` / `.tag.warn` / `.tag.danger` 均在 styles/components/controls.css）。 */
 export function toneClass(tone: SkillTone): string {
   if (tone === "ok") return "tag ok";
   if (tone === "warn") return "tag warn";
-  if (tone === "error") return "tag error";
+  if (tone === "error") return "tag danger";
   return "tag";
 }

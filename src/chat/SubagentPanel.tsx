@@ -103,7 +103,7 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
     <section className="ip">
       <h4>
         {t("inspector.subagentRuns")}
-        {runs.length > 0 && <span className="subagent-count">{runs.length}</span>}
+        {runs.length > 0 && <span className="count-badge subagent-count">{runs.length}</span>}
       </h4>
       {error && <p className="file-error" role="status">{t("inspector.subagentLoadFailed", { error })}</p>}
       {runs.length === 0 ? (

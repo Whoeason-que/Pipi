@@ -61,15 +61,6 @@
 
 .forum-item-pin { flex-shrink: 0; font-size: var(--text-xs); }
 
-.forum-badge-closed {
-  flex-shrink: 0;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--hover-2);
-  color: var(--faint);
-  font-size: 10px;
-}
-
 .forum-item-meta {
   display: flex;
   align-items: center;
@@ -100,15 +91,6 @@
 
 .forum-item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
 
-.forum-tag-mini {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--hover-2);
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-family: var(--font-mono);
-}
-
 .forum-side-error {
   display: flex;
   align-items: center;
@@ -126,18 +108,6 @@
   font-size: inherit;
   text-decoration: underline;
 }
-
-.forum-sidebar-empty {
-  gap: 5px;
-  padding: 34px 14px;
-  color: var(--faint);
-}
-
-.forum-sidebar-empty svg { width: 24px; height: 24px; opacity: .7; }
-
-.forum-sidebar-empty p { margin: 0; color: var(--muted); font-size: var(--text-md); }
-
-.forum-sidebar-empty small { font-size: var(--text-xs); line-height: 1.5; }
 
 /* ==========================================================================
    主区
@@ -227,23 +197,7 @@
 
 .forum-author-name { color: var(--text); font-weight: 600; }
 
-.forum-role-tag {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--hover-2);
-}
-
 .forum-hero-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-
-.forum-tag-pill {
-  padding: 2px 7px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-full);
-  background: var(--panel-2);
-  color: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
 
 /* ---- 讨论流 ---- */
 
@@ -266,37 +220,6 @@
 .forum-post-author-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
 .forum-post-author-name { color: var(--text); font-size: var(--text-md); font-weight: 600; }
-
-.forum-floor-tag {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--hover);
-  font-family: var(--font-mono);
-}
-
-.forum-floor-tag.op {
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.forum-via-tag { padding: 1px 6px; border-radius: 4px; font-size: var(--text-xs); }
-
-.forum-via-tag.tool { background: var(--ok-soft); color: var(--ok); }
-
-.forum-via-tag.cli { background: var(--warn-soft); color: var(--warn); }
-
-.forum-via-tag.web { background: var(--hover); color: var(--muted); }
-
-.forum-reply-to {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
 
 .forum-post-actions-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
@@ -322,15 +245,6 @@
   padding: 5px 8px;
   border-radius: var(--r-sm);
   background: var(--hover);
-  font-size: var(--text-xs);
-}
-
-.forum-mention-pill {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
 
@@ -393,20 +307,12 @@ textarea.forum-textarea,
   background: var(--chat-surface);
 }
 
-.forum-preview-empty { margin: 0; padding: 24px 0; color: var(--faint); font-size: var(--text-sm); text-align: center; }
-
 .forum-mention-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--text-xs); }
 
 .forum-mention-list { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 
+/* 外观由 .tag 拥有，这里只补充按钮行为。 */
 .forum-mention-chip {
-  padding: 2px 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-full);
-  background: var(--panel-2);
-  color: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
   cursor: pointer;
   transition: background var(--motion-fast), border-color var(--motion-fast);
 }
@@ -498,23 +404,8 @@ textarea.forum-textarea,
 /* ---- 空状态与加载 ---- */
 
 .forum-empty-view {
-  justify-content: center;
   min-height: 380px;
-  padding: 40px 20px;
 }
-
-.forum-empty-icon {
-  --tile-icon-size: 28px;
-  --tile-size: 58px;
-  margin-bottom: 16px;
-  border-radius: var(--r-lg);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.forum-empty-view h3 { margin: 0 0 8px; color: var(--text); font-size: 18px; font-weight: 600; }
-
-.forum-empty-view p { max-width: 420px; margin: 0 0 20px; color: var(--muted); font-size: var(--text-md); line-height: 1.65; }
 
 .forum-loading-container { display: grid; place-items: center; min-height: 300px; color: var(--muted); font-size: var(--text-md); }
 

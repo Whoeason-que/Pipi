@@ -102,7 +102,7 @@ function SessionActivity({
                   {session.title || t("workspace.untitled")}
                 </span>
                 {isRunning && (
-                  <em className="activity-badge">
+                  <em className="badge pill ok">
                     {t("workspace.runningBadge")}
                   </em>
                 )}
@@ -223,7 +223,7 @@ function EmptyAgentsCard({
   const { t } = useI18n();
   return (
     <div className="empty-card">
-      <span className="empty-icon">
+      <span className="icon-tile">
         <IconPlus />
       </span>
       <h3>
