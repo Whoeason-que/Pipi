@@ -151,7 +151,6 @@ impl RuntimeState {
         let run_started_at = local_rfc3339(run.started_at_ms);
         let mut outputs: BTreeMap<String, String> = BTreeMap::new();
         let mut prev = input.clone();
-        let mut session_id: Option<String> = None;
         let mut had_failure = false;
         let mut cancelled = false;
         let mut first_error: Option<String> = None;
@@ -200,19 +199,18 @@ impl RuntimeState {
 
             let outcome = match step.kind {
                 StepKind::Agent => {
-                    self.run_agent_step(
-                        &key.agent_name,
-                        &step,
-                        &rendered,
-                        &abort,
-                        &mut session_id,
-                        &session_slot,
-                    )
-                    .await
+                    self.run_agent_step(&key.agent_name, &step, &rendered, &abort, &session_slot)
+                        .await
                 }
                 StepKind::Shell => {
-                    self.run_shell_step(&agent, &step, &rendered, session_id.clone(), &abort)
-                        .await
+                    self.run_shell_step(
+                        &agent,
+                        &step,
+                        &rendered,
+                        automation_session(&session_slot),
+                        &abort,
+                    )
+                    .await
                 }
             };
 
@@ -287,7 +285,7 @@ impl RuntimeState {
         };
         run.finished_at_ms = Some(finished_at_ms);
         run.duration_ms = Some(finished_at_ms.saturating_sub(run.started_at_ms));
-        run.session_id = session_id;
+        run.session_id = automation_session(&session_slot);
         if let Some(error) = first_error
             && run.status != AutomationRunStatus::Succeeded
         {
@@ -305,14 +303,14 @@ impl RuntimeState {
         step: &AutomationStep,
         prompt: &str,
         abort: &AbortSignal,
-        session_id: &mut Option<String>,
         session_slot: &Arc<Mutex<Option<String>>>,
     ) -> StepOutcome {
-        if session_id.is_none() {
-            match self.create_session(agent_name) {
+        let current = match automation_session(session_slot) {
+            Some(session_id) => session_id,
+            None => match self.create_session(agent_name) {
                 Ok(info) => {
-                    *session_id = Some(info.session_id.clone());
-                    set_session_slot(session_slot, Some(info.session_id));
+                    set_session_slot(session_slot, Some(info.session_id.clone()));
+                    info.session_id
                 }
                 Err(error) => {
                     return StepOutcome::Failed {
@@ -320,9 +318,8 @@ impl RuntimeState {
                         error: format!("Cannot create automation session: {error}"),
                     };
                 }
-            }
-        }
-        let current = session_id.clone().unwrap_or_default();
+            },
+        };
         let result = self
             .run_agent_in_session_for_automation(
                 agent_name,
@@ -336,7 +333,6 @@ impl RuntimeState {
         match result {
             Ok(result) => {
                 if result.session_id != current {
-                    *session_id = Some(result.session_id.clone());
                     set_session_slot(session_slot, Some(result.session_id.clone()));
                 }
                 match result.status {
@@ -525,6 +521,11 @@ fn mark_remaining(run: &mut AutomationRun, from: usize, status: AutomationStepSt
             step.status = status;
         }
     }
+}
+
+/// 自动化当前会话 id 的唯一权威（停止路径与后续步骤都只读它）。
+fn automation_session(slot: &Arc<Mutex<Option<String>>>) -> Option<String> {
+    slot.lock().ok().and_then(|session| session.clone())
 }
 
 fn set_session_slot(slot: &Arc<Mutex<Option<String>>>, session_id: Option<String>) {
