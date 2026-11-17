@@ -7,8 +7,20 @@ export interface WorkspaceFile {
 export interface WorkspaceRepoInfo { name: string; path: string; branch?: string; branches?: string[] }
 export interface WorkspaceChange { path: string; status: string; repository?: string; additions?: number; deletions?: number }
 export interface WorkspaceChanges { workspace: string; isRepo: boolean; files: WorkspaceChange[]; repositories?: WorkspaceRepoInfo[] }
-export interface WorkspaceDiff { path: string; base: string; patch: string; truncated: boolean }
+export interface WorkspaceDiff {
+  path: string; base: string; patch: string; truncated: boolean;
+  hunkVersion?: string; repositoryPath?: string;
+}
 export type WorkspaceDiffMode = "combined" | "staged" | "working" | "untracked";
+export interface WorkspaceGitCommit {
+  id: string;
+  parents: string[];
+  author: string;
+  authoredAt: string;
+  refs: string[];
+  subject: string;
+}
+export interface WorkspaceGitCommitFile { path: string; status: string }
 export type WorkspaceFileOperation =
   | { kind: "createFile" | "createFolder" | "delete" }
   | { kind: "rename" | "copy"; destination: string }
@@ -16,6 +28,7 @@ export type WorkspaceFileOperation =
 export type WorkspaceGitOperation =
   | { kind: "init" }
   | { kind: "stage" | "unstage"; paths: string[] }
+  | { kind: "stageHunk" | "unstageHunk"; path: string; hunk: number; version: string }
   | { kind: "discard"; path: string; untracked: boolean }
   | { kind: "switchBranch" | "createBranch"; name: string }
   | { kind: "commit"; message: string };

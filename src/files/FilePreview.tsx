@@ -32,12 +32,13 @@ interface Props {
   /** 只保留正文：隐藏文件标题条、diff 基线说明、文件工具栏与引用区（工作区主区当前使用）。 */
   minimal?: boolean;
   sideBySide?: boolean;
+  hunkAction?: { label: string; run: (hunk: number) => void; disabled: boolean };
 }
 
 /** File、Git 和会话操作记录共用渲染；不拥有文件读取、工作区或会话身份。 */
 export function FilePreview({ path, source, loading = false, error = "", onOpenFile, onReference,
   referenceOptions, referenceLabel, referenceDisabled = false, scroll = 0, onScroll,
-  emptyTitle, emptyHint, emptyIcon, emptyExtra, emptyTone, minimal = false, sideBySide = false }: Props) {
+  emptyTitle, emptyHint, emptyIcon, emptyExtra, emptyTone, minimal = false, sideBySide = false, hunkAction }: Props) {
   const { t } = useI18n();
   const resolvedReferenceLabel = referenceLabel ?? t("files.addToComposer");
   const resolvedEmptyTitle = emptyTitle ?? t("files.selectFileTitle");
@@ -88,7 +89,7 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
               {source.diff.truncated && <span className="tag warn">{t("files.truncated")}</span>}
             </div>}
             {source.diff.truncated && minimal && <p className="file-notice">{t("files.truncatedDiffNote")}</p>}
-            <DiffView key={source.diff.path} patch={source.diff.patch} hideFileHeaders sideBySide={sideBySide} />
+            <DiffView key={source.diff.path} patch={source.diff.patch} hideFileHeaders sideBySide={sideBySide} hunkAction={hunkAction} />
           </>
           : source?.type === "tool" ? <>
             <p className="file-notice">{source.error ? t("files.toolOperationNoticeFailed", { name: source.name }) : t("files.toolOperationNotice", { name: source.name })}</p>

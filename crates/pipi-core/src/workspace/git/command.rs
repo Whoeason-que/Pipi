@@ -1,5 +1,8 @@
 use std::{path::Path, process::Stdio, time::Duration};
-use tokio::{io::AsyncReadExt, process::Command};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    process::Command,
+};
 
 const OUTPUT_LIMIT: u64 = 1024 * 1024;
 
@@ -10,11 +13,24 @@ pub(super) async fn git(
     overrides: &[String],
     args: &[&str],
 ) -> Result<Vec<u8>, String> {
+    git_with_input(dir, overrides, args, None).await
+}
+
+pub(super) async fn git_with_input(
+    dir: &Path,
+    overrides: &[String],
+    args: &[&str],
+    input: Option<&[u8]>,
+) -> Result<Vec<u8>, String> {
     let mut command = Command::new("git");
     command
         .current_dir(dir)
         .kill_on_drop(true)
-        .stdin(Stdio::null())
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     for (key, _) in std::env::vars_os() {
@@ -54,6 +70,7 @@ pub(super) async fn git(
         .ok_or("Cannot read Git output")?
         .take(OUTPUT_LIMIT + 1);
     let mut stderr = child.stderr.take().ok_or("Cannot read Git diagnostics")?;
+    let mut stdin = child.stdin.take();
     let operation = async {
         let mut output = Vec::new();
         let mut diagnostics = Vec::new();
@@ -75,9 +92,21 @@ pub(super) async fn git(
             }
             Ok(())
         };
-        tokio::try_join!(read_stdout, async {
-            read_stderr.await.map_err(|e| e.to_string())
-        })?;
+        let write_stdin = async {
+            if let (Some(mut writer), Some(input)) = (stdin.take(), input) {
+                match writer.write_all(input).await {
+                    Ok(()) => (),
+                    Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => (),
+                    Err(error) => return Err(error.to_string()),
+                }
+            }
+            Ok(())
+        };
+        tokio::try_join!(
+            read_stdout,
+            async { read_stderr.await.map_err(|e| e.to_string()) },
+            write_stdin,
+        )?;
         let status = child.wait().await.map_err(|e| e.to_string())?;
         if !status.success() {
             let message = String::from_utf8_lossy(&diagnostics);

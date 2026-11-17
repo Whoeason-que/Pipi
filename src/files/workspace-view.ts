@@ -22,8 +22,16 @@ export function gitTab(path: string, mode: WorkspaceDiffMode) {
   return `\0${mode}\0${path}`;
 }
 
-export function readWorkspaceTab(id: string): { path: string; mode: WorkspaceDiffMode } {
-  const [, mode, path] = id.split("\0");
+export function commitTab(path: string, repository: string, commit: string) {
+  return `\0commit\0${path}\0${repository}\0${commit}`;
+}
+
+type WorkspaceTab = { path: string; mode: WorkspaceDiffMode }
+  | { path: string; mode: "commit"; repository: string; commit: string };
+
+export function readWorkspaceTab(id: string): WorkspaceTab {
+  const [, mode, path, repository, commit] = id.split("\0");
+  if (path && mode === "commit" && repository !== undefined && commit) return { path, mode, repository, commit };
   if (path && (mode === "staged" || mode === "working" || mode === "untracked")) return { path, mode };
   return { path: path ?? id, mode: "combined" };
 }

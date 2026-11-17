@@ -1,18 +1,44 @@
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
-use super::{discover_repositories, git, relative, repository, resolve, root};
+use super::hunks::apply_hunk;
+use super::repository::{Repository, selected_repository};
+use super::{git, relative, repository, resolve, root};
+use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum WorkspaceGitOperation {
     Init,
-    Stage { paths: Vec<String> },
-    Unstage { paths: Vec<String> },
-    Discard { path: String, untracked: bool },
-    Commit { message: String },
-    SwitchBranch { name: String },
-    CreateBranch { name: String },
+    Stage {
+        paths: Vec<String>,
+    },
+    Unstage {
+        paths: Vec<String>,
+    },
+    StageHunk {
+        path: String,
+        hunk: usize,
+        version: String,
+    },
+    UnstageHunk {
+        path: String,
+        hunk: usize,
+        version: String,
+    },
+    Discard {
+        path: String,
+        untracked: bool,
+    },
+    Commit {
+        message: String,
+    },
+    SwitchBranch {
+        name: String,
+    },
+    CreateBranch {
+        name: String,
+    },
 }
 
 static GIT_ACTIONS: Mutex<()> = Mutex::const_new(());
@@ -31,12 +57,22 @@ pub async fn git_action(
         git(&workspace, &[], &["init", "--template="]).await?;
         return Ok(());
     }
-    let discovered = discover_repositories(&workspace)
-        .await?
-        .into_iter()
-        .find(|entry| entry.info.path == repo_path)
-        .ok_or("The selected Git repository is no longer available")?;
-    let repo = discovered.repo;
+    let repo = selected_repository(&workspace, repo_path).await?;
+    if let WorkspaceGitOperation::StageHunk {
+        path,
+        hunk,
+        version,
+    }
+    | WorkspaceGitOperation::UnstageHunk {
+        path,
+        hunk,
+        version,
+    } = &action
+    {
+        let path = file_in_repo(&workspace, &repo, path)?;
+        let reverse = matches!(action, WorkspaceGitOperation::UnstageHunk { .. });
+        return apply_hunk(&repo, &path, *hunk, version, reverse).await;
+    }
     if let WorkspaceGitOperation::SwitchBranch { name }
     | WorkspaceGitOperation::CreateBranch { name } = &action
     {
@@ -118,13 +154,7 @@ pub async fn git_action(
     }
     let paths: Vec<String> = paths
         .iter()
-        .map(|input| {
-            let path = resolve(&workspace, input, true)?;
-            if path.is_dir() || path == workspace || path == repo.root {
-                return Err("Select individual changed files".into());
-            }
-            relative(&repo.root, &path)
-        })
+        .map(|input| file_in_repo(&workspace, &repo, input))
         .collect::<Result<_, _>>()?;
 
     let mut args = match action {
@@ -176,4 +206,12 @@ pub async fn git_action(
     args.extend(paths.iter().map(String::as_str));
     git(&repo.root, &repo.overrides, &args).await?;
     Ok(())
+}
+
+fn file_in_repo(workspace: &Path, repo: &Repository, input: &str) -> Result<String, String> {
+    let path = resolve(workspace, input, true)?;
+    if path.is_dir() || path == workspace || path == repo.root {
+        return Err("Select individual changed files".into());
+    }
+    relative(&repo.root, &path)
 }

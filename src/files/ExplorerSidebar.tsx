@@ -10,6 +10,7 @@ import { invoke } from "../platform";
 import { gitStatusMeta } from "./diff";
 import { FileGlyph, FolderGlyph } from "./FileGlyph";
 import { useFileResource, type WorkspaceFilesState } from "./use-workspace-files";
+import { WorkspaceHistory, type OpenCommitDiff } from "./WorkspaceHistory";
 import type { WorkspaceEntry, WorkspaceFileOperation, WorkspaceListing } from "./types";
 
 type NameInput = { parent: string; kind: "createFile" | "createFolder" | "rename"; entry?: WorkspaceEntry };
@@ -18,7 +19,9 @@ const parentPath = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf(
 const basename = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const join = (directory: string, name: string) => directory ? `${directory}/${name}` : name;
 
-export function ExplorerSidebar({ state, onQuickOpen }: { state: WorkspaceFilesState; onQuickOpen: () => void }) {
+export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
+  state: WorkspaceFilesState; onQuickOpen: () => void; onOpenCommit: OpenCommitDiff;
+}) {
   const { t, locale } = useI18n();
   const { closeNavigation } = useContext(LayoutContext);
   const { store, view } = state;
@@ -35,6 +38,10 @@ export function ExplorerSidebar({ state, onQuickOpen }: { state: WorkspaceFilesS
   const pending = useRef(false);
   const dragged = useRef<string | null>(null);
   const decorations = new Map((state.changes.value?.files ?? []).map(file => [file.path, gitStatusMeta(file.status, locale)]));
+  const timelinePath = state.preview.value && "kind" in state.preview.value ? state.preview.value.path : null;
+  const timelineRepo = timelinePath ? [...(state.changes.value?.repositories ?? [])]
+    .filter(repo => !repo.path || repo.path === "." || timelinePath.startsWith(`${repo.path}/`))
+    .sort((left, right) => right.path.length - left.path.length)[0] : undefined;
 
   const open = (path: string, preview = true) => {
     setSelectedFolder(null);
@@ -257,6 +264,8 @@ export function ExplorerSidebar({ state, onQuickOpen }: { state: WorkspaceFilesS
         <Directory state={state} path="" depth={0} render={renderListing} />
       </div>}
     </section>
+    {timelineRepo && timelinePath && <WorkspaceHistory key={timelineRepo.path} state={state} repository={timelineRepo.path}
+      path={timelinePath} onOpenDiff={onOpenCommit} />}
     {deleting !== null && <ConfirmModal title={t("files.deleteTitle")} message={t("files.deleteWorkspaceEntry", { path: deleting })}
       onCancel={() => setDeleting(null)} onConfirm={async () => { await mutate(deleting, { kind: "delete" }); }} />}
   </div>;

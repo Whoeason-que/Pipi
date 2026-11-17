@@ -3,9 +3,12 @@ import { useI18n } from "../i18n";
 import { ExplorerSidebar } from "./ExplorerSidebar";
 import { SourceControlSidebar } from "./SourceControlSidebar";
 import { WorkspaceQuickOpen } from "./WorkspaceQuickOpen";
+import type { OpenCommitDiff } from "./WorkspaceHistory";
 import type { WorkspaceFilesState } from "./use-workspace-files";
 
-export function WorkspaceSidebar({ state, onOpenFile }: { state: WorkspaceFilesState; onOpenFile: (path: string) => void }) {
+export function WorkspaceSidebar({ state, onOpenFile, onOpenCommit }: {
+  state: WorkspaceFilesState; onOpenFile: (path: string) => void; onOpenCommit: OpenCommitDiff;
+}) {
   const { t } = useI18n();
   const [quickOpen, setQuickOpen] = useState(false);
   useEffect(() => {
@@ -21,7 +24,7 @@ export function WorkspaceSidebar({ state, onOpenFile }: { state: WorkspaceFilesS
   }, [state.target]);
   if (state.target) return <>
     {state.mode === "git" ? <SourceControlSidebar state={state} onOpenFile={onOpenFile} />
-      : <ExplorerSidebar state={state} onQuickOpen={() => setQuickOpen(true)} />}
+      : <ExplorerSidebar state={state} onQuickOpen={() => setQuickOpen(true)} onOpenCommit={onOpenCommit} />}
     <WorkspaceQuickOpen state={state} open={quickOpen} onOpenChange={setQuickOpen} onOpenFile={onOpenFile} />
   </>;
   if (state.mode === "git") return <SourceControlSidebar state={state} onOpenFile={onOpenFile} />;

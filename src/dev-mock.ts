@@ -1199,6 +1199,8 @@ export function installDevMock(): void {
           return Promise.resolve().then(() => demoWorkspaceChanges(String(args.agentName ?? "")));
         case "workspace_diff":
           return Promise.resolve().then(() => demoWorkspaceDiff(String(args.agentName ?? ""), String(args.path ?? "")));
+        case "workspace_git_history":
+          return Promise.resolve([]);
         case "model_catalog":
           // 与 pipi-core 的 wire 结构一致（providers/models 按 camelCase）
           return Promise.resolve(structuredClone(demoCatalog));

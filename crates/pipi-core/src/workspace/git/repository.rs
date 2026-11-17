@@ -105,6 +105,18 @@ pub(super) struct DiscoveredRepo {
     pub(super) repo: Repository,
 }
 
+pub(super) async fn selected_repository(
+    workspace: &Path,
+    path: &str,
+) -> Result<Repository, String> {
+    discover_repositories(workspace)
+        .await?
+        .into_iter()
+        .find(|entry| entry.info.path == path)
+        .map(|entry| entry.repo)
+        .ok_or_else(|| "The selected Git repository is no longer available".into())
+}
+
 pub(super) async fn discover_repositories(workspace: &Path) -> Result<Vec<DiscoveredRepo>, String> {
     let mut declared = load_declared_repos(workspace);
     if declared.is_empty() {

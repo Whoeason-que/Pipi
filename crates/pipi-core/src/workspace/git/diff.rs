@@ -1,3 +1,5 @@
+use super::hunks::hunk_version;
+use super::repository::Repository;
 use super::{
     WorkspaceDiff, WorkspaceDiffMode, discover_repositories, git, relative, repository, resolve,
     root,
@@ -40,16 +42,6 @@ pub async fn diff_with_mode(
     };
 
     let repo_path = relative(&repo.root, &path)?;
-    let common = [
-        "diff",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--no-renames",
-        "--submodule=short",
-        "--ignore-submodules=dirty",
-        "--no-color",
-        "--no-indent-heuristic",
-    ];
     let has_head = git(
         &repo.root,
         &repo.overrides,
@@ -57,7 +49,6 @@ pub async fn diff_with_mode(
     )
     .await
     .is_ok();
-    let mut args = common.to_vec();
     let conflict = mode == WorkspaceDiffMode::Working
         && !git(
             &repo.root,
@@ -66,21 +57,18 @@ pub async fn diff_with_mode(
         )
         .await?
         .is_empty();
-    match mode {
-        WorkspaceDiffMode::Staged => args.push("--cached"),
-        WorkspaceDiffMode::Combined if has_head => args.push("HEAD"),
-        WorkspaceDiffMode::Combined => args.push("--cached"),
-        WorkspaceDiffMode::Working if conflict => args.push("--ours"),
-        WorkspaceDiffMode::Working | WorkspaceDiffMode::Untracked => (),
-    }
-    args.extend(["--", &repo_path]);
-    let output = git(&repo.root, &repo.overrides, &args).await?;
+    let comparison = match mode {
+        WorkspaceDiffMode::Staged => Some("--cached"),
+        WorkspaceDiffMode::Combined if has_head => Some("HEAD"),
+        WorkspaceDiffMode::Combined => Some("--cached"),
+        WorkspaceDiffMode::Working if conflict => Some("--ours"),
+        WorkspaceDiffMode::Working | WorkspaceDiffMode::Untracked => None,
+    };
+    let output = file_patch(&repo, &repo_path, comparison).await?;
     let mut patch = String::from_utf8_lossy(&output).into_owned();
     if mode == WorkspaceDiffMode::Combined && !has_head {
-        let mut args = common.to_vec();
-        args.extend(["--", &repo_path]);
         patch.push_str(&String::from_utf8_lossy(
-            &git(&repo.root, &repo.overrides, &args).await?,
+            &file_patch(&repo, &repo_path, None).await?,
         ));
     }
     // 未跟踪文件没有 Git 基线：给出有界的新增文本视图，不能冒充某次会话的历史版本。
@@ -124,12 +112,55 @@ pub async fn diff_with_mode(
     } else {
         "empty (staged + unstaged)"
     };
+    let hunk_version =
+        if !conflict && matches!(mode, WorkspaceDiffMode::Staged | WorkspaceDiffMode::Working) {
+            hunk_version(&output)
+        } else {
+            None
+        };
+    let repository_path = hunk_version
+        .as_ref()
+        .map(|_| {
+            if repo.root.starts_with(&root) {
+                relative(&root, &repo.root)
+            } else {
+                Ok(String::new())
+            }
+        })
+        .transpose()?;
     Ok(WorkspaceDiff {
         path: relative_path,
         base: base.into(),
         patch,
         truncated,
+        hunk_version,
+        repository_path,
     })
+}
+
+pub(super) async fn file_patch(
+    repo: &Repository,
+    path: &str,
+    comparison: Option<&str>,
+) -> Result<Vec<u8>, String> {
+    let mut args = vec![
+        "diff",
+        "--patch",
+        "--unified=3",
+        "--inter-hunk-context=0",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--submodule=short",
+        "--ignore-submodules=dirty",
+        "--no-color",
+        "--no-indent-heuristic",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+    ];
+    args.extend(comparison);
+    args.extend(["--", path]);
+    git(&repo.root, &repo.overrides, &args).await
 }
 
 fn new_file_patch(path: &str, text: &str) -> String {

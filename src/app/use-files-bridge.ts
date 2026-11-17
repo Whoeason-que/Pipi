@@ -11,6 +11,7 @@ import {
   type WorkspaceInfo,
 } from "./workspaces.ts";
 import { useWorkspaceFiles } from "../files/use-workspace-files.ts";
+import { commitTab } from "../files/workspace-view.ts";
 
 /**
  * Files / Git 视图与全局状态之间的桥：目标工作区解析、工作区内 Agent 与会话、
@@ -93,6 +94,13 @@ export function useFilesBridge(args: {
     else void navigation.openSession(targetAgentName, sessionId);
   }, [workspaceAgents, current?.name, sessionsByAgent, sessionRuntime, navigation, activeWorkspace, selectWorkspaceFilter, t]);
 
+  const openWorkspaceCommit = (repository: string, commit: string, path: string) => {
+    if (!currentWorkspaceTarget) return;
+    workspace.getStore(currentWorkspaceTarget, "git").open(commitTab(path, repository, commit), true);
+    setPreviewWorkspacePaths(previous => ({ ...previous, git: currentWorkspaceTarget.workspace }));
+    navigate({ kind: "git", agentName: null });
+  };
+
   return {
     setPreviewWorkspacePaths,
     currentWorkspaceTarget,
@@ -100,6 +108,7 @@ export function useFilesBridge(args: {
     workspaceSessions,
     workspace,
     openWorkspaceFile,
+    openWorkspaceCommit,
     referenceToSession,
   };
 }

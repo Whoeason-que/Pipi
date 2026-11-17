@@ -13,6 +13,8 @@ File、Git 在应用现有左侧图标栏中各有独立入口，共用既有侧
   支持在项目根目录下通过 `pipi.toml` 声明一个或多个 Git 仓库路径（支持 monorepo 或子目录仓库）；
   未配置时默认查看包含工作区的仓库。暂存的更改对比 HEAD 和索引，工作树更改对比索引和磁盘内容，
   未跟踪文本显示为新增。支持暂存、取消暂存、还原工作树更改、提交和本地分支切换。
+  文本差异可按块暂存和取消暂存，宿主根据当前差异校验版本后只修改索引。源代码管理图
+  与文件时间线可打开历史差异，合并提交以第一父提交为基准。
   对于位于仓库内的子目录工作区，文件操作局限于子目录，提交和分支操作需要打开仓库根目录。
 
 ## 预览和引用
@@ -61,7 +63,8 @@ File、Git 与会话操作记录共用 FilePreview / FileContent 渲染，读取
 
 命令由 `pipi-core/src/commands.rs` 统一声明：`list_workspace_files`、
 `preview_workspace_file`、`find_workspace_files`、`workspace_file_action`、
-`workspace_changes`、`workspace_diff`、`workspace_git_action`。Tauri 只转发，Web
+`workspace_changes`、`workspace_diff`、`workspace_git_action`、`workspace_git_history`、
+`workspace_git_commit_files`、`workspace_git_commit_diff`。Tauri 只转发，Web
 走现有受保护的 dispatch；文本/媒体文件读取使用阻塞线程池，Git 进程异步执行。
 
 - `npm run test:frontend`：引用、Markdown 路径、工具记录和三方 IPC/wire 契约。

@@ -31,6 +31,8 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   const saving = useRef(false);
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [split, setSplit] = useState(true);
+  const [applyingHunk, setApplyingHunk] = useState(false);
+  const [hunkError, setHunkError] = useState<{ tab: string; message: string } | null>(null);
   const clipboard = useCopyFeedback();
   const rail = useRightRail("workspace");
   useRegisterRightPanel("workspace", rail, t("files.toggleFileInfo"));
@@ -48,6 +50,20 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   const validTarget = selectedSession === null || sessions.some(session => session.id === selectedSession);
   const targetTitle = selectedSession === null ? t("files.newSessionDraft") : sessions.find(session => session.id === selectedSession)?.title || selectedSession;
   const savingSelected = path !== null && path === pendingSave;
+  const hunkVersion = source?.type === "git" ? source.diff.hunkVersion : undefined;
+  const hunkRepository = source?.type === "git" ? source.diff.repositoryPath : undefined;
+  const staged = selected?.mode === "staged";
+  const hunkAction = hunkVersion && hunkRepository !== undefined && path && previewIdentity ? {
+    label: t(staged ? "files.unstageHunk" : "files.stageHunk"),
+    disabled: applyingHunk || preview.refreshing,
+    run: (hunk: number) => {
+      setApplyingHunk(true);
+      setHunkError(null);
+      void state.gitAction(hunkRepository, { kind: staged ? "unstageHunk" : "stageHunk", path, hunk, version: hunkVersion })
+        .catch(error => { setHunkError({ tab: previewIdentity, message: String(error) }); state.refresh(); })
+        .finally(() => setApplyingHunk(false));
+    },
+  } : undefined;
 
   const save = async () => {
     if (!path || !draft || saving.current) return;
@@ -123,7 +139,7 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
               <FileGlyph path={tab.path} size="sm" />
               <span className="truncate">{label}</span>
               {sameName && <small className="truncate">{tab.path.slice(0, tab.path.lastIndexOf("/"))}</small>}
-              {tab.mode !== "combined" && <small>{t(`files.diffMode.${tab.mode}`)}</small>}
+              {tab.mode !== "combined" && <small>{tab.mode === "commit" ? tab.commit.slice(0, 8) : t(`files.diffMode.${tab.mode}`)}</small>}
             </button>
             <button className="icon-btn small workbench-tab-close" aria-label={t("files.closeEditor", { path: tab.path })} type="button" onClick={() => close(id)}>
               {dirty && <span className="editor-dirty" />}<IconClose />
@@ -139,13 +155,15 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
             <span className="truncate">{part}</span>
           </span>)}
         </div>
-        {source?.type === "git" && <span className="workbench-base">{source.diff.base} → {t(selected?.mode === "staged" ? "files.index" : "files.workingTree")}</span>}
+        {source?.type === "git" && <span className="workbench-base">{source.diff.base} → {selected?.mode === "commit"
+          ? selected.commit.slice(0, 8) : t(selected?.mode === "staged" ? "files.index" : "files.workingTree")}</span>}
         {isEditable && !readPreview && <button className="workbench-editor-action" type="button" disabled={!draft || savingSelected || saving.current} onClick={() => void save()}>{t("common.save")}</button>}
         {readPreview && isEditable && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(null)}>{t("files.viewSource")}</button>}
         {!readPreview && file?.kind === "markdown" && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(path)}>{t("files.renderPreview")}</button>}
         <ActionMenu label={t("files.editorActions")} actions={menu} />
       </div>}
       {saveError && saveError.path === path && <p className="file-error" role="alert">{saveError.message}</p>}
+      {hunkError && hunkError.tab === previewIdentity && <p className="file-error" role="alert">{hunkError.message}</p>}
       {preview.error && isEditable && !readPreview && <p className="file-error" role="alert">{t("files.refreshFailed", { error: preview.error })}</p>}
       {!path ? <div className="workbench-editor-empty" aria-label={t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}><IconFile /></div>
         : isEditable && !readPreview ? <WorkspaceTextEditor key={path} path={path} content={draft?.content ?? file.content ?? ""}
@@ -154,7 +172,7 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
             store?.setDraft(path, { content, original: draft?.original ?? file.content ?? "", version: draft?.version ?? file.version });
           }} onSave={() => void save()} scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember} />
         : <FilePreview key={previewIdentity} path={path} source={source} loading={preview.loading} error={preview.error}
-          onOpenFile={onOpenFile} minimal={!readPreview} sideBySide={split}
+          onOpenFile={onOpenFile} minimal={!readPreview} sideBySide={split} hunkAction={hunkAction}
           scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember}
           onReference={mode === "files" ? text => onReference(text, selectedSession) : undefined}
           referenceDisabled={!validTarget || !canReference}

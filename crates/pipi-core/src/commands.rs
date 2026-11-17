@@ -17,7 +17,7 @@ use crate::settings::{self, Settings};
 use crate::tools::browser::{BrowserBounds, BrowserViewState};
 use crate::workspace::{
     WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceFile, WorkspaceFileOperation,
-    WorkspaceGitOperation, WorkspaceListing,
+    WorkspaceGitOperation, WorkspaceGitCommit, WorkspaceGitCommitFile, WorkspaceListing,
 };
 use pipi_agent::stats::SessionStats;
 use pipi_protocol::automation::{
@@ -61,6 +61,9 @@ pub const COMMANDS: &[&str] = &[
     "workspace_diff",
     "workspace_file_action",
     "workspace_git_action",
+    "workspace_git_history",
+    "workspace_git_commit_files",
+    "workspace_git_commit_diff",
     "find_workspace_files",
     "list_icon_themes",
     "get_icon_theme",
@@ -393,6 +396,43 @@ pub struct WorkspaceGitActionArgs {
 
 pub async fn workspace_git_action(args: WorkspaceGitActionArgs) -> Result<(), String> {
     crate::workspace::git_action(&args.agent_name, &args.repository, args.operation).await
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceGitHistoryArgs {
+    pub agent_name: String,
+    pub repository: String,
+    pub path: Option<String>,
+}
+
+pub async fn workspace_git_history(args: WorkspaceGitHistoryArgs) -> Result<Vec<WorkspaceGitCommit>, String> {
+    crate::workspace::history(&args.agent_name, &args.repository, args.path.as_deref()).await
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceGitCommitFilesArgs {
+    pub agent_name: String,
+    pub repository: String,
+    pub commit: String,
+}
+
+pub async fn workspace_git_commit_files(args: WorkspaceGitCommitFilesArgs) -> Result<Vec<WorkspaceGitCommitFile>, String> {
+    crate::workspace::commit_files(&args.agent_name, &args.repository, &args.commit).await
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceGitCommitDiffArgs {
+    pub agent_name: String,
+    pub repository: String,
+    pub commit: String,
+    pub path: String,
+}
+
+pub async fn workspace_git_commit_diff(args: WorkspaceGitCommitDiffArgs) -> Result<WorkspaceDiff, String> {
+    crate::workspace::commit_diff(&args.agent_name, &args.repository, &args.commit, &args.path).await
 }
 
 #[derive(Debug, Deserialize)]
@@ -1741,6 +1781,9 @@ pub async fn dispatch(
         "workspace_diff" => to_value(workspace_diff(parse(args)?).await?),
         "workspace_file_action" => to_value(workspace_file_action(parse(args)?).await?),
         "workspace_git_action" => to_value(workspace_git_action(parse(args)?).await?),
+        "workspace_git_history" => to_value(workspace_git_history(parse(args)?).await?),
+        "workspace_git_commit_files" => to_value(workspace_git_commit_files(parse(args)?).await?),
+        "workspace_git_commit_diff" => to_value(workspace_git_commit_diff(parse(args)?).await?),
         "find_workspace_files" => to_value(find_workspace_files(parse(args)?).await?),
         "list_icon_themes" => to_value(list_icon_themes().await?),
         "get_icon_theme" => to_value(get_icon_theme().await?),
@@ -1868,8 +1911,8 @@ mod tests {
         assert_eq!(unique.len(), COMMANDS.len(), "COMMANDS 存在重复命令名");
         assert_eq!(
             COMMANDS.len(),
-            92,
-            "宿主命令数应为 92（前端 CommandMap 同步）"
+            95,
+            "宿主命令数应为 95（前端 CommandMap 同步）"
         );
     }
 

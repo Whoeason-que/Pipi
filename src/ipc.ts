@@ -1,5 +1,5 @@
 import type { IconTheme, IconThemeList } from "./files/icon-theme-types";
-import type { WorkspaceListing, WorkspaceFile, WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceFileOperation, WorkspaceGitOperation } from "./files/types";
+import type { WorkspaceListing, WorkspaceFile, WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceFileOperation, WorkspaceGitOperation, WorkspaceGitCommit, WorkspaceGitCommitFile } from "./files/types";
 import type {
   AutomationDefinition,
   AutomationReadView,
@@ -60,6 +60,9 @@ export interface CommandMap {
   workspace_diff: { args: { agentName: string; path: string; mode?: WorkspaceDiffMode | null }; result: WorkspaceDiff };
   workspace_file_action: { args: { agentName: string; path: string; operation: WorkspaceFileOperation }; result: WorkspaceFile | null };
   workspace_git_action: { args: { agentName: string; repository: string; operation: WorkspaceGitOperation }; result: void };
+  workspace_git_history: { args: { agentName: string; repository: string; path?: string | null }; result: WorkspaceGitCommit[] };
+  workspace_git_commit_files: { args: { agentName: string; repository: string; commit: string }; result: WorkspaceGitCommitFile[] };
+  workspace_git_commit_diff: { args: { agentName: string; repository: string; commit: string; path: string }; result: WorkspaceDiff };
   find_workspace_files: { args: { agentName: string; query: string }; result: string[] };
   list_icon_themes: { args: { }; result: IconThemeList };
   get_icon_theme: { args: { }; result: IconTheme | null };

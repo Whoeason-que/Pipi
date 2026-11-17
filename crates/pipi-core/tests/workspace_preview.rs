@@ -447,3 +447,198 @@ async fn git_actions_preserve_separate_index_and_working_versions() {
     );
     std::fs::remove_dir_all(&home).unwrap();
 }
+
+#[tokio::test]
+async fn staging_and_unstaging_one_hunk_preserves_the_other_hunk_and_worktree() {
+    use pipi_core::{
+        commands::WorkspaceGitActionArgs,
+        workspace::{WorkspaceDiffMode, WorkspaceGitOperation::*},
+    };
+    let _guard = HOME_LOCK.lock().unwrap();
+    let home = temp_dir("workspace-git-hunks");
+    let _env = Environment::isolated(&home);
+    let root = home.join("project");
+    std::fs::create_dir(&root).unwrap();
+    let agent = root.to_str().unwrap();
+    let name = "file with spaces.txt";
+    let file = root.join(name);
+    let apply = |operation| {
+        commands::workspace_git_action(WorkspaceGitActionArgs {
+            agent_name: agent.into(),
+            repository: String::new(),
+            operation,
+        })
+    };
+    let diff = |mode| {
+        commands::workspace_diff(WorkspaceDiffArgs {
+            agent_name: agent.into(),
+            path: name.into(),
+            mode: Some(mode),
+        })
+    };
+    apply(Init).await.unwrap();
+    git(&root, &["config", "user.name", "Fixture"]);
+    git(&root, &["config", "user.email", "fixture@example.invalid"]);
+    let original = (1..=40)
+        .map(|line| format!("line {line:02}\n"))
+        .collect::<String>();
+    std::fs::write(&file, &original).unwrap();
+    apply(Stage {
+        paths: vec![name.into()],
+    })
+    .await
+    .unwrap();
+    apply(Commit {
+        message: "Initial".into(),
+    })
+    .await
+    .unwrap();
+    let working = original
+        .replace("line 02\n", "first\nextra\n")
+        .replace("line 35\n", "last\n");
+    std::fs::write(&file, &working).unwrap();
+
+    let patch = diff(WorkspaceDiffMode::Working).await.unwrap();
+    assert_eq!(patch.repository_path.as_deref(), Some(""));
+    let version = patch.hunk_version.unwrap();
+    assert!(
+        apply(StageHunk {
+            path: name.into(),
+            hunk: 100,
+            version: version.clone()
+        })
+        .await
+        .is_err()
+    );
+    apply(StageHunk {
+        path: name.into(),
+        hunk: 1,
+        version: version.clone(),
+    })
+    .await
+    .unwrap();
+    let staged = diff(WorkspaceDiffMode::Staged).await.unwrap();
+    assert!(staged.patch.contains("+last") && !staged.patch.contains("+extra"));
+    assert!(
+        diff(WorkspaceDiffMode::Working)
+            .await
+            .unwrap()
+            .patch
+            .contains("+extra")
+    );
+    assert!(
+        apply(StageHunk {
+            path: name.into(),
+            hunk: 0,
+            version
+        })
+        .await
+        .is_err()
+    );
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), working);
+    apply(UnstageHunk {
+        path: name.into(),
+        hunk: 0,
+        version: staged.hunk_version.unwrap(),
+    })
+    .await
+    .unwrap();
+    assert!(
+        diff(WorkspaceDiffMode::Staged)
+            .await
+            .unwrap()
+            .patch
+            .is_empty()
+    );
+    let remaining = diff(WorkspaceDiffMode::Working).await.unwrap();
+    assert!(remaining.patch.contains("+extra") && remaining.patch.contains("+last"));
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), working);
+    std::fs::remove_dir_all(home).unwrap();
+}
+
+#[tokio::test]
+async fn git_history_shows_commit_files_and_first_parent_diffs_within_the_workspace() {
+    use pipi_core::commands::{
+        WorkspaceGitCommitDiffArgs, WorkspaceGitCommitFilesArgs, WorkspaceGitHistoryArgs,
+    };
+
+    let _guard = HOME_LOCK.lock().unwrap();
+    let home = temp_dir("workspace-git-history");
+    let _env = Environment::isolated(&home);
+    let root = home.join("project");
+    let nested = root.join("nested");
+    std::fs::create_dir_all(&nested).unwrap();
+    git(&root, &["init", "-b", "main"]);
+    git(&root, &["config", "user.name", "Fixture"]);
+    git(&root, &["config", "user.email", "fixture@example.invalid"]);
+    let log = |root: &Path, path: Option<&str>| {
+        commands::workspace_git_history(WorkspaceGitHistoryArgs {
+            agent_name: root.to_str().unwrap().into(),
+            repository: String::new(),
+            path: path.map(str::to_owned),
+        })
+    };
+    assert!(log(&root, None).await.unwrap().is_empty());
+
+    std::fs::write(root.join("outside.txt"), "outside\n").unwrap();
+    std::fs::write(nested.join("tracked.txt"), "first\n").unwrap();
+    git(&root, &["add", "."]);
+    git(&root, &["commit", "-m", "First"]);
+    git(&root, &["switch", "-c", "topic"]);
+    std::fs::write(nested.join("tracked.txt"), "topic\n").unwrap();
+    git(&root, &["commit", "-am", "On topic"]);
+    git(&root, &["switch", "main"]);
+    std::fs::write(root.join("outside.txt"), "updated outside\n").unwrap();
+    git(&root, &["commit", "-am", "Outside update"]);
+    git(&root, &["merge", "--no-ff", "-m", "Merge topic", "topic"]);
+
+    let commits = log(&root, None).await.unwrap();
+    let first = commits.last().unwrap();
+    assert_eq!(first.subject, "First");
+    assert!(first.parents.is_empty());
+    let merge = &commits[0];
+    assert_eq!(merge.subject, "Merge topic");
+    assert_eq!(merge.parents.len(), 2);
+    assert_eq!(merge.author, "Fixture");
+    assert!(merge.refs.iter().any(|item| item.contains("main")));
+
+    let files = |workspace: &Path, commit: &str| {
+        commands::workspace_git_commit_files(WorkspaceGitCommitFilesArgs {
+            agent_name: workspace.to_str().unwrap().into(),
+            repository: String::new(),
+            commit: commit.into(),
+        })
+    };
+    let root_files = files(&nested, &first.id).await.unwrap();
+    assert_eq!(root_files.len(), 1);
+    assert_eq!(root_files[0].path, "tracked.txt");
+    assert_eq!(root_files[0].status, "A");
+    let merge_files = files(&nested, &merge.id).await.unwrap();
+    assert_eq!(merge_files.len(), 1);
+    assert_eq!(merge_files[0].status, "M");
+    assert!(files(&root, "--all").await.is_err());
+
+    let diff = |workspace: &Path, path: &str, commit: &str| {
+        commands::workspace_git_commit_diff(WorkspaceGitCommitDiffArgs {
+            agent_name: workspace.to_str().unwrap().into(),
+            repository: String::new(),
+            commit: commit.into(),
+            path: path.into(),
+        })
+    };
+    let before = diff(&nested, "tracked.txt", &first.id).await.unwrap();
+    assert_eq!(before.base, "Empty tree");
+    assert!(before.patch.contains("+first"));
+    let after = diff(&nested, "tracked.txt", &merge.id).await.unwrap();
+    assert_eq!(after.base, &merge.parents[0][..8]);
+    assert!(after.patch.contains("-first") && after.patch.contains("+topic"));
+    assert!(diff(&nested, "../outside.txt", &merge.id).await.is_err());
+    let timeline = log(&nested, Some("tracked.txt")).await.unwrap();
+    assert!(timeline.iter().any(|entry| entry.subject == "On topic"));
+    assert!(
+        timeline
+            .iter()
+            .all(|entry| entry.subject != "Outside update")
+    );
+    std::fs::remove_dir_all(home).unwrap();
+}

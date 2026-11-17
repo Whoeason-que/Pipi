@@ -73,7 +73,11 @@ export function useWorkspaceFiles(target: WorkspaceFileTarget | null, mode: Work
     () => invoke("workspace_changes", { agentName: lookupTarget }));
   const preview = useFileResource<WorkspaceFile | WorkspaceDiff>(key && selected ? JSON.stringify(["preview", key, view.selected]) : null, revision, () => {
     const path = selected!.path;
-    return mode === "files" ? invoke("preview_workspace_file", { agentName: lookupTarget, path }) : invoke("workspace_diff", { agentName: lookupTarget, path, mode: selected!.mode });
+    if (mode === "files") return invoke("preview_workspace_file", { agentName: lookupTarget, path });
+    if (selected?.mode === "commit") return invoke("workspace_git_commit_diff", {
+      agentName: lookupTarget, repository: selected.repository, commit: selected.commit, path,
+    });
+    return invoke("workspace_diff", { agentName: lookupTarget, path, mode: selected!.mode });
   });
   const fileAction = async (path: string, operation: WorkspaceFileOperation) => {
     const saved = await invoke("workspace_file_action", { agentName: lookupTarget, path, operation });

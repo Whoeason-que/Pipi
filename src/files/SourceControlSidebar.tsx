@@ -8,7 +8,8 @@ import { useI18n } from "../i18n";
 import { IconCaret, IconCheck, IconChevronDown, IconFile, IconGitBranch, IconPlus, IconRefresh } from "../icons";
 import { gitStatusMeta } from "./diff";
 import { FileGlyph, FolderGlyph } from "./FileGlyph";
-import { gitTab } from "./workspace-view";
+import { commitTab, gitTab } from "./workspace-view";
+import { WorkspaceHistory } from "./WorkspaceHistory";
 import type { WorkspaceChange, WorkspaceDiffMode, WorkspaceGitOperation } from "./types";
 import type { WorkspaceFilesState } from "./use-workspace-files";
 
@@ -169,6 +170,10 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
           })}
           {files.length === 0 && <p className="file-notice">{t("files.noUncommittedChanges")}</p>}
         </div>
+        {repo && <WorkspaceHistory key={repo.path} state={state} repository={repo.path} onOpenDiff={(repository, commit, path) => {
+          store?.open(commitTab(path, repository, commit), true);
+          closeNavigation();
+        }} />}
         {repo?.branch && <DropdownMenu.Root>
           <DropdownMenu.Trigger className="scm-branch" disabled={busy} title={t("files.switchBranch")}>
             <IconGitBranch /><span className="truncate">{repo.branch}</span>

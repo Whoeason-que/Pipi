@@ -10,6 +10,7 @@ pub use files::{
     WorkspaceEntry, WorkspaceFile, WorkspaceListing, find_files, list_files, preview_file,
 };
 pub use git::{
-    WorkspaceChange, WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceGitOperation,
-    WorkspaceRepoInfo, changes, diff, diff_with_mode, git_action,
+    WorkspaceChange, WorkspaceChanges, WorkspaceDiff, WorkspaceDiffMode, WorkspaceGitCommit,
+    WorkspaceGitCommitFile, WorkspaceGitOperation, WorkspaceRepoInfo, changes, commit_diff,
+    commit_files, diff, diff_with_mode, git_action, history,
 };

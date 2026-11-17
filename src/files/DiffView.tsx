@@ -56,6 +56,7 @@ export const DiffView = memo(function DiffView({
   hideFileHeaders = false,
   hideSummary = false,
   sideBySide = false,
+  hunkAction,
 }: {
   patch: string;
   emptyText?: string;
@@ -64,6 +65,7 @@ export const DiffView = memo(function DiffView({
   /** 工具卡等紧凑容器只要正文，统计条与 hunk 导航由外壳承担。 */
   hideSummary?: boolean;
   sideBySide?: boolean;
+  hunkAction?: { label: string; run: (hunk: number) => void; disabled: boolean };
 }) {
   const { t } = useI18n();
   const normalized = useMemo(() => normalizePatch(patch), [patch]);
@@ -130,6 +132,8 @@ export const DiffView = memo(function DiffView({
         <span className="diff-stat removed">−{parsed.removed}</span>
         <span className="diff-stat muted">{t("files.hunkCount", { count: parsed.hunks })}</span>
         <div className="diff-hunk-nav" role="group" aria-label={t("files.diffTools")}>
+          {hunkAction && anchors.length > 0 && <button className="diff-wrap-toggle" type="button" disabled={hunkAction.disabled}
+            onClick={() => hunkAction.run(currentHunk)}>{hunkAction.label}</button>}
           <button type="button" className="diff-wrap-toggle" aria-pressed={wrap} onClick={() => setWrap(value => !value)} title={t("files.toggleWrap")}>{t("files.wordWrap")}</button>
           {anchors.length > 1 && <>
             <span className="diff-hunk-pos">

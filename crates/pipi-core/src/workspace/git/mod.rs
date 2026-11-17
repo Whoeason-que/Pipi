@@ -7,11 +7,14 @@ use super::paths::{relative, resolve, root};
 mod actions;
 mod command;
 mod diff;
+mod history;
+mod hunks;
 mod repository;
 mod status;
 
 pub use actions::{WorkspaceGitOperation, git_action};
 pub use diff::{diff, diff_with_mode};
+pub use history::{WorkspaceGitCommit, WorkspaceGitCommitFile, commit_diff, commit_files, history};
 pub use status::changes;
 
 use command::git;
@@ -59,6 +62,10 @@ pub struct WorkspaceDiff {
     pub base: String,
     pub patch: String,
     pub truncated: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hunk_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
