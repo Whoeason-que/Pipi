@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import {
-  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -10,6 +9,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import { LayoutContext } from "../app/layout-context";
+import { useRegisterRightPanel } from "../app/right-rail";
+import {
+  readRailOpen,
+  useNarrowViewport,
+  useRailEscape,
+  useRailOpen,
+} from "../app/rail-state";
 import { findSearchHits } from "./find";
 import { overlayOpen } from "../components/overlays";
 import { useDialogFocus } from "../components/use-dialog-focus";
@@ -141,24 +147,22 @@ export default function ChatView({
     activeInspectorTab === "detail" ? "state" : activeInspectorTab,
   );
 
-  const [inspectorOpen, setInspectorOpen] = useState(() => {
-    if (isTest) {
-      return typeof window === "undefined" || window.innerWidth > 1100;
-    }
-    // 窄屏用抽屉，不自动弹出；宽屏沿用用户上次的选择。
-    if (typeof window !== "undefined" && window.innerWidth <= 1100) return false;
-    return readStored("pipi-inspector-open", "0") === "1";
+  const narrow = useNarrowViewport(1100);
+  const inspectorRail = useRailOpen(narrow, {
+    storageKey: "pipi-inspector-open",
+    initial: (narrow) =>
+      isTest
+        ? !narrow
+        : !narrow && readRailOpen("pipi-inspector-open", false, raw => raw === "1"),
+    serialize: (open) => (open ? "1" : "0"),
+    persist: !isTest,
+    persistWhenNarrow: false,
   });
-  const toggleInspector = useCallback(() => setInspectorOpen((open) => !open), []);
+  const inspectorOpen = inspectorRail.open;
+  const setInspectorOpen = inspectorRail.setOpen;
 
-  // 切换会话会重挂 ChatView（App 的 chatKey）；右栏开关与 tab 必须跨重挂保留，
-  // 否则从仓库树里点一个分支，右栏就关掉了。
-  useEffect(() => {
-    if (isTest) return;
-    // 窄屏是抽屉：不覆盖宽屏下的开关偏好。
-    if (typeof window !== "undefined" && window.innerWidth <= 1100) return;
-    writeStored("pipi-inspector-open", inspectorOpen ? "1" : "0");
-  }, [inspectorOpen, isTest]);
+  // 切换会话会重挂 ChatView（App 的 chatKey）；tab 必须跨重挂保留，
+  // 否则从仓库树里点一个分支，检查器就回到默认页。
   useEffect(() => {
     // 详情页由 pinned chip 驱动，跨会话没有意义，不持久化。
     if (!isTest && activeInspectorTab !== "detail") {
@@ -173,18 +177,25 @@ export default function ChatView({
     max: 620,
     edge: "left",
   });
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== "undefined" && window.innerWidth <= 1100,
-  );
   const listRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const inspectorRef = useRef<HTMLElement>(null);
   useDialogFocus(
     inspectorRef,
-    () => setInspectorOpen(false),
+    () => inspectorRail.close(),
     narrow && inspectorOpen,
   );
+  useRailEscape(narrow && inspectorOpen, inspectorRail.close, (event) => {
+    // Escape is a normal key inside the terminal (vim, menus, ...).
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".terminal-panel")
+    ) {
+      return false;
+    }
+    return !overlayOpen();
+  });
   const mountedRef = useRef(true);
 
   // 渲染分组：连续的工具调用 / thinking 折叠为一行标签
@@ -216,17 +227,13 @@ export default function ChatView({
   const activeChipId = previewChip ?? pinnedChip;
   const activeChip = activeChipId ? (chipById.get(activeChipId) ?? null) : null;
 
-  // 右栏开关统一由顶栏渲染：这里只登记当前会话的开合状态与切换动作。
-  const registerRightPanel = layout.registerRightPanel;
-  useEffect(() => {
-    registerRightPanel("chat", {
-      open: inspectorOpen,
-      toggle: toggleInspector,
-      label: isTest ? t("chat.agentSettings") : t("inspector.ariaLabel"),
-      badge: !isTest && Boolean(activeChip) && !inspectorOpen,
-    });
-    return () => registerRightPanel("chat", null);
-  }, [activeChip, inspectorOpen, isTest, registerRightPanel, t, toggleInspector]);
+  // 右栏开关统一由顶栏渲染：当前会话的开合状态与切换动作登记给顶栏。
+  useRegisterRightPanel(
+    "chat",
+    inspectorRail,
+    isTest ? t("chat.agentSettings") : t("inspector.ariaLabel"),
+    !isTest && Boolean(activeChip) && !inspectorOpen,
+  );
   // 条目被整体替换（切会话 / 水合）后固定项可能已不存在：清掉悬空引用
   useEffect(() => {
     if (pinnedChip && !chipById.has(pinnedChip)) setPinnedChip(null);
@@ -316,19 +323,13 @@ export default function ChatView({
   // 检查器在窄屏是抽屉：跨过断点时对齐默认值（宽屏展开 / 窄屏收起），
   // 不覆盖用户在同一布局下的手动切换。
   useEffect(() => {
-    const onResize = () => setNarrow(window.innerWidth <= 1100);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  useEffect(() => {
     if (isTest) {
       setInspectorOpen(!narrow);
       return;
     }
     // 宽屏沿用用户上次的选择（初始化已从 storage 读取）；只负责收起窄屏抽屉。
     if (narrow) setInspectorOpen(false);
-  }, [narrow, isTest]);
+  }, [narrow, isTest, setInspectorOpen]);
 
   useEffect(() => {
     if (layout.navigationOpen && narrow) setInspectorOpen(false);
@@ -369,21 +370,6 @@ export default function ChatView({
     followTailRef.current = false;
     setAtTail(false);
   }, [inspectorOpen, activeInspectorTab, activeFindKey]);
-
-  useEffect(() => {
-    if (!narrow || !inspectorOpen) return;
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      // Escape is a normal key inside the terminal (vim, menus, ...).
-      if (
-        event.target instanceof Element &&
-        event.target.closest(".terminal-panel")
-      )
-        return;
-      if (event.key === "Escape" && !event.defaultPrevented && !overlayOpen()) setInspectorOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [inspectorOpen, narrow]);
 
   // 流式贴底由 ChatTimeline 在虚拟行测量完成后处理（见其 pinnedToBottom effect）。
   useEffect(() => {
