@@ -115,10 +115,10 @@ impl RuntimeState {
                     crate::approvals::ReviewVerdict::AskUser => "ask_user",
                 };
                 record_approval(
-                    &session,
+                    session,
                     &request.approval_id,
                     audit_owner.run_id,
-                    &request,
+                    request,
                     decision,
                     "model",
                     &review.reason,
@@ -161,7 +161,7 @@ impl RuntimeState {
                     ApprovalDecision::Deny => "deny",
                 };
                 record_approval(
-                    &session,
+                    session,
                     approval_id,
                     run_id,
                     request,
