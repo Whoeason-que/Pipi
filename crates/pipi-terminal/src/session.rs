@@ -271,6 +271,28 @@ impl Terminal {
     }
 }
 
+fn hangup_all(terminals: &[Arc<Terminal>]) {
+    for terminal in terminals {
+        terminal.hangup();
+    }
+}
+
+fn terminate_running(terminals: &[Arc<Terminal>]) {
+    for terminal in terminals {
+        if terminal.running() {
+            terminal.terminate();
+        }
+    }
+}
+
+fn kill_running(terminals: &[Arc<Terminal>]) {
+    for terminal in terminals {
+        if terminal.running() {
+            terminal.kill();
+        }
+    }
+}
+
 /// Give a batch of terminals a short grace period, then escalate. Used by both
 /// explicit tab close and host shutdown so a foreground job cannot keep a
 /// session alive after its tab disappears.
@@ -278,22 +300,12 @@ pub(crate) fn terminate_batch(terminals: Vec<Arc<Terminal>>) {
     if terminals.is_empty() {
         return;
     }
-    for terminal in &terminals {
-        terminal.hangup();
-    }
+    hangup_all(&terminals);
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(250));
-        for terminal in &terminals {
-            if terminal.running() {
-                terminal.terminate();
-            }
-        }
+        terminate_running(&terminals);
         std::thread::sleep(Duration::from_millis(750));
-        for terminal in &terminals {
-            if terminal.running() {
-                terminal.kill();
-            }
-        }
+        kill_running(&terminals);
     });
 }
 
@@ -302,21 +314,11 @@ pub(crate) async fn terminate_batch_async(terminals: Vec<Arc<Terminal>>) {
     if terminals.is_empty() {
         return;
     }
-    for terminal in &terminals {
-        terminal.hangup();
-    }
+    hangup_all(&terminals);
     tokio::time::sleep(Duration::from_millis(250)).await;
-    for terminal in &terminals {
-        if terminal.running() {
-            terminal.terminate();
-        }
-    }
+    terminate_running(&terminals);
     tokio::time::sleep(Duration::from_millis(750)).await;
-    for terminal in &terminals {
-        if terminal.running() {
-            terminal.kill();
-        }
-    }
+    kill_running(&terminals);
     // Give the waiter threads a moment to publish final status before the
     // manager drops its last references.
     tokio::time::sleep(Duration::from_millis(50)).await;
