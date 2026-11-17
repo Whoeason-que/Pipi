@@ -14,11 +14,6 @@
   background: var(--ok);
 }
 
-.settings-nav-title {
-  flex-shrink: 0;
-  padding-left: 2px;
-}
-
 /* 行基座（布局、hover、焦点）由 .sidebar-item 拥有，这里只保留设置项的选中色。 */
 .settings-nav-item.active { color: var(--accent-text); }
 
@@ -65,29 +60,11 @@
   flex-direction: column;
 }
 
-.settings-main-head {
-  flex-wrap: nowrap;
-  gap: var(--space-4);
-  flex-shrink: 0;
-  width: 100%;
-  max-width: 832px;
-  margin-inline: auto;
-  padding: var(--space-8) var(--space-8) var(--space-6);
-}
+/* 分区图标在页头里，尺寸由 .screen-header-icon 统一。 */
 
-.settings-section-icon {
-  --tile-icon-size: 22px;
-  --tile-size: 44px;
-  flex-shrink: 0;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  color: var(--accent-text);
-  background: var(--accent-soft);
-}
-
-/* 滚动、留白与滚动条占位由 .page-scroll 拥有；标题区在上方，所以只去掉顶部内边距。 */
+/* 滚动、留白与滚动条占位由 .page-scroll 拥有。 */
 .settings-main-body {
-  padding-top: 0;
+  padding-top: var(--space-6);
 }
 
 .settings-block {
@@ -150,15 +127,9 @@
 }
 
 @media (max-width: 860px) {
-  .settings-main-head {
-    padding: 22px 14px 20px;
-    padding-inline: 18px;
-  }
-
   .settings-main-body {
-    padding: 0 14px 24px;
+    padding: var(--space-5) 18px 24px;
     scrollbar-gutter: auto;
-    padding-inline: 18px;
   }
 
   .settings-main,
@@ -170,22 +141,6 @@
 @media (max-width: 520px) {
   .settings-autosave {
     font-size: var(--text-xs);
-  }
-
-  .settings-main-head {
-    padding-inline: 12px;
-    gap: 12px;
-  }
-
-  .settings-section-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--r);
-  }
-
-  .settings-section-icon svg {
-    width: 18px;
-    height: 18px;
   }
 
   .settings-main-body {

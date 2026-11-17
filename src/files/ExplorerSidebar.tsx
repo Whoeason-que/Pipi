@@ -3,6 +3,7 @@ import { ContextMenu } from "radix-ui";
 import { LayoutContext } from "../app/layout-context";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { SidebarPane } from "../components/SidebarPane";
 import { useCopyFeedback } from "../components/use-copy";
 import { useI18n } from "../i18n";
 import { IconCaret, IconCollapseAll, IconFile, IconFolder, IconPlus, IconRefresh } from "../icons";
@@ -225,15 +226,15 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
     </>;
   }
   const parent = selectedFolder ?? (view.selected ? parentPath(view.selected) : "");
-  return <div className="file-workbench workspace-files-sidebar explorer-sidebar">
-    <div className="sb-sec">
-      <span>{t("files.explorer")}</span><span className="spacer" />
-      <ActionMenu label={t("files.explorerActions")} actions={[
-        { label: t("files.quickOpenFile"), run: onQuickOpen },
-        { label: t("files.showHiddenFiles"), run: () => store?.setHidden(!view.showHidden) },
-        ...(clipboard ? [{ label: t("files.paste"), run: () => void paste(parent) }] : []),
-      ]} />
-    </div>
+  return <SidebarPane
+    title={t("files.explorer")}
+    actions={<ActionMenu label={t("files.explorerActions")} actions={[
+      { label: t("files.quickOpenFile"), run: onQuickOpen },
+      { label: t("files.showHiddenFiles"), run: () => store?.setHidden(!view.showHidden) },
+      ...(clipboard ? [{ label: t("files.paste"), run: () => void paste(parent) }] : []),
+    ]} />}
+  >
+  <div className="file-workbench workspace-files-sidebar explorer-sidebar">
     <section className="explorer-open-editors">
       <button type="button" className="workbench-section-title" aria-expanded={editorsOpen} onClick={() => setEditorsOpen(open => !open)}>
         <IconCaret expanded={editorsOpen} />{t("files.openEditors")}
@@ -268,7 +269,8 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
       path={timelinePath} onOpenDiff={onOpenCommit} />}
     {deleting !== null && <ConfirmModal title={t("files.deleteTitle")} message={t("files.deleteWorkspaceEntry", { path: deleting })}
       onCancel={() => setDeleting(null)} onConfirm={async () => { await mutate(deleting, { kind: "delete" }); }} />}
-  </div>;
+  </div>
+  </SidebarPane>;
 }
 
 function Directory({ path, depth, state, render }: {

@@ -1,14 +1,13 @@
 import { useState, type CSSProperties } from "react";
 import AgentAvatar from "../components/AgentAvatar";
 import ActionMenu from "../components/ActionMenu";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import {
   IconArrowUpRight,
   IconChevronRight,
-  IconClock,
   IconFile,
   IconFolder,
-  IconGear,
   IconGit,
   IconMessage,
   IconPlus,
@@ -419,79 +418,65 @@ export default function WorkspaceOverview({
       className="overview-view"
       style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
     >
-      <div className="page-scroll">
-        <header
-          className={`page-heading page-heading-spaced${agent ? " agent-overview-heading" : " overview-workspace-heading"}`}
-        >
-          {agent && (
+      <div className="overview-main">
+        <ScreenHeader
+          leading={agent ? (
             <AgentAvatar
               name={agent.name}
               subagent={agent.subagent}
               className="overview-avatar"
             />
-          )}
-          <div className="page-heading-intro">
-            <h1>
-              {agent?.name ??
-                t(
-                  subagents
-                    ? "workspace.subagentsTitle"
-                    : agents.length
-                      ? "workspace.title"
-                      : "workspace.firstTitle",
-                )}
-            </h1>
-            <p>
-              {agent?.description ||
-                t(
-                  agent
-                    ? "workspace.agentDescription"
-                    : subagents
-                      ? "workspace.subagentsDescription"
-                      : "workspace.description",
-                )}
-            </p>
-          </div>
-          {(agent || !subagents) && (
-            <div className="page-heading-actions">
-              {agent ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() => onNewSession(agent.name)}
-                  >
-                    <IconPlus />
-                    {t("nav.newSession")}
-                  </button>
-                  {recent[0] && (
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => onSession(agent.name, recent[0].session.id)}
-                    >
-                      <IconClock />
-                      {t("workspace.continue")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn ghost"
-                    onClick={() => onConfigure(agent.name)}
-                  >
-                    <IconGear />
-                    {t("workspace.configure")}
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="btn primary" onClick={onCreate}>
+          ) : undefined}
+          title={
+            agent?.name ??
+            t(
+              subagents
+                ? "workspace.subagentsTitle"
+                : agents.length
+                  ? "workspace.title"
+                  : "workspace.firstTitle",
+            )
+          }
+          actions={(agent || !subagents) ? (
+            agent ? (
+              <>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => onNewSession(agent.name)}
+                >
                   <IconPlus />
-                  {t("nav.newAgent")}
+                  {t("nav.newSession")}
                 </button>
+                <ActionMenu
+                  label={t("workspace.agentActions")}
+                  actions={[
+                    ...(recent[0]
+                      ? [{ label: t("workspace.continue"), run: () => onSession(agent.name, recent[0].session.id) }]
+                      : []),
+                    { label: t("workspace.configure"), run: () => onConfigure(agent.name) },
+                  ]}
+                />
+              </>
+            ) : (
+              <button type="button" className="btn primary" onClick={onCreate}>
+                <IconPlus />
+                {t("nav.newAgent")}
+              </button>
+            )
+          ) : undefined}
+        />
+        <div className="page-scroll">
+          <p className="page-intro">
+            {agent?.description ||
+              t(
+                agent
+                  ? "workspace.agentDescription"
+                  : subagents
+                    ? "workspace.subagentsDescription"
+                    : "workspace.description",
               )}
-            </div>
-          )}
-        </header>
+          </p>
 
         {active.length > 0 && (
           <section className="page-section overview-active">
@@ -625,6 +610,7 @@ export default function WorkspaceOverview({
           </span>
           <span>{t("workspace.footer")}</span>
         </footer>
+        </div>
       </div>
       <OverviewRail
         controller={rail}

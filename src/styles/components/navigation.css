@@ -44,7 +44,6 @@
 }
 
 .rail-spacer,
-.screen-bar .spacer,
 .spacer {
   flex: 1;
 }
@@ -99,15 +98,24 @@
   outline-offset: -2px;
 }
 
-/* 侧栏分区标题：几何与列头一致（40px 高，跟随 --toolbar-height），大写、11px 加粗、左右 8px/12px。 */
-.sb-sec {
+/* 左栏模板：列头固定，body 承载列表；滚动仍归 .sidebar-list 或功能自己的容器。 */
+.sidebar-pane {
   display: flex;
-  align-items: center;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.sidebar-pane-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* 侧栏列头排版：大写、11px 加粗、字距；几何由 .column-header 统一。 */
+.sb-sec {
   gap: 2px;
-  flex-shrink: 0;
-  height: var(--toolbar-height);
-  padding: 0 8px 0 12px;
-  margin-bottom: 2px;
   color: var(--muted);
   font-size: 11px;
   font-weight: 700;
@@ -366,50 +374,76 @@
 }
 
 /* 工作工具栏、路径与通用标签导航。 */
-/* 页面工具栏在文档流中，内容区只负责自己的滚动。 */
 
-.screen-bar {
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 5;
+/* 列头盒子：左、中、右三列的列头共用同一套高度、内边距与底边线。
+   功能列头只负责背景与排版，不再重复 height / padding / border。 */
+.column-header {
   display: flex;
   align-items: center;
-  position: relative;
+  gap: 8px;
   flex-shrink: 0;
   height: var(--toolbar-height);
   min-height: var(--toolbar-height);
-  padding: 0 var(--space-5);
-  gap: 12px;
-  background: var(--bg);
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
 }
 
-.crumb {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-family: var(--font-mono);
-  max-width: 42ch;
+/* 中栏页头模板：标题列 + 右侧操作；长标题单行省略，副标题在下一行。 */
+.screen-header {
+  background: var(--bg);
 }
 
-.crumb b {
+.screen-header-icon {
+  --tile-size: 28px;
+  --tile-icon-size: 14px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.screen-header-heading {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.screen-header-title {
+  display: block;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-header-title b {
   color: var(--muted);
   font-weight: 500;
 }
 
-.screen-bar .crumb {
-  font-family: inherit;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: none;
-  color: var(--muted);
-  font-size: var(--text-sm);
+.screen-header-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 @media (max-width: 860px) {
-  /* 顶栏在手机上是紧凑的操作条：路径只占剩余空间，避免按钮被挤出视口。 */
+  /* 窄屏页头仍是紧凑操作条：标题占剩余空间，按钮组需要时换到下一行。 */
 
-  .screen-bar {
+  .screen-header {
     padding: 8px 12px;
     height: auto;
     min-height: 52px;
@@ -417,46 +451,40 @@
     gap: 6px;
   }
 
-  .screen-bar > .spacer {
+  .screen-header > .spacer {
     display: none;
   }
 
-  .screen-bar > .icon-btn {
+  .screen-header-heading {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+
+  .screen-header-actions {
+    gap: 6px;
+  }
+
+  .screen-header-actions .icon-btn {
     width: 36px;
     min-width: 36px;
     height: 36px;
     min-height: 36px;
     padding-inline: 0;
-    flex-shrink: 0;
   }
 
-  .screen-bar > .btn {
+  .screen-header-actions .btn {
     width: auto;
     min-width: 0;
     height: 36px;
     min-height: 36px;
     padding-inline: 10px;
   }
-
-  .screen-bar .crumb {
-    display: flex;
-    order: 0;
-    flex: 1 1 auto;
-    max-width: 20ch;
-    font-size: var(--text-sm);
-  }
-
-  .crumb {
-    max-width: 22ch;
-  }
-
 }
 
 @media (max-width: 520px) {
-  .screen-bar {
+  .screen-header {
     gap: 4px;
     padding-inline: 8px;
-    background: var(--bg);
   }
 }
 

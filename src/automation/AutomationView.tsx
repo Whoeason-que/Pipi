@@ -10,12 +10,12 @@ import {
 import { formatRuntimeError } from "../chat-runtime";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import {
   IconAgent,
   IconAlertTriangle,
   IconCheck,
-  IconChevronRight,
   IconClock,
   IconClose,
   IconGear,
@@ -26,7 +26,7 @@ import {
 } from "../icons";
 import { invoke } from "../platform";
 import { useResizableWidth } from "../resizable";
-import { useRegisterRightPanel } from "../app/right-rail";
+import { RightRailHead, useRegisterRightPanel } from "../app/right-rail";
 import { useAutomations } from "./automation-state";
 import { AutomationInspector, type InspectorTarget } from "./AutomationInspector";
 import {
@@ -425,19 +425,17 @@ export default function AutomationView() {
         style={{ "--automation-rail-width": `${railResize.width}px` } as CSSProperties}
       >
       <div className="automation-main">
-      <header className="automation-toolbar">
-        <div className="automation-heading">
-          <span className="automation-kicker">
-            {selected.agentName}
-            {workspace ? ` · ${workspace}` : ""}
-          </span>
+      <ScreenHeader
+        className="automation-toolbar"
+        title={
           <span className="automation-title-row">
             <strong>{draft.name || selected.id}</strong>
             {dirty && <span className="badge pill warn">{t("automation.unsaved")}</span>}
             {!draft.enabled && <span className="badge pill">{t("automation.paused")}</span>}
           </span>
-        </div>
-        <div className="automation-actions">
+        }
+        subtitle={<>{selected.agentName}{workspace ? ` · ${workspace}` : ""}</>}
+        actions={<div className="automation-actions">
           <button
             type="button"
             role="switch"
@@ -475,8 +473,8 @@ export default function AutomationView() {
               <IconPlay /> {t("automation.runNow")}
             </button>
           )}
-        </div>
-      </header>
+        </div>}
+      />
 
       {actionError && (
         <div className="notice banner automation-error" role="alert">
@@ -595,8 +593,11 @@ export default function AutomationView() {
 
       {railOpen && (
         <aside className="automation-rail" aria-label={t("automation.rail")}>
-          <div className="automation-rail-head">
-            <div className="automation-rail-tabs" role="tablist" aria-label={t("automation.rail")}>
+          <RightRailHead
+            onClose={() => setRailOpen(false)}
+            closeLabel={t("automation.collapseRail")}
+          >
+            <div className="right-rail-head-tabs automation-rail-tabs" role="tablist" aria-label={t("automation.rail")}>
               <button
                 type="button"
                 role="tab"
@@ -617,16 +618,7 @@ export default function AutomationView() {
                 {t("automation.settingsTab")}
               </button>
             </div>
-            <button
-              type="button"
-              className="icon-btn"
-              title={t("automation.collapseRail")}
-              aria-label={t("automation.collapseRail")}
-              onClick={() => setRailOpen(false)}
-            >
-              <IconChevronRight />
-            </button>
-          </div>
+          </RightRailHead>
           {railTab === "runs" ? (
             <div className="automation-rail-body">
               <div className="automation-rail-run">

@@ -4,6 +4,7 @@ import { resolveContextWindow, resolveMaxTokens } from "../catalog";
 import ChatView from "../chat/ChatView";
 import { formatRuntimeError } from "../chat-runtime";
 import Inspector from "../chat/Inspector";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconBack } from "../icons";
 import { ModelPicker } from "../ModelPicker";
@@ -306,20 +307,20 @@ export default function AgentWorkbench({
   if (!testSession) {
     return (
       <div className="screen agent-workbench-loading">
-        <div className="screen-bar">
-          <button
-            type="button"
-            className="icon-btn"
-            title={t("common.back")}
-            aria-label={t("common.back")}
-            onClick={onBack}
-          >
-            <IconBack />
-          </button>
-          <span className="truncate caption crumb">
-            {t("agents.workbenchTitle")} · <b>{agent.name}</b>
-          </span>
-        </div>
+        <ScreenHeader
+          leading={
+            <button
+              type="button"
+              className="icon-btn"
+              title={t("common.back")}
+              aria-label={t("common.back")}
+              onClick={onBack}
+            >
+              <IconBack />
+            </button>
+          }
+          title={<>{t("agents.workbenchTitle")} · <b>{agent.name}</b></>}
+        />
         <div className="empty-state fill">
           <h2>
             {testLoadError

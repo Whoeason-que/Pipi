@@ -247,10 +247,6 @@
 .workbench-tab.dirty .workbench-tab-close:not(:hover):not(:focus-visible) svg { opacity: 0; }
 .workbench-tab-close:is(:hover, :focus-visible) .editor-dirty { opacity: 0; }
 
-.workbench-breadcrumbs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; min-height: 26px; padding: 0 8px 0 12px; color: var(--muted); }
-.workbench-crumbs { display: flex; align-items: center; flex: 1; min-width: 0; overflow: hidden; }
-.workbench-crumb { display: flex; align-items: center; gap: 3px; min-width: 14px; padding-right: 3px; font-size: 13px; }
-.workbench-base { white-space: nowrap; color: var(--muted); font-size: 11px; }
 .workbench-editor-action { flex-shrink: 0; min-height: 22px; padding: 0 5px; border: 0; border-radius: 4px; background: transparent; color: var(--fg); font-size: 12px; }
 .workbench-editor-action:hover:not(:disabled) { background: var(--hover); }
 .workbench-editor-action:disabled { opacity: .45; }

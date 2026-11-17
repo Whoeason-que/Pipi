@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState, type CSSProperties } from "rea
 import { errorMessage } from "../errors.ts";
 import { LayoutContext } from "../app/layout-context";
 import { overlayOpen } from "../components/overlays";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { catalogSourceLabel, type CatalogProvider } from "../catalog";
 import { loadCatalog, resetCatalog } from "../catalog-client";
@@ -138,25 +139,25 @@ export default function SettingsView({
   return (
     <div className="screen settings-view" style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
       <div className="content-pane settings-shell">
-      <div className="screen-bar">
-        <button
-          type="button"
-          className="icon-btn"
-          title={t("common.back")}
-          aria-label={t("common.back")}
-          onClick={onClose}
-        >
-          <IconBack />
-        </button>
-        <span className="truncate caption crumb">
-          {t("settings.title")} · <b>{sectionInfo.label}</b>
-        </span>
-        <span className="spacer" />
-        {section !== "remote" && <span className="caption settings-autosave">
+      <ScreenHeader
+        leading={
+          <button
+            type="button"
+            className="icon-btn"
+            title={t("common.back")}
+            aria-label={t("common.back")}
+            onClick={onClose}
+          >
+            <IconBack />
+          </button>
+        }
+        icon={<SettingsSectionIcon section={section} />}
+        title={<>{t("settings.title")} · <b>{sectionInfo.label}</b></>}
+        actions={section !== "remote" ? <span className="caption settings-autosave">
           <span aria-hidden="true" />
           {t("common.saveAuto")}
-        </span>}
-      </div>
+        </span> : undefined}
+      />
 
       <div
         className="settings-main"
@@ -164,17 +165,8 @@ export default function SettingsView({
         id="settings-content"
         aria-labelledby={`settings-tab-${section}`}
       >
-        <header className="page-heading settings-main-head">
-          <span className="icon-tile settings-section-icon">
-            <SettingsSectionIcon section={section} />
-          </span>
-          <div className="page-heading-intro">
-            <h1>{sectionInfo.label}</h1>
-            <p>{sectionInfo.description}</p>
-          </div>
-        </header>
-
         <div className="page-scroll settings-main-body">
+          <p className="page-intro">{sectionInfo.description}</p>
           {section === "notifications" && <NotificationsPanel settings={draft.notifications} onChange={notifications => commit(previous => ({ ...previous, notifications }))} />}
           {section === "appearance" && (
             <>

@@ -67,8 +67,7 @@
   gap: var(--space-5);
 }
 
-.skills-hero { padding: var(--space-5); }
-
+/* 空状态里的技能图标（页头图标由 .screen-header-icon 拥有）。 */
 .skills-hero-icon {
   --tile-icon-size: 24px;
   --tile-size: 48px;
@@ -77,14 +76,6 @@
   background: var(--accent-soft);
   color: var(--accent-text);
 }
-
-.skills-hero-copy p.mono {
-  margin-top: var(--space-1);
-  color: var(--faint);
-  font-size: var(--text-xs);
-}
-
-.skills-hero-actions { align-self: center; }
 
 .skills-stat-grid {
   display: grid;
@@ -329,12 +320,6 @@
 
 @media (max-width: 720px) {
   .skills-body { padding: 24px 14px 32px; }
-
-  .skills-hero { flex-wrap: wrap; padding: 16px; }
-
-  .skills-hero-copy { flex-basis: calc(100% - 64px); }
-
-  .skills-hero-actions { width: 100%; margin-left: 0; }
 
   .skills-cards { grid-template-columns: 1fr; }
 }

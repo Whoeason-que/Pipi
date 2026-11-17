@@ -519,29 +519,8 @@
   cursor: default;
 }
 
-/* 面板头与页面工具栏同高，切换 tab / 换页时顶栏不会跳。 */
-.inspector-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--toolbar-height);
-  gap: 10px;
-  padding: 0 var(--space-3) 0 var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
-  flex-shrink: 0;
-}
-
-/* 右栏标签压成单行图标：名称走 title / aria-label，260px 栏宽下 8 个入口
-   加关闭仍能放下；详情与终端的图标必须保持可区分。 */
-
-.inspector-head-tabs {
-  justify-content: flex-start;
-  align-items: center;
-  height: auto;
-  /* 纵向不留内边距：面板头与中栏工具栏同为 40px。 */
-  padding: 0 10px;
-  gap: 8px;
-}
+/* 列头盒子由 .right-rail-head 提供；右栏标签压成单行图标：名称走 title /
+   aria-label，260px 栏宽下 8 个入口加关闭仍能放下；详情与终端的图标必须保持可区分。 */
 
 .inspector-tabs {
   display: flex;
@@ -580,10 +559,6 @@
   position: absolute;
   top: 2px;
   right: 2px;
-}
-
-.inspector-close {
-  flex-shrink: 0;
 }
 
 @media (max-width: 520px) {

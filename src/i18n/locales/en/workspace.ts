@@ -11,6 +11,7 @@ export const workspace = {
   agentDescription: "Start something new, or carry on with your previous work.",
   continue: "Continue last session",
   configure: "Configure & test",
+  agentActions: "Agent actions",
   runningBadge: "Running",
   activeWork: "In progress",
   activeHint: "Open a session to see its progress",

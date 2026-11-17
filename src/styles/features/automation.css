@@ -23,30 +23,10 @@
    工具栏
    ========================================================================== */
 
+/* 页头几何来自 .screen-header；自动化只换底色与底边线。 */
 .automation-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--toolbar-height);
-  /* 两行标题自己就占满 40px，纵向不再加内边距。 */
-  padding: 0 var(--space-6);
-  border-bottom: 1px solid var(--line);
   background: var(--panel);
-}
-
-.automation-heading {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.automation-kicker {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-bottom-color: var(--line);
 }
 
 .automation-title-row {
@@ -470,20 +450,8 @@
   background: var(--panel);
 }
 
-.automation-rail-head {
-  display: flex;
-  height: var(--toolbar-height);
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 8px 0 12px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
+/* 右栏列头由 .right-rail-head 提供；这里只保留标签自身的宽度与密度。 */
 .automation-rail-tabs {
-  display: flex;
-  min-width: 0;
-  flex: 1;
   gap: 2px;
 }
 
@@ -916,12 +884,6 @@
    ========================================================================== */
 
 @media (max-width: 860px) {
-  .automation-toolbar {
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: 8px var(--space-4);
-  }
-
   .automation-actions {
     width: 100%;
     flex-wrap: wrap;

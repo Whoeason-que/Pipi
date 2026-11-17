@@ -18,8 +18,8 @@
 - `.truncate`：单行文本省略；功能样式负责可用宽度和伸缩约束。
 - `.caption`：辅助文字的颜色与字号；上下文中的字号差异由功能变体覆盖。
 - `.content-pane`：可伸缩、允许收缩的主内容列；功能样式负责滚动和内边距。
-- `.page-scroll`：页面级滚动主体（统一留白、居中与滚动条占位）；`.page-section` 提供分区之间的默认间距。
-- `.page-heading`：页面标题区；`.page-heading-intro`、`.page-heading-spaced`、`.page-heading-actions` 分别负责标题列、标题后间距与右侧操作组。
+- `.page-scroll`：页面级滚动主体（统一留白、居中与滚动条占位）；`.page-section` 提供分区之间的默认间距；页头下方的引导文字用 `.page-intro`。
+- `.column-header`：左中右三列列头共用的 40px 盒子（高度、左右 16px、底边线）。列头由模板组件渲染，**每个界面三列都必须使用**：左栏 `SidebarPane`（`SidebarSectionHeader`）、中栏 `ScreenHeader`、右栏 `RightRailHead`（`RightRail` 内部也用它）。不要另写工具栏高度/内边距/底边线。
 - `.section-heading`：分区标题行（标题 + 计数/提示）；`.section-heading-ruled` 追加细分隔线，`.section-count` 是计数徽标。
 - `.sidebar-row`：侧栏单行控件与选中态；行内图标按钮使用 `.icon-btn.compact`。
 - `.sidebar-item`：侧栏详细行（hover / 选中 / 焦点），默认横排，`.stacked` 改成两行；`.sidebar-item-title` / `.sidebar-item-meta` 是行内标题与元信息。列表里的加载与无结果用 `.list-status`。

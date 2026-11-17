@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { ExplorerSidebar } from "./ExplorerSidebar";
 import { SourceControlSidebar } from "./SourceControlSidebar";
@@ -28,8 +29,7 @@ export function WorkspaceSidebar({ state, onOpenFile, onOpenCommit }: {
     <WorkspaceQuickOpen state={state} open={quickOpen} onOpenChange={setQuickOpen} onOpenFile={onOpenFile} />
   </>;
   if (state.mode === "git") return <SourceControlSidebar state={state} onOpenFile={onOpenFile} />;
-  return <div className="workspace-files-sidebar">
-    <div className="sb-sec">{t("files.explorer")}</div>
+  return <SidebarPane title={t("files.explorer")}>
     <p className="file-notice">{t("files.noWorkspaceHintSidebar")}</p>
-  </div>;
+  </SidebarPane>;
 }

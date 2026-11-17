@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 import { LayoutContext } from "../app/layout-context";
-import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
+import { SidebarPane } from "../components/SidebarPane";
 import { IconForum, IconPlus, IconRefresh } from "../icons";
 import { useI18n } from "../i18n";
 import { useForum } from "./forum-state";
@@ -43,28 +43,32 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
   };
 
   return (
-    <>
-      <SidebarSectionHeader title={t("forum.title")} count={threads.length}>
-        <button
-          type="button"
-          className="icon-btn"
-          title={t("forum.refreshThreads")}
-          aria-label={t("forum.refreshThreads")}
-          onClick={() => void loadThreads()}
-        >
-          <IconRefresh />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          title={t("forum.newThread")}
-          aria-label={t("forum.newThread")}
-          onClick={handleStartCompose}
-        >
-          <IconPlus />
-        </button>
-      </SidebarSectionHeader>
-
+    <SidebarPane
+      title={t("forum.title")}
+      count={threads.length}
+      actions={
+        <>
+          <button
+            type="button"
+            className="icon-btn"
+            title={t("forum.refreshThreads")}
+            aria-label={t("forum.refreshThreads")}
+            onClick={() => void loadThreads()}
+          >
+            <IconRefresh />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            title={t("forum.newThread")}
+            aria-label={t("forum.newThread")}
+            onClick={handleStartCompose}
+          >
+            <IconPlus />
+          </button>
+        </>
+      }
+    >
       <div className="segmented forum-sidebar-filter-tabs">
         <button
           type="button"
@@ -166,6 +170,6 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
           );
         })}
       </nav>
-    </>
+    </SidebarPane>
   );
 }

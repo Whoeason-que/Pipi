@@ -28,25 +28,7 @@
   position: relative;
 }
 
-.chat-toolbar {
-  flex-shrink: 0;
-  gap: 10px;
-  border-bottom: 1px solid var(--line-soft);
-  display: flex;
-  align-items: center;
-  position: relative;
-  height: var(--toolbar-height);
-  min-height: var(--toolbar-height);
-  padding: 0 var(--space-4);
-  background: var(--bg);
-}
-
-.chat-toolbar .crumb {
-  min-width: 0;
-  font-family: inherit;
-  flex: 0 1 auto;
-  max-width: 56ch;
-}
+/* 页头几何来自 .screen-header；这里只保留标题行的内容排版。 */
 
 .chat-title {
   display: flex;
@@ -87,11 +69,6 @@
   color: var(--line-2);
 }
 
-.chat-toolbar .spacer {
-  flex: 1;
-  display: block;
-}
-
 .chat-title > .agent-tag:hover {
   color: var(--accent-text);
 }
@@ -100,41 +77,9 @@
   cursor: default;
 }
 
-@media (max-width: 860px) {
-
-  .test-workbench .crumb {
-    max-width: 18ch;
-  }
-  .chat-toolbar {
-    min-height: var(--toolbar-height);
-    height: var(--toolbar-height);
-    padding: 0 12px;
-    gap: 8px;
-  }
-
-  .chat-toolbar .crumb {
-    flex: 1 1 0;
-    max-width: none;
-    min-width: 0;
-  }
-
-  .chat-toolbar > .spacer {
-    display: none;
-  }
-}
-
 @media (max-width: 520px) {
-
-  .test-workbench .crumb {
-    max-width: 11ch;
-  }
-  .chat-toolbar {
-    gap: 4px;
-    padding-inline: 10px;
-  }
-
   .chat-toolbar .chat-title b,
-.chat-toolbar .chat-title > .agent-tag {
+  .chat-toolbar .chat-title > .agent-tag {
     font-size: var(--text-sm);
   }
 }

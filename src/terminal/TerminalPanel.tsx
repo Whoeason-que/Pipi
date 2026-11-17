@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconClose, IconEraser, IconPlus, IconRefresh } from "../icons";
 import type { TerminalSnapshot } from "../ipc";
@@ -255,6 +256,37 @@ export function TerminalPanel({
     })();
   };
 
+  const statusLabel = running
+    ? t("terminal.running")
+    : exitCode !== null
+      ? t("terminal.exitedWithCode", { code: exitCode })
+      : t("terminal.exited");
+  const toolbarActions = (
+    <>
+      {selectedSession && (
+        <button
+          type="button"
+          className="icon-btn terminal-action"
+          aria-label={t("terminal.clear")}
+          title={t("terminal.clear")}
+          onClick={() => selectedSession.clear()}
+        >
+          <IconEraser />
+        </button>
+      )}
+      <button
+        type="button"
+        className="icon-btn terminal-action"
+        aria-label={t("terminal.restart")}
+        title={t("terminal.restart")}
+        onClick={restart}
+        disabled={busy}
+      >
+        <IconRefresh />
+      </button>
+    </>
+  );
+
   return (
     <div className={`terminal-panel variant-${variant}`}>
       {/* 页面终端的标签在左侧边栏；聊天右栏没有侧栏，保留横向标签行。 */}
@@ -308,45 +340,28 @@ export function TerminalPanel({
 
       {selectedSnapshot ? (
         <>
-          <div className="terminal-toolbar">
-            <span
-              className={`terminal-status${running ? " running" : ""}`}
-              role="status"
-            >
-              {running
-                ? t("terminal.running")
-                : exitCode !== null
-                  ? t("terminal.exitedWithCode", { code: exitCode })
-                  : t("terminal.exited")}
-            </span>
-            <span
-              className="terminal-path fade-end"
-              title={selectedSnapshot.workspace}
-            >
-              {selectedSnapshot.workspace}
-            </span>
-            {selectedSession && (
-              <button
-                type="button"
-                className="icon-btn terminal-action"
-                aria-label={t("terminal.clear")}
-                title={t("terminal.clear")}
-                onClick={() => selectedSession.clear()}
-              >
-                <IconEraser />
-              </button>
-            )}
-            <button
-              type="button"
-              className="icon-btn terminal-action"
-              aria-label={t("terminal.restart")}
-              title={t("terminal.restart")}
-              onClick={restart}
-              disabled={busy}
-            >
-              <IconRefresh />
-            </button>
-          </div>
+          {variant === "page" ? (
+            <ScreenHeader
+              className="terminal-toolbar"
+              leading={
+                <span className={`terminal-status${running ? " running" : ""}`} role="status">
+                  {statusLabel}
+                </span>
+              }
+              title={<span className="mono" title={selectedSnapshot.workspace}>{selectedSnapshot.workspace}</span>}
+              actions={toolbarActions}
+            />
+          ) : (
+            <div className="terminal-toolbar">
+              <span className={`terminal-status${running ? " running" : ""}`} role="status">
+                {statusLabel}
+              </span>
+              <span className="terminal-path fade-end" title={selectedSnapshot.workspace}>
+                {selectedSnapshot.workspace}
+              </span>
+              {toolbarActions}
+            </div>
+          )}
           {displayError && (
             <p className="file-notice" role="alert">
               {displayError}

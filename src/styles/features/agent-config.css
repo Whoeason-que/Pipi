@@ -13,6 +13,9 @@
   min-width: 0;
 }
 
+/* 说明文字与表单字段共用 .form 的 18px 间距。 */
+.create-agent-main .form > .page-intro { margin-bottom: 0; }
+
 .detail {
   flex: 1;
   min-height: 0;
@@ -311,7 +314,7 @@
     width: 100%;
   }
 
-  .test-workbench .screen-bar {
+  .test-workbench .screen-header {
     gap: 6px;
     padding-inline: 8px;
   }

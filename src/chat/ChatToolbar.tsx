@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 
 interface ChatToolbarProps {
@@ -23,29 +24,29 @@ export default function ChatToolbar({
 }: ChatToolbarProps) {
   const { t } = useI18n();
   return (
-    <header
-      className="screen-bar chat-toolbar"
-      aria-label={t("chat.toolbar")}
-    >
-      <span className="truncate caption crumb chat-title" title={`${agentName} · ${title}`}>
-        <button
-          type="button"
-          className="truncate agent-tag"
-          onClick={onBack}
-          disabled={!onBack}
-          title={t("workspace.agentInfo")}
-        >
-          {agentName}
-        </button>
-        <span className="chat-title-separator" aria-hidden="true">·</span>
-        <b>
-          {temporary
-            ? t("chat.agentWorkbench")
-            : title}
-        </b>
-      </span>
-      <span className="spacer" />
-      {temporary && (
+    <ScreenHeader
+      className="chat-toolbar"
+      ariaLabel={t("chat.toolbar")}
+      title={
+        <span className="truncate chat-title" title={`${agentName} · ${title}`}>
+          <button
+            type="button"
+            className="truncate agent-tag"
+            onClick={onBack}
+            disabled={!onBack}
+            title={t("workspace.agentInfo")}
+          >
+            {agentName}
+          </button>
+          <span className="chat-title-separator" aria-hidden="true">·</span>
+          <b>
+            {temporary
+              ? t("chat.agentWorkbench")
+              : title}
+          </b>
+        </span>
+      }
+      actions={temporary ? (
         <>
           <span className="test-mode-pill">
             <span className={`test-mode-dot${running ? " running" : ""}`} />
@@ -67,7 +68,7 @@ export default function ChatToolbar({
             </button>
           )}
         </>
-      )}
-    </header>
+      ) : undefined}
+    />
   );
 }

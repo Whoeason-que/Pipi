@@ -2,7 +2,7 @@ import { useState } from "react";
 import { IconChevronRight, IconEye, IconPlus } from "../icons";
 import ActionMenu from "../components/ActionMenu";
 import AgentAvatar from "../components/AgentAvatar";
-import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
+import { SidebarPane } from "../components/SidebarPane";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { useI18n } from "../i18n";
 import {
@@ -263,12 +263,10 @@ export default function AgentSidebar(props: AgentSidebarProps) {
     );
   };
   return (
-    <nav className="agents agent-sidebar" aria-label={t("app.groupAndSessions", { group })}>
-      <SidebarSectionHeader
-        title={group}
-        count={props.agents.length}
-        className="agent-sidebar-heading"
-      >
+    <SidebarPane
+      title={group}
+      count={props.agents.length}
+      actions={
         <button
           type="button"
           className={`icon-btn${props.showArchived ? " active" : ""}`}
@@ -279,7 +277,9 @@ export default function AgentSidebar(props: AgentSidebarProps) {
         >
           <IconEye />
         </button>
-      </SidebarSectionHeader>
+      }
+    >
+    <nav className="agents agent-sidebar" aria-label={t("app.groupAndSessions", { group })}>
       <section className="agent-sidebar-group">
         {props.agents.map(renderAgent)}
         {!props.agents.length && (
@@ -329,5 +329,6 @@ export default function AgentSidebar(props: AgentSidebarProps) {
         </section>
       )}
     </nav>
+    </SidebarPane>
   );
 }

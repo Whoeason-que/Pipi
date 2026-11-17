@@ -1,22 +1,20 @@
 import type { ReactNode } from "react";
 
-/** 侧栏分区标题：标题、数量与右侧操作按钮的共用 DOM。 */
+/** 侧栏列头：标题、可选数量与右侧操作按钮的共用 DOM。 */
 export function SidebarSectionHeader({
   title,
   count,
-  className,
   children,
 }: {
   title: ReactNode;
-  count: number;
-  className?: string;
+  count?: number;
   children?: ReactNode;
 }) {
   return (
-    <div className={`caption sb-sec${className ? ` ${className}` : ""}`}>
+    <div className="caption column-header sb-sec">
       <span>{title}</span>
       <span className="spacer" />
-      <span className="caption sb-count">{count}</span>
+      {count !== undefined && <span className="caption sb-count">{count}</span>}
       {children}
     </div>
   );

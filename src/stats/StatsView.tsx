@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { formatTokens } from "../chat-runtime";
 import AgentAvatar from "../components/AgentAvatar";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconChart, IconClock, IconRefresh } from "../icons";
 import { invoke } from "../platform";
@@ -113,66 +114,64 @@ export default function StatsView({
       style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
     >
       <div className="stats-main">
+        <ScreenHeader
+          leading={agent ? (
+            <AgentAvatar
+              name={agent.name}
+              subagent={agent.subagent}
+              className="overview-avatar"
+            />
+          ) : undefined}
+          title={t("stats.title")}
+          subtitle={agent ? `${agent.name} · ${t("stats.subtitle")}` : t("stats.selectAgent")}
+        />
         <div className="page-scroll stats-page">
-          <header className="page-heading page-heading-spaced">
-            {agent && (
-              <AgentAvatar
-                name={agent.name}
-                subagent={agent.subagent}
-                className="overview-avatar"
-              />
-            )}
-            <div className="page-heading-intro">
-              <h1>{t("stats.title")}</h1>
-              <p>{agent ? `${agent.name} · ${t("stats.subtitle")}` : t("stats.selectAgent")}</p>
-              <p className="caption stats-primary-only">{t("stats.primaryOnly")}</p>
-              {stats && (
-                <div className="stats-generated">
-                  <IconClock />
-                  {t("stats.generatedAt", { time: dateTime.format(stats.generatedAt) })}
-                  {stats.sessionsTruncated && (
-                    <span className="stats-warning">{t("stats.truncated")}</span>
-                  )}
-                </div>
+          <div className="stats-controls">
+            <ChoiceSelect
+              value={agent?.name ?? ""}
+              choices={choices}
+              onChange={onSelectAgent}
+              placeholder={t("stats.selectAgent")}
+              ariaLabel={t("stats.selectAgent")}
+              className="stats-agent-select"
+            />
+            <div className="stats-control-row">
+              <div className="segmented stats-range" role="group" aria-label={t("stats.range")}>
+                {RANGES.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className={`segmented-item stats-range-btn${rangeDays === item.value ? " active" : ""}`}
+                    aria-pressed={rangeDays === item.value}
+                    onClick={() => setRangeDays(item.value)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              {agent && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title={t("common.refresh")}
+                  aria-label={t("common.refresh")}
+                  onClick={() => setRefresh((value) => value + 1)}
+                >
+                  <IconRefresh />
+                </button>
               )}
             </div>
-            <div className="stats-controls">
-              <ChoiceSelect
-                value={agent?.name ?? ""}
-                choices={choices}
-                onChange={onSelectAgent}
-                placeholder={t("stats.selectAgent")}
-                ariaLabel={t("stats.selectAgent")}
-                className="stats-agent-select"
-              />
-              <div className="stats-control-row">
-                <div className="segmented stats-range" role="group" aria-label={t("stats.range")}>
-                  {RANGES.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      className={`segmented-item stats-range-btn${rangeDays === item.value ? " active" : ""}`}
-                      aria-pressed={rangeDays === item.value}
-                      onClick={() => setRangeDays(item.value)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                {agent && (
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    title={t("common.refresh")}
-                    aria-label={t("common.refresh")}
-                    onClick={() => setRefresh((value) => value + 1)}
-                  >
-                    <IconRefresh />
-                  </button>
+            {stats && (
+              <div className="stats-generated">
+                <IconClock />
+                {t("stats.generatedAt", { time: dateTime.format(stats.generatedAt) })}
+                {stats.sessionsTruncated && (
+                  <span className="stats-warning">{t("stats.truncated")}</span>
                 )}
               </div>
-            </div>
-          </header>
+            )}
+          </div>
+          <p className="caption stats-primary-only">{t("stats.primaryOnly")}</p>
 
           {!agent && (
             <div className="empty-card">

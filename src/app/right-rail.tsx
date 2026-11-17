@@ -107,6 +107,53 @@ export interface RightRailProps {
   actions?: ReactNode;
 }
 
+export interface RightRailHeadProps {
+  label?: ReactNode;
+  subtitle?: ReactNode;
+  icon?: ReactNode;
+  actions?: ReactNode;
+  onClose?: () => void;
+  closeLabel?: string;
+  /** 有 children 时占据弹性中间区，用来把标签行直接放进列头。 */
+  children?: ReactNode;
+}
+
+/**
+ * 右栏列头模板：标题模式（图标 + 标题 + 操作）或标签模式（children 传标签行）。
+ * 聊天检查器与自动化右栏虽然外壳不同，也用同一个列头，保证三列顶部一致。
+ */
+export function RightRailHead({
+  label,
+  subtitle,
+  icon,
+  actions,
+  onClose,
+  closeLabel,
+  children,
+}: RightRailHeadProps) {
+  const { t } = useI18n();
+  const close = closeLabel ?? t("app.closeRightRail");
+  return (
+    <header className="column-header right-rail-head">
+      {children ? children : (
+        <>
+          {icon && <span className="icon-tile right-rail-head-icon">{icon}</span>}
+          <div className="right-rail-heading">
+            <strong>{label}</strong>
+            {subtitle && <small>{subtitle}</small>}
+          </div>
+          {actions && <div className="right-rail-actions">{actions}</div>}
+        </>
+      )}
+      {onClose && (
+        <button type="button" className="icon-btn" title={close} aria-label={close} onClick={onClose}>
+          <IconClose />
+        </button>
+      )}
+    </header>
+  );
+}
+
 /** 全局右栏外壳：页面只声明标题、标签与内容。 */
 export function RightRail({
   id,
@@ -145,17 +192,13 @@ export function RightRail({
       className={`right-rail${controller.open ? " open" : " closed"} ${className}`.trim()}
       aria-label={label}
     >
-      <header className="right-rail-head">
-        {icon && <span className="icon-tile right-rail-head-icon">{icon}</span>}
-        <div className="right-rail-heading">
-          <strong>{label}</strong>
-          {subtitle && <small>{subtitle}</small>}
-        </div>
-        <div className="right-rail-actions">{actions}</div>
-        <button type="button" className="icon-btn" title={t("app.closeRightRail")} aria-label={t("app.closeRightRail")} onClick={controller.close}>
-          <IconClose />
-        </button>
-      </header>
+      <RightRailHead
+        label={label}
+        subtitle={subtitle}
+        icon={icon}
+        actions={actions}
+        onClose={controller.close}
+      />
       <Tabs.Root className="tablist-host" value={selected?.id ?? ""} onValueChange={changeTab}>
         {tabs.length > 1 && (
           <Tabs.List className="right-rail-tabs" aria-label={t("app.rightRailTabs", { label })}>

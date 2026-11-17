@@ -1,7 +1,7 @@
 // Agent 统计侧栏：只负责选 Agent 与呈现列表，搜索统一由顶栏 Command Center 承担。
 import { useMemo } from "react";
 import AgentAvatar from "../components/AgentAvatar";
-import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
+import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 
@@ -17,9 +17,7 @@ export function StatsSidebar({ agents, selected, sessionsByAgent, onSelect }: St
   const primaryAgents = useMemo(() => agents.filter((agent) => !agent.subagent), [agents]);
 
   return (
-    <>
-      <SidebarSectionHeader title={t("stats.agents")} count={primaryAgents.length} />
-
+    <SidebarPane title={t("stats.agents")} count={primaryAgents.length}>
       {primaryAgents.length === 0 && <div className="list-status">{t("stats.noAgents")}</div>}
 
       <nav className="sidebar-list stats-agent-list" aria-label={t("stats.agents")}>
@@ -60,6 +58,6 @@ export function StatsSidebar({ agents, selected, sessionsByAgent, onSelect }: St
           );
         })}
       </nav>
-    </>
+    </SidebarPane>
   );
 }

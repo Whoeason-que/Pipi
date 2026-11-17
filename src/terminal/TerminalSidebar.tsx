@@ -3,7 +3,7 @@
 
 import { useContext } from "react";
 import { LayoutContext } from "../app/layout-context";
-import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
+import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { IconClose, IconPlus } from "../icons";
 import { useTerminalTabs } from "./terminal-tabs";
@@ -16,8 +16,10 @@ export function TerminalSidebar() {
   const maxed = view !== null && !view.canCreate;
 
   return (
-    <>
-      <SidebarSectionHeader title={t("terminal.title")} count={tabs.length}>
+    <SidebarPane
+      title={t("terminal.title")}
+      count={tabs.length}
+      actions={
         <button
           type="button"
           className="icon-btn"
@@ -31,8 +33,8 @@ export function TerminalSidebar() {
         >
           <IconPlus />
         </button>
-      </SidebarSectionHeader>
-
+      }
+    >
       {view && tabs.length === 0 && <div className="list-status">{t("terminal.emptyTitle")}</div>}
 
       {tabs.length > 0 && (
@@ -71,6 +73,6 @@ export function TerminalSidebar() {
           })}
         </nav>
       )}
-    </>
+    </SidebarPane>
   );
 }

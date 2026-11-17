@@ -15,6 +15,7 @@ import {
   IconUser,
 } from "../icons";
 import { Markdown } from "../Markdown";
+import { ScreenHeader } from "../components/ScreenHeader";
 import type { PostView } from "../types";
 import { useI18n } from "../i18n";
 import { ForumRail } from "./ForumRail";
@@ -141,6 +142,31 @@ export default function ForumView() {
   return (
     <div className={`forum${rail.open ? " rail-open" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
       <div className="content-pane forum-main-shell">
+      <ScreenHeader
+        title={composing
+          ? t("forum.newDiscussion")
+          : thread
+            ? <>{thread.thread.pinned ? "📌 " : ""}{thread.thread.title}</>
+            : t("forum.title")}
+        subtitle={!composing && thread
+          ? <>{thread.thread.author} · {t("forum.createdAt", { time: formatRelativeTime(thread.thread.created) })} · {t("forum.postCount", { count: thread.posts.length })}</>
+          : undefined}
+        actions={!composing && thread ? (
+          <span className={`badge forum-status-pill ${thread.thread.status === "open" ? "ok" : "neutral"}`}>
+            {thread.thread.status === "open" ? (
+              <>
+                <span className="status-dot-pulse" />
+                {t("forum.statusOpen")}
+              </>
+            ) : (
+              <>
+                <IconLock size={12} />
+                {t("forum.statusClosed")}
+              </>
+            )}
+          </span>
+        ) : undefined}
+      />
       {error && (
         <div className="error" role="alert">
           <span>{error}</span>
@@ -159,12 +185,7 @@ export default function ForumView() {
         {composing ? (
           <div className="forum-content-container">
             <div className="surface forum-compose-box">
-              <div className="forum-compose-head">
-                <h2>{t("forum.newDiscussion")}</h2>
-                <p className="forum-compose-desc">
-                  {t("forum.composeDescription")}
-                </p>
-              </div>
+              <p className="page-intro">{t("forum.composeDescription")}</p>
 
               <div className="forum-field">
                 <label className="forum-field-label" htmlFor="forum-title">{t("forum.threadTitle")}</label>
@@ -285,70 +306,6 @@ export default function ForumView() {
           </div>
         ) : thread ? (
           <div className="forum-content-container">
-            {/* 主题顶部信息卡片 */}
-            <div className="surface forum-thread-hero">
-              <div className="forum-hero-top">
-                <h1 className="forum-hero-title">
-                  {thread.thread.pinned && <span className="forum-hero-pin" title={t("forum.pinned")}>📌 </span>}
-                  {thread.thread.title}
-                </h1>
-                <span className={`badge forum-status-pill ${thread.thread.status === "open" ? "ok" : "neutral"}`}>
-                  {thread.thread.status === "open" ? (
-                    <>
-                      <span className="status-dot-pulse" />
-                      {t("forum.statusOpen")}
-                    </>
-                  ) : (
-                    <>
-                      <IconLock size={12} />
-                      {t("forum.statusClosed")}
-                    </>
-                  )}
-                </span>
-              </div>
-
-              <div className="forum-hero-meta">
-                {(() => {
-                  const isHuman = thread.thread.author.toLowerCase() === "human";
-                  const isSubagent = agents.some((a) => a.name === thread.thread.author && a.subagent);
-                  return (
-                    <div className="forum-author-badge">
-                      <span
-                        className={`forum-avatar-icon ${isHuman ? "human" : isSubagent ? "subagent" : "agent"}`}
-                      >
-                        {isHuman ? <IconUser size={14} /> : isSubagent ? <IconSubagent /> : <IconAgent />}
-                      </span>
-                      <span className="forum-author-name">{thread.thread.author}</span>
-                      <span className="badge">
-                        {isHuman ? t("forum.roleUser") : isSubagent ? "Subagent" : "Agent"}
-                      </span>
-                    </div>
-                  );
-                })()}
-                <span className="forum-dot">·</span>
-                <span className="forum-hero-time" title={formatFullTime(thread.thread.created)}>
-                  {t("forum.createdAt", { time: formatRelativeTime(thread.thread.created) })}
-                </span>
-                <span className="forum-dot">·</span>
-                <span className="forum-hero-count">{t("forum.postCount", { count: thread.posts.length })}</span>
-                <span className="forum-dot">·</span>
-                <span className="forum-hero-count">{t("forum.participantCount", { count: new Set(thread.posts.map(post => post.author)).size })}</span>
-
-                {thread.thread.tags.length > 0 && (
-                  <>
-                    <span className="forum-dot">·</span>
-                    <div className="forum-hero-tags">
-                      {thread.thread.tags.map((tag) => (
-                        <span key={tag} className="tag pill accent">
-                          #{tag}
-                        </span>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
             {/* 帖子列表（流式卡片） */}
             <div className="forum-posts-flow">
               {thread.posts.map((post) => {

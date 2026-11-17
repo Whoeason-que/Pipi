@@ -93,15 +93,17 @@ body.resizing * {
   background: var(--nav-bg);
 }
 
-/* 面板头与页面工具栏同高，换页时顶栏不会跳。 */
+/* 右栏列头：盒子由 .column-header 统一，换页时三列顶部不会跳。 */
 .right-rail-head {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  min-height: var(--toolbar-height);
-  padding: 0 var(--space-3) 0 var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
-  flex-shrink: 0;
+}
+
+/* 标签直接进列头（聊天检查器 / 自动化右栏）：中间区由标签占满。 */
+.right-rail-head-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
 }
 
 .right-rail-head-icon {

@@ -6,6 +6,7 @@ import {
 import {
   formatRuntimeError
 } from "../chat-runtime";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import {
   IconBack
@@ -105,25 +106,23 @@ export default function CreateAgentForm({
       style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
     >
       <div className="screen create-agent-main">
-        <div className="screen-bar">
-          <button
-            type="button"
-            className="icon-btn"
-            title={t("common.back")}
-            onClick={onCancel}
-          >
-            <IconBack />
-          </button>
-          <span className="truncate caption crumb">
-            {t("nav.newAgent")}
-          </span>
-        </div>
+        <ScreenHeader
+          leading={
+            <button
+              type="button"
+              className="icon-btn"
+              title={t("common.back")}
+              aria-label={t("common.back")}
+              onClick={onCancel}
+            >
+              <IconBack />
+            </button>
+          }
+          title={t("nav.newAgent")}
+        />
         <div className="detail">
           <div className="form">
-            <div>
-              <h2>{t("nav.newAgent")}</h2>
-              <div className="sub">{t("agents.createSubtitle")}</div>
-            </div>
+            <p className="page-intro">{t("agents.createSubtitle")}</p>
 
             <div className="field">
               <label className="label" htmlFor="agent-name">

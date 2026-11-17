@@ -51,13 +51,10 @@
 
 .forum-item-last { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
 
-.forum-item-dot,
-.forum-dot { opacity: .45; }
+.forum-item-dot { opacity: .45; }
 
 .forum-item-count,
 .forum-item-time,
-.forum-hero-time,
-.forum-hero-count,
 .forum-mention-label,
 .forum-mention-title { color: var(--faint); }
 
@@ -116,42 +113,9 @@
   gap: 18px;
 }
 
-/* ---- 主题顶部 ---- */
-
-.forum-thread-hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 22px;
-  overflow: hidden;
-}
-
-.forum-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-
-.forum-hero-title {
-  margin: 0;
-  color: var(--fg);
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: 1.35;
-  word-break: break-word;
-}
-
-.forum-hero-pin { font-size: 16px; }
+/* ---- 帖子头像 ---- */
 
 .status-dot-pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-
-.forum-hero-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.forum-author-badge { display: inline-flex; align-items: center; gap: 6px; }
 
 .forum-avatar-icon {
   display: inline-grid;
@@ -167,10 +131,6 @@
 .forum-avatar-icon.agent { background: var(--avatar-teal); color: var(--avatar-teal-fg); }
 
 .forum-avatar-icon.subagent { background: var(--avatar-rose); color: var(--avatar-rose-fg); }
-
-.forum-author-name { color: var(--fg); font-weight: 600; }
-
-.forum-hero-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 
 /* ---- 讨论流 ---- */
 
@@ -325,11 +285,9 @@ textarea.forum-textarea,
   padding: 24px 26px;
 }
 
-.forum-compose-head h2 { margin: 0 0 6px; color: var(--fg); font-size: var(--text-title); font-weight: 600; line-height: 1.3; }
+/* 说明文字与其他字段共用 18px 间距，不再叠加 .page-intro 的下外边距。 */
+.forum-compose-box .page-intro { margin-bottom: 0; }
 
-.forum-compose-desc { margin: 0; color: var(--muted); font-size: var(--text-md); line-height: 1.6; }
-
-.forum-compose-desc code,
 .forum-info-card code {
   padding: 1px 4px;
   border-radius: 4px;
@@ -416,12 +374,7 @@ textarea.forum-textarea,
 @media (max-width: 640px) {
   .forum-content-container { padding: 14px 12px 48px; gap: 14px; }
 
-  .forum-compose-box,
-.forum-thread-hero { padding: 16px; }
-
-  .forum-hero-top { flex-direction: column; align-items: flex-start; gap: 8px; }
-
-  .forum-hero-title { font-size: 19px; }
+  .forum-compose-box { padding: 16px; }
 
   .forum-post-card,
 .forum-reply-card { padding: 14px; }

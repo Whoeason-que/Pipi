@@ -1,4 +1,5 @@
 import { Tabs } from "radix-ui";
+import { SidebarPane } from "../components/SidebarPane";
 import { formatRetryDelay } from "../chat-runtime";
 import { isTauriRuntime } from "../platform";
 import { useI18n } from "../i18n";
@@ -64,11 +65,11 @@ export default function SettingsSidebar({
   };
 
   return (
+    <SidebarPane title={t("settings.title")}>
     <Tabs.Root className="tablist-host" orientation="vertical" value={section}
       onValueChange={(next) => onSelect(next as SettingsSection)}>
       <Tabs.List asChild aria-label={t("settings.title")}>
         <nav className="sidebar-list settings-nav">
-          <span className="caption sb-sec settings-nav-title">{t("settings.title")}</span>
           {sections.map((id) => (
             <Tabs.Trigger
               key={id}
@@ -89,5 +90,6 @@ export default function SettingsSidebar({
         </nav>
       </Tabs.List>
     </Tabs.Root>
+    </SidebarPane>
   );
 }

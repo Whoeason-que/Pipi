@@ -1,7 +1,7 @@
 import { useContext, useMemo, useState } from "react";
 import { LayoutContext } from "../app/layout-context";
 import { formatRuntimeError } from "../chat-runtime";
-import { SidebarSectionHeader } from "../components/SidebarSectionHeader";
+import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { IconPlus } from "../icons";
 import { keyOf, useAutomations } from "./automation-state";
@@ -31,8 +31,10 @@ export function AutomationSidebar() {
   };
 
   return (
-    <>
-      <SidebarSectionHeader title={t("automation.title")} count={views.length}>
+    <SidebarPane
+      title={t("automation.title")}
+      count={views.length}
+      actions={
         <button
           type="button"
           className="icon-btn"
@@ -43,8 +45,8 @@ export function AutomationSidebar() {
         >
           <IconPlus />
         </button>
-      </SidebarSectionHeader>
-
+      }
+    >
       {(actionError || error) && (
         <div className="automation-side-error" role="alert">
           {actionError ?? error}
@@ -96,6 +98,6 @@ export function AutomationSidebar() {
           </div>
         ))}
       </nav>
-    </>
+    </SidebarPane>
   );
 }

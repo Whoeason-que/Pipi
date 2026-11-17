@@ -45,12 +45,6 @@
   padding: 0 4px 16px;
 }
 
-.agent-sidebar-heading {
-  margin-left: -4px;
-  margin-right: -4px;
-  padding: 0 8px 0 12px;
-}
-
 .session.archived-session .session-link { opacity: .48; cursor: default; }
 
 .agent-sidebar-group + .agent-sidebar-group {

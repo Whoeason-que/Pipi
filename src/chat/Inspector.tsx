@@ -6,6 +6,7 @@ import { formatTokens } from "../chat-runtime";
 
 import { IconClose, IconSearch } from "../icons";
 import { RightRailEmpty } from "../components/RightRailEmpty";
+import { RightRailHead } from "../app/right-rail";
 import type { ChatInspectorContext } from "./inspector-context";
 import { ChipDetailPane, formatClock } from "./ToolDetails";
 import { extractSnippet, type SearchHit } from "./find";
@@ -259,10 +260,10 @@ export default function Inspector({
       aria-label={t(embedded ? "inspector.temporaryAria" : "inspector.ariaLabel")}
     >
       {tabStyle === "icon" ? (
-        <div className="inspector-head inspector-head-tabs">
+        <RightRailHead onClose={onClose} closeLabel={t("inspector.close")}>
           <Tabs.Root className="tablist-host" value={tab} onValueChange={(next) => setTab(next as InspectorTab)}>
           <Tabs.List
-            className="inspector-tabs"
+            className="inspector-tabs right-rail-head-tabs"
             aria-label={t("inspector.viewsLabel")}
           >
             {tabs.map((item) => {
@@ -293,18 +294,7 @@ export default function Inspector({
             })}
           </Tabs.List>
           </Tabs.Root>
-          {onClose && (
-            <button
-              type="button"
-              className="icon-btn inspector-close"
-              onClick={onClose}
-              aria-label={t("inspector.close")}
-              title={t("inspector.close")}
-            >
-              <IconClose />
-            </button>
-          )}
-        </div>
+        </RightRailHead>
       ) : (
         <Tabs.Root className="tablist-host" value={tab} onValueChange={(next) => setTab(next as InspectorTab)}>
           <Tabs.List

@@ -3,8 +3,9 @@ import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
 import { useCopyFeedback } from "../components/use-copy";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
-import { IconCaret, IconClose, IconFile } from "../icons";
+import { IconClose, IconFile } from "../icons";
 import type { SessionSummaryView } from "../types";
 import { FileGlyph } from "./FileGlyph";
 import { FilePreview, type PreviewSource } from "./FilePreview";
@@ -93,7 +94,6 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
     if (view.drafts.has(id)) setClosing(id);
     else store?.close(id);
   };
-  const crumb = path?.split("/").filter(Boolean) ?? [];
   const menu = path ? [
     { label: t("files.copyRelativePath"), run: () => void clipboard.copy(path) },
     ...(mode === "git" ? [
@@ -112,6 +112,21 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
         void save();
       }
     }}>
+      <ScreenHeader
+        title={path
+          ? <span className="mono" title={path}>{path}</span>
+          : t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}
+        subtitle={source?.type === "git" ? <>{source.diff.base} → {selected?.mode === "commit"
+          ? selected.commit.slice(0, 8) : t(selected?.mode === "staged" ? "files.index" : "files.workingTree")}</> : undefined}
+        actions={path ? (
+          <>
+            {isEditable && !readPreview && <button className="workbench-editor-action" type="button" disabled={!draft || savingSelected || saving.current} onClick={() => void save()}>{t("common.save")}</button>}
+            {readPreview && isEditable && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(null)}>{t("files.viewSource")}</button>}
+            {!readPreview && file?.kind === "markdown" && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(path)}>{t("files.renderPreview")}</button>}
+            <ActionMenu label={t("files.editorActions")} actions={menu} />
+          </>
+        ) : undefined}
+      />
       {view.tabs.length > 0 && <div className="workbench-tabs" role="tablist" aria-label={t("files.openEditors")}
         onKeyDown={event => {
           const index = view.tabs.indexOf(view.selected ?? "");
@@ -146,21 +161,6 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
             </button>
           </div>;
         })}
-      </div>}
-      {path && <div className="workbench-breadcrumbs">
-        <div className="workbench-crumbs" aria-label={t("files.path")} title={path}>
-          {crumb.map((part, index) => <span className="workbench-crumb" key={index}>
-            {index > 0 && <IconCaret />}
-            {index === crumb.length - 1 && <FileGlyph path={path} size="sm" />}
-            <span className="truncate">{part}</span>
-          </span>)}
-        </div>
-        {source?.type === "git" && <span className="workbench-base">{source.diff.base} → {selected?.mode === "commit"
-          ? selected.commit.slice(0, 8) : t(selected?.mode === "staged" ? "files.index" : "files.workingTree")}</span>}
-        {isEditable && !readPreview && <button className="workbench-editor-action" type="button" disabled={!draft || savingSelected || saving.current} onClick={() => void save()}>{t("common.save")}</button>}
-        {readPreview && isEditable && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(null)}>{t("files.viewSource")}</button>}
-        {!readPreview && file?.kind === "markdown" && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(path)}>{t("files.renderPreview")}</button>}
-        <ActionMenu label={t("files.editorActions")} actions={menu} />
       </div>}
       {saveError && saveError.path === path && <p className="file-error" role="alert">{saveError.message}</p>}
       {hunkError && hunkError.tab === previewIdentity && <p className="file-error" role="alert">{hunkError.message}</p>}

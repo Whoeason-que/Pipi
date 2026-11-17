@@ -28,19 +28,9 @@
   gap: 8px;
 }
 
-/* 页面终端：工具栏做成与聊天/检查器同款的 40px 页面头部。 */
+/* 页面终端：工具栏是 .screen-header（几何来自 .column-header），只保留内容间距。 */
 .terminal-panel.variant-page {
   gap: 0;
-}
-
-.terminal-panel.variant-page .terminal-toolbar {
-  flex-shrink: 0;
-  min-height: var(--toolbar-height);
-  height: var(--toolbar-height);
-  flex-wrap: nowrap;
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
-  background: var(--bg);
 }
 
 /* 页头是整宽的，正文用外边距留白：屏幕仍是 panel 的直接 flex 子项，不加包装层。
@@ -187,12 +177,16 @@
 
 .terminal-toolbar {
   display: flex;
-  min-height: 24px;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   color: var(--muted);
   font-size: var(--text-xs);
+}
+
+/* 聊天右栏的终端仍用紧凑工具栏；页面终端走 .screen-header。 */
+.terminal-panel.variant-rail .terminal-toolbar {
+  min-height: 24px;
+  flex-wrap: wrap;
 }
 
 .terminal-status {
@@ -264,10 +258,6 @@
 }
 
 @media (max-width: 880px) {
-  .terminal-panel.variant-page .terminal-toolbar {
-    padding: 0 12px;
-  }
-
   .terminal-panel.variant-page > .terminal-surface,
   .terminal-panel.variant-page > .file-notice {
     margin-inline: 8px;

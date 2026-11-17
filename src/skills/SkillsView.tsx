@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { formatRuntimeError } from "../chat-runtime";
 import ConfirmModal from "../components/ConfirmModal";
+import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconCheck, IconDownload, IconRefresh, IconSkill } from "../icons";
 import { invoke } from "../platform";
@@ -109,6 +110,32 @@ export function SkillsView({
   return (
     <div className="screen skills-screen" style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
       <div className="content-pane skills-main">
+        <ScreenHeader
+          icon={library ? <IconSkill /> : undefined}
+          title={t("skills.storeTitle")}
+          subtitle={library ? <span className="mono">{library.storePath}</span> : undefined}
+          actions={library ? (
+            <>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => void runVerifyAll()}
+                disabled={busy || library.skills.length === 0}
+                title={t("skills.verifyAllHint")}
+              >
+                <IconCheck /> {t("skills.verifyAll")}
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => setInstallOpen(true)}
+                disabled={busy}
+              >
+                <IconDownload /> {t("skills.install")}
+              </button>
+            </>
+          ) : undefined}
+        />
         <div className="page-scroll skills-body">
           {notice && (
             <div className="notice ok" role="status">
@@ -130,33 +157,7 @@ export function SkillsView({
             </div>
           ) : (
             <>
-              <header className="surface page-heading skills-hero">
-                <span className="icon-tile skills-hero-icon"><IconSkill /></span>
-                <div className="page-heading-intro skills-hero-copy">
-                  <h1>{t("skills.storeTitle")}</h1>
-                  <p className="mono">{library.storePath}</p>
-                  <p>{t("skills.storeDescription")}</p>
-                </div>
-                <div className="page-heading-actions skills-hero-actions">
-                  <button
-                    type="button"
-                    className="btn ghost"
-                    onClick={() => void runVerifyAll()}
-                    disabled={busy || library.skills.length === 0}
-                    title={t("skills.verifyAllHint")}
-                  >
-                    <IconCheck /> {t("skills.verifyAll")}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() => setInstallOpen(true)}
-                    disabled={busy}
-                  >
-                    <IconDownload /> {t("skills.install")}
-                  </button>
-                </div>
-              </header>
+              <p className="page-intro">{t("skills.storeDescription")}</p>
 
               <div className="skills-stat-grid overview">
                 <div className="skills-stat">

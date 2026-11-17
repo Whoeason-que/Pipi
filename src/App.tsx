@@ -531,6 +531,7 @@ export default function App() {
             </button>
           </div>
         )}
+        {/* 每个界面的中栏都必须自带 ScreenHeader；左/右栏列头分别由 SidebarPane 与 RightRailHead 提供。 */}
         {view.kind === "settings" && settings ? <SettingsView settings={settings} section={settingsSection} onChange={updateSettings} onClose={toggleSettings}
           showLogout={!isTauriRuntime() && authStatus.authRequired} />
           : view.kind === "create" ? <CreateAgentForm providers={settings?.providers ?? []} defaultProviderId={settings?.defaultProviderId ?? null}

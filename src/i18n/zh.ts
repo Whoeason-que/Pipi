@@ -142,6 +142,7 @@ export const zh: DeepPartial<I18nSchema> = {
     agentDescription: "开始新的工作，或接着上一次继续。",
     continue: "继续最近会话",
     configure: "配置与测试",
+    agentActions: "Agent 操作",
     runningBadge: "运行中",
     activeWork: "正在进行",
     activeHint: "打开会话查看进展",

@@ -4,6 +4,7 @@ import { LayoutContext } from "../app/layout-context";
 import { ScopeRadioMenu } from "../app/WorkspaceScopeBar";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { IconCaret, IconCheck, IconChevronDown, IconFile, IconGitBranch, IconPlus, IconRefresh } from "../icons";
 import { gitStatusMeta } from "./diff";
@@ -99,15 +100,15 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
   const collapseGroups = () => setCollapsed(new Set(groups.map(group => group.key)));
   const changeView = tree ? t("files.viewAsList") : t("files.viewAsTree");
   const notRepo = changes.value?.isRepo === false;
-  return <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
-    <div className="sb-sec">
-      <span>{t("files.sourceControl")}</span><span className="spacer" />
-      <ActionMenu label={t("files.sourceControlActions")} actions={[
-        { label: t("common.refresh"), run: state.refresh },
-        { label: changeView, run: toggleTree },
-        { label: t("files.collapseAll"), run: collapseGroups },
-      ]} />
-    </div>
+  return <SidebarPane
+    title={t("files.sourceControl")}
+    actions={<ActionMenu label={t("files.sourceControlActions")} actions={[
+      { label: t("common.refresh"), run: state.refresh },
+      { label: changeView, run: toggleTree },
+      { label: t("files.collapseAll"), run: collapseGroups },
+    ]} />}
+  >
+  <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
     {!state.target ? <p className="file-notice">{t("files.noWorkspaceHintSidebar")}</p> : <>
       <div className="workbench-section-header">
         <div className="workbench-section-title"><IconCaret expanded />{t("files.changes")}</div>
@@ -208,7 +209,8 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
     {discarding && <ConfirmModal title={t("files.discardChanges")} message={t(discarding.mode === "untracked" ? "files.deleteWorkspaceEntry" : "files.discardConfirmation", { path: discarding.path })}
       confirmLabel={t("files.discardChanges")} onCancel={() => setDiscarding(null)}
       onConfirm={() => run({ kind: "discard", path: discarding.path, untracked: discarding.mode === "untracked" })} />}
-  </div>;
+  </div>
+  </SidebarPane>;
 }
 
 function ChangeRow({ file, group, depth, selected, disabled, onOpen, onPin, onStage, onDiscard, onOpenFile }: {
