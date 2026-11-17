@@ -9,17 +9,15 @@ export function SidebarPane({
   title,
   count,
   actions,
-  className,
   children,
 }: {
   title: ReactNode;
   count?: number;
   actions?: ReactNode;
-  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`sidebar-pane${className ? ` ${className}` : ""}`}>
+    <div className="sidebar-pane">
       <SidebarSectionHeader title={title} count={count}>
         {actions}
       </SidebarSectionHeader>
