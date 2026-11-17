@@ -74,6 +74,32 @@ export function useSessionNavigation(
     try { await invoke("new_session", { agentName }); } catch { /* 释放失败不影响导航。 */ }
   });
 
+  /** 导航请求的公共前置：递增请求号、失效 session_info、标记被阻塞的旧会话。 */
+  const beginNavigation = (nextSessionId?: string) => {
+    const requestId = ++navigationRequestRef.current;
+    sessionInfoRequestRef.current += 1;
+    const previousSessionId = activeSessionRef.current?.sessionId ?? null;
+    if (previousSessionId && previousSessionId !== nextSessionId) {
+      blockedSessionIdsRef.current.add(previousSessionId);
+    }
+    if (nextSessionId) blockedSessionIdsRef.current.delete(nextSessionId);
+    return { requestId, previousSessionId };
+  };
+
+  /** 只由最新请求回滚被阻塞的旧会话并显示错误。 */
+  const failNavigation = (
+    requestId: number,
+    previousSessionId: string | null,
+    nextSessionId: string | undefined,
+    errorValue: unknown,
+  ) => {
+    if (requestId !== navigationRequestRef.current) return;
+    if (previousSessionId && previousSessionId !== nextSessionId) {
+      blockedSessionIdsRef.current.delete(previousSessionId);
+    }
+    setError(formatRuntimeError(errorValue));
+  };
+
   /// 打开（查看）一条会话。会话之间互不影响：别的会话在跑也能打开、切换、
   /// 查看 —— 每条会话是独立的一路。
   /// `keepSidebar`：窄屏从顶栏分区切回上次会话时保留抽屉（那不是「选中某条会话」）。
@@ -82,13 +108,7 @@ export function useSessionNavigation(
     sessionId: string,
     options?: { keepSidebar?: boolean },
   ) => {
-    const requestId = ++navigationRequestRef.current;
-    sessionInfoRequestRef.current += 1;
-    const previousSessionId = activeSessionRef.current?.sessionId;
-    if (previousSessionId && previousSessionId !== sessionId) {
-      blockedSessionIdsRef.current.add(previousSessionId);
-    }
-    blockedSessionIdsRef.current.delete(sessionId);
+    const { requestId, previousSessionId } = beginNavigation(sessionId);
     await enqueueNavigation(requestId, async () => {
       try {
         const snapshot = await invoke("open_session", { agentName, sessionId });
@@ -100,12 +120,7 @@ export function useSessionNavigation(
         setChatKey((key) => key + 1);
         setActiveSession(snapshot.info);
       } catch (errorValue) {
-        if (requestId === navigationRequestRef.current) {
-          if (previousSessionId && previousSessionId !== sessionId) {
-            blockedSessionIdsRef.current.delete(previousSessionId);
-          }
-          setError(formatRuntimeError(errorValue));
-        }
+        failNavigation(requestId, previousSessionId, sessionId, errorValue);
       }
     });
   };
@@ -113,10 +128,7 @@ export function useSessionNavigation(
   /// 为某个 Agent 新建一条会话：视图切到「新会话」（还没落文件），
   /// 同时释放它名下**空闲**的会话（正在跑的那条留着，后台继续）。
   const startNewSession = async (agentName: string) => {
-    const requestId = ++navigationRequestRef.current;
-    sessionInfoRequestRef.current += 1;
-    const previousSessionId = activeSessionRef.current?.sessionId;
-    if (previousSessionId) blockedSessionIdsRef.current.add(previousSessionId);
+    const { requestId, previousSessionId } = beginNavigation();
     await enqueueNavigation(requestId, async () => {
       try {
         await invoke("new_session", { agentName });
@@ -126,10 +138,7 @@ export function useSessionNavigation(
         setActiveSession(null);
         setChatKey((key) => key + 1);
       } catch (errorValue) {
-        if (requestId === navigationRequestRef.current) {
-          if (previousSessionId) blockedSessionIdsRef.current.delete(previousSessionId);
-          setError(formatRuntimeError(errorValue));
-        }
+        failNavigation(requestId, previousSessionId, undefined, errorValue);
       }
     });
   };
