@@ -85,4 +85,13 @@ export const agents = {
   promptScopeAgent: "Pipi only",
   promptScopeWorkspace: "Workspace only",
   promptScopeNone: "No system prompt",
+
+  railTitle: "New Agent",
+  railSubtitle: "Draft of the Agent you are creating",
+  railDraftSection: "Draft",
+  railNameLabel: "Name",
+  railUntitled: "Untitled Agent",
+  railDefaultWorkspace: "Agent workspace",
+  railModelLabel: "Model",
+  railNote: "Creates ~/.pipi/agents/<name>/ with an agent.toml contract for instructions, memory, and skills. Enable skills later from the Skills page.",
 };

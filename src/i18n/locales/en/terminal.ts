@@ -13,4 +13,12 @@ export const terminal = {
     "Open a shell in this workspace. Terminals keep running when you switch sessions or leave this page.",
   maxTabs: "This workspace already has 8 terminals; close one first.",
   unavailable: "No workspace is available for a terminal.",
+  railTitle: "Terminal details",
+  railNameLabel: "Name",
+  railPathLabel: "Path",
+  railAgentLabel: "Agent",
+  railNote: "Terminals belong to the workspace. They keep running while you switch sessions, pages, or Agents, and every Agent in this workspace shares them.",
+  railTabs: "Terminals",
+  railEmptyTitle: "No terminals yet",
+  railEmptyHint: "Create a terminal for this workspace.",
 };

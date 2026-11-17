@@ -47,4 +47,11 @@ export const stats = {
   lastActive: "Last active",
   openSession: "Open session",
   costFootnote: "Cost is estimated from models.dev prices, not an actual bill; * marks sessions with some unpriced models.",
+  railTitle: "Stats details",
+  railReport: "Report",
+  railRange: "Time range",
+  railRangeAll: "All time",
+  railRangeDays: "Last {count} days",
+  railGenerated: "Generated",
+  railTopSessions: "Top sessions",
 };

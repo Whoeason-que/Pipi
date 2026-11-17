@@ -1,12 +1,14 @@
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import {
   normalizeWorkspacePath,
   resolveWorkspaceTarget,
   type WorkspaceInfo,
 } from "../app/workspaces";
+import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { useI18n } from "../i18n";
 import type { AgentDefinition } from "../types";
 import { TerminalPanel } from "./TerminalPanel";
+import { TerminalRail } from "./TerminalRail";
 
 /**
  * Navigation-page terminal: pick a workspace, then work in its shells. The
@@ -25,6 +27,8 @@ export function TerminalView({
   agents: AgentDefinition[];
 }) {
   const { t } = useI18n();
+  const rail = useRightRail("terminal");
+  useRegisterRightPanel("terminal", rail, t("terminal.railTitle"));
   const target = useMemo(
     () =>
       resolveWorkspaceTarget(
@@ -51,22 +55,28 @@ export function TerminalView({
   }, [target, agents, current]);
 
   return (
-    <div className="terminal-workbench">
-      <div className="terminal-page-body">
-        {anchor ? (
-          <TerminalPanel
-            key={target?.path ?? `agent:${anchor.name}`}
-            agentName={anchor.name}
-            workspace={target?.path ?? null}
-            active
-            variant="page"
-          />
-        ) : (
-          <div className="empty-state terminal-empty">
-            <strong>{t("terminal.unavailable")}</strong>
-          </div>
-        )}
+    <div
+      className="terminal-workbench"
+      style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
+    >
+      <div className="terminal-main">
+        <div className="terminal-page-body">
+          {anchor ? (
+            <TerminalPanel
+              key={target?.path ?? `agent:${anchor.name}`}
+              agentName={anchor.name}
+              workspace={target?.path ?? null}
+              active
+              variant="page"
+            />
+          ) : (
+            <div className="empty-state terminal-empty">
+              <strong>{t("terminal.unavailable")}</strong>
+            </div>
+          )}
+        </div>
       </div>
+      <TerminalRail controller={rail} workspace={target} agent={anchor} />
     </div>
   );
 }

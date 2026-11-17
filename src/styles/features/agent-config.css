@@ -1,6 +1,18 @@
 /* Agent 配置、权限、压缩选项与测试工作台。 */
 /* ============ Agent 详情 / 新建 Agent ============ */
 
+/* 新建 Agent：表单列在左，草稿右栏贴右缘。 */
+.create-agent-view {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.create-agent-main {
+  min-width: 0;
+}
+
 .detail {
   flex: 1;
   min-height: 0;

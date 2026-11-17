@@ -25,6 +25,7 @@
 - `.sidebar-item`：侧栏详细行（hover / 选中 / 焦点），默认横排，`.stacked` 改成两行；`.sidebar-item-title` / `.sidebar-item-meta` 是行内标题与元信息。列表里的加载与无结果用 `.list-status`。
 - `.action-menu` / `.action-menu-item`：操作菜单外壳与高亮行。命令面板和文件快开使用 `.quick-picker`、`.quick-picker-input`、`.quick-picker-results` 和 `.quick-picker-item`。
 - `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板空态复用 `RightRailEmpty`。
+- `.right-rail-section`：右栏内容分区（`h3` 微标题 + 参数行/列表/说明）；行用 `.right-rail-kv`（左右对齐的参数对）、`.right-rail-list` / `.right-rail-item`（可点的条目行）、`.right-rail-stats` / `.right-rail-stat`（两列指标卡）、`.right-rail-note`（说明框）。标签墙用 `.rail-tags`（带 gap，`.tag` 自身没有外边距），整行按钮 + 行尾按钮的行用 `.rail-tab-select`。
 - `.segmented` / `.segmented-item`：互斥的视图或范围切换（统计范围、步骤类型、设置分栏、筛选 tab）；选中态统一是 accent-soft。功能样式只保留宽度、网格与密度。
 - `.notice`：提示条（默认危险色），tone 用 `.warn` / `.ok` / `.info`；`.compact` 是面板内的窄条，`.banner` 是贴容器边缘的整行横幅。
 - `.meta-row`：一行灰色元信息，只用 gap 排版，需要 `·` 分隔时加 `.sep`。`.status-dot` 是状态点，tone 用 `.ok` / `.warn` / `.danger` / `.accent` / `.muted`，`.halo` 加光晕。

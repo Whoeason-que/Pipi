@@ -1,5 +1,13 @@
 /* Agent 概况、目录卡片与元信息。 */
 
+/* 概览/单 Agent 页：主内容在左，右栏贴右缘（宽度由页面内联变量控制）。 */
+.overview-view {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 /* 概览页从标题区直接进入第一个分区，只留一个小间隔。 */
 .overview-workspace-heading + .page-section {
   margin-top: 6px;

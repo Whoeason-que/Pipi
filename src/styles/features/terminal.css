@@ -5,8 +5,17 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  flex-direction: column;
+  flex-direction: row;
   overflow: hidden;
+}
+
+/* 终端占满主列，右栏贴右缘（宽度由页面内联变量控制）。 */
+.terminal-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .terminal-page-body {

@@ -55,6 +55,23 @@ import { SkillsView } from "./skills/SkillsView";
 import { applyTheme } from "./theme";
 import type { AgentDefinition, SessionInfoView, SessionSummaryView, SkillLibrary } from "./types";
 
+/** 视图 → 顶栏右栏开关的 key；每个界面都有右栏，未登记的视图不显示开关。 */
+const RIGHT_PANEL_KEYS: Record<AppView["kind"], string | null> = {
+  home: "overview",
+  agent: "overview",
+  create: "create",
+  chat: "chat",
+  workbench: "chat",
+  files: "workspace",
+  git: "workspace",
+  skills: "skills",
+  forum: "forum",
+  automations: "automations",
+  stats: "stats",
+  terminal: "terminal",
+  settings: "settings",
+};
+
 export default function App() {
   const { t } = useI18n();
   const [sessionRuntime] = useState(() => new SessionRuntime({ invoke, listen }));
@@ -277,13 +294,7 @@ export default function App() {
       return previous[key] === control ? previous : { ...previous, [key]: control };
     });
   }, []);
-  const rightPanelKey = view.kind === "files" || view.kind === "git" ? "workspace"
-    : view.kind === "skills" ? "skills"
-      : view.kind === "forum" ? "forum"
-        : view.kind === "settings" ? "settings"
-          : view.kind === "automations" ? "automations"
-            : view.kind === "chat" || view.kind === "workbench" ? "chat"
-              : null;
+  const rightPanelKey = RIGHT_PANEL_KEYS[view.kind];
   const rightPanel = rightPanelKey ? rightPanels[rightPanelKey] ?? null : null;
   const layout = useMemo(
     () => ({
