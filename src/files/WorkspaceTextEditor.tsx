@@ -80,7 +80,7 @@ export function WorkspaceTextEditor({ path, content, onChange, onSave, scroll, o
             if (event.key === "Enter") { event.preventDefault(); findNext(query, event.shiftKey); }
             if (event.key === "Escape") { event.stopPropagation(); setFind(false); textarea.current?.focus(); }
           }} />
-        <button className="icon-btn small" type="button" onClick={() => { setFind(false); textarea.current?.focus(); }} aria-label={t("common.close")}><IconClose /></button>
+        <button className="icon-btn" type="button" onClick={() => { setFind(false); textarea.current?.focus(); }} aria-label={t("common.close")}><IconClose /></button>
       </div>}
       <div ref={gutter} className="workbench-code-gutter" aria-hidden="true">
         {Array.from({ length: lineCount }, (_, index) => <div className={position.line === index + 1 ? "current" : undefined} key={index}>{index + 1}</div>)}

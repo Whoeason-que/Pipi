@@ -141,7 +141,7 @@ export const DiffView = memo(function DiffView({
             </span>
             <button
               type="button"
-              className="icon-btn small"
+              className="icon-btn compact"
               title={t("files.previousChange")}
               aria-label={t("files.previousChange")}
               disabled={currentHunk <= 0}
@@ -151,7 +151,7 @@ export const DiffView = memo(function DiffView({
             </button>
             <button
               type="button"
-              className="icon-btn small"
+              className="icon-btn compact"
               title={t("files.nextChange")}
               aria-label={t("files.nextChange")}
               disabled={currentHunk >= anchors.length - 1}
