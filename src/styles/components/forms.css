@@ -236,14 +236,19 @@ textarea.text-input,
   grid-column: 1 / -1;
 }
 
+/* 内联提示条：外观共用，间距由宿主决定。 */
+.error-banner,
 .form-error-banner {
-  margin: 0 16px 12px;
   padding: 8px 12px;
   border-radius: var(--r-sm);
   background: var(--danger-soft);
   border: 1px solid var(--danger-border);
   color: var(--danger);
   font-size: var(--text-md);
+}
+
+.form-error-banner {
+  margin: 0 16px 12px;
 }
 
 .form-warning {

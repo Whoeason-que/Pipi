@@ -349,6 +349,11 @@
 
 .btn.danger:hover:not(:disabled) { background: var(--danger); color: var(--on-danger); filter: brightness(1.06); }
 
+/* danger 与 ghost 组合：语义是“危险的次要动作”，不能落回实心红。 */
+.btn.danger.ghost { background: transparent; border-color: transparent; color: var(--danger); }
+
+.btn.danger.ghost:hover:not(:disabled) { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); filter: none; }
+
 .btn.wide { width: 100%; }
 
 .btn[aria-pressed="true"],
