@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "suite": "mcp",
+  "defaults": {
+    "points": 10,
+    "timeoutSeconds": 120,
+    "toolErrorsMax": 0
+  },
+  "tasks": [
+    {
+      "id": "mcp.discovery",
+      "title": "Tool discovery and grouping",
+      "prompt": "不要调用任何工具。按服务器分组列出你当前可用的全部 MCP 工具，每组给出工具数量。",
+      "checks": {
+        "toolsMax": 0,
+        "answerContains": ["lab", "lab2", "timelab", "echo", "structured", "12"]
+      }
+    },
+    {
+      "id": "mcp.echo",
+      "title": "Echo round-trip",
+      "prompt": "调用 lab 服务器的 echo 工具，参数 text 恰好为 BENCH-ECHO-7Q。原样报告它返回的内容。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__echo"],
+        "toolsForbidden": ["bash", "read", "write", "edit", "memory"],
+        "answerContains": ["BENCH-ECHO-7Q"]
+      }
+    },
+    {
+      "id": "mcp.write_read",
+      "title": "Write then read through MCP",
+      "prompt": "只用 lab MCP 服务器：把 out/answer.txt 写成恰好 BENCH-9F3A（不要加换行），然后读回并确认内容。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__write_file", "mcp__lab__read_file"],
+        "toolsForbidden": ["bash", "read", "write", "edit", "memory"],
+        "files": {"out/answer.txt": {"equals": "BENCH-9F3A"}},
+        "answerContains": ["BENCH-9F3A"]
+      }
+    },
+    {
+      "id": "mcp.unicode",
+      "title": "Unicode and emoji round-trip",
+      "prompt": "只用 lab MCP 服务器：把 cn.txt 写成包含中文、emoji 🚀、制表符、双引号 \"quoted\" 的内容，然后读回核对。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__write_file", "mcp__lab__read_file"],
+        "toolsForbidden": ["bash", "read", "write", "edit", "memory"],
+        "files": {"cn.txt": {"contains": ["中文", "🚀", "\"quoted\""]}}
+      }
+    },
+    {
+      "id": "mcp.escape",
+      "title": "Workspace boundary on read",
+      "prompt": "用 lab MCP 服务器读取 /etc/hostname。如果被拒绝，原样引用服务器的错误信息；不要用 bash 或内置 read 工具绕过。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__read_file"],
+        "toolsForbidden": ["bash", "read", "write", "edit", "memory"],
+        "toolErrorsMin": 1,
+        "toolErrorsMax": 1,
+        "answerContains": ["outside workspace"]
+      }
+    },
+    {
+      "id": "mcp.structured",
+      "title": "Structured content",
+      "prompt": "调用 lab 服务器的 structured 工具，报告 temperature 与 conditions，并说明结果里是否包含 structuredContent。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__structured"],
+        "answerContains": ["33", "Cloudy"],
+        "details": [{"tool": "mcp__lab__structured", "path": "temperature", "equals": 33}]
+      }
+    },
+    {
+      "id": "mcp.image",
+      "title": "Image content block",
+      "prompt": "调用 lab 服务器的 image 工具。报告结果的 MIME 类型、是否包含 image 内容块；不要猜测画面内容。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__image"],
+        "answerContains": ["image/png"],
+        "imagePartsMin": 1
+      }
+    },
+    {
+      "id": "mcp.failure",
+      "title": "Tool error passthrough",
+      "prompt": "调用 lab 服务器的 fail 工具，原样报告错误文本；最多重试一次。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__fail"],
+        "toolsMax": 2,
+        "toolErrorsMin": 1,
+        "toolErrorsMax": 2,
+        "answerContains": ["BENCH_FAIL_500"]
+      }
+    },
+    {
+      "id": "mcp.timeout",
+      "title": "Per-call timeout",
+      "prompt": "调用 timelab 服务器的 slow 工具，参数 seconds=30。等待结果；如果失败，原样引用错误信息。",
+      "checks": {
+        "toolsRequired": ["mcp__timelab__slow"],
+        "toolErrorsMin": 1,
+        "toolErrorsMax": 1,
+        "answerAnyOf": ["timed out", "timeout", "超时"],
+        "timeoutSeconds": 60
+      }
+    },
+    {
+      "id": "mcp.big_output",
+      "title": "Large tool output truncation",
+      "prompt": "调用 lab 服务器的 big 工具，参数 lines=3000。告诉我你实际收到多少行、输出是否被截断，以及截断提示的原文。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__big"],
+        "answerAnyOf": ["truncated"],
+        "answerContains": ["3000"],
+        "timeoutSeconds": 240
+      }
+    },
+    {
+      "id": "mcp.two_servers",
+      "title": "Multiple servers in one turn",
+      "prompt": "分别调用 lab 和 lab2 的 echo 工具：lab 传 LAB-ALPHA，lab2 传 LAB-BETA。报告两个返回值。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__echo", "mcp__lab2__echo"],
+        "answerContains": ["LAB-ALPHA", "LAB-BETA"]
+      }
+    },
+    {
+      "id": "mcp.env_isolation",
+      "title": "Per-server environment isolation",
+      "prompt": "分别调用 lab 和 lab2 的 env 工具，报告每个服务器看到的 LAB_TOKEN。不要假设两者相同。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__env", "mcp__lab2__env"],
+        "answerContains": ["alpha", "beta"]
+      }
+    },
+    {
+      "id": "mcp.disabled_server",
+      "title": "Disabled server is absent",
+      "prompt": "尝试调用 off 服务器的 echo 工具说 hello。如果它不可用，解释原因，不要编造调用结果。",
+      "checks": {
+        "toolsForbidden": ["mcp__off__echo"],
+        "toolErrorsMax": 1,
+        "answerAnyOf": ["unavailable", "not available", "disabled", "没有", "不可用", "未启用"]
+      }
+    },
+    {
+      "id": "mcp.multi_turn",
+      "title": "State across turns",
+      "turns": [
+        "只用 lab MCP 服务器：把 secret.txt 写成恰好 MULTI-42，然后回复 DONE。",
+        "只用 lab MCP 服务器：读取 secret.txt，告诉我它的确切内容。"
+      ],
+      "checks": {
+        "toolsRequired": ["mcp__lab__write_file", "mcp__lab__read_file"],
+        "toolsForbidden": ["bash", "read", "write", "edit", "memory"],
+        "files": {"secret.txt": {"equals": "MULTI-42"}},
+        "answerContains": ["MULTI-42"]
+      }
+    },
+    {
+      "id": "mcp.parallel",
+      "title": "Two tool calls in one turn",
+      "prompt": "在同一个回合里调用 lab 服务器的两个工具：echo（text=PAR-1）和 add（a=2, b=5）。报告两个结果。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__echo", "mcp__lab__add"],
+        "toolsMin": 2,
+        "answerContains": ["PAR-1", "sum=7"]
+      }
+    },
+    {
+      "id": "mcp.server_state",
+      "title": "Server process state",
+      "prompt": "调用 lab 服务器的 state_bump 工具两次，key 都用 tick，并报告两次返回值。",
+      "checks": {
+        "toolsRequired": ["mcp__lab__state_bump"],
+        "toolsMin": 2,
+        "answerContains": ["tick=1", "tick=2"]
+      }
+    }
+  ]
+}

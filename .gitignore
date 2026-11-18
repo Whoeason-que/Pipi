@@ -18,3 +18,8 @@ gui-test-screenshots/
 
 # ZCode 本地配置与会话计划草稿（本地协商用，不入库）
 .zcode/
+
+# benchmark 运行产物（含会话内容与模型回答），只保留报告时手动挑选
+benchmarks/results/
+__pycache__/
+*.pyc
