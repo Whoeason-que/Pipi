@@ -7,6 +7,7 @@ import { IconCheck, IconChevronRight, IconCopy } from "../icons";
 import { useCopyFeedback } from "../components/use-copy";
 import { DiffView } from "../files/DiffView";
 import { useI18n } from "../i18n";
+import { parseToolName } from "./tool-identity";
 
 
 export function formatClock(timestamp: number): string {
@@ -114,6 +115,7 @@ function ToolResultCard({ entry }: { entry: ChatEntry }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(!entry.text.includes("\n") || Boolean(entry.isError) || Boolean(entry.toolRunning));
   const toolName = entry.toolName ?? "tool";
+  const identity = parseToolName(toolName);
   const running = Boolean(entry.toolRunning);
   const failed = Boolean(entry.isError);
 
@@ -128,6 +130,13 @@ function ToolResultCard({ entry }: { entry: ChatEntry }) {
   const details = entry.toolDetails as { diff?: string } | undefined;
   const hasDiff = typeof details?.diff === "string" && details.diff.trim().length > 0;
   const argsText = entry.toolArgs != null ? JSON.stringify(entry.toolArgs, null, 2) : null;
+  const structured =
+    entry.toolDetails != null
+    && !hasDiff
+    && typeof entry.toolDetails === "object"
+    && Object.keys(entry.toolDetails as object).length > 0
+      ? JSON.stringify(entry.toolDetails, null, 2)
+      : null;
   const summary = commandStr ?? pathStr;
 
   return (
@@ -138,7 +147,12 @@ function ToolResultCard({ entry }: { entry: ChatEntry }) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
       >
-        <span className="tool-name">{toolName}</span>
+        <span className="tool-name">
+          {identity.kind === "mcp" && (
+            <span className="tool-server-badge">{identity.server}</span>
+          )}
+          {identity.kind === "mcp" ? identity.tool : toolName}
+        </span>
         {summary && (
           <span className="truncate tool-cmd" title={summary}>
             {summary}
@@ -176,6 +190,28 @@ function ToolResultCard({ entry }: { entry: ChatEntry }) {
               <pre className="code">{toolOutputBody(entry) || (running ? t("inspector.runningOutput") : t("inspector.noOutput"))}</pre>
             )}
           </div>
+          {structured && (
+            <div className="tpane">
+              <div className="caption plabel">{t("inspector.structured")}</div>
+              <pre className="code">{structured}</pre>
+            </div>
+          )}
+          {entry.toolImages?.length ? (
+            <div className="tpane">
+              <div className="caption plabel">{t("inspector.images", { count: entry.toolImages.length })}</div>
+              <div className="tool-images">
+                {entry.toolImages.map((image, index) => (
+                  <img
+                    className="tool-image"
+                    key={`${image.mimeType}-${index}`}
+                    src={`data:${image.mimeType};base64,${image.data}`}
+                    alt={t("inspector.imageAlt", { index: index + 1 })}
+                    loading="lazy"
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

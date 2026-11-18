@@ -37,6 +37,14 @@
   background: var(--hover);
 }
 
+/* MCP 的 `server / tool` 可能很长：单枚 chip 内部省略，不撑破标签行。 */
+.chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 选中态：悬浮预览（active）与固定（pinned）分别给不同强度的强调 */
 
 .chip.pinned {
@@ -135,6 +143,39 @@
   font-weight: 600;
   color: var(--fg);
   flex-shrink: 0;
+}
+
+/* MCP 工具：服务器名做小徽标，工具名保持正文尺寸。 */
+.tool-server-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--faint);
+  font-family: var(--font-sans, inherit);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: .2px;
+  vertical-align: 1px;
+}
+
+/* 工具结果图片（MCP / browser）：缩略图，不撑破详情宽度。 */
+.tool-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.tool-image {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--stripe);
+  object-fit: contain;
 }
 
 .tool-cmd {

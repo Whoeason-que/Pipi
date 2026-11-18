@@ -7,6 +7,7 @@ import { RightRailEmpty } from "../components/RightRailEmpty";
 import { IconSubagent } from "../icons";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { formatClock } from "./ToolDetails";
+import { parseToolName } from "./tool-identity";
 
 interface Props {
   agent: AgentDefinition;
@@ -213,7 +214,7 @@ function SubagentEntry({ entry }: { entry: ChatEntry }) {
     ? t("inspector.userRole")
     : entry.role === "assistant"
       ? t("inspector.assistantRole")
-      : entry.toolName ?? "tool";
+      : parseToolName(entry.toolName ?? "tool").display;
   const status = entry.toolRunning ? t("common.running") : entry.isError ? t("common.failed") : "";
   return <div className={`subagent-entry ${entry.role === "toolResult" ? "tool" : entry.role}`}>
     <span className="subagent-entry-role">

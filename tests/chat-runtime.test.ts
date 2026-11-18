@@ -807,3 +807,50 @@ test("hydration preserves active compaction while running and clears it when idl
   assert.equal(interrupted.activeCompactionKey, null);
   assert.equal(interrupted.entries.at(-1)?.transient, false);
 });
+
+test("MCP tool results keep image parts and use server / tool chip names", () => {
+  let state = event(INITIAL_CHAT_STATE, {
+    type: "tool_execution_start",
+    toolCallId: "m1",
+    toolName: "mcp__filesystem__read_file",
+  });
+  state = event(state, {
+    type: "tool_execution_end",
+    toolCallId: "m1",
+    toolName: "mcp__filesystem__read_file",
+    isError: false,
+    result: {
+      content: [
+        { type: "text", text: "screenshot" },
+        { type: "image", data: "AAAA", mimeType: "image/png" },
+      ],
+    },
+  });
+  const entry = state.entries.find(candidate => candidate.toolCallId === "m1");
+  assert.equal(entry?.toolImages?.length, 1);
+  assert.equal(entry?.toolImages?.[0]?.mimeType, "image/png");
+  const chips = groupChatBlocks(state.entries).flatMap(block => block.kind === "chips" ? block.chips : []);
+  assert.equal(chips[0]?.name, "filesystem / read_file");
+});
+
+test("hydrated tool results keep image parts", () => {
+  const messages: MessageView[] = [
+    {
+      role: "assistant",
+      content: [{ type: "toolCall", id: "m2", name: "mcp__srv__shot", arguments: {} }],
+      stopReason: "toolUse",
+    },
+    {
+      role: "toolResult",
+      toolCallId: "m2",
+      toolName: "mcp__srv__shot",
+      content: [
+        { type: "text", text: "shot" },
+        { type: "image", data: "BBBB", mimeType: "image/jpeg" },
+      ],
+    },
+  ];
+  const state = chatReducer(INITIAL_CHAT_STATE, { type: "hydrate", messages, stats: null, running: false });
+  const entry = state.entries.find(candidate => candidate.role === "toolResult");
+  assert.deepEqual(entry?.toolImages, [{ data: "BBBB", mimeType: "image/jpeg" }]);
+});

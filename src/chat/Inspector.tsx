@@ -9,6 +9,7 @@ import { RightRailEmpty } from "../components/RightRailEmpty";
 import { RightRailHead } from "../app/right-rail";
 import type { ChatInspectorContext } from "./inspector-context";
 import { ChipDetailPane, formatClock } from "./ToolDetails";
+import { parseToolName } from "./tool-identity";
 import { extractSnippet, type SearchHit } from "./find";
 import {
   INSPECTOR_TABS,
@@ -208,12 +209,17 @@ export default function Inspector({
     if (!statePanelVisible) return [];
     const map = new Map<
       string,
-      { count: number; errors: number; running: number }
+      { label: string; count: number; errors: number; running: number }
     >();
     for (const entry of entries) {
       if (entry.role !== "toolResult") continue;
       const name = entry.toolName ?? "tool";
-      const item = map.get(name) ?? { count: 0, errors: 0, running: 0 };
+      const item = map.get(name) ?? {
+        label: parseToolName(name).display,
+        count: 0,
+        errors: 0,
+        running: 0,
+      };
       item.count += 1;
       if (entry.toolRunning) item.running += 1;
       else if (entry.isError || entry.status === "tool-error") item.errors += 1;
@@ -489,7 +495,7 @@ export default function Inspector({
                   {lastToolEntry ? (
                     <>
                       <span className="state-tool-name" title={lastToolEntry.toolName ?? "tool"}>
-                        {lastToolEntry.toolName ?? "tool"}
+                        {parseToolName(lastToolEntry.toolName ?? "tool").display}
                       </span>
                       <span
                         className={`state-tool-status ${
@@ -571,7 +577,7 @@ export default function Inspector({
                     <div className="state-call" key={item.name}>
                       <div className="state-call-top">
                         <span className="state-call-name" title={item.name}>
-                          {item.name}
+                          {item.label}
                         </span>
                         <span className={`state-call-count${item.errors > 0 ? " fail" : ""}`}>
                           {item.errors > 0

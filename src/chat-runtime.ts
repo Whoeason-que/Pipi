@@ -2,6 +2,7 @@ import type { SessionStatsView } from "./types";
 import type { UserImage } from "./types";
 import { errorMessage } from "./errors.ts";
 import { parseBackgroundResult, type BackgroundResultView } from "./chat/background-result.ts";
+import { parseToolName } from "./chat/tool-identity.ts";
 
 export interface UsageView {
   input: number;
@@ -151,6 +152,8 @@ export interface ChatEntry {
   role: MessageView["role"];
   text: string;
   images?: UserImage[];
+  /** 工具结果里的图片（MCP / browser 等），与用户附件分开存放。 */
+  toolImages?: UserImage[];
   thinking?: string;
   toolName?: string;
   toolCallId?: string;
@@ -276,6 +279,14 @@ export function toolOutputText(result: ToolOutputView | undefined, fallback: str
   return text || fallback;
 }
 
+/** 工具结果里的图片（data URI 由渲染层拼）。 */
+export function toolOutputImages(result: ToolOutputView | undefined): UserImage[] | undefined {
+  const images = result?.content
+    .filter((content): content is Extract<ToolResultContentView, { type: "image" }> => content.type === "image")
+    .map(({ data, mimeType }) => ({ data, mimeType }));
+  return images?.length ? images : undefined;
+}
+
 function firstToolCallId(message: MessageView): string | undefined {
   if (Array.isArray(message.content)) {
     for (const block of message.content) {
@@ -304,6 +315,7 @@ function messageFields(message: MessageView) {
     role: message.role,
     text: messageText(message),
     images: message.role === "user" && Array.isArray(message.content) ? message.content.filter((part): part is Extract<MessageContentView, { type: "image" }> => part.type === "image").map(({ data, mimeType }) => ({ data, mimeType })) : undefined,
+    toolImages: message.role === "toolResult" && Array.isArray(message.content) ? message.content.filter((part): part is Extract<MessageContentView, { type: "image" }> => part.type === "image").map(({ data, mimeType }) => ({ data, mimeType })) : undefined,
     thinking: messageThinking(message),
     toolName: message.toolName,
     toolDetails: message.role === "toolResult" ? message.details : undefined,
@@ -502,6 +514,7 @@ function mergeHydratedEntries(state: ChatState, messages: MessageView[]): ChatEn
       key: entry.key,
       toolArgs: merged[index].toolArgs ?? entry.toolArgs,
       toolDetails: merged[index].toolDetails ?? entry.toolDetails,
+      toolImages: merged[index].toolImages ?? entry.toolImages,
     };
   }
   // 原有持久化前缀仍相同时，保留 key 与工具详情；变化的历史由新快照决定。
@@ -635,7 +648,7 @@ export function groupChatBlocks(entries: ChatEntry[]): ChatBlock[] {
     if (entry.role === "toolResult") {
       pushChip({
         id: entry.key,
-        name: entry.toolName ?? "tool",
+        name: parseToolName(entry.toolName ?? "tool").display,
         kind: "tool",
         entryKey: entry.key,
         status: toolChipStatus(entry),
@@ -895,6 +908,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             toolCallId: event.toolCallId,
             toolArgs: existing?.toolArgs,
             toolDetails: event.partial.details ?? existing?.toolDetails,
+            toolImages: toolOutputImages(event.partial) ?? existing?.toolImages,
             toolRunning: true,
             transient: true,
           }));
@@ -911,6 +925,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             toolCallId: event.toolCallId,
             toolArgs: existing?.toolArgs,
             toolDetails: event.result.details ?? existing?.toolDetails,
+            toolImages: toolOutputImages(event.result) ?? existing?.toolImages,
             isError: event.isError,
             status: event.isError ? "tool-error" : undefined,
             toolRunning: false,
