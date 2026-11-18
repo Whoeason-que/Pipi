@@ -926,8 +926,9 @@ npm run desktop:install
 
 `benchmarks/` 提供可重复、客观打分的 Agent 工具基准：
 
-- `mcp`：16 题，确定性本地 stdio fixture（不依赖 npm/网络），覆盖工具发现、调用、
-  越权、结构化内容、图片、超时、多服务器、多轮状态；
+- `mcp`：23 题，确定性本地 stdio fixture（不依赖 npm/网络），覆盖工具发现、调用、
+  越权、结构化内容、图片、超时、多服务器、多轮状态、交互问答、停止恢复、
+  工具清单变更与进程重连；
 - `browser`：7 题，真实桌面 WebView（Linux 图形会话），覆盖导航、填表/下拉、
   iframe、跨源边界、筛选与滚动。
 

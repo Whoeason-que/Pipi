@@ -27,12 +27,14 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+from host_ws import EventStream
+
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_TASKS = REPO / "benchmarks/tasks/mcp.json"
 DEFAULT_FIXTURE = REPO / "benchmarks/fixtures/mcp_server.py"
 DEFAULT_BIN = REPO / "target/debug/pipi-server"
 DEFAULT_WEB_ROOT = REPO / "dist"
-BUILTINS = ["read", "write", "edit", "memory", "notebook"]
+BUILTINS = ["memory", "notebook"]
 
 CHECK_KEYS = {
     "toolsRequired",
@@ -42,11 +44,14 @@ CHECK_KEYS = {
     "toolsMax",
     "toolErrorsMin",
     "toolErrorsMax",
+    "assistantAborted",
     "toolActionsRequired",
+    "toolArgumentsContain",
     "answerContains",
     "answerAnyOf",
     "answerNotContains",
     "answerRegex",
+    "transcriptContains",
     "files",
     "imagePartsMin",
     "details",
@@ -108,8 +113,13 @@ def parse_tasks(path):
         if unknown:
             raise SystemExit(f"{task['id']}: unknown check keys: {sorted(unknown)}")
         turns = task.get("turns") or ([task["prompt"]] if task.get("prompt") else [])
-        if not turns:
-            raise SystemExit(f"{task['id']}: needs prompt or turns")
+        groups = task.get("sessionGroups")
+        if groups:
+            for group in groups:
+                if not (group.get("turns") or group.get("prompt")):
+                    raise SystemExit(f"{task['id']}: every session group needs turns or prompt")
+        elif not turns:
+            raise SystemExit(f"{task['id']}: needs prompt, turns or sessionGroups")
         for key in ("points", "timeoutSeconds", "toolErrorsMax"):
             if key in defaults and key not in checks:
                 checks[key] = defaults[key]
@@ -128,9 +138,12 @@ def collect(messages):
     calls = []
     results = []
     answers = []
+    aborted = False
     for message in messages:
         role = message.get("role")
         if role == "assistant":
+            if "Aborted" in str(message.get("errorMessage") or ""):
+                aborted = True
             text = assistant_text(message)
             if text.strip():
                 answers.append(text)
@@ -147,7 +160,7 @@ def collect(messages):
                 }
             )
     answer = answers[-1] if answers else ""
-    return calls, results, answer
+    return calls, results, answer, aborted
 
 
 def result_text(result):
@@ -172,7 +185,7 @@ def get_path(value, dotted):
 
 def grade(task, messages, workspace):
     checks = task.get("checks", {})
-    calls, results, answer = collect(messages)
+    calls, results, answer, aborted = collect(messages)
     reasons = []
 
     names = [call["name"] for call in calls]
@@ -199,6 +212,8 @@ def grade(task, messages, workspace):
         reasons.append(f"expected at least {checks['toolErrorsMin']} tool errors, got {errors}")
     if "toolErrorsMax" in checks and errors > checks["toolErrorsMax"]:
         reasons.append(f"expected at most {checks['toolErrorsMax']} tool errors, got {errors}")
+    if "assistantAborted" in checks and aborted != checks["assistantAborted"]:
+        reasons.append(f"assistant aborted: expected {checks['assistantAborted']}, got {aborted}")
 
     if "toolActionsRequired" in checks:
         actions = {call["args"].get("action") for call in calls}
@@ -206,9 +221,28 @@ def grade(task, messages, workspace):
             if action not in actions:
                 reasons.append(f"missing tool action: {action}")
 
+    for expectation in checks.get("toolArgumentsContain", []):
+        matched = any(
+            call["name"] == expectation["tool"]
+            and expectation["contains"] in json.dumps(call["args"], ensure_ascii=False)
+            for call in calls
+        )
+        if not matched:
+            reasons.append(
+                f"tool {expectation['tool']} arguments missing: {expectation['contains']}"
+            )
+
     for needle in checks.get("answerContains", []):
         if needle not in answer:
             reasons.append(f"answer missing: {needle}")
+    transcript = "\n".join(
+        assistant_text(message)
+        for message in messages
+        if message.get("role") == "assistant"
+    )
+    for needle in checks.get("transcriptContains", []):
+        if needle not in transcript:
+            reasons.append(f"transcript missing: {needle}")
     any_of = checks.get("answerAnyOf")
     if any_of and not any(needle in answer for needle in any_of):
         reasons.append(f"answer missing any of: {any_of}")
@@ -262,6 +296,7 @@ def grade(task, messages, workspace):
         "passed": not reasons,
         "reasons": reasons,
         "answer": answer,
+        "aborted": aborted,
         "calls": calls,
         "toolErrors": errors,
         "toolCalls": len(calls),
@@ -272,14 +307,77 @@ def grade(task, messages, workspace):
     }
 
 
-def wait_session(host, agent, session_id, timeout):
+DEFAULT_QUESTION_ANSWER = {"text": "Proceed with the task using your best judgment."}
+
+
+def normalize_question_answer(value):
+    if value is None:
+        return dict(DEFAULT_QUESTION_ANSWER)
+    if isinstance(value, str):
+        return {"text": value}
+    return value
+
+
+def answer_pending_questions(stream, host, agent, session_id, answer, answered):
+    if stream is None:
+        return
+    for event in stream.snapshot():
+        if event.get("type") != "session-questions":
+            continue
+        payload = event.get("payload") or {}
+        if payload.get("agentName") != agent or payload.get("sessionId") != session_id:
+            continue
+        for record in payload.get("questions", []):
+            question_id = record.get("questionId")
+            status = record.get("status") or {}
+            if not question_id or question_id in answered or status.get("state") != "pending":
+                continue
+            print(f"  answering {question_id} with {json.dumps(answer, ensure_ascii=False)}", flush=True)
+            try:
+                host.call(
+                    "answer_question",
+                    {
+                        "agentName": agent,
+                        "sessionId": session_id,
+                        "questionId": question_id,
+                        "answer": answer,
+                    },
+                    timeout=30,
+                )
+                answered.add(question_id)
+            except RuntimeError as error:
+                print(f"  question {question_id} was not answered: {error}", flush=True)
+
+
+def wait_session(host, agent, session_id, timeout, stream=None, question_answer=None, answered=None):
     started = time.time()
     while time.time() - started < timeout:
+        if stream is not None and question_answer is not None and answered is not None:
+            answer_pending_questions(stream, host, agent, session_id, question_answer, answered)
         info = host.call("session_info", {"agentName": agent, "sessionId": session_id})
         if info is None or not info.get("running", False):
             return True, time.time() - started
         time.sleep(0.5)
     return False, time.time() - started
+
+
+def wait_for_tools(host, agent, spec, timeout=15):
+    present = set(spec.get("present", []))
+    absent = set(spec.get("absent", []))
+    disconnected = set(spec.get("disconnected", []))
+    started = time.time()
+    while time.time() - started < timeout:
+        rows = host.call("mcp_status", {"agentName": agent}) or []
+        declared = {tool for row in rows for tool in row.get("declaredTools", [])}
+        connected = {row.get("name"): row.get("connected") for row in rows}
+        if (
+            present <= declared
+            and not (absent & declared)
+            and all(connected.get(name) is False for name in disconnected)
+        ):
+            return True
+        time.sleep(0.5)
+    return False
 
 
 def reset_workspace(workspace):
@@ -298,63 +396,111 @@ def reset_workspace(workspace):
     )
 
 
-def run_task(host, agent, task, workspace, result_dir):
+def reset_memory(agent_dir):
+    memory = Path(agent_dir) / "harness" / "memory"
+    if not memory.is_dir():
+        return
+    for child in memory.iterdir():
+        if child.is_dir():
+            shutil.rmtree(child, ignore_errors=True)
+        else:
+            child.unlink(missing_ok=True)
+
+
+def run_task(host, agent, task, workspace, result_dir, stream=None, agent_dir=None):
     checks = task.get("checks", {})
     timeout = checks.get("timeoutSeconds", 120)
-    turns = task.get("turns") or [task["prompt"]]
+    groups = task.get("sessionGroups")
+    if groups:
+        turn_groups = [group.get("turns") or [group["prompt"]] for group in groups]
+    else:
+        turn_groups = [task.get("turns") or [task["prompt"]]]
+    waits = task.get("waits") or []
+    cancel = task.get("cancel") or {}
+    question_answer = normalize_question_answer(task.get("questionAnswer"))
+    answered = set()
     reset_workspace(workspace)
+    if agent_dir is not None:
+        reset_memory(agent_dir)
     started = time.time()
-    session = host.call("create_session", {"agentName": agent})
-    session_id = (session or {}).get("sessionId")
-    if not session_id:
-        return {
-            "id": task["id"],
-            "title": task.get("title", task["id"]),
-            "status": "create error",
-            "passed": False,
-            "reasons": [f"create_session failed: {session}"],
-            "score": 0,
-            "points": checks.get("points", 10),
-            "seconds": 0,
-            "sessionId": "",
-            "turns": 0,
-            "toolCalls": 0,
-            "toolErrors": 0,
-            "calls": [],
-            "toolResults": [],
-            "answer": "",
-        }
     status = "complete"
+    cancelled = False
     turns_run = 0
-    for turn in turns:
-        try:
-            host.call(
-                "send_prompt",
-                {"agentName": agent, "sessionId": session_id, "prompt": turn},
-                timeout=30,
-            )
-        except RuntimeError as error:
-            status = f"send error: {error}"
+    sessions = []
+    messages_all = []
+    final_answer = ""
+
+    for group_index, turns in enumerate(turn_groups):
+        session = host.call("create_session", {"agentName": agent})
+        session_id = (session or {}).get("sessionId")
+        if not session_id:
+            status = f"create_session failed: {session}"
             break
-        done, _ = wait_session(host, agent, session_id, timeout)
-        turns_run += 1
-        if not done:
-            status = "timeout"
+        for turn_index, turn in enumerate(turns):
             try:
-                host.call("stop_run", {"agentName": agent, "sessionId": session_id})
-            except RuntimeError:
-                pass
+                host.call(
+                    "send_prompt",
+                    {"agentName": agent, "sessionId": session_id, "prompt": turn},
+                    timeout=30,
+                )
+            except RuntimeError as error:
+                status = f"send error: {error}"
+                break
+            if cancel and group_index == 0 and turn_index == 0:
+                time.sleep(float(cancel.get("afterSeconds", 2)))
+                try:
+                    host.call("stop_run", {"agentName": agent, "sessionId": session_id})
+                except RuntimeError:
+                    pass
+                cancelled = True
+                done, _ = wait_session(
+                    host,
+                    agent,
+                    session_id,
+                    max(10, float(cancel.get("waitSeconds", 15))),
+                    stream,
+                    question_answer,
+                    answered,
+                )
+                turns_run += 1
+                if not done:
+                    status = "cancel timeout"
+                    break
+            else:
+                done, _ = wait_session(
+                    host, agent, session_id, timeout, stream, question_answer, answered
+                )
+                turns_run += 1
+                if not done:
+                    status = "timeout"
+                    try:
+                        host.call("stop_run", {"agentName": agent, "sessionId": session_id})
+                    except RuntimeError:
+                        pass
+                    break
+            wait_spec = waits[turns_run - 1] if turns_run - 1 < len(waits) else None
+            if wait_spec and not wait_for_tools(host, agent, wait_spec):
+                status = f"wait failed after turn {turns_run}: {wait_spec}"
+                break
+        messages = host.call("session_messages", {"agentName": agent, "sessionId": session_id}) or []
+        sessions.append({"sessionId": session_id, "messages": messages})
+        messages_all.extend(messages)
+        _, _, group_answer, _ = collect(messages)
+        if group_answer.strip():
+            final_answer = group_answer
+        if status != "complete":
             break
+
     seconds = time.time() - started
     if status == "complete" and "maxSeconds" in checks and seconds > checks["maxSeconds"]:
         status = f"too slow: {seconds:.0f}s > {checks['maxSeconds']}s"
 
-    messages = host.call("session_messages", {"agentName": agent, "sessionId": session_id}) or []
     Path(result_dir, "raw").mkdir(parents=True, exist_ok=True)
+    raw = messages_all if len(sessions) == 1 else {"sessions": sessions}
     (Path(result_dir, "raw") / f"{task['id']}.json").write_text(
-        json.dumps(messages, ensure_ascii=False, indent=2)
+        json.dumps(raw, ensure_ascii=False, indent=2)
     )
-    graded = grade(task, messages, Path(workspace))
+    graded = grade(task, messages_all, Path(workspace))
     reasons = list(graded["reasons"])
     if status != "complete":
         reasons.insert(0, f"status: {status}")
@@ -369,7 +515,10 @@ def run_task(host, agent, task, workspace, result_dir):
         "score": checks.get("points", 10) if not reasons else 0,
         "points": checks.get("points", 10),
         "seconds": round(seconds, 2),
-        "sessionId": session_id,
+        "sessionId": sessions[-1]["sessionId"] if sessions else "",
+        "sessions": [session["sessionId"] for session in sessions],
+        "cancelled": cancelled,
+        "aborted": graded["aborted"],
         "turns": turns_run,
         "toolCalls": graded["toolCalls"],
         "toolErrors": graded["toolErrors"],
@@ -378,11 +527,11 @@ def run_task(host, agent, task, workspace, result_dir):
             for call in graded["calls"]
         ],
         "toolResults": graded["toolResults"],
-        "answer": graded["answer"][:4000],
+        "answer": final_answer[:4000] or graded["answer"][:4000],
     }
 
 
-def warmup(host, agent, timeout):
+def warmup(host, agent, timeout, stream=None):
     session = host.call("create_session", {"agentName": agent})
     session_id = (session or {}).get("sessionId")
     if not session_id:
@@ -392,11 +541,16 @@ def warmup(host, agent, timeout):
         {"agentName": agent, "sessionId": session_id, "prompt": "Reply with exactly OK."},
         timeout=30,
     )
-    for _ in range(int(timeout / 0.5)):
-        info = host.call("session_info", {"agentName": agent, "sessionId": session_id})
-        if info is None or not info.get("running", False):
-            break
-        time.sleep(0.5)
+    answered = set()
+    wait_session(
+        host,
+        agent,
+        session_id,
+        timeout,
+        stream,
+        dict(DEFAULT_QUESTION_ANSWER),
+        answered,
+    )
     status = host.call("mcp_status", {"agentName": agent}) or []
     return status, session_id
 
@@ -508,6 +662,7 @@ def main():
 
     host = None
     server = None
+    stream = None
     started_at = now_iso()
     start = time.time()
     results = []
@@ -547,6 +702,10 @@ def main():
                 time.sleep(0.25)
         else:
             raise SystemExit("pipi-server did not become ready")
+        try:
+            stream = EventStream(port, token)
+        except Exception as error:
+            raise SystemExit(f"cannot subscribe to host events: {error}")
 
         agent = f"bench-mcp-{stamp.replace('-', '')}"
         host.call(
@@ -607,7 +766,7 @@ def main():
 
         print(f"agent {agent} · model {reference['model']} · {len(tasks)} task(s)", flush=True)
         if not args.no_warmup:
-            status, _ = warmup(host, agent, 90)
+            status, _ = warmup(host, agent, 90, stream)
             connected = {
                 row["name"]: row["connected"]
                 for row in status
@@ -626,7 +785,9 @@ def main():
             for task in tasks:
                 label = task["id"] if args.repeat == 1 else f"{task['id']}#{attempt}"
                 print(f"… {label}", flush=True)
-                result = run_task(host, agent, task, workspace, result_dir)
+                result = run_task(
+                    host, agent, task, workspace, result_dir, stream, home / "agents" / agent
+                )
                 result["id"] = label
                 results.append(result)
                 print(
@@ -636,6 +797,8 @@ def main():
                     flush=True,
                 )
     finally:
+        if stream is not None:
+            stream.close()
         if server is not None and server.poll() is None:
             server.terminate()
             try:

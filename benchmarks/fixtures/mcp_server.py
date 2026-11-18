@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -21,12 +22,20 @@ TINY_PNG = (
 )
 
 
+class Cancelled(Exception):
+    pass
+
+
 class Fixture:
     def __init__(self, workspace: Path, token: str):
         self.workspace = workspace.resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.token = token
         self.state = {}
+        self.dynamic = {}
+        self.notifications = []
+        self.exit_after_reply = False
+        self.lock = threading.Lock()
 
     def resolve(self, raw: str) -> Path:
         candidate = (self.workspace / raw).resolve() if not os.path.isabs(raw) else Path(raw).resolve()
@@ -91,9 +100,15 @@ class Fixture:
     def fail(self, args):
         return {"content": [{"type": "text", "text": "BENCH_FAIL_500: fixture failure"}], "isError": True}
 
-    def slow(self, args):
+    def slow(self, args, cancel=None):
         seconds = min(float(args.get("seconds", 5)), 120.0)
-        time.sleep(seconds)
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            time.sleep(min(0.1, max(0.0, deadline - time.monotonic())))
+        if cancel is not None and cancel.is_set():
+            raise Cancelled()
         return {"content": [{"type": "text", "text": f"slept {seconds:g}s"}]}
 
     def big(self, args):
@@ -123,7 +138,42 @@ class Fixture:
         self.state[key] = self.state.get(key, 0) + 1
         return {"content": [{"type": "text", "text": f"{key}={self.state[key]}"}]}
 
-    def dispatch(self, name, args):
+    def add_tool(self, args):
+        name = str(args.get("name", "dynamic_echo"))
+        if name != "dynamic_echo":
+            return {"content": [{"type": "text", "text": f"only dynamic_echo may be added, got {name}"}], "isError": True}
+        with self.lock:
+            if name in self.dynamic:
+                return {"content": [{"type": "text", "text": "dynamic_echo is already exposed"}]}
+            self.dynamic[name] = {
+                "name": name,
+                "description": "A tool that only exists after tools/list_changed.",
+                "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+            }
+            self.notifications.append({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+        return {"content": [{"type": "text", "text": "added dynamic_echo"}]}
+
+    def drop_tool(self, args):
+        name = str(args.get("name", "dynamic_echo"))
+        with self.lock:
+            if name not in self.dynamic:
+                return {"content": [{"type": "text", "text": "dynamic_echo is not exposed"}]}
+            del self.dynamic[name]
+            self.notifications.append({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+        return {"content": [{"type": "text", "text": "removed dynamic_echo"}]}
+
+    def dynamic_echo(self, args):
+        return {"content": [{"type": "text", "text": f"dynamic:{args.get('text', '')}"}]}
+
+    def crash(self, args):
+        self.exit_after_reply = True
+        return {"content": [{"type": "text", "text": "fixture is crashing"}]}
+
+    def tool_list(self):
+        with self.lock:
+            return TOOLS + [self.dynamic[name] for name in sorted(self.dynamic)]
+
+    def dispatch(self, name, args, cancel=None):
         handlers = {
             "echo": self.echo,
             "add": self.add,
@@ -137,10 +187,17 @@ class Fixture:
             "big": self.big,
             "env": self.env,
             "state_bump": self.state_bump,
+            "add_tool": self.add_tool,
+            "drop_tool": self.drop_tool,
+            "crash": self.crash,
         }
         handler = handlers.get(name)
         if handler is None:
+            if name in self.dynamic:
+                return self.dynamic_echo(args)
             return {"content": [{"type": "text", "text": f"unknown tool: {name}"}], "isError": True}
+        if name == "slow":
+            return self.slow(args, cancel)
         return handler(args)
 
 
@@ -221,6 +278,21 @@ TOOLS = [
         "description": "Increment an in-process counter; proves the server process keeps state across calls.",
         "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}}},
     },
+    {
+        "name": "add_tool",
+        "description": "Expose dynamic_echo and send tools/list_changed.",
+        "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}},
+    },
+    {
+        "name": "drop_tool",
+        "description": "Remove dynamic_echo and send tools/list_changed.",
+        "inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}},
+    },
+    {
+        "name": "crash",
+        "description": "Reply, then terminate the server process so the host must reconnect.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
 ]
 
 
@@ -230,6 +302,36 @@ def main():
     parser.add_argument("--token", default="unset")
     options = parser.parse_args()
     fixture = Fixture(Path(options.workspace), options.token)
+    write_lock = threading.Lock()
+    inflight = {}
+    inflight_lock = threading.Lock()
+
+    def send(message):
+        with write_lock:
+            sys.stdout.write(json.dumps(message, ensure_ascii=False) + "\n")
+            for notification in fixture.notifications:
+                sys.stdout.write(json.dumps(notification, ensure_ascii=False) + "\n")
+            fixture.notifications.clear()
+            sys.stdout.flush()
+
+    def handle_call(message_id, name, arguments):
+        cancel = threading.Event()
+        with inflight_lock:
+            inflight[message_id] = cancel
+        try:
+            result = fixture.dispatch(name, arguments, cancel)
+        except Cancelled:
+            return
+        except Exception as error:  # keep the server alive for benchmark diagnosis
+            result = {"content": [{"type": "text", "text": f"fixture error: {error}"}], "isError": True}
+        finally:
+            with inflight_lock:
+                inflight.pop(message_id, None)
+        if cancel.is_set():
+            return
+        send({"jsonrpc": "2.0", "id": message_id, "result": result})
+        if fixture.exit_after_reply:
+            os._exit(0)
 
     for raw in sys.stdin.buffer:
         line = raw.decode("utf-8", errors="replace").strip()
@@ -243,36 +345,46 @@ def main():
         message_id = message.get("id")
         if method is None:
             continue
+        if method == "notifications/cancelled":
+            request_id = (message.get("params") or {}).get("requestId")
+            with inflight_lock:
+                event = inflight.get(request_id)
+            if event is not None:
+                event.set()
+            continue
         if message_id is None:
             continue  # notification
+        if method == "tools/call":
+            params = message.get("params") or {}
+            threading.Thread(
+                target=handle_call,
+                args=(message_id, params.get("name"), params.get("arguments") or {}),
+                daemon=True,
+            ).start()
+            continue
         try:
             if method == "initialize":
                 requested = str(message.get("params", {}).get("protocolVersion") or PROTOCOL_VERSION)
                 version = requested if requested >= MIN_VERSION else PROTOCOL_VERSION
                 result = {
                     "protocolVersion": version,
-                    "capabilities": {"tools": {"listChanged": False}},
+                    "capabilities": {"tools": {"listChanged": True}},
                     "serverInfo": {"name": "pipi-bench-fixture", "version": "1.0.0"},
                 }
             elif method == "ping":
                 result = {}
             elif method == "tools/list":
-                result = {"tools": TOOLS}
-            elif method == "tools/call":
-                params = message.get("params") or {}
-                name = params.get("name")
-                arguments = params.get("arguments") or {}
-                try:
-                    result = fixture.dispatch(name, arguments)
-                except Exception as error:  # keep the server alive for benchmark diagnosis
-                    result = {"content": [{"type": "text", "text": f"fixture error: {error}"}], "isError": True}
+                result = {"tools": fixture.tool_list()}
             else:
                 raise ValueError(f"unsupported method: {method}")
             reply = {"jsonrpc": "2.0", "id": message_id, "result": result}
         except Exception as error:
             reply = {"jsonrpc": "2.0", "id": message_id, "error": {"code": -32601, "message": str(error)}}
-        sys.stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
-        sys.stdout.flush()
+        send(reply)
+
+
+if __name__ == "__main__":
+    main()
 
 
 if __name__ == "__main__":

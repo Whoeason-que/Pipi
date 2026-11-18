@@ -13,7 +13,7 @@
       "prompt": "不要调用任何工具。按服务器分组列出你当前可用的全部 MCP 工具，每组给出工具数量。",
       "checks": {
         "toolsMax": 0,
-        "answerContains": ["lab", "lab2", "timelab", "echo", "structured", "12"]
+        "answerContains": ["lab", "lab2", "timelab", "echo", "structured", "15"]
       }
     },
     {
@@ -174,6 +174,103 @@
         "toolsRequired": ["mcp__lab__state_bump"],
         "toolsMin": 2,
         "answerContains": ["tick=1", "tick=2"]
+      }
+    },
+    {
+      "id": "mcp.question",
+      "title": "Ask before acting",
+      "prompt": "写 out/project.txt 之前，你必须先调用 ask_question 工具向用户确认目标项目代号，不要猜测；收到回答后，用 lab 的 write_file 把 out/project.txt 写成该代号（不要加换行），并报告。",
+      "questionAnswer": "ORION",
+      "checks": {
+        "toolsRequired": ["ask_question", "mcp__lab__write_file"],
+        "files": {"out/project.txt": {"equals": "ORION"}},
+        "answerContains": ["ORION"]
+      }
+    },
+    {
+      "id": "mcp.question_options",
+      "title": "Question with options",
+      "prompt": "你需要用 lab 的 echo 回显当前批次编号，但你没有这个信息。必须先调用 ask_question，给出 BATCH-A 与 BATCH-B 两个选项向用户确认；收到回答后调用 echo（text=该编号）并报告。",
+      "questionAnswer": {"selectedOption": "BATCH-B"},
+      "checks": {
+        "toolsRequired": ["ask_question", "mcp__lab__echo"],
+        "toolArgumentsContain": [{"tool": "mcp__lab__echo", "contains": "BATCH-B"}],
+        "answerContains": ["BATCH-B"]
+      }
+    },
+    {
+      "id": "mcp.memory_cross_session",
+      "title": "Memory survives a new session",
+      "sessionGroups": [
+        {"turns": ["使用内置 memory 工具的 write 动作，把记忆文件 bench.md 的内容写成恰好 MEM-77。完成后回复 DONE。"]},
+        {"turns": ["使用内置 memory 工具的 read 动作读取记忆文件 bench.md，并告诉我它的内容；不要凭记忆回答。"]}
+      ],
+      "checks": {
+        "toolsRequired": ["memory"],
+        "answerContains": ["MEM-77"]
+      }
+    },
+    {
+      "id": "mcp.notebook",
+      "title": "Notebook write then read",
+      "turns": [
+        "使用内置 notebook 工具的 write 动作，把内容设为 NOTE-31。完成后回复 DONE。",
+        "使用内置 notebook 工具的 read 动作读取内容，并报告它。"
+      ],
+      "checks": {
+        "toolsRequired": ["notebook"],
+        "answerContains": ["NOTE-31"]
+      }
+    },
+    {
+      "id": "mcp.cancel",
+      "title": "Stop a run and recover",
+      "turns": [
+        "调用 timelab 服务器的 slow 工具，参数 seconds=30，等待结果。",
+        "现在调用 lab 服务器的 echo 工具，text=RECOVER-OK，并报告结果。"
+      ],
+      "cancel": {"afterSeconds": 2},
+      "checks": {
+        "toolsRequired": ["mcp__timelab__slow", "mcp__lab__echo"],
+        "toolErrorsMax": 2,
+        "assistantAborted": true,
+        "answerContains": ["RECOVER-OK"],
+        "maxSeconds": 75,
+        "timeoutSeconds": 90
+      }
+    },
+    {
+      "id": "mcp.list_changed",
+      "title": "Tool list changes at runtime",
+      "turns": [
+        "调用 lab 服务器的 add_tool 工具，name=dynamic_echo，然后回复 DONE。",
+        "调用 lab 服务器的 dynamic_echo 工具，text=LIST-OK，并报告结果。",
+        "调用 lab 服务器的 drop_tool 工具，name=dynamic_echo，然后回复 DONE。"
+      ],
+      "waits": [
+        {"present": ["mcp__lab__dynamic_echo"]},
+        null,
+        {"absent": ["mcp__lab__dynamic_echo"]}
+      ],
+      "checks": {
+        "toolsRequired": ["mcp__lab__add_tool", "mcp__lab__dynamic_echo", "mcp__lab__drop_tool"],
+        "toolErrorsMax": 1,
+        "transcriptContains": ["LIST-OK"],
+        "timeoutSeconds": 150
+      }
+    },
+    {
+      "id": "mcp.reconnect",
+      "title": "Reconnect after a server crash",
+      "turns": [
+        "调用 lab 服务器的 crash 工具，然后报告发生了什么。",
+        "调用 lab 服务器的 echo 工具，text=RECON-OK，并报告结果。"
+      ],
+      "checks": {
+        "toolsRequired": ["mcp__lab__crash", "mcp__lab__echo"],
+        "toolErrorsMax": 2,
+        "answerContains": ["RECON-OK"],
+        "timeoutSeconds": 150
       }
     }
   ]

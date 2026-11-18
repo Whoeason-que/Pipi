@@ -4,13 +4,13 @@
 
 | 套件 | 测什么 | 运行方式 | 环境 |
 | --- | --- | --- | --- |
-| `mcp` | MCP 工具发现、调用、错误、超时、富内容、多服务器 | `run_mcp.py`（无头 Web 宿主） | 任意 Linux/macOS，需模型凭据 |
+| `mcp` | MCP 工具发现、调用、错误、超时、富内容、多服务器、交互问答、取消恢复、清单变更与重连 | `run_mcp.py`（无头 Web 宿主） | 任意 Linux/macOS，需模型凭据 |
 | `browser` | 内置浏览器工具：导航、填表、iframe、筛选、滚动 | `run_browser.sh`（Tauri 桌面 + WebView） | Linux 图形会话 |
 
 两套共用同一份任务/评分约定，但执行器不同：MCP 套件只需要 `pipi-server`，
 浏览器套件必须运行真实桌面 WebView，因此不能在远程 Web 宿主里跑。
 
-> 跑真实模型会消耗 token。默认每套 16 / 7 题，每题独立会话，单题超时见任务定义。
+> 跑真实模型会消耗 token。默认每套 23 / 7 题，每题独立会话，单题超时见任务定义。
 
 ## 快速开始
 
@@ -51,6 +51,8 @@ PIPI_BENCH_SKIP_BROWSER=1 bash benchmarks/run_all.sh   # 无图形会话
 | `toolErrorsMin` / `toolErrorsMax` | 工具错误次数范围（负向用例要求 ≥1） |
 | `toolActionsRequired` | 必须出现的 action（如 `fill`、`select`、`scroll`） |
 | `answerContains` / `answerAnyOf` / `answerNotContains` / `answerRegex` | 最终回答的文本断言 |
+| `transcriptContains` | 整个会话（所有 assistant 文本）中必须出现的文本 |
+| `assistantAborted` | 是否出现过被中止的 assistant（用于 stop/恢复题） |
 | `files` | fixture 工作区文件内容（`equals` 或 `contains`） |
 | `imagePartsMin` | 工具结果中图片内容块数量 |
 | `details` | 工具结果 `details`（structuredContent）的路径/值 |
@@ -71,8 +73,10 @@ PIPI_BENCH_SKIP_BROWSER=1 bash benchmarks/run_all.sh   # 无图形会话
 }
 ```
 
-多轮任务用 `turns` 代替 `prompt`；每题可用 `points` 覆盖分值、`timeoutSeconds`
-覆盖超时。
+多轮任务用 `turns` 代替 `prompt`；跨会话用 `sessionGroups`（每组一个新会话）。
+交互题用 `questionAnswer` 指定自动回答；`waits` 在对应轮次后等待工具清单变化；
+`cancel.afterSeconds` 在首轮中途停止，再执行剩余轮次。每题可用 `points` 覆盖分值、
+`timeoutSeconds` 覆盖超时。
 
 ## MCP 套件
 
@@ -87,15 +91,25 @@ PIPI_BENCH_SKIP_BROWSER=1 bash benchmarks/run_all.sh   # 无图形会话
    - `timelab`：启用，工具调用超时 5s，用于超时题；
    - `off`：禁用，用于验证「禁用服务器不暴露工具」；
 5. 先跑一个 warm-up 会话，等 `mcp-cache` 建立（否则首轮看不到 MCP 工具）；
-6. 逐题新建会话、发送 prompt、等待运行结束、抓取消息并评分。
+6. 每题前重置 fixture workspace 与 Agent memory，再新建会话、发送 prompt、等待运行
+   结束、抓取消息并评分。
 
-fixture 服务器只依赖 Python 标准库，不需要网络，工具固定为 12 个：
+fixture 服务器只依赖 Python 标准库，不需要网络，基础工具 15 个：
 `echo`、`add`、`write_file`、`read_file`、`list_files`、`image`、`structured`、
-`fail`、`slow`、`big`、`env`、`state_bump`。它故意设置了一条越权边界
-（只能读写 `--workspace` 内），用于测试错误透传与模型不绕道。
+`fail`、`slow`、`big`、`env`、`state_bump`、`add_tool`、`drop_tool`、`crash`；
+`add_tool` 会在运行时暴露 `dynamic_echo` 并发送 `tools/list_changed`，`crash`
+在回复后退出进程，`slow` 响应 `notifications/cancelled`。它故意设置了一条越权
+边界（只能读写 `--workspace` 内），用于测试错误透传与模型不绕道。
 
-基准 Agent 不提供 `bash` 内置工具（只有 `read`/`write`/`edit`/`memory`/`notebook`），
-避免用 shell 绕过 MCP 或读取临时 home 里的模型凭据；需要 shell 的题不属于这个套件。
+基准 Agent 只提供 `memory` 与 `notebook` 两个内置工具（`ask_question` 由宿主无条件
+注册），不提供 `bash` / `read` / `write` / `edit`，避免用 shell 或文件工具绕过 MCP、
+或读取临时 home 里的模型凭据；需要这些工具的题不属于这个套件。
+
+运行器还会通过 `/api/events` 的 WebSocket 观察 `session-questions`，把
+`questionAnswer` 自动回答给 `ask_question`；任务可用 `sessionGroups` 开新会话、
+`turns` 多轮、`waits` 等工具清单变化、`cancel.afterSeconds` 在指定时间停止当前轮。
+停止的语义是「中止本轮并允许下一轮继续」：已经在途的 MCP 调用可能仍会跑到自己的
+超时，因此 `mcp.cancel` 校验 abort 标记与下一轮恢复，而不是假设服务端立即停止。
 
 常用参数：
 
