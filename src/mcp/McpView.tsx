@@ -81,6 +81,11 @@ export function McpView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.agentName, selected?.serverName]);
 
+  // 无选中时按全部 Agent 统计：否则左侧明明列着服务器，中栏却仍显示
+  // 「还没有配置 MCP 服务器」。
+  const hasServers = agent
+    ? agent.mcpServers.length > 0
+    : agents.some((candidate) => candidate.mcpServers.length > 0);
   const problem = draft ? validateDraft(draft) : null;
   const problemText = problem ? t(`mcp.validation.${problem}`) : null;
   const nextServer = draft ? draftToServer(draft) : null;
@@ -188,15 +193,23 @@ export function McpView({
           {!selected || !agent || !server || !draft ? (
             <div className="empty-state">
               <span className="icon-tile"><IconServer /></span>
-              <strong>{t("mcp.emptyTitle")}</strong>
-              <p>{t("mcp.emptyDescription")}</p>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => onAddFor({ initial: agent?.name })}
-              >
-                {t("mcp.add")}
-              </button>
+              <strong>
+                {hasServers ? t("mcp.noSelectionTitle") : t("mcp.emptyTitle")}
+              </strong>
+              <p>
+                {hasServers
+                  ? t("mcp.noSelectionDescription")
+                  : t("mcp.emptyDescription")}
+              </p>
+              {!hasServers && (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => onAddFor({ initial: agent?.name })}
+                >
+                  {t("mcp.add")}
+                </button>
+              )}
             </div>
           ) : (
             <>
