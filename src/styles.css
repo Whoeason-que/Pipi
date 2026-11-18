@@ -24,6 +24,7 @@
 @import "./styles/features/stats.css";
 @import "./styles/features/search.css";
 @import "./styles/features/skills.css";
+@import "./styles/features/mcp.css";
 @import "./styles/features/preferences.css";
 @import "./styles/features/providers.css";
 @import "./styles/features/remote-access.css";

@@ -9,6 +9,7 @@ import { files } from "./locales/en/files.ts";
 import { forum } from "./locales/en/forum.ts";
 import { inspector } from "./locales/en/inspector.ts";
 import { login } from "./locales/en/login.ts";
+import { mcp } from "./locales/en/mcp.ts";
 import { nav } from "./locales/en/nav.ts";
 import { notifications } from "./locales/en/notifications.ts";
 import { remoteAccess } from "./locales/en/remote-access.ts";
@@ -36,6 +37,7 @@ export const en = {
   agents,
   files,
   skills,
+  mcp,
   forum,
   app,
   components,

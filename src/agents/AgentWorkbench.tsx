@@ -14,7 +14,6 @@ import { ChoiceSelect } from "../Select";
 import type { SessionRuntime } from "../session-runtime";
 import {
   type AgentDefinition,
-  type McpServerStatusView,
   type PromptScope,
   type ProviderConfig,
   type SessionInfoView,
@@ -38,6 +37,7 @@ interface AgentWorkbenchProps {
   onSaved: (subagent?: boolean) => void | Promise<void>;
   onBack: () => void;
   onOpenFile?: (path: string) => void;
+  onOpenMcp: () => void;
   onError: (msg: string) => void;
   blockedSessionIds: string[];
   sessions: SessionRuntime;
@@ -52,6 +52,7 @@ export default function AgentWorkbench({
   onSaved,
   onBack,
   onOpenFile,
+  onOpenMcp,
   onError,
   blockedSessionIds,
   sessions,
@@ -106,27 +107,6 @@ export default function AgentWorkbench({
     contextWindow: agent.provider?.contextWindow ?? 0,
   }));
   const [saving, setSaving] = useState(false);
-
-  // —— MCP 服务器状态（只读，来自宿主）：切换页签或保存后刷新 ——
-  const [mcpStatus, setMcpStatus] = useState<McpServerStatusView[]>([]);
-  useEffect(() => {
-    if (!agent.mcpServers.length) {
-      setMcpStatus([]);
-      return;
-    }
-    let cancelled = false;
-    invoke("mcp_status", { agentName: agent.name })
-      .then((statuses) => {
-        if (!cancelled) setMcpStatus(statuses);
-      })
-      .catch(() => {
-        // 状态查询失败不影响配置编辑，按「未连接」展示。
-        if (!cancelled) setMcpStatus([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [agent.name, agent.mcpServers.length, settingsTab, saving]);
 
   // —— 元信息 / 权限编辑（agent.json 全字段）——
   const [subagent, setSubagent] = useState(agent.subagent);
@@ -620,52 +600,18 @@ export default function AgentWorkbench({
                 <div className="hint">{t("agents.legacyImportHint")}</div>
                 <div className="settings-summary-row">
                   <span className="field-label">{t("agents.mcpServers")}</span>
-                  {agent.mcpServers.length ? (
-                    <div className="mcp-status-list">
-                      {agent.mcpServers.map((server) => {
-                        const status = mcpStatus.find(
-                          (item) => item.name === server.name,
-                        );
-                        const connected = status?.connected ?? false;
-                        return (
-                          <div className="mcp-status-item" key={server.name}>
-                            <span
-                              className={`mcp-status-dot${connected ? " on" : ""}`}
-                              title={
-                                connected
-                                  ? t("agents.connected")
-                                  : t("agents.disconnected")
-                              }
-                            />
-                            <span className="mono">{server.name}</span>
-                            <span className="dim">
-                              {!server.enabled
-                                ? t("agents.disabled")
-                                : status
-                                  ? t("agents.toolCount", {
-                                      count: status.tools,
-                                    })
-                                  : t("agents.disconnected")}
-                            </span>
-                            <span className="dim">{t(`workspace.sandbox.${server.sandbox ?? agent.permissions.sandbox}`)}</span>
-                            {status?.declaredTools?.length ? (
-                              <details className="mcp-status-tools">
-                                <summary>{t("agents.showMcpTools")}</summary>
-                                <ul>{status.declaredTools.map((tool) => <li className="mono" key={tool}>{tool}</li>)}</ul>
-                              </details>
-                            ) : null}
-                            {status?.error && (
-                              <span className="field-error">{status.error}</span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <span className="dim">{t("agents.notConfigured")}</span>
-                  )}
-                  <div className="hint">{t("agents.mcpHint")}</div>
+                  <div className="settings-tags">
+                    <span className="dim">
+                      {agent.mcpServers.length
+                        ? t("agents.mcpCount", { count: agent.mcpServers.length })
+                        : t("agents.notConfigured")}
+                    </span>
+                    <button type="button" className="btn" onClick={onOpenMcp}>
+                      {t("agents.openMcpPage")}
+                    </button>
+                  </div>
                 </div>
+                <div className="hint">{t("agents.mcpHint")}</div>
                 <AgentFileEditor
                   agentName={agent.name}
                   onError={onError}

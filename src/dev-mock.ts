@@ -23,7 +23,17 @@ const demoAgent: AgentDefinition = {
     tools: ["read", "write", "edit", "bash", "memory", "notebook"],
     sandbox: "workspace-write",
   },
-  mcpServers: [],
+  mcpServers: [{
+    name: "filesystem",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-filesystem", DEMO_WORKSPACE],
+    env: {},
+    enabled: true,
+    sandbox: null,
+    timeoutSeconds: 60,
+    startupTimeoutSeconds: 20,
+    parallelCalls: false,
+  }],
   subagent: false,
   compactThresholdPercent: 75,
   systemPrompt: "both",
@@ -1216,9 +1226,26 @@ export function installDevMock(): void {
               ? "# demo-assistant\n\n演示模式的系统指令。\n"
               : "",
           );
-        case "mcp_status":
-          // 演示 Agent 没有声明 MCP 服务器，与 list_agents 的 mcpServers 保持一致。
-          return Promise.resolve([]);
+        case "mcp_status": {
+          // 演示用的 filesystem 服务器：按当前示例 Agent 的声明返回一份稳定快照。
+          const target = demoAgents.find(
+            (agent) => agent.name === String(args.agentName ?? demoAgent.name),
+          ) ?? demoAgent;
+          const tools = ["read_file", "write_file", "list_directory"];
+          return Promise.resolve(target.mcpServers.map((server) => ({
+            name: server.name,
+            enabled: server.enabled,
+            connected: server.enabled && server.name === "filesystem",
+            tools: server.name === "filesystem" ? tools.length : 0,
+            declaredTools: server.name === "filesystem"
+              ? tools.map((tool) => `mcp__filesystem__${tool}`)
+              : [],
+            error: null,
+          })));
+        }
+        case "test_mcp_server":
+          // 演示模式不发真实子进程：固定返回一次成功的连接测试。
+          return Promise.resolve({ ok: true, tools: ["echo"], error: null, elapsedMs: 12 });
         case "read_notebook":
           return Promise.resolve(
             String(args.sessionId) === initialDemoSessionId

@@ -49,6 +49,9 @@ import SettingsView from "./settings/SettingsView";
 import SettingsSidebar from "./settings/SettingsSidebar";
 import type { SettingsSection } from "./settings/settings-sections";
 import { SkillsSidebar } from "./skills/SkillsSidebar";
+import { McpSidebar, type McpSelection } from "./mcp/McpSidebar";
+import { McpView } from "./mcp/McpView";
+import { useMcpStatuses } from "./mcp/use-mcp-statuses";
 import { StatsSidebar } from "./stats/StatsSidebar";
 import StatsView from "./stats/StatsView";
 import { SkillsView } from "./skills/SkillsView";
@@ -65,6 +68,7 @@ const RIGHT_PANEL_KEYS: Record<AppView["kind"], string | null> = {
   files: "workspace",
   git: "workspace",
   skills: "skills",
+  mcp: "mcp",
   forum: "forum",
   automations: "automations",
   stats: "stats",
@@ -103,6 +107,8 @@ export default function App() {
   const [skillLibrary, setSkillLibrary] = useState<SkillLibrary | null>(null);
   const [skillSelected, setSkillSelected] = useState<string | null>(null);
   const [skillLoadError, setSkillLoadError] = useState<string | null>(null);
+  const [mcpSelected, setMcpSelected] = useState<McpSelection | null>(null);
+  const [mcpAddFor, setMcpAddFor] = useState<{ initial?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmRequest | null>(null);
   const selected = "agentName" in view ? view.agentName : null;
@@ -130,6 +136,20 @@ export default function App() {
   const { agents, archivedAgents, sessionsByAgent, archivedSessionsByAgent, refresh, refreshSessions, refreshArchived,
     removeAgentSessions, sessionsFor } = useSessionList(safeSetError);
   agentsRef.current = agents;
+  const mcp = useMcpStatuses(agents, view.kind === "mcp", safeSetError);
+
+  useEffect(() => {
+    if (!mcpSelected) return;
+    const owner = agents.find((agent) => agent.name === mcpSelected.agentName);
+    if (!owner || !owner.mcpServers.some((server) => server.name === mcpSelected.serverName)) {
+      setMcpSelected(null);
+    }
+  }, [agents, mcpSelected]);
+
+  // 新增弹层是页面内的临时态：离开 MCP 页就撤销，回来不自动弹开。
+  useEffect(() => {
+    if (view.kind !== "mcp") setMcpAddFor(null);
+  }, [view.kind]);
 
   const visibleActiveSessions = useMemo(() => Object.fromEntries(
     Object.entries(sessionsByAgent).map(([name, active]) => {
@@ -219,6 +239,7 @@ export default function App() {
     if (next.kind === "files" || next.kind === "git") setNavSection(next.kind);
     else if (next.kind === "terminal") setNavSection("terminal");
     else if (next.kind === "skills") setNavSection("skills");
+    else if (next.kind === "mcp") setNavSection("mcp");
     else if (next.kind === "forum") setNavSection("forum");
     else if (next.kind === "automations") setNavSection("automations");
     else if (next.kind === "home") setNavSection(next.section ?? "agents");
@@ -448,7 +469,7 @@ export default function App() {
   }, [navigationMemory]);
   const workspaceDisplayName = activeWorkspace === "all" ? null : (workspaces.find(w => w.path === activeWorkspace)?.name || getWorkspaceBasename(activeWorkspace));
   const baseTitle = view.kind === "home" ? t(collection === "subagents" ? "nav.subagents" : "nav.workspace") : view.kind === "settings" ? t("nav.settings") : view.kind === "create" ? t("nav.newAgent")
-    : view.kind === "skills" ? t("nav.skills") : view.kind === "stats" ? t("nav.stats") : view.kind === "forum" ? t("app.forum") : view.kind === "automations" ? t("nav.automations") : current?.name ?? "Pipi";
+    : view.kind === "skills" ? t("nav.skills") : view.kind === "mcp" ? t("nav.mcp") : view.kind === "stats" ? t("nav.stats") : view.kind === "forum" ? t("app.forum") : view.kind === "automations" ? t("nav.automations") : current?.name ?? "Pipi";
   const title = workspaceDisplayName && view.kind === "home" ? `${baseTitle} · ${workspaceDisplayName}` : baseTitle;
   const sessionTitle = view.kind === "chat" ? (sessionsByAgent[view.agentName] ?? []).find(session => session.id === view.sessionId)?.title : undefined;
   const windowTitle = view.kind === "chat"
@@ -498,12 +519,17 @@ export default function App() {
         running={{ agents: agentsInSection(filteredAgents, "agents").some(agent => agentHasRunning(agent.name)),
           subagents: agentsInSection(filteredAgents, "subagents").some(agent => agentHasRunning(agent.name)) }}
         onOpenSection={openSection} />
-      <aside ref={sidebarRef} inert={mobile && !sidebarOpen} className="sidebar" id="primary-navigation" aria-label={view.kind === "settings" ? t("settings.title") : navSection === "stats" ? t("stats.title") : navSection === "files" || navSection === "git" ? t("app.sidebarFilesGit") : navSection === "terminal" ? t("nav.terminal") : navSection === "automations" ? t("nav.automations") : t("app.sidebarAgents")}>
+      <aside ref={sidebarRef} inert={mobile && !sidebarOpen} className="sidebar" id="primary-navigation" aria-label={view.kind === "settings" ? t("settings.title") : navSection === "stats" ? t("stats.title") : navSection === "files" || navSection === "git" ? t("app.sidebarFilesGit") : navSection === "terminal" ? t("nav.terminal") : navSection === "automations" ? t("nav.automations") : navSection === "mcp" ? t("nav.mcp") : t("app.sidebarAgents")}>
         {view.kind === "settings" ? settings && <SettingsSidebar settings={settings} section={settingsSection}
           showLogout={!isTauriRuntime() && authStatus.authRequired}
           onSelect={section => { setSettingsSection(section); setSidebarOpen(false); }} />
           : (navSection === "files" || navSection === "git") && (view.kind === "files" || view.kind === "git") ? <WorkspaceSidebar key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace}
             onOpenFile={path => files.openWorkspaceFile(files.currentWorkspaceTarget?.workspace ?? "", path)} onOpenCommit={files.openWorkspaceCommit} />
+          : navSection === "mcp" ? <McpSidebar agents={agents} selected={mcpSelected} statuses={mcp.statuses}
+            loading={mcp.loading} error={mcp.error}
+            onSelect={selection => { setMcpSelected(selection); setSidebarOpen(false); }}
+            onRefresh={() => void mcp.refresh()}
+            onAdd={agentName => setMcpAddFor({ initial: agentName })} />
           : navSection === "skills" ? <SkillsSidebar library={skillLibrary} selected={skillSelected} error={skillLoadError}
             onSelect={name => { setSkillSelected(name); setSidebarOpen(false); }} onRefresh={() => void loadSkillLibrary()} />
           : navSection === "forum" ? <ForumSidebar onSelect={() => { if (view.kind !== "forum") navigate({ kind: "forum" }); }} />
@@ -552,6 +578,10 @@ export default function App() {
           : view.kind === "create" ? <CreateAgentForm providers={settings?.providers ?? []} defaultProviderId={settings?.defaultProviderId ?? null}
             defaultWorkspace={activeWorkspace !== "all" ? activeWorkspace : ""}
             onCreated={async name => { await refresh(); selectAgent(name); }} onCancel={() => navigate({ kind: "home" })} onError={safeSetError} />
+          : view.kind === "mcp" ? <McpView agents={agents} selected={mcpSelected} statuses={mcp.statuses}
+            loadError={mcp.error} onSelect={setMcpSelected}
+            onRefresh={async () => { await refresh(); }}
+            onError={safeSetError} addFor={mcpAddFor} onAddFor={setMcpAddFor} />
           : view.kind === "skills" ? <SkillsView library={skillLibrary} loadError={skillLoadError} selected={skillSelected}
             onSelect={setSkillSelected} onRefresh={loadSkillLibrary} onError={safeSetError} />
           : view.kind === "automations" ? <AutomationView />
@@ -573,6 +603,7 @@ export default function App() {
               void refreshSessions([current.name]);
             }} />
           : current && view.kind === "workbench" && settings ? <AgentWorkbench onOpenFile={path => files.openWorkspaceFile(current.name, path)} key={current.name} agent={current} providers={settings.providers}
+            onOpenMcp={() => navigate({ kind: "mcp" })}
             onSaved={async () => { await refresh(); }} onBack={() => selectAgent(current.name)} onError={safeSetError}
             blockedSessionIds={[...navigation.blockedSessionIdsRef.current]} sessions={sessionRuntime} onRunningChange={handleRunningChange} />
           : view.kind === "stats" ? <StatsView

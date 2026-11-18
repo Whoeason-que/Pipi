@@ -364,6 +364,17 @@ export function IconSkill() {
   );
 }
 
+/** MCP / 服务器（两层机架） */
+export function IconServer() {
+  return (
+    <IconBase>
+      <rect x="3" y="4" width="18" height="6.5" rx="2" />
+      <rect x="3" y="13.5" width="18" height="6.5" rx="2" />
+      <path d="M7 7.25h.01M7 16.75h.01" />
+    </IconBase>
+  );
+}
+
 /** 统计 / 用量趋势 */
 export function IconChart() {
   return (

@@ -77,6 +77,8 @@ export const app = {
   quickWorkspaceFallback: "Choose an Agent workspace",
   quickSkills: "Open skills",
   quickSkillsDetail: "Manage capability packs",
+  quickMcp: "Open MCP",
+  quickMcpDetail: "Manage Model Context Protocol servers",
   quickSettingsDetail: "Model providers and appearance",
 
   // 应用外壳

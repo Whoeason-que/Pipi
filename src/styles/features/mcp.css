@@ -1,0 +1,326 @@
+/* MCP 管理页：按 Agent 分组的服务器列表、编辑表单、右栏状态与测试结果。 */
+
+.mcp-screen {
+  flex-direction: row;
+  background: var(--bg);
+}
+
+.mcp-main {
+  min-width: 0;
+}
+
+.mcp-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ———— 左栏 ———— */
+
+.mcp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+}
+
+.mcp-group + .mcp-group {
+  border-top: 1px solid var(--line-soft);
+}
+
+.mcp-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 14px;
+}
+
+.mcp-group-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-group-head .icon-btn {
+  opacity: .6;
+}
+
+.mcp-group-head:hover .icon-btn,
+.mcp-group-head .icon-btn:focus-visible {
+  opacity: 1;
+}
+
+.mcp-item {
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.mcp-item-icon {
+  --tile-size: 24px;
+  --tile-icon-size: 13px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--hover);
+  color: var(--accent-text);
+}
+
+.mcp-item.active .mcp-item-icon {
+  background: var(--card);
+}
+
+.mcp-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mcp-item .sidebar-item-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.mcp-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.mcp-pill {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--faint);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: .2px;
+}
+
+.mcp-status-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong, var(--line));
+}
+
+.mcp-status-dot.on {
+  background: var(--ok);
+}
+
+/* ———— 中栏 ———— */
+
+.mcp-detail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mcp-detail-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mcp-detail-name {
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg, 17px);
+  font-weight: 650;
+}
+
+.mcp-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+fieldset.mcp-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+}
+
+.mcp-args {
+  width: 100%;
+  min-height: 74px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.mcp-env-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mcp-env-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.mcp-env-row input {
+  min-width: 0;
+}
+
+.mcp-env-add {
+  align-self: flex-start;
+}
+
+.mcp-timeout-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mcp-timeout-row label {
+  min-width: 92px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.mcp-timeout-row input {
+  width: 90px;
+  text-align: right;
+}
+
+.mcp-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+}
+
+.mcp-probe {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--stripe);
+  font-size: var(--text-sm);
+}
+
+.mcp-probe.ok {
+  border-color: var(--ok-border, var(--line));
+}
+
+.mcp-probe.fail {
+  border-color: var(--danger-border, var(--line));
+}
+
+.mcp-probe-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mcp-probe.ok .mcp-probe-head > span:first-child {
+  color: var(--ok);
+}
+
+.mcp-probe.fail .mcp-probe-head > span:first-child {
+  color: var(--danger);
+}
+
+.mcp-probe-tools {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.mcp-probe-error {
+  margin: 6px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ———— 右栏 ———— */
+
+.mcp-rail {
+  display: flex;
+  flex-direction: column;
+}
+
+.mcp-tool-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.mcp-tool-list .right-rail-item {
+  overflow-wrap: anywhere;
+}
+
+.mcp-command {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--stripe);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mcp-error {
+  margin: 0;
+  max-height: 200px;
+  overflow: auto;
+  color: var(--danger);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mcp-remove {
+  margin-top: 10px;
+}
+
+/* ———— 新增弹层 ———— */
+
+.mcp-add-modal {
+  width: min(640px, 100%);
+}
+
+.mcp-add-modal .settings-section {
+  padding-inline: 0;
+}
+
+@media (max-width: 720px) {
+  .mcp-body {
+    padding: 24px 14px 32px;
+  }
+
+  .mcp-env-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .mcp-env-row input:last-of-type {
+    grid-column: 1 / -1;
+  }
+}
