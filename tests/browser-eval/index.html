@@ -4,7 +4,7 @@
 <title>海星工作台</title>
 <body>
   <h1>海星工作台</h1>
-  <nav><a href="?page=projects">项目目录</a> · <a href="?page=request">提交申请</a> · <a href="?page=embedded">服务状态</a> · <a href="?page=diagnosis">独立诊断</a></nav>
+  <nav><a href="?page=projects">项目目录</a> · <a href="?page=request">提交申请</a> · <a href="?page=embedded">服务状态</a> · <a href="?page=diagnosis">独立诊断</a> · <a href="?page=search">项目筛选</a> · <a href="?page=long">运行长页</a></nav>
   <main id="content"></main>
   <script>
     const page = new URLSearchParams(location.search).get('page') || 'home';
@@ -23,6 +23,29 @@
       });
     }
     if (page === 'embedded') content.innerHTML = '<h2>服务状态</h2><iframe title="服务信息" src="frame.html"></iframe>';
+    if (page === 'search') {
+      content.innerHTML = `<h2>项目筛选</h2><label>筛选 <input id="filter" name="filter"></label><ul id="projects"><li data-name="青岚项目">青岚项目 · 验收中</li><li data-name="云杉项目">云杉项目 · 进行中</li><li data-name="海松项目">海松项目 · 已归档</li></ul><p id="count">可见 3 项</p>`;
+      const input = content.querySelector('#filter');
+      const rows = [...content.querySelectorAll('#projects li')];
+      const update = () => {
+        const term = input.value.trim();
+        let visible = 0;
+        for (const row of rows) {
+          const show = row.dataset.name.includes(term);
+          row.style.display = show ? '' : 'none';
+          if (show) visible += 1;
+        }
+        content.querySelector('#count').textContent = `可见 ${visible} 项`;
+        document.body.dataset.filter = term;
+        document.body.dataset.visible = String(visible);
+      };
+      input.addEventListener('input', update);
+      update();
+    }
+    if (page === 'long') {
+      const paragraphs = Array.from({length: 80}, (_, index) => `<p>第 ${index + 1} 段：运行日志，状态正常，无告警。</p>`).join('');
+      content.innerHTML = `<h2>运行长页</h2>${paragraphs}<footer><p>数据截止编号：FOOT-9271</p></footer>`;
+    }
     if (page === 'diagnosis') {
       content.innerHTML = '<h2>独立诊断</h2><p>请在下方诊断窗口中启动诊断。</p><iframe title="独立诊断窗口" src="http://localhost:1420/tests/browser-eval/diagnosis.html"></iframe><p id="diagnosis-result"></p>';
       window.addEventListener('message', event => {

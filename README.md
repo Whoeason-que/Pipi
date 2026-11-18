@@ -922,6 +922,24 @@ npm run desktop:install
 `${XDG_CACHE_HOME:-~/.cache}/pipi/desktop-dev.log`。已运行时请先从托盘退出 Pipi，
 再点击图标；源码目录移动后重新安装图标即可。
 
+### Agent 基准（benchmark）
+
+`benchmarks/` 提供可重复、客观打分的 Agent 工具基准：
+
+- `mcp`：16 题，确定性本地 stdio fixture（不依赖 npm/网络），覆盖工具发现、调用、
+  越权、结构化内容、图片、超时、多服务器、多轮状态；
+- `browser`：7 题，真实桌面 WebView（Linux 图形会话），覆盖导航、填表/下拉、
+  iframe、跨源边界、筛选与滚动。
+
+```bash
+python3 benchmarks/run_mcp.py          # 无头 Web 宿主
+bash benchmarks/run_browser.sh         # 需要 Linux 图形会话
+bash benchmarks/run_all.sh             # 两套一起，输出合并分数
+```
+
+评分只用客观断言（工具调用、错误次数、文件内容、页面 `dataset`、回答文本），
+不调用 LLM 评审。任务 schema、结果格式与加题方式见 `benchmarks/README.md`。
+
 ## Web/远程模式
 
 桌面应用的「设置 → 远程访问」支持「随应用启动远程」和「启动远程 / 关闭远程」。
