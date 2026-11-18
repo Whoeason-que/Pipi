@@ -1641,6 +1641,10 @@ export function installDevMock(): void {
         // —— 技能（av store：演示桩，与真实 DTO 同形）——
         case "skill_library":
           return Promise.resolve({ storePath: "~/.av/skills", skills: demoSkillLibrary });
+        case "read_store_skill":
+          return Promise.resolve(
+            `# ${String(args.name ?? "demo")}\n\n演示模式的技能正文预览。\n\n## 用法\n\n在真实宿主中这里展示 store 里当前版本的 SKILL.md。\n`,
+          );
         case "agent_skills":
           return Promise.resolve(demoAgentSkillsView(String(args.agentName ?? demoAgent.name)));
         case "set_skill_enabled": {

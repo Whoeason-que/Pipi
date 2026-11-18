@@ -6,6 +6,7 @@ import { formatRuntimeError } from "../chat-runtime";
 import { RightRailEmpty } from "../components/RightRailEmpty";
 import { useI18n } from "../i18n";
 import { IconRefresh, IconSkill } from "../icons";
+import { Markdown } from "../Markdown";
 import { invoke } from "../platform";
 import type { SkillUsage, SkillVerify, StoreSkill } from "../types";
 import { RightRail, type RightRailController } from "../app/right-rail";
@@ -41,6 +42,9 @@ export function SkillRail({
   const [tab, setTab] = useState("overview");
   const [usage, setUsage] = useState<SkillUsage[] | null>(null);
   const [usageError, setUsageError] = useState<string | null>(null);
+  const [content, setContent] = useState<string | null>(null);
+  const [contentError, setContentError] = useState<string | null>(null);
+  const [contentLoading, setContentLoading] = useState(false);
   const [working, setWorking] = useState<string | null>(null);
   const name = skill?.name ?? null;
 
@@ -56,6 +60,8 @@ export function SkillRail({
 
   useEffect(() => {
     setTab("overview");
+    setContent(null);
+    setContentError(null);
     if (!name) {
       setUsage(null);
       setUsageError(null);
@@ -63,6 +69,30 @@ export function SkillRail({
     }
     void loadUsage(name);
   }, [name, loadUsage]);
+
+  // 正文按需读取：只有切到「内容」页才读 SKILL.md。
+  useEffect(() => {
+    if (tab !== "content" || !name) return;
+    let active = true;
+    setContentLoading(true);
+    setContentError(null);
+    invoke("read_store_skill", { name })
+      .then((text) => {
+        if (active) setContent(text);
+      })
+      .catch((errorValue) => {
+        if (active) {
+          setContent(null);
+          setContentError(formatRuntimeError(errorValue));
+        }
+      })
+      .finally(() => {
+        if (active) setContentLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, name]);
 
   const toggleAgent = async (agentName: string, enabled: boolean) => {
     if (!name) return;
@@ -108,6 +138,11 @@ export function SkillRail({
         badge: usage ? enabledCount : undefined,
         content: <Usage usage={usage} usageError={usageError} busy={busy} working={working}
           onToggle={toggleAgent} />,
+      },
+      {
+        id: "content",
+        label: t("skills.tabContent"),
+        content: <Content content={content} error={contentError} loading={contentLoading} />,
       },
     ] : undefined}
     activeTab={tab}
@@ -186,6 +221,33 @@ function Usage({ usage, usageError, busy, working, onToggle }: {
     </section>
     <p className="caption right-rail-note">{t("skills.enableNote")}</p>
   </>;
+}
+
+function Content({
+  content,
+  error,
+  loading,
+}: {
+  content: string | null;
+  error: string | null;
+  loading: boolean;
+}) {
+  const { t } = useI18n();
+  if (error) return <p className="field-error">{error}</p>;
+  if (loading) return <p className="caption right-rail-note">{t("skills.loadingContent")}</p>;
+  if (!content) {
+    return (
+      <RightRailEmpty
+        title={t("skills.contentEmpty")}
+        description={t("skills.contentEmptyDescription")}
+      />
+    );
+  }
+  return (
+    <section className="right-rail-section skill-content">
+      <Markdown text={content} />
+    </section>
+  );
 }
 
 function formatInstalledAt(value: string | null): string {

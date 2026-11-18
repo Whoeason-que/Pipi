@@ -59,6 +59,10 @@ export const skills = {
   selectSkillHint: "Select a skill in the main area",
   tabOverview: "Overview",
   tabUsage: "Enabled",
+  tabContent: "Content",
+  loadingContent: "Loading SKILL.md…",
+  contentEmpty: "No content",
+  contentEmptyDescription: "The current version has no readable SKILL.md.",
   noSelection: "No skill selected",
   noSelectionDescription:
     "Select a skill card in the main area to see versions, sources, verification results, and the Agents that enable it.",
@@ -131,6 +135,8 @@ export const skills = {
   sourcePlaceholder: "owner/repo@ref#subdir or /local/skill/dir",
   sourceHint:
     "Git sources are shallow-fetched to the exact commit with system git (goes online and may take a while); local directories are copied as a content snapshot.",
+  sourceExamples: "Examples",
+  exampleFill: "Use {source}",
   selectionMode: "Selection strategy",
   skillNames: "Skill names",
   namesHint:

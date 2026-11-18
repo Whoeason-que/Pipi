@@ -12,6 +12,14 @@ import { shortHash } from "./labels";
 
 type SelectionMode = "auto" | "all" | "only";
 
+/** 常见安装源（点击填入输入框，用户可继续编辑）。 */
+const SOURCE_EXAMPLES = [
+  "owner/repo",
+  "gitlab:owner/repo",
+  "https://github.com/o/r/tree/main/skills/pdf",
+  "~/skills/my-skill",
+];
+
 /** 选装策略的 i18n key（数据值仍是 auto / all / only）。 */
 const MODE_LABELS: Record<SelectionMode, string> = {
   auto: "skills.modeAuto",
@@ -107,6 +115,20 @@ export default function InstallSkillModal({
             <span className="hint">
               {t("skills.sourceHint")}
             </span>
+            <div className="skill-source-examples">
+              <span className="caption">{t("skills.sourceExamples")}</span>
+              {SOURCE_EXAMPLES.map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  className="chip"
+                  title={t("skills.exampleFill", { source: example })}
+                  onClick={() => setSource(example)}
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="settings-field">
             <span className="field-label">{t("skills.selectionMode")}</span>

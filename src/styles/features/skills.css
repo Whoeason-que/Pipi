@@ -327,3 +327,28 @@
 .skills-screen {
   background: var(--bg);
 }
+
+/* 安装来源示例：点击填入输入框。 */
+.skill-source-examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.skill-source-examples .chip {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 10.5px;
+}
+
+/* 右栏 SKILL.md 预览：窄栏里优先可读性，表格/代码允许横向滚动。 */
+.skill-content {
+  overflow-wrap: anywhere;
+}
+
+.skill-content .md {
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
