@@ -475,3 +475,71 @@ async fn agent_processes_use_the_shared_memory_slice() {
     background.shutdown().await.unwrap();
     manager.shutdown_all().await;
 }
+
+#[tokio::test]
+async fn probe_connects_and_lists_tools_without_touching_the_slot() {
+    let fixture = Fixture::new("pipi-mcp-probe");
+    let manager = McpManager::new(tokio::runtime::Handle::current());
+    let server = fixture.def.mcp_servers[0].clone();
+    let result = manager
+        .probe(
+            &fixture.def,
+            &fixture.env,
+            &server,
+            Some(Duration::from_secs(10)),
+        )
+        .await;
+    assert!(result.ok, "{result:?}");
+    assert!(result.error.is_none());
+    assert!(result.tools.iter().any(|tool| tool == "echo"));
+    // probe 不落槽：状态与工具声明都不应出现。
+    assert!(manager.status(AGENT).is_empty());
+    assert!(manager.tools_for(AGENT).is_empty());
+}
+
+#[tokio::test]
+async fn probe_reports_spawn_failure_as_a_result() {
+    let fixture = Fixture::new("pipi-mcp-probe-fail");
+    let manager = McpManager::new(tokio::runtime::Handle::current());
+    let mut server = fixture.def.mcp_servers[0].clone();
+    server.command = "/definitely/not/a/mcp-server".into();
+    let result = manager
+        .probe(
+            &fixture.def,
+            &fixture.env,
+            &server,
+            Some(Duration::from_secs(5)),
+        )
+        .await;
+    assert!(!result.ok);
+    assert!(result.tools.is_empty());
+    assert!(result.error.is_some());
+    assert!(manager.status(AGENT).is_empty());
+}
+
+#[tokio::test]
+async fn probe_times_out_at_the_requested_budget() {
+    let fixture = Fixture::new("pipi-mcp-probe-timeout");
+    let manager = McpManager::new(tokio::runtime::Handle::current());
+    let mut server = fixture.def.mcp_servers[0].clone();
+    server.command = "sh".into();
+    server.args = vec!["-c".into(), "sleep 5".into()];
+    let started = Instant::now();
+    let result = manager
+        .probe(
+            &fixture.def,
+            &fixture.env,
+            &server,
+            Some(Duration::from_millis(200)),
+        )
+        .await;
+    assert!(!result.ok);
+    assert!(
+        result
+            .error
+            .as_deref()
+            .is_some_and(|error| error.contains("timed out")),
+        "{result:?}"
+    );
+    assert!(started.elapsed() < Duration::from_secs(3));
+}

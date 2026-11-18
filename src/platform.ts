@@ -339,6 +339,7 @@ const AGENT_COMMAND_ARGS: Record<string, { agentName?: "optional"; sessionId?: "
   write_agent_file: {},
   read_notebook: { sessionId: "required" },
   mcp_status: {},
+  test_mcp_server: {},
   agent_skills: {},
   set_skill_enabled: {},
   sync_agent_skills: {},

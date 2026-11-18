@@ -13,7 +13,7 @@ import type { ApprovalDecision, ApprovalEnvelope, PermissionMode, QuestionAnswer
 /** 宿主命令契约。Tauri/Web 的命令名与参数由 ipc-contract.test.ts 核对。 */
 import type { ModelCatalog } from "./catalog";
 import type { AgentEventPayload, MessageView, SessionErrorPayload, SessionStatsPayload, SessionSwitchedPayload } from "./chat-runtime";
-import type { AgentStatsView, PromptQueueEnvelope, RemoteAccessConfig, RemoteAccessStatus, AgentDefinition, AgentEditableFiles, AgentSkills, ForumThreadView, McpServerStatusView, ModelConfig, PermissionsConfig, PostView, SearchHitView, SessionChangedPayload, SessionCommitView, SessionImportReportView, SessionInfoView, SessionSnapshotView, SessionStatsView, SessionSummaryView, Settings, SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify, ThreadSummaryView, ThreadView } from "./types";
+import type { AgentStatsView, PromptQueueEnvelope, RemoteAccessConfig, RemoteAccessStatus, AgentDefinition, AgentEditableFiles, AgentSkills, ForumThreadView, McpProbeResultView, McpServer, McpServerStatusView, ModelConfig, PermissionsConfig, PostView, SearchHitView, SessionChangedPayload, SessionCommitView, SessionImportReportView, SessionInfoView, SessionSnapshotView, SessionStatsView, SessionSummaryView, Settings, SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify, ThreadSummaryView, ThreadView } from "./types";
 
 export interface BackgroundTaskSnapshot {
   task: {
@@ -54,6 +54,7 @@ export interface CommandMap {
   write_agent_file: { args: { agentName: string; relPath: string; content: string }; result: void };
   read_notebook: { args: { agentName: string; sessionId: string }; result: string };
   mcp_status: { args: { agentName: string }; result: McpServerStatusView[] };
+  test_mcp_server: { args: { agentName: string; server: McpServer; timeoutMs?: number | null }; result: McpProbeResultView };
   list_workspace_files: { args: { agentName: string; path: string }; result: WorkspaceListing };
   preview_workspace_file: { args: { agentName: string; path: string }; result: WorkspaceFile };
   workspace_changes: { args: { agentName: string }; result: WorkspaceChanges };
@@ -122,6 +123,7 @@ export interface CommandMap {
   restore_session: { args: { agentName: string; sessionId: string }; result: void };
   delete_session: { args: { agentName: string; sessionId: string; archived?: boolean | null }; result: void };
   skill_library: { args: {  }; result: SkillLibrary };
+  read_store_skill: { args: { name: string }; result: string };
   agent_skills: { args: { agentName: string }; result: AgentSkills };
   set_skill_enabled: { args: { agentName: string; name: string; enabled: boolean }; result: AgentSkills };
   verify_store_skills: { args: { names?: string[] | null }; result: SkillVerify[] };

@@ -32,7 +32,7 @@ use pipi_protocol::session::{SessionCommit, SessionImportReport, SessionSummary}
 use pipi_protocol::{BackgroundTaskSnapshot, Message, Model};
 use pipi_provider::catalog::ModelCatalog;
 use pipi_terminal::TerminalSnapshot;
-use pipi_venv::agents::{self, AgentDefinition, AgentEditableFiles};
+use pipi_venv::agents::{self, AgentDefinition, AgentEditableFiles, McpServerConfig};
 use pipi_venv::skills::{
     AgentSkills, SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify,
 };
@@ -55,6 +55,7 @@ pub const COMMANDS: &[&str] = &[
     "write_agent_file",
     "read_notebook",
     "mcp_status",
+    "test_mcp_server",
     "list_workspace_files",
     "preview_workspace_file",
     "workspace_changes",
@@ -120,6 +121,7 @@ pub const COMMANDS: &[&str] = &[
     "restore_session",
     "delete_session",
     "skill_library",
+    "read_store_skill",
     "agent_skills",
     "set_skill_enabled",
     "verify_store_skills",
@@ -309,6 +311,26 @@ pub fn mcp_status(
     args: McpStatusArgs,
 ) -> Result<Vec<crate::mcp::McpServerStatus>, String> {
     runtime.mcp_status(&args.agent_name)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestMcpServerArgs {
+    pub agent_name: String,
+    pub server: McpServerConfig,
+    /// 可选覆盖：默认取 startupTimeoutSeconds + timeoutSeconds，宿主 clamp 到 5s..120s。
+    pub timeout_ms: Option<u64>,
+}
+
+/// 一次性连接测试：不落连接缓存，不影响正在运行的会话。
+/// 启动失败/超时是业务结果（`ok: false`），只有读契约或环境解析失败才返回错误。
+pub async fn test_mcp_server(
+    runtime: &RuntimeState,
+    args: TestMcpServerArgs,
+) -> Result<crate::mcp::McpProbeResult, String> {
+    runtime
+        .test_mcp_server(&args.agent_name, &args.server, args.timeout_ms)
+        .await
 }
 
 // ============ 工作区文件与 Git ============
@@ -1397,6 +1419,17 @@ pub fn skill_library() -> Result<SkillLibrary, String> {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ReadStoreSkillArgs {
+    pub name: String,
+}
+
+/// 当前版本技能的 `SKILL.md` 正文（技能库预览；只读、不联网）。
+pub fn read_store_skill(args: ReadStoreSkillArgs) -> Result<String, String> {
+    pipi_venv::skills::read_store_skill(&args.name)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AgentSkillsArgs {
     pub agent_name: String,
 }
@@ -1782,6 +1815,7 @@ pub async fn dispatch(
         "write_agent_file" => to_value(write_agent_file(runtime, parse(args)?)?),
         "read_notebook" => to_value(read_notebook(parse(args)?)?),
         "mcp_status" => to_value(mcp_status(runtime, parse(args)?)?),
+        "test_mcp_server" => to_value(test_mcp_server(runtime, parse(args)?).await?),
         "list_workspace_files" => to_value(list_workspace_files(parse(args)?).await?),
         "preview_workspace_file" => to_value(preview_workspace_file(parse(args)?).await?),
         "workspace_changes" => to_value(workspace_changes(parse(args)?).await?),
@@ -1865,6 +1899,7 @@ pub async fn dispatch(
         "restore_session" => to_value(restore_session(runtime, parse(args)?)?),
         "delete_session" => to_value(delete_session(runtime, parse(args)?)?),
         "skill_library" => to_value(skill_library()?),
+        "read_store_skill" => to_value(read_store_skill(parse(args)?)?),
         "agent_skills" => to_value(agent_skills(parse(args)?)?),
         "set_skill_enabled" => to_value(set_skill_enabled(parse(args)?)?),
         "verify_store_skills" => to_value(verify_store_skills(parse(args)?).await?),
@@ -1918,8 +1953,8 @@ mod tests {
         assert_eq!(unique.len(), COMMANDS.len(), "COMMANDS 存在重复命令名");
         assert_eq!(
             COMMANDS.len(),
-            95,
-            "宿主命令数应为 95（前端 CommandMap 同步）"
+            97,
+            "宿主命令数应为 97（前端 CommandMap 同步）"
         );
     }
 

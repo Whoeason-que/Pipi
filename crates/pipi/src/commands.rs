@@ -3,7 +3,7 @@
 
 use pipi_core::commands::{
     McpStatusArgs, PushSubscriptionStatusArgs, RegisterPushSubscriptionArgs,
-    RemovePushSubscriptionArgs, TestPushNotificationArgs,
+    RemovePushSubscriptionArgs, TestMcpServerArgs, TestPushNotificationArgs,
 };
 
 #[tauri::command]
@@ -58,9 +58,10 @@ use pipi_core::commands::{
     AutomationSetEnabledArgs, AutomationStopArgs, ConfigureRemoteAccessArgs, CreateAgentArgs,
     ForumPostArgs, ForumReadArgs, ForumReplyArgs, ForumSearchArgs, ForumThread, ForumThreadsArgs,
     InstallSkillArgs, ListAgentFilesArgs, ListAgentsArgs, ModelCatalogArgs, ReadAgentFileArgs,
-    ReadNotebookArgs, RemoteAccessTokenArgs, RemoveStoreSkillArgs, SaveAgentArgs, SaveSettingsArgs,
-    SetIconThemeArgs, SetRemoteAccessEnabledArgs, SetSkillEnabledArgs, SkillUsageArgs,
-    SyncAgentSkillsArgs, VerifyStoreSkillsArgs, WriteAgentFileArgs,
+    ReadNotebookArgs, ReadStoreSkillArgs, RemoteAccessTokenArgs, RemoveStoreSkillArgs,
+    SaveAgentArgs, SaveSettingsArgs, SetIconThemeArgs, SetRemoteAccessEnabledArgs,
+    SetSkillEnabledArgs, SkillUsageArgs, SyncAgentSkillsArgs, VerifyStoreSkillsArgs,
+    WriteAgentFileArgs,
 };
 use pipi_core::commands::{
     CloseTerminalArgs, ListTerminalsArgs, OpenTerminalArgs, ReadTerminalArgs, ResizeTerminalArgs,
@@ -141,6 +142,15 @@ pub fn mcp_status(
     args: InvokeArgs<McpStatusArgs>,
 ) -> Result<Vec<pipi_core::mcp::McpServerStatus>, String> {
     pipi_core::commands::mcp_status(&state, args.0)
+}
+
+/// 一次性 MCP 连接测试（不进入连接缓存）。
+#[tauri::command]
+pub async fn test_mcp_server(
+    state: State<'_, Arc<RuntimeState>>,
+    args: InvokeArgs<TestMcpServerArgs>,
+) -> Result<pipi_core::mcp::McpProbeResult, String> {
+    pipi_core::commands::test_mcp_server(&state, args.0).await
 }
 
 /// 写入 Agent 目录内的可编辑 Markdown（harness/AGENTS.md / harness/memory/*.md）。
@@ -234,6 +244,12 @@ pub fn save_settings(args: InvokeArgs<SaveSettingsArgs>) -> Result<(), String> {
 #[tauri::command]
 pub fn skill_library() -> Result<SkillLibrary, String> {
     pipi_core::commands::skill_library()
+}
+
+/// 当前版本技能的 SKILL.md 正文（技能库预览）。
+#[tauri::command]
+pub fn read_store_skill(args: InvokeArgs<ReadStoreSkillArgs>) -> Result<String, String> {
+    pipi_core::commands::read_store_skill(args.0)
 }
 
 /// 某个 Agent 的技能启用视图（`[resources.skills].use` + 解析状态）。

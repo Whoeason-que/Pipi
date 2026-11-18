@@ -44,7 +44,7 @@ pub use schema::AgentToml;
 pub use skills::{SkillMeta, filter_skills_by_name, load_skill_sources, parse_frontmatter};
 
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 /// av CLI 的入口。bin `av` 只调这里；参数分发在私有 `cli` 模块。
 pub fn run_cli() -> std::process::ExitCode {

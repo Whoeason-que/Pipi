@@ -115,6 +115,19 @@ pub struct McpServerStatus {
     pub error: Option<String>,
 }
 
+/// 一次性连接测试的结果（不进入连接缓存）。
+///
+/// `ok: false` 仍是一次成功的命令调用：启动失败、握手失败与超时都是可展示的
+/// 业务结果，前端不需要把它们当成 IPC 错误。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpProbeResult {
+    pub ok: bool,
+    pub tools: Vec<String>,
+    pub error: Option<String>,
+    pub elapsed_ms: u64,
+}
+
 struct Inner {
     servers: Mutex<HashMap<ServerKey, Slot>>,
     /// 已完成 legacy 清理的 Agent：一次性迁移，每 Agent 每进程只扫一次目录。
@@ -409,6 +422,57 @@ impl McpManager {
             .collect();
         statuses.sort_by(|left, right| left.name.cmp(&right.name));
         statuses
+    }
+
+    /// 一次性连接测试：按真实启动计划连上、握手、列工具，然后关闭。
+    ///
+    /// 不写 Slot、不写 `mcp-cache`、不起 watcher，也不打断已有的连接或调用；
+    /// 测试失败不会影响正在运行的会话。`def` 用于解析工作目录与默认沙箱，
+    /// `env` 是 av 契约解析出的环境（`${VAR}` 只从这里取值）。
+    pub async fn probe(
+        &self,
+        def: &AgentDefinition,
+        env: &BTreeMap<String, String>,
+        server: &McpServerConfig,
+        timeout: Option<Duration>,
+    ) -> McpProbeResult {
+        let started = std::time::Instant::now();
+        let plan = match plan_for(def, server, env) {
+            Ok(plan) => plan,
+            Err(error) => {
+                return McpProbeResult {
+                    ok: false,
+                    tools: Vec::new(),
+                    error: Some(error),
+                    elapsed_ms: elapsed_millis(started),
+                };
+            }
+        };
+        let (call_timeout, startup_timeout) = timeouts(server);
+        let budget = timeout.unwrap_or(startup_timeout + call_timeout);
+        match tokio::time::timeout(budget, probe_plan(&plan, startup_timeout, call_timeout)).await {
+            Ok(Ok(tools)) => McpProbeResult {
+                ok: true,
+                tools,
+                error: None,
+                elapsed_ms: elapsed_millis(started),
+            },
+            Ok(Err(error)) => McpProbeResult {
+                ok: false,
+                tools: Vec::new(),
+                error: Some(error),
+                elapsed_ms: elapsed_millis(started),
+            },
+            Err(_) => McpProbeResult {
+                ok: false,
+                tools: Vec::new(),
+                error: Some(format!(
+                    "Connection test timed out after {}s",
+                    budget.as_secs()
+                )),
+                elapsed_ms: elapsed_millis(started),
+            },
+        }
     }
 
     /// Agent 被删除/归档时收掉它的所有服务器进程。
@@ -737,6 +801,37 @@ fn describe(error: &pipi_mcp::McpError, stderr: &str) -> String {
     } else {
         format!("{error}\nserver stderr:\n{stderr}")
     }
+}
+
+fn elapsed_millis(started: std::time::Instant) -> u64 {
+    u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
+/// probe 的连接体：与 `connect_with_plan` 同一套 options，但结果不落槽。
+async fn probe_plan(
+    plan: &SpawnPlan,
+    startup_timeout: Duration,
+    call_timeout: Duration,
+) -> Result<Vec<String>, String> {
+    let command = build_command(plan)?;
+    let options = ConnectOptions {
+        initialize_timeout: startup_timeout,
+        request_timeout: call_timeout,
+        ..ConnectOptions::default()
+    };
+    let client = McpClient::connect(command, options)
+        .await
+        .map_err(|error| describe(&error, ""))?;
+    let tools = match client.tools().await {
+        Ok(tools) => tools,
+        Err(error) => {
+            let message = describe(&error, &client.stderr_tail());
+            client.shutdown().await;
+            return Err(message);
+        }
+    };
+    client.shutdown().await;
+    Ok(tools.into_iter().map(|tool| tool.name).collect())
 }
 
 #[cfg(test)]

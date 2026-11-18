@@ -129,6 +129,24 @@ impl RuntimeState {
         Ok(statuses)
     }
 
+    /// 一次性测试 MCP 服务器连接；不进入连接缓存，不影响正在运行的会话。
+    ///
+    /// 只验证服务器本身（启动、握手、列工具）。`agent.toml` 的 `requires`
+    /// 断言不在这一步执行 —— 工具链不满足仍会在真正开始时失败。
+    pub async fn test_mcp_server(
+        &self,
+        agent_name: &str,
+        server: &pipi_venv::agents::McpServerConfig,
+        timeout_ms: Option<u64>,
+    ) -> Result<crate::mcp::McpProbeResult, String> {
+        self.ensure_not_shutting_down()?;
+        let def = agents::load_agent(agent_name)?;
+        let env = agents::resolve_agent_env(&def, None)?;
+        let timeout =
+            timeout_ms.map(|ms| std::time::Duration::from_millis(ms.clamp(5_000, 120_000)));
+        Ok(self.mcp.probe(&def, &env.vars, server, timeout).await)
+    }
+
     /// 会话打开时的 MCP 预热：把服务器先拉起来，第一轮提示词之前通常已经连好。
     ///
     /// 环境解析失败（契约缺失 / requires 不满足）静默跳过 —— 这一轮没有 MCP，

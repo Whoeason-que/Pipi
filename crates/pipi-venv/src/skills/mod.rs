@@ -28,7 +28,7 @@ mod model;
 pub use agent_skills::agent_skills;
 pub use enable::set_skill_enabled;
 pub use install::{install_skill, remove_store_skill, sync_agent_skills};
-pub use library::{skill_usage, store_skills, verify_store_skills};
+pub use library::{read_store_skill, skill_usage, store_skills, verify_store_skills};
 pub use model::{
     AgentSkill, AgentSkillStatus, AgentSkills, AvailableSkill, InstalledSkillView,
     SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify, SkillVerifyStatus,

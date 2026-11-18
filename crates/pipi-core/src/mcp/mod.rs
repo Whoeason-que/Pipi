@@ -18,5 +18,5 @@ mod cache;
 mod manager;
 mod tool;
 
-pub use manager::{McpManager, McpServerStatus, McpToolSpec};
+pub use manager::{McpManager, McpProbeResult, McpServerStatus, McpToolSpec};
 pub use tool::McpTool;

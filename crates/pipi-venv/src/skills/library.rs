@@ -138,3 +138,80 @@ pub fn skill_usage(name: &str) -> Result<Vec<SkillUsage>, String> {
     }
     Ok(usage)
 }
+
+/// 技能正文预览的上限：只读 `SKILL.md`，超过就不展示（不截断 —— 预览应当与
+/// 会话里 read 到的是同一份内容）。
+const MAX_SKILL_PREVIEW_BYTES: u64 = 64 * 1024;
+
+/// 读取 store 当前版本技能的 `SKILL.md` 正文（技能库预览用）。
+///
+/// 只读、不联网。名称必须是合法单段技能名（`store::entry_dir` 的同一套校验），
+/// 文件必须是普通文件（拒绝符号链接）；缺索引 / 缺内容 / 超限都 fail-closed。
+pub fn read_store_skill(name: &str) -> Result<String, String> {
+    let index = store::read_index()?;
+    let entry = store::latest_index_entry(&index, name)
+        .ok_or_else(|| format!("Skill {name:?} is not present in the global store index"))?;
+    let dir = content_dir(name, &entry.content_hash).ok_or_else(|| {
+        format!("Skill {name:?} has no content in the global store; run `av skill sync` first")
+    })?;
+    let path = dir.join("SKILL.md");
+    if !pipi_protocol::fs::ensure_real_file(&path, "SKILL.md")? {
+        return Err(format!("Skill {name:?} is missing SKILL.md"));
+    }
+    let metadata =
+        std::fs::metadata(&path).map_err(|error| format!("Failed to read SKILL.md: {error}"))?;
+    if metadata.len() > MAX_SKILL_PREVIEW_BYTES {
+        return Err(format!(
+            "SKILL.md is too large to preview ({} bytes; limit {MAX_SKILL_PREVIEW_BYTES})",
+            metadata.len()
+        ));
+    }
+    std::fs::read_to_string(&path).map_err(|error| format!("Failed to read SKILL.md: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::av::store::{self, SkillLockEntry, SourceType};
+    use crate::av::test_support::{setup_av_home, write_skill};
+
+    #[test]
+    fn read_store_skill_returns_the_current_body_and_fails_closed() {
+        let (home, _guard) = setup_av_home("read-store-skill");
+        let source = home.join("source");
+        let dir = write_skill(&source, "pdf", "preview body");
+        let content = store::scan_skill_content(&dir).unwrap();
+        let hash = store::hash_skill_content(&content).unwrap();
+        store::publish_skill(&content, "pdf", &hash).unwrap();
+        store::record_index_entries(&[SkillLockEntry {
+            name: "pdf".into(),
+            source: dir.display().to_string(),
+            source_type: SourceType::Local,
+            reference: None,
+            revision: None,
+            skill_path: None,
+            content_hash: hash.clone(),
+            installed_at: Some("2026-01-01T00:00:00Z".into()),
+            updated_at: None,
+        }])
+        .unwrap();
+
+        let text = read_store_skill("pdf").unwrap();
+        assert!(text.contains("preview body"), "{text}");
+
+        let missing = read_store_skill("missing").unwrap_err();
+        assert!(missing.contains("not present"), "{missing}");
+
+        let invalid = read_store_skill("../escape").unwrap_err();
+        assert!(!invalid.is_empty());
+
+        let dir = content_dir("pdf", &hash).unwrap();
+        std::fs::write(
+            dir.join("SKILL.md"),
+            "x".repeat(MAX_SKILL_PREVIEW_BYTES as usize + 1),
+        )
+        .unwrap();
+        let oversized = read_store_skill("pdf").unwrap_err();
+        assert!(oversized.contains("too large"), "{oversized}");
+    }
+}

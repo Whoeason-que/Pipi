@@ -44,7 +44,7 @@ export interface PermissionsConfig {
   sandbox: SandboxMode;
 }
 
-interface McpServer {
+export interface McpServer {
   name: string;
   command: string;
   args: string[];
@@ -69,6 +69,14 @@ export interface McpServerStatusView {
   tools: number;
   declaredTools: string[];
   error?: string | null;
+}
+
+/** 一次性连接测试结果（`test_mcp_server` 命令）；`ok: false` 也走成功返回。 */
+export interface McpProbeResultView {
+  ok: boolean;
+  tools: string[];
+  error?: string | null;
+  elapsedMs: number;
 }
 
 export type ReasoningEffort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
