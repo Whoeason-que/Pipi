@@ -412,125 +412,29 @@
   font-weight: 400;
 }
 
-/* 结构化错误卡片 */
+/* 结构化错误卡片：中性表面 + 一个语义色调（图标、徽标、边框）。
+   错误种类靠标题与徽标文案区分，不再给每种错误换一套底色。 */
 
 .chat-error-card {
   --error-accent: var(--danger);
-  --error-bg: var(--danger-soft);
+  --error-soft: var(--danger-soft);
   --error-border: var(--danger-border);
-  --error-badge-bg: rgba(229, 72, 77, 0.15);
   margin-top: 8px;
-  padding: 12px 12px;
+  padding: 12px;
   border-radius: var(--r);
-  border: 1px solid var(--error-border);
-  background: var(--error-bg);
+  border: 1px solid var(--line);
+  background: var(--stripe);
   color: var(--fg);
   font-size: var(--text-sm);
   line-height: 1.5;
 }
 
-/* 差异化错误分类颜色配置（暗色主题默认） */
+/* 认证 / 限流 / 额度是可重试或可配置的问题，用警告色调。 */
 
-.chat-error-card.chat-error-auth {
-  --error-accent: #f59e0b;
-  --error-bg: rgba(245, 158, 11, 0.08);
-  --error-border: rgba(245, 158, 11, 0.32);
-  --error-badge-bg: rgba(245, 158, 11, 0.18);
-}
-
-.chat-error-card.chat-error-rate_limit,
-.chat-error-card.chat-error-quota {
+.chat-error-card.chat-error-tone-warn {
   --error-accent: var(--warn);
-  --error-bg: var(--warn-soft);
+  --error-soft: var(--warn-soft);
   --error-border: var(--warn-border);
-  --error-badge-bg: rgba(213, 160, 33, 0.2);
-}
-
-.chat-error-card.chat-error-context_overflow {
-  --error-accent: #a78bfa;
-  --error-bg: rgba(167, 139, 250, 0.08);
-  --error-border: rgba(167, 139, 250, 0.32);
-  --error-badge-bg: rgba(167, 139, 250, 0.18);
-}
-
-.chat-error-card.chat-error-network {
-  --error-accent: #38bdf8;
-  --error-bg: rgba(56, 189, 248, 0.08);
-  --error-border: rgba(56, 189, 248, 0.32);
-  --error-badge-bg: rgba(56, 189, 248, 0.18);
-}
-
-.chat-error-card.chat-error-protocol {
-  --error-accent: #e879f9;
-  --error-bg: rgba(232, 121, 249, 0.08);
-  --error-border: rgba(232, 121, 249, 0.32);
-  --error-badge-bg: rgba(232, 121, 249, 0.18);
-}
-
-.chat-error-card.chat-error-permission {
-  --error-accent: #fb7185;
-  --error-bg: rgba(251, 113, 133, 0.08);
-  --error-border: rgba(251, 113, 133, 0.32);
-  --error-badge-bg: rgba(251, 113, 133, 0.18);
-}
-
-.chat-error-card.chat-error-generic {
-  --error-accent: var(--danger);
-  --error-bg: var(--danger-soft);
-  --error-border: var(--danger-border);
-  --error-badge-bg: rgba(229, 72, 77, 0.2);
-}
-
-/* 亮色模式微调适配 */
-
-:root[data-theme="light"] .chat-error-card.chat-error-auth {
-  --error-accent: #b45309;
-  --error-bg: rgba(217, 119, 6, 0.06);
-  --error-border: rgba(217, 119, 6, 0.28);
-  --error-badge-bg: rgba(217, 119, 6, 0.14);
-}
-
-:root[data-theme="light"] .chat-error-card.chat-error-rate_limit,
-:root[data-theme="light"] .chat-error-card.chat-error-quota {
-  --error-accent: var(--warn);
-  --error-bg: var(--warn-soft);
-  --error-border: var(--warn-border);
-  --error-badge-bg: rgba(154, 103, 0, 0.14);
-}
-
-:root[data-theme="light"] .chat-error-card.chat-error-context_overflow {
-  --error-accent: #7c3aed;
-  --error-bg: rgba(124, 58, 237, 0.06);
-  --error-border: rgba(124, 58, 237, 0.26);
-  --error-badge-bg: rgba(124, 58, 237, 0.14);
-}
-
-:root[data-theme="light"] .chat-error-card.chat-error-network {
-  --error-accent: #0284c7;
-  --error-bg: rgba(2, 132, 199, 0.06);
-  --error-border: rgba(2, 132, 199, 0.26);
-  --error-badge-bg: rgba(2, 132, 199, 0.14);
-}
-
-:root[data-theme="light"] .chat-error-card.chat-error-protocol {
-  --error-accent: #c026d3;
-  --error-bg: rgba(192, 38, 211, 0.06);
-  --error-border: rgba(192, 38, 211, 0.26);
-  --error-badge-bg: rgba(192, 38, 211, 0.14);
-}
-
-:root[data-theme="light"] .chat-error-card.chat-error-permission {
-  --error-accent: #e11d48;
-  --error-bg: rgba(225, 29, 72, 0.06);
-  --error-border: rgba(225, 29, 72, 0.26);
-  --error-badge-bg: rgba(225, 29, 72, 0.14);
-}
-
-:root[data-theme="light"] .chat-error-card.chat-error-generic {
-  --error-accent: var(--danger);
-  --error-bg: var(--danger-soft);
-  --error-border: var(--danger-border);
-  --error-badge-bg: rgba(207, 34, 46, 0.12);
 }
 
 /* 头部布局 */
@@ -571,7 +475,7 @@
   padding: 2px 6px;
   border-radius: var(--r-sm);
   color: var(--error-accent);
-  background: var(--error-badge-bg);
+  background: var(--error-soft);
   border: 1px solid var(--error-border);
   flex-shrink: 0;
 }
@@ -606,10 +510,8 @@
 
 .chat-error-suggestion {
   margin-top: 8px;
-  padding: 6px 10px;
-  border-radius: var(--r-sm);
-  background: var(--stripe);
-  border-left: 3px solid var(--error-accent);
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--muted);

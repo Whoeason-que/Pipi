@@ -63,10 +63,14 @@ export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
     : copied ? t("common.copied") : t("chat.copyError");
 
   const isLongError = info.rawError.length > 70 || info.rawError.includes("\n");
+  // 认证 / 限流 / 额度可重试或可配置，用警告色；其余错误统一用危险色。
+  const warnTone = ["auth", "rate_limit", "quota"].includes(info.category)
+    ? " chat-error-tone-warn"
+    : "";
 
   return (
     <div
-      className={`chat-error-card chat-error-${info.category}`}
+      className={`chat-error-card chat-error-${info.category}${warnTone}`}
       role="alert"
       aria-label={t("chat.errorAriaLabel", {
         title: info.title,
