@@ -10,7 +10,7 @@
   min-height: var(--control);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r);
   background: var(--chat-surface);
   color: var(--fg);
   font-size: var(--text-sm);
@@ -190,7 +190,8 @@ textarea.text-input,
 
 .ios-toggle input:checked + .slider,
 .settings-toggle input:checked + .slider {
-  background: var(--primary-bg);
+  /* 与共享 .switch 同一开启色：状态是强调色，不用主按钮的白色。 */
+  background: var(--switch-on);
 }
 
 .ios-toggle input:focus-visible + .slider,
@@ -320,7 +321,7 @@ textarea.text-input,
   min-width: 0;
   padding: 8px 8px;
   border: 1px solid var(--line-soft);
-  border-radius: var(--r-sm);
+  border-radius: var(--r);
   background: var(--stripe);
 }
 
@@ -467,7 +468,7 @@ textarea.text-input,
   min-height: var(--control);
   background: var(--chat-surface);
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r);
   color: var(--fg);
   font-size: var(--text-sm);
   padding: 4px 8px 4px 10px;
