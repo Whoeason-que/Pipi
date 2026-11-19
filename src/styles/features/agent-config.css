@@ -134,89 +134,72 @@
   background: transparent;
 }
 
-.agent-settings-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
+/* 页头与标签直接复用右栏模板；头像缩到列头的 28px 图标尺寸。 */
+.agent-settings-panel .right-rail-head-icon {
+  background: transparent;
 }
 
-.agent-settings-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-  padding: 22px 20px 18px;
+.agent-settings-panel .right-rail-head-icon .agent-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
 }
 
-.agent-settings-head .agent-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-lg);
+.agent-settings-panel .right-rail-head-icon .agent-avatar svg {
+  width: 15px;
+  height: 15px;
 }
 
-.agent-settings-head .agent-avatar svg {
-  width: 21px;
-  height: 21px;
+/* 内容沿用 .right-rail-body 的 14px 内边距；测试页自带滚动与内边距。 */
+.agent-settings-body--test {
+  padding: 0;
 }
 
-.agent-settings-heading {
-  flex: 1;
-  min-width: 0;
+.agent-settings-panel .settings-section {
+  padding: 0;
+  gap: 18px;
 }
 
-.agent-settings-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: var(--text-body);
-  font-weight: 600;
-}
-
-.agent-settings-title > .mono {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.agent-settings-head .sub {
-  margin-top: 4px;
-  overflow: hidden;
+/* 配置分组标题与右栏分区标题同一套：11px 大写、字距、上方发丝线。 */
+.agent-settings-panel .settings-section > h3 {
+  margin: 4px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
   color: var(--faint);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-/* 外观由 .segmented 拥有；这一排是等分布局的网格，永不换行。 */
-.agent-settings-tabs {
-  display: grid;
-  flex-shrink: 0;
-  /* 列数跟随标签数（基础 / 权限 / 技能 / 文件 / 测试…），永不换行 */
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-  margin: 0 16px;
-  padding: 4px;
-}
-
-.agent-settings-tabs .segmented-item {
-  min-width: 0;
-  padding: 8px 4px;
-  font-size: var(--text-sm);
-}
-
-.agent-settings-body {
-  flex: 1;
-  min-height: 0;
-  margin-top: 10px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.agent-settings-panel .settings-section > h3:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .agent-settings-panel .hint {
-  line-height: 1.55;
+  line-height: 1.6;
+}
+
+.settings-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg);
+  font-size: var(--text-sm);
+}
+
+/* 权限与提示词来源是“选择”而不是一组孤立卡片：整行给 hover 与选中反馈。 */
+.agent-settings-panel .settings-choice-grid .tool-grid-toggle:hover,
+.agent-settings-panel .vertical-choices .tool-check:hover {
+  border-color: var(--line-2);
+  background: var(--hover);
+}
+
+.agent-settings-panel .vertical-choices .tool-check:has(input:checked) {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 
 .compact-threshold-field .inline-value input {
@@ -235,6 +218,13 @@
 }
 
 .save-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.save-state > span:last-child {
   min-width: 0;
 }
 
@@ -249,10 +239,6 @@
 @media (max-width: 1100px) {
   .test-workbench .agent-settings-inspector {
     width: min(420px, 92vw);
-  }
-
-  .agent-settings-head {
-    padding-right: 54px;
   }
 }
 
@@ -297,10 +283,6 @@
 }
 
 @media (max-width: 520px) {
-  .agent-settings-head {
-    padding: 14px 54px 14px 14px;
-  }
-
   .agent-settings-footer {
     flex-direction: column;
     gap: 8px;
@@ -331,10 +313,6 @@
     min-width: 0;
     padding-inline: 8px;
     font-size: var(--text-xs);
-  }
-
-  .agent-settings-tabs {
-    margin-inline: 8px;
   }
 
   .test-model {

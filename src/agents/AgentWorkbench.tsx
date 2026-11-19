@@ -29,6 +29,7 @@ import { useAgentConfigFields } from "./use-agent-config-fields";
 import AgentFileEditor from "./AgentFileEditor";
 import AgentAvatar from "../components/AgentAvatar";
 import { AgentSkillsTab } from "../skills/AgentSkillsTab";
+import { RightRailHead } from "../app/right-rail";
 // ============ Agent 详情 ============
 
 interface AgentWorkbenchProps {
@@ -339,27 +340,25 @@ export default function AgentWorkbench({
       mode="test"
       onClearTest={resetTestSession}
       onInspectDetail={() => setSettingsTab("test")}
-      renderInspector={(context) => (
+      renderInspector={(context, { close }) => (
         <div className="agent-settings-panel">
-          <div className="agent-settings-head">
-            <AgentAvatar name={agent.name} subagent={agent.subagent} />
-            <div className="agent-settings-heading">
-              <div className="agent-settings-title">
-                <span className="mono">{agent.name}</span>
-                {configurationDirty && (
-                  <span className="badge pill warn">{t("agents.unsaved")}</span>
-                )}
-              </div>
-              <div className="sub">
-                {agent.description || t("agents.noDescription")}
-              </div>
-            </div>
-          </div>
+          <RightRailHead
+            icon={<AgentAvatar name={agent.name} subagent={agent.subagent} />}
+            label={agent.name}
+            subtitle={agent.description || t("agents.noDescription")}
+            actions={
+              configurationDirty ? (
+                <span className="badge pill warn">{t("agents.unsaved")}</span>
+              ) : undefined
+            }
+            onClose={close}
+            closeLabel={t("inspector.closeAgentSettings")}
+          />
 
           <Tabs.Root className="tablist-host" value={settingsTab}
             onValueChange={(next) => setSettingsTab(next as AgentSettingsTab)}>
             <Tabs.List
-              className="segmented agent-settings-tabs"
+              className="right-rail-tabs"
               aria-label={t("agents.settingsAria")}
             >
               {(
@@ -374,7 +373,7 @@ export default function AgentWorkbench({
                 <Tabs.Trigger
                   key={tab}
                   value={tab}
-                  className={`segmented-item${settingsTab === tab ? " active" : ""}`}
+                  className={`caption panel-tab right-rail-tab${settingsTab === tab ? " active" : ""}`}
                 >
                   {label}
                 </Tabs.Trigger>
@@ -382,9 +381,10 @@ export default function AgentWorkbench({
             </Tabs.List>
           </Tabs.Root>
 
-          <div className="agent-settings-body">
+          <div className={`right-rail-body agent-settings-body${settingsTab === "test" ? " agent-settings-body--test" : ""}`}>
             {settingsTab === "basic" && (
               <section className="settings-section">
+                <h3>{t("agents.sectionModel")}</h3>
                 <div className="settings-field">
                   <label htmlFor="agent-provider-select">
                     {t("agents.modelProvider")}
@@ -433,6 +433,7 @@ export default function AgentWorkbench({
                     disabled={saving || !providerId || !modelId.trim()}
                   />
                 </div>
+                <h3>{t("agents.sectionAgent")}</h3>
                 <div className="settings-field">
                   <label htmlFor="agent-description">
                     {t("agents.description")}
@@ -448,20 +449,24 @@ export default function AgentWorkbench({
                 </div>
                 <div className="settings-field">
                   <span className="field-label">{t("agents.group")}</span>
-                  <label className="ios-toggle">
-                    <input
-                      type="checkbox"
-                      checked={subagent}
+                  <div className="settings-switch-row">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={subagent}
+                      aria-label={t("agents.group")}
+                      className={`switch${subagent ? " on" : ""}`}
                       disabled={saving}
-                      onChange={(event) => setSubagent(event.target.checked)}
-                    />
-                    <span className="slider" />
-                    <span className="toggle-label">
+                      onClick={() => setSubagent(!subagent)}
+                    >
+                      <span className="switch-thumb" />
+                    </button>
+                    <span>
                       {subagent
                         ? t("agents.groupSubagent")
                         : t("agents.groupAgent")}
                     </span>
-                  </label>
+                  </div>
                   <span className="hint">{t("agents.groupHint")}</span>
                 </div>
                 <div className="settings-field">
@@ -478,6 +483,7 @@ export default function AgentWorkbench({
                     })}
                   />
                 </div>
+                <h3>{t("agents.sectionContext")}</h3>
                 <div className="settings-field">
                   <span className="field-label">{t("agents.promptScope")}</span>
                   <PromptScopeChoices
@@ -638,12 +644,17 @@ export default function AgentWorkbench({
 
           {(settingsTab === "basic" || settingsTab === "permissions") && (
             <div className="agent-settings-footer">
-              <div className="truncate caption save-state">
-                {context.running
-                  ? t("agents.runningHint")
-                  : configurationDirty
-                    ? t("agents.unsavedConfig")
-                    : t("agents.configSaved")}
+              <div className="caption save-state">
+                <span
+                  className={`status-dot ${context.running ? "muted" : configurationDirty ? "warn" : "ok"}`}
+                />
+                <span className="truncate">
+                  {context.running
+                    ? t("agents.runningHint")
+                    : configurationDirty
+                      ? t("agents.unsavedConfig")
+                      : t("agents.configSaved")}
+                </span>
               </div>
               <button
                 type="button"

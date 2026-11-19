@@ -29,7 +29,6 @@ import ChatTimeline from "./ChatTimeline";
 import Inspector from "./Inspector";
 import { INSPECTOR_TABS, type InspectorTab } from "./inspector-tabs";
 import { useI18n } from "../i18n";
-import { IconClose } from "../icons";
 import type { ChatInspectorContext } from "./inspector-context";
 import ModelSelectModal from "./ModelSelectModal";
 import AgentAvatar from "../components/AgentAvatar";
@@ -69,8 +68,14 @@ interface ChatViewProps {
   mode?: "session" | "test";
   /** 临时测试的显式清空入口；返回后父组件用新 sessionId 重挂本视图。 */
   onClearTest?: () => Promise<void>;
-  /** 设置工作台用自定义右栏；普通会话省略后继续渲染既有 Inspector。 */
-  renderInspector?: (context: ChatInspectorContext) => ReactNode;
+  /**
+   * 设置工作台用自定义右栏；普通会话省略后继续渲染既有 Inspector。
+   * chrome.close 交给自定义右栏的列头使用，与共享 RightRailHead 模板一致。
+   */
+  renderInspector?: (
+    context: ChatInspectorContext,
+    chrome: { close: () => void },
+  ) => ReactNode;
   /** 设置工作台在固定工具/thinking 标签时切换到测试页。 */
   onInspectDetail?: () => void;
 }
@@ -625,18 +630,9 @@ export default function ChatView({
             id="session-inspector"
             aria-label={t("inspector.agentSettingsAndTest")}
           >
-            {narrow && (
-              <button
-                type="button"
-                className="icon-btn agent-settings-close"
-                onClick={() => setInspectorOpen(false)}
-                aria-label={t("inspector.closeAgentSettings")}
-                title={t("inspector.closeAgentSettings")}
-              >
-                <IconClose />
-              </button>
-            )}
-            {renderInspector(inspectorContext)}
+            {renderInspector(inspectorContext, {
+              close: () => setInspectorOpen(false),
+            })}
           </aside>
         ) : (
           <Inspector
