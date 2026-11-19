@@ -349,7 +349,7 @@
   .chat-welcome {
     padding: 60px 16px 20px;
     font-size: var(--text-sm);
-    padding-top: 65px;
+    padding-top: 64px;
   }
 
   .user-bubble {

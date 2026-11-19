@@ -96,6 +96,7 @@ src/                 React + TypeScript 前端
 | `cargo test -p pipi-tools` | 工具、命令策略与沙箱门控回归 |
 | `cargo test -p pipi-sandbox` | OS 沙箱内核行为（Landlock/seccomp/helper 参数）回归；改沙箱必跑 |
 | `npm run test:frontend` | 前端状态机、会话控制器、IPC 与 DTO 契约 |
+| `npm run lint:styles` | 样式尺度漂移检查（字号 / 字重 / 字距 / 圆角 / 间距） |
 | `cargo test -p pipi-venv` | 契约 / 技能 / 提示词测试（改 av 或技能必跑；含本地 git 安装端到端） |
 | `cargo run -p pipi-venv --bin av -- skill list` | 调试 av CLI（`check`/`env`/`doctor`/`skill …`；`AV_HOME` 可隔离） |
 | `cargo check --workspace` | 全量编译检查 |
@@ -210,6 +211,10 @@ src/                 React + TypeScript 前端
   传输前先改 `architecture.toml` 里 `pipi-mcp` 的 `forbid` 口径，别顺手把
   reqwest 链进去。
 - 错误处理：Tauri command 返回 `Result<T, String>`，消息一律用可读的英文（English）。
+- 前端样式遵守 `src/styles/README.md` 的尺度：六档字号（11/12/14/16/18/22）、
+  三档字重（400/500/600）、四档圆角（4/8/12/16）与 2px 间距网格；颜色只走
+  `src/theme` 的主题令牌（`tokens.css` 只是主题注入前的兜底，改色两处都要同步）。
+  `npm run lint:styles` 会拦手写 13.5px 字号、7px gap、10px 圆角这类新漂移。
 - 前端依赖走白名单，样式仍然手写；新增依赖需要充分理由。已批准的依赖：
   - react-markdown + remark-gfm + shiki（agent 输出的 Markdown 渲染，
     见 src/Markdown.tsx；不启用 rehype-raw，模型输出不可信）——代码高亮走
