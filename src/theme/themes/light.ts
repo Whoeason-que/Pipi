@@ -11,7 +11,7 @@ export const lightTheme: ThemeDefinition = {
     rail: "#f1f1f3",
     card: "#ffffff",
     line: "#e2e2e5",
-    accent: "#24262b",
+    accent: "#3b5bdb",
   },
   tokens: {}, // 全量使用 BASE_LIGHT_TOKENS
 };

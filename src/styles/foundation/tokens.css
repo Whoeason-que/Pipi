@@ -158,10 +158,10 @@
   --graph-lane-1: rgba(20, 22, 26, 0.3);
   --graph-lane-2: rgba(20, 22, 26, 0.2);
   --graph-lane-3: rgba(20, 22, 26, 0.13);
-  --accent: #24262b;
-  --accent-text: #24262b;
-  --accent-soft: rgba(20, 22, 26, 0.055);
-  --accent-border: rgba(20, 22, 26, 0.18);
+  --accent: #3b5bdb;
+  --accent-text: #2f4ecc;
+  --accent-soft: rgba(59, 91, 219, 0.1);
+  --accent-border: rgba(59, 91, 219, 0.28);
   --switch-on: #3b5bdb;
   --status-unread-text: #2f5fb3;
   --primary-bg: #24262b;

@@ -86,12 +86,12 @@ export const BASE_LIGHT_TOKENS: ThemeTokens = {
   hover: "rgba(20, 22, 26, 0.045)",
   hover2: "rgba(20, 22, 26, 0.08)",
 
-  accent: "#24262b",
-  accentText: "#24262b",
+  accent: "#3b5bdb",
+  accentText: "#2f4ecc",
   onAccent: "#ffffff",
   onDanger: "#ffffff",
-  accentSoft: "rgba(20, 22, 26, 0.055)",
-  accentBorder: "rgba(20, 22, 26, 0.18)",
+  accentSoft: "rgba(59, 91, 219, 0.1)",
+  accentBorder: "rgba(59, 91, 219, 0.28)",
   primaryBg: "#24262b",
   primaryFg: "#ffffff",
 
