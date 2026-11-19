@@ -190,12 +190,19 @@
 .workspace-groups {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 30px;
+  gap: 4px;
+  margin-top: 24px;
 }
 
+/* 分组不再套卡片：组与组之间只有一条发丝线，卡片留给组内的 Agent。 */
 .workspace-group {
-  padding: 12px 18px 18px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.workspace-group:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .workspace-group-header {

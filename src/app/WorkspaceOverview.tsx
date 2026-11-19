@@ -271,7 +271,7 @@ function AgentGroup({
   );
   const removable = group.custom && group.agents.length === 0;
   return (
-    <article className="surface workspace-group">
+    <article className="workspace-group">
       <div className="workspace-group-header">
         <button
           type="button"
