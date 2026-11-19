@@ -20,7 +20,7 @@ export interface GraphLayoutRow {
 }
 
 /** 泳道线一律中性灰：颜色只留给会话状态与当前分支，避免侧栏变成彩带。 */
-const colors = ["var(--graph-lane-1)", "var(--graph-lane-2)", "var(--graph-lane-3)"];
+const laneColors = ["var(--graph-lane-1)", "var(--graph-lane-2)", "var(--graph-lane-3)"];
 
 /** Nodes arrive in display order, with each child before its visible parents. */
 export function layoutGraph(nodes: readonly GraphNode[]): GraphLayoutRow[] {
@@ -29,7 +29,7 @@ export function layoutGraph(nodes: readonly GraphNode[]): GraphLayoutRow[] {
   let nextKey = 0;
   const newLane = (targetId: string): GraphLane => {
     const key = nextKey++;
-    return { key, targetId, color: colors[key % colors.length] };
+    return { key, targetId, color: laneColors[key % laneColors.length] };
   };
 
   return nodes.map(({ id, parentIds }) => {

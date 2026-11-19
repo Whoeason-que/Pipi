@@ -322,10 +322,16 @@
 /* 待发箱与引导分开，消息真正起跑后才进入时间线。 */
 
 .delay-picker { flex-shrink: 0; }
-.send-action { position: relative; flex-shrink: 0; }
 /* 外观由 .composer-trigger 拥有；延迟按钮更紧凑，且始终保留方形最小宽度。 */
 .delay-trigger { min-width: 36px; gap: 4px; font-size: var(--text-xs); }
-.send-action { display: flex; align-items: center; gap: 4px; margin-left: 2px; }
+.send-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
 .composer-mode-hint {
   padding: 0 10px 6px;
   color: var(--muted);
@@ -351,11 +357,11 @@
 }
 .send-action-button svg { width: 16px; height: 16px; }
 .send-action-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.send-action-button:not(:disabled):hover { background: var(--hover); color: var(--fg); }
+.send-action-button:not(.send):not(:disabled):hover { background: var(--hover); color: var(--fg); }
 .send-action-button.stop:not(:disabled):hover { background: var(--danger-soft); color: var(--danger); }
 .send-action-button:disabled { opacity: .3; cursor: not-allowed; }
 .send-action-button.send { background: var(--primary-bg); color: var(--primary-fg); }
-.send-action-button.send:not(:disabled):hover { background: var(--primary-bg); color: var(--primary-fg); opacity: .9; }
+.send-action-button.send:not(:disabled):hover { opacity: .9; }
 .send-waiting { position: absolute; right: 0; bottom: calc(100% + 6px); color: var(--muted); background: var(--panel); padding: 4px 8px; border-radius: var(--r-full); font-size: var(--text-xs); white-space: nowrap; }
 /* 定位与碰撞翻转由 Radix Popover 负责，这里只管外观。 */
 /* 表面由 .composer-popover 拥有，这里只管宽度与内部排版。 */

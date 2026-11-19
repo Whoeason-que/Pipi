@@ -38,6 +38,9 @@ function renderCategoryIcon(category: ChatErrorInfo["category"]) {
   }
 }
 
+/** 认证 / 限流 / 额度可重试或可配置，用警告色；其余错误统一用危险色。 */
+const WARN_TONES = new Set<ChatErrorInfo["category"]>(["auth", "rate_limit", "quota"]);
+
 export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
   const { t } = useI18n();
   const clipboard = useCopyFeedback();
@@ -63,14 +66,12 @@ export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
     : copied ? t("common.copied") : t("chat.copyError");
 
   const isLongError = info.rawError.length > 70 || info.rawError.includes("\n");
-  // 认证 / 限流 / 额度可重试或可配置，用警告色；其余错误统一用危险色。
-  const warnTone = ["auth", "rate_limit", "quota"].includes(info.category)
-    ? " chat-error-tone-warn"
-    : "";
+  const tone = WARN_TONES.has(info.category) ? " chat-error-tone-warn" : "";
 
   return (
     <div
-      className={`chat-error-card chat-error-${info.category}${warnTone}`}
+      className={`chat-error-card${tone}`}
+      data-category={info.category}
       role="alert"
       aria-label={t("chat.errorAriaLabel", {
         title: info.title,
