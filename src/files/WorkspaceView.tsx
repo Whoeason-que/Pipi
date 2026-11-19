@@ -116,7 +116,7 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
       <ScreenHeader
         title={path
           ? <span className="mono" title={path}>{path}</span>
-          : t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}
+          : t(mode === "git" ? "app.gitNav" : "app.filesNav")}
         subtitle={source?.type === "git" ? <>{source.diff.base} → {selected?.mode === "commit"
           ? selected.commit.slice(0, 8) : t(selected?.mode === "staged" ? "files.index" : "files.workingTree")}</> : undefined}
         actions={path ? (
@@ -166,7 +166,11 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
       {saveError && saveError.path === path && <p className="file-error" role="alert">{saveError.message}</p>}
       {hunkError && hunkError.tab === previewIdentity && <p className="file-error" role="alert">{hunkError.message}</p>}
       {preview.error && isEditable && !readPreview && <p className="file-error" role="alert">{t("files.refreshFailed", { error: preview.error })}</p>}
-      {!path ? <div className="workbench-editor-empty" aria-label={t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}><IconFile /></div>
+      {!path ? <div className="empty-state fill">
+        <span className="icon-tile"><IconFile /></span>
+        <h2>{t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}</h2>
+        <p>{t(mode === "git" ? "files.changesEmptyHint" : "files.previewEmptyHint")}</p>
+      </div>
         : isEditable && !readPreview ? <WorkspaceTextEditor key={path} path={path} content={draft?.content ?? file.content ?? ""}
           readOnly={savingSelected} onChange={content => {
             if (!draft && content === file.content) return;

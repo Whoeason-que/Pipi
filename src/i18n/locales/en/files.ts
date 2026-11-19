@@ -52,6 +52,7 @@ export const files = {
   filePreview: "File preview",
   selectFileTitle: "Select a file to preview",
   selectFileHint: "Choose a file in the tree; the Git view shows changes against HEAD.",
+  previewEmptyHint: "Choose a file in the explorer to open it here.",
   selectChangedFile: "Select a changed file",
   changesEmptyHint: "Select a changed file to see its diff.",
   filesEmptyHint: "Choose a file in the tree; click line numbers to reference a selection.",

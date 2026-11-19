@@ -251,8 +251,6 @@
 .workbench-editor-action:hover:not(:disabled) { background: var(--hover); }
 .workbench-editor-action:disabled { opacity: .45; }
 
-.workbench-editor-empty { flex: 1; display: grid; place-items: center; min-height: 0; color: var(--line-soft); }
-.workbench-editor-empty svg { width: min(100px, 22vw); height: auto; opacity: .75; }
 .workbench-code-editor { display: flex; min-height: 0; flex: 1; position: relative; background: var(--bg); }
 .workbench-code-editor :is(.workbench-code-gutter, .workbench-code-highlight, .workbench-code-input) {
   padding-top: 4px; font: 13px/20px var(--font-mono);
