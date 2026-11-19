@@ -83,6 +83,12 @@
   gap: 10px;
 }
 
+/* 概览指标是四个短标签，不跟着内容区一起拉满。 */
+.skills-stat-grid.overview {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 200px));
+  justify-content: start;
+}
+
 .skills-stat {
   display: flex;
   flex-direction: column;
@@ -107,6 +113,9 @@
 
 .skills-stat.overview strong,
 .skills-stat-grid.overview .skills-stat strong { font-size: var(--text-2xl); line-height: 1.2; }
+
+/* “Local files”是文案而不是数字，不跟指标数字同字号。 */
+.skills-stat-grid.overview .skills-stat strong.mono { font-size: var(--text-lg); }
 
 .skills-stat.warn { border-color: var(--warn-border); background: var(--warn-soft); }
 
@@ -201,18 +210,17 @@
 
 .skills-card-foot .mono:last-child { flex-shrink: 0; color: var(--muted); }
 
+/* 规则说明是页脚注脚，不是一块卡片。 */
 .skills-notes {
   max-width: 820px;
-  padding: 14px 16px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r);
-  background: var(--stripe);
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line-soft);
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.65;
 }
 
-.skills-notes summary { cursor: pointer; color: var(--fg); font-weight: 600; }
+.skills-notes summary { cursor: pointer; color: var(--muted); font-weight: 500; }
 
 .skills-notes p { margin: 10px 0 0; }
 

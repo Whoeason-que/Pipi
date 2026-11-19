@@ -114,13 +114,13 @@ export function SkillsView({
           icon={library ? <IconSkill /> : undefined}
           title={t("skills.storeTitle")}
           subtitle={library ? <span className="mono">{library.storePath}</span> : undefined}
-          actions={library ? (
+          actions={library && library.skills.length > 0 ? (
             <>
               <button
                 type="button"
                 className="btn ghost"
                 onClick={() => void runVerifyAll()}
-                disabled={busy || library.skills.length === 0}
+                disabled={busy}
                 title={t("skills.verifyAllHint")}
               >
                 <IconCheck /> {t("skills.verifyAll")}
