@@ -264,11 +264,11 @@
 /* 预览使用固定双色，切换主题前仍能看见各自的实际配色。 */
 
 .theme-preview {
-  --preview-bg: #10151e;
-  --preview-nav: #0f141c;
-  --preview-rail: #0a0e15;
-  --preview-card: #1a212d;
-  --preview-line: #2f3949;
+  --preview-bg: #0f141b;
+  --preview-nav: #0b0f15;
+  --preview-rail: #090d12;
+  --preview-card: #151a23;
+  --preview-line: #1b212a;
   --preview-accent: #8fa9ff;
   display: flex;
   height: 122px;
@@ -280,8 +280,8 @@
 
 .theme-preview.light {
   --preview-bg: #fbfbfc;
-  --preview-nav: #f7f7f8;
-  --preview-rail: #f0f0f2;
+  --preview-nav: #f7f7f9;
+  --preview-rail: #f1f1f3;
   --preview-card: #ffffff;
   --preview-line: #e2e2e5;
   --preview-accent: #24262b;

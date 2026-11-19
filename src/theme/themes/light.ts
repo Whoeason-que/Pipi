@@ -7,8 +7,8 @@ export const lightTheme: ThemeDefinition = {
   mode: "light",
   preview: {
     bg: "#fbfbfc",
-    nav: "#f7f7f8",
-    rail: "#f0f0f2",
+    nav: "#f7f7f9",
+    rail: "#f1f1f3",
     card: "#ffffff",
     line: "#e2e2e5",
     accent: "#24262b",

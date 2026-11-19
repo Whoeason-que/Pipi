@@ -10,38 +10,41 @@
   --font-mono:
     "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Noto Sans Mono",
     "DejaVu Sans Mono", monospace;
-  --bg: #10151e;
-  --panel: #0d121a;
-  --panel-2: #1a212d;
-  --nav-bg: #0f141c;
-  --rail-bg: #0a0e15;
-  --nav-divider: #222a38;
-  --card: #161d28;
-  --chat-surface: #1b2330;
-  --code-bg: #0b1017;
-  --code-fg: #e9eef7;
-  --inline-code: rgba(148, 170, 210, 0.12);
-  --fg: #e9eef7;
-  --muted: #a8b4c7;
-  --faint: #8a96aa;
-  --line: rgba(160, 178, 210, 0.14);
-  --line-2: rgba(160, 178, 210, 0.26);
-  --line-soft: rgba(160, 178, 210, 0.08);
-  --stripe: rgba(160, 178, 210, 0.04);
-  --hover: rgba(160, 178, 210, 0.075);
-  --hover-2: rgba(160, 178, 210, 0.13);
+  /* 四层表面足够：主区（bg）、外壳（panel）、卡片（card）、抬起的输入/气泡（panel-2）。
+     同一屏不要再区分 8 种只差 1% 明度的深蓝——层级靠留白与一条中性分隔线。 */
+  --bg: #0f141b;
+  --panel: #0b0f15;
+  --panel-2: #1a202a;
+  --nav-bg: #0b0f15;
+  --rail-bg: #090d12;
+  --nav-divider: #1b212a;
+  --card: #151a23;
+  --chat-surface: #151b24;
+  --code-bg: #080c11;
+  --code-fg: #e8ecf2;
+  --inline-code: rgba(255, 255, 255, 0.07);
+  --fg: #e8ecf2;
+  --muted: #a2abba;
+  --faint: #77818f;
+  /* 边框一律中性白，不再给每条线染一层蓝；蓝色只留给交互与状态。 */
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --line-soft: rgba(255, 255, 255, 0.055);
+  --stripe: rgba(255, 255, 255, 0.03);
+  --hover: rgba(255, 255, 255, 0.055);
+  --hover-2: rgba(255, 255, 255, 0.09);
   --accent: #8fa9ff;
-  --accent-text: #b3c6ff;
+  --accent-text: #b7c8ff;
   --on-accent: #101a33;
   --on-danger: #35101c;
-  --accent-soft: rgba(126, 157, 255, 0.14);
-  --accent-border: rgba(140, 166, 255, 0.32);
-  /* 开关开启态固定用蓝：主题的 --accent 可能是灰色，开关需要一眼可辨。 */
-  --switch-on: #4c6ef5;
+  --accent-soft: rgba(143, 169, 255, 0.12);
+  --accent-border: rgba(143, 169, 255, 0.28);
+  /* 开关开启态用强调色，但比正文蓝再实一点，保证「开」一眼可辨。 */
+  --switch-on: #7d97ff;
   /* 会话状态字体色（参考 Git 文件名状态色）：蓝 = 完成且未读，其余复用主题 --ok/--warn/--danger。 */
   --status-running: var(--ok);
   --status-unread-text: #8fb4ff;
-  --primary-bg: #e9eef7;
+  --primary-bg: #e9edf4;
   --primary-fg: #10151e;
   --ok: #7fd2b8;
   --ok-soft: rgba(127, 210, 184, 0.11);
@@ -60,11 +63,11 @@
   --avatar-amber-fg: #e4c18a;
   --avatar-rose: #3b293b;
   --avatar-rose-fg: #dfafd2;
-  --track: rgba(160, 178, 210, 0.1);
-  --bar: rgba(160, 178, 210, 0.4);
-  --shadow: 0 24px 80px rgba(0, 3, 10, 0.48), 0 4px 16px rgba(0, 3, 10, 0.28);
-  --card-shadow: 0 1px 2px rgba(0, 3, 10, 0.24), 0 8px 24px rgba(0, 3, 10, 0.14);
-  --composer-shadow: 0 16px 48px rgba(0, 3, 10, 0.32), 0 2px 8px rgba(0, 3, 10, 0.2);
+  --track: rgba(255, 255, 255, 0.09);
+  --bar: rgba(255, 255, 255, 0.34);
+  --shadow: 0 16px 48px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 16px rgba(0, 0, 0, 0.12);
+  --composer-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.18);
   --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
   /* 结构尺度不随主题改变；所有页面共用同一字号、间距与控件高度。
      字号是六档阶梯：11 注释 / 12 标签 / 14 正文 / 16 小节 / 18 标题 / 22 页面。
@@ -128,29 +131,29 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #fbfbfc;
-  --panel: #f6f6f7;
+  --panel: #f6f6f8;
   --panel-2: #ffffff;
-  --nav-bg: #f7f7f8;
-  --rail-bg: #f0f0f2;
-  --nav-divider: #e7e7ea;
+  --nav-bg: #f7f7f9;
+  --rail-bg: #f1f1f3;
+  --nav-divider: #e6e6e9;
   --card: #ffffff;
-  --chat-surface: #f3f4f6;
+  --chat-surface: #f4f5f7;
   --code-bg: #1e1e1e;
   --code-fg: #ececec;
-  --inline-code: #edeef0;
+  --inline-code: #eeeff2;
   --fg: #1d1f23;
   --muted: #5c626c;
-  --faint: #6e747e;
-  --line: rgba(20, 22, 26, 0.12);
-  --line-2: rgba(20, 22, 26, 0.22);
-  --line-soft: rgba(20, 22, 26, 0.07);
-  --stripe: rgba(20, 22, 26, 0.025);
-  --hover: rgba(20, 22, 26, 0.05);
-  --hover-2: rgba(20, 22, 26, 0.09);
+  --faint: #6f7681;
+  --line: rgba(20, 22, 26, 0.1);
+  --line-2: rgba(20, 22, 26, 0.2);
+  --line-soft: rgba(20, 22, 26, 0.06);
+  --stripe: rgba(20, 22, 26, 0.02);
+  --hover: rgba(20, 22, 26, 0.045);
+  --hover-2: rgba(20, 22, 26, 0.08);
   --accent: #24262b;
   --accent-text: #24262b;
-  --accent-soft: rgba(20, 22, 26, 0.07);
-  --accent-border: rgba(20, 22, 26, 0.2);
+  --accent-soft: rgba(20, 22, 26, 0.055);
+  --accent-border: rgba(20, 22, 26, 0.18);
   --switch-on: #3b5bdb;
   --status-unread-text: #2f5fb3;
   --primary-bg: #24262b;
@@ -175,11 +178,11 @@
   --avatar-rose: #f6eaf3;
   --avatar-rose-fg: #965080;
   --track: rgba(20, 22, 26, 0.1);
-  --bar: rgba(20, 22, 26, 0.35);
+  --bar: rgba(20, 22, 26, 0.32);
   --shadow:
-    0 24px 80px rgba(20, 22, 26, 0.12), 0 4px 14px rgba(20, 22, 26, 0.05);
-  --card-shadow: 0 1px 2px rgba(20, 22, 26, 0.04), 0 8px 24px rgba(20, 22, 26, 0.04);
-  --composer-shadow: 0 16px 40px rgba(20, 22, 26, 0.08), 0 2px 8px rgba(20, 22, 26, 0.04);
+    0 16px 48px rgba(20, 22, 26, 0.1), 0 2px 8px rgba(20, 22, 26, 0.05);
+  --card-shadow: 0 1px 2px rgba(20, 22, 26, 0.05), 0 6px 16px rgba(20, 22, 26, 0.04);
+  --composer-shadow: 0 12px 32px rgba(20, 22, 26, 0.08), 0 2px 6px rgba(20, 22, 26, 0.04);
   --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 

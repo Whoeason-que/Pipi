@@ -394,8 +394,8 @@
   --tile-icon-size: 14px;
   flex-shrink: 0;
   border-radius: var(--r-sm);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--hover);
+  color: var(--fg);
 }
 
 .screen-header-heading {

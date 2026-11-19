@@ -19,9 +19,9 @@
 
 .overview-active {
   padding: 16px 18px 4px;
-  border: 1px solid var(--accent-border);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--accent-soft);
+  background: var(--card);
 }
 
 .overview-active .activity-list::before { opacity: .45; }

@@ -133,8 +133,8 @@
   width: 100%;
   min-height: 2px;
   border-radius: 3px 3px 1px 1px;
-  background: linear-gradient(180deg, var(--accent), var(--accent-border));
-  opacity: .78;
+  background: var(--accent);
+  opacity: .7;
   transition: opacity var(--motion-fast);
 }
 
