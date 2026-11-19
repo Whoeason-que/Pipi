@@ -331,7 +331,9 @@
   color: var(--muted);
   font-size: var(--text-xs);
 }
-.traffic-button {
+/* 发送区三个动作：停止与引导是 ghost 图标，只有发送是实心主按钮。
+   36px 与 .composer-trigger 同高，圆形保留自拨盘按钮的形。 */
+.send-action-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -340,23 +342,20 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: var(--on-accent);
+  background: transparent;
+  color: var(--faint);
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 1px 2px rgba(0, 0, 0, 0.22);
   transition:
-    filter var(--motion-fast),
-    transform var(--motion-fast);
+    color var(--motion-fast),
+    background var(--motion-fast);
 }
-.traffic-button svg { width: 14px; height: 14px; }
-.traffic-button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.traffic-button:not(:disabled):hover { filter: brightness(1.07); transform: translateY(-1px); }
-.traffic-button:not(:disabled):active { transform: translateY(0); filter: brightness(0.98); }
-.traffic-button:disabled { opacity: .3; cursor: not-allowed; }
-.traffic-stop { background: var(--danger); color: var(--on-danger); }
-.traffic-steer { background: var(--warn); }
-.traffic-send { background: var(--ok); }
+.send-action-button svg { width: 16px; height: 16px; }
+.send-action-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.send-action-button:not(:disabled):hover { background: var(--hover); color: var(--fg); }
+.send-action-button.stop:not(:disabled):hover { background: var(--danger-soft); color: var(--danger); }
+.send-action-button:disabled { opacity: .3; cursor: not-allowed; }
+.send-action-button.send { background: var(--primary-bg); color: var(--primary-fg); }
+.send-action-button.send:not(:disabled):hover { background: var(--primary-bg); color: var(--primary-fg); opacity: .9; }
 .send-waiting { position: absolute; right: 0; bottom: calc(100% + 6px); color: var(--muted); background: var(--panel); padding: 4px 8px; border-radius: var(--r-full); font-size: var(--text-xs); white-space: nowrap; }
 /* 定位与碰撞翻转由 Radix Popover 负责，这里只管外观。 */
 /* 表面由 .composer-popover 拥有，这里只管宽度与内部排版。 */

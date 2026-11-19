@@ -14,14 +14,14 @@ interface Props {
   onSend: () => void;
 }
 
-/** Red stops, yellow guides the current run, and green sends or queues. */
+/** Ghost stop/steer and a single filled send action; only send carries the primary color. */
 export default function SendAction({ running, stopping, busy, stopLabel, sendLabel, steerDisabled, sendDisabled, onStop, onSteer, onSend }: Props) {
   const { t } = useI18n();
   const steerLabel = t("chat.steer");
   return <div className="send-action" role="group" aria-label={t("chat.messageActions")}>
     {busy && <span className="send-waiting" role="status">{t("chat.waiting")}</span>}
-    <button type="button" className="traffic-button traffic-stop" disabled={!running || stopping} title={stopLabel} aria-label={stopLabel} onClick={onStop}><IconStop /></button>
-    <button type="button" className="traffic-button traffic-steer" disabled={steerDisabled} title={steerLabel} aria-label={steerLabel} onClick={onSteer}><IconArrowUpRight /></button>
-    <button type="button" className="traffic-button traffic-send" disabled={sendDisabled} title={sendLabel} aria-label={sendLabel} onClick={onSend}><IconSend /></button>
+    <button type="button" className="send-action-button stop" disabled={!running || stopping} title={stopLabel} aria-label={stopLabel} onClick={onStop}><IconStop /></button>
+    <button type="button" className="send-action-button steer" disabled={steerDisabled} title={steerLabel} aria-label={steerLabel} onClick={onSteer}><IconArrowUpRight /></button>
+    <button type="button" className="send-action-button send" disabled={sendDisabled} title={sendLabel} aria-label={sendLabel} onClick={onSend}><IconSend /></button>
   </div>;
 }
