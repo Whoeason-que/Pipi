@@ -6,6 +6,7 @@ import { useCopyFeedback } from "../components/use-copy";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconClose, IconFile } from "../icons";
+import { ChoiceSelect } from "../Select";
 import type { SessionSummaryView } from "../types";
 import { FileGlyph } from "./FileGlyph";
 import { FilePreview, type PreviewSource } from "./FilePreview";
@@ -177,13 +178,19 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
           onReference={mode === "files" ? text => onReference(text, selectedSession) : undefined}
           referenceDisabled={!validTarget || !canReference}
           referenceLabel={validTarget ? selectedSession === null ? t("files.addToNewDraft") : t("files.addToDraft", { title: targetTitle }) : t("files.reselectTarget")}
-          referenceOptions={sessions.length > 0 ? <label className="workspace-reference-target">{t("files.referenceToSession")}
-            <select className="text-input" aria-label={t("files.referenceTarget")} value={JSON.stringify(selectedSession)} onChange={event => setSelectedSession(JSON.parse(event.target.value))}>
-              {!validTarget && <option value={JSON.stringify(selectedSession)}>{t("files.targetUnavailable")}</option>}
-              <option value="null">{t("files.newSessionDraft")}</option>
-              {sessions.map(session => <option key={session.id} value={JSON.stringify(session.id)}>{session.title || session.id}</option>)}
-            </select>
-          </label> : undefined} />}
+          referenceOptions={sessions.length > 0 ? <div className="workspace-reference-target">{t("files.referenceToSession")}
+            <ChoiceSelect
+              value={selectedSession === null ? "null" : selectedSession}
+              ariaLabel={t("files.referenceTarget")}
+              searchable={false}
+              choices={[
+                ...(!validTarget ? [{ value: selectedSession ?? "null", label: t("files.targetUnavailable") }] : []),
+                { value: "null", label: t("files.newSessionDraft") },
+                ...sessions.map(session => ({ value: session.id, label: session.title || session.id })),
+              ]}
+              onChange={(next) => setSelectedSession(next === "null" ? null : next)}
+            />
+          </div> : undefined} />}
     </div>
     <WorkspaceRail controller={rail} mode={mode} workspaceName={target?.name ?? root} root={root}
       selectedPath={path} source={source} changes={changes.value} loading={preview.loading} error={preview.error} />

@@ -170,11 +170,17 @@ export function ProviderForm({ initial, preset, existingIds, onSave, onCancel }:
           <div className="hint mono">{initial ? `id: ${id}` : `id: ${id || "…"}`}</div>
         </div>
         <div className="form-row">
-          <label className="label">{t("settings.apiProtocol")}</label>
-          <select
+          <label className="label" htmlFor="provider-api-protocol">{t("settings.apiProtocol")}</label>
+          <ChoiceSelect
+            id="provider-api-protocol"
             value={apiMode === "auto" ? "auto" : api}
-            onChange={(e) => {
-              const next = e.target.value;
+            choices={[
+              { value: "auto", label: t("settings.apiAuto") },
+              ...(Object.keys(API_LABELS) as ApiKind[]).map((k) => ({ value: k, label: API_LABELS[k] })),
+            ]}
+            searchable={false}
+            ariaLabel={t("settings.apiProtocol")}
+            onChange={(next) => {
               if (next === "auto") {
                 setApiMode("auto");
               } else {
@@ -182,14 +188,7 @@ export function ProviderForm({ initial, preset, existingIds, onSave, onCancel }:
                 setApi(next as ApiKind);
               }
             }}
-          >
-            <option value="auto">{t("settings.apiAuto")}</option>
-            {(Object.keys(API_LABELS) as ApiKind[]).map((k) => (
-              <option key={k} value={k}>
-                {API_LABELS[k]}
-              </option>
-            ))}
-          </select>
+          />
           <div className="hint">
             {apiMode === "auto"
               ? t("settings.apiAutoHint", { api: API_LABELS[api] })
