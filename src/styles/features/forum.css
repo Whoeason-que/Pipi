@@ -28,7 +28,7 @@
   gap: 4px;
   min-width: 0;
   color: var(--fg);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -152,7 +152,7 @@
 
 .forum-post-author-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
-.forum-post-author-name { color: var(--fg); font-size: var(--text-md); font-weight: 600; }
+.forum-post-author-name { color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
 
 .forum-post-actions-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
@@ -273,7 +273,7 @@ textarea.forum-textarea,
   border-radius: var(--r);
   background: var(--stripe);
   color: var(--faint);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 /* ---- 新建主题 ---- */
@@ -328,7 +328,7 @@ textarea.forum-textarea,
   min-height: 380px;
 }
 
-.forum-loading-container { display: grid; place-items: center; min-height: 300px; color: var(--muted); font-size: var(--text-md); }
+.forum-loading-container { display: grid; place-items: center; min-height: 300px; color: var(--muted); font-size: var(--text-sm); }
 
 .forum-loading-text { display: inline-flex; align-items: center; gap: 8px; }
 
@@ -368,7 +368,7 @@ textarea.forum-textarea,
   .forum-scroll-bottom { right: 16px; bottom: calc(18px + var(--safe-bottom)); }
 
   .forum-reply-textarea,
-.forum-textarea { font-size: 16px; }
+.forum-textarea { font-size: var(--text-lg); }
 }
 
 @media (max-width: 640px) {

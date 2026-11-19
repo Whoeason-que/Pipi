@@ -128,7 +128,7 @@
   background: transparent;
   color: inherit;
   font-family: inherit;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   line-height: var(--row-line);
   text-align: left;
   cursor: pointer;

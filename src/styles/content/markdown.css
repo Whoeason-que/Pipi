@@ -1,7 +1,7 @@
 /* Markdown 正文、代码块与语法高亮。 */
 .md {
   font-size: var(--text-body);
-  line-height: 1.78;
+  line-height: 1.7;
   color: var(--fg);
   user-select: text;
   overflow-wrap: anywhere;
@@ -16,7 +16,7 @@
 }
 
 .md p {
-  margin: 11px 0;
+  margin: 12px 0;
 }
 
 .md h1,
@@ -25,26 +25,26 @@
 .md h4,
 .md h5,
 .md h6 {
-  margin: 26px 0 10px;
-  font-weight: 620;
-  letter-spacing: -0.015em;
-  line-height: 1.4;
+  margin: 24px 0 8px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
   color: var(--fg);
 }
 
 .md h1 {
-  font-size: 20px;
+  font-size: var(--text-2xl);
 }
 
 .md h2 {
-  font-size: 17px;
+  font-size: var(--text-xl);
 }
 
 .md h3,
 .md h4,
 .md h5,
 .md h6 {
-  font-size: 14.5px;
+  font-size: var(--text-lg);
 }
 
 .md ul,
@@ -75,7 +75,7 @@
   font-family: var(--font-mono);
   font-size: 0.85em;
   background: var(--inline-code);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   padding: 0.1em 0.35em;
   font-weight: 500;
 }
@@ -103,8 +103,8 @@
 
 .codeblock-lang {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
   color: #9aa0a8;
 }
 
@@ -138,7 +138,7 @@
   background: none;
   border: none;
   padding: 0;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   line-height: 1.65;
   color: #ececec;
 }
@@ -159,7 +159,7 @@
   max-width: 100%;
   border: 1px solid var(--line-soft);
   border-radius: var(--r);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   display: block;
   overflow-x: auto;
 }

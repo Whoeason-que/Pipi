@@ -16,7 +16,8 @@
   scroll-padding-bottom: calc(var(--composer-height, 160px) + var(--space-5));
 }
 
-/* 会话内容列：铺满聊天区（不设最大宽度），Agent 靠左、用户靠右。 */
+/* 会话内容列：固定阅读宽度并居中，Agent 靠左、用户靠右。
+   --prose-width 是中文约 50 字/行、拉丁约 90 字/行的折中。 */
 
 .connecting-row .row-inner {
   flex-direction: row;
@@ -51,11 +52,13 @@
 
 .row {
   display: flex;
+  justify-content: center;
   padding: 18px var(--space-6);
 }
 
 .row-inner {
   width: 100%;
+  max-width: var(--prose-width);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -81,8 +84,8 @@
 }
 
 .user-text {
-  font-size: 13.5px;
-  line-height: 1.75;
+  font-size: var(--text-body);
+  line-height: 1.7;
   color: var(--fg);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -138,7 +141,7 @@
 
 .row-meta .time {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--text-xs);
 }
 
 .row-meta .icon-btn {
@@ -159,8 +162,8 @@
 
 .chat-welcome {
   color: var(--muted);
-  line-height: 1.9;
-  font-size: var(--text-md);
+  line-height: 1.7;
+  font-size: var(--text-body);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -248,16 +251,16 @@
 .chat-welcome h2 {
   color: var(--fg);
   margin: 12px 0 8px;
-  font-size: clamp(26px, 2.6vw, 32px);
-  font-weight: 560;
-  letter-spacing: -0.8px;
+  font-size: var(--text-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .chat-welcome p {
   max-width: 48ch;
-  font-size: var(--text-md);
+  font-size: var(--text-body);
   color: var(--faint);
-  line-height: 1.85;
+  line-height: 1.7;
 }
 
 .copy-btn {
@@ -345,7 +348,7 @@
 
   .chat-welcome {
     padding: 60px 16px 20px;
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
     padding-top: 65px;
   }
 
@@ -354,7 +357,7 @@
   }
 
   .chat-welcome h2 {
-    font-size: 24px;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -406,7 +409,7 @@
 }
 
 .chat-aborted-text {
-  font-weight: 450;
+  font-weight: 400;
 }
 
 /* 结构化错误卡片 */
@@ -422,7 +425,7 @@
   border: 1px solid var(--error-border);
   background: var(--error-bg);
   color: var(--fg);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -557,7 +560,7 @@
 
 .chat-error-title {
   font-weight: 600;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   color: var(--fg);
 }
 
@@ -668,7 +671,7 @@
 .chat-send-uncertain {
   padding: 8px 16px;
   color: var(--warn);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -678,7 +681,7 @@
   gap: 12px;
   padding: 8px 16px;
   color: var(--warn);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -841,7 +844,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: pre-line;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.45;
 }

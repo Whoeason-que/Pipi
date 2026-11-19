@@ -76,7 +76,7 @@
   outline: 0;
   background: transparent;
   color: var(--fg);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
@@ -244,7 +244,7 @@
 }
 
 .palette-item b {
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 

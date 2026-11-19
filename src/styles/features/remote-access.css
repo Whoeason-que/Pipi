@@ -25,14 +25,14 @@
 }
 
 .wordmark-lg {
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: 0.3px;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  
 }
 
 .login-desc {
   margin-top: 8px;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   color: var(--muted);
   line-height: 1.7;
 }
@@ -59,7 +59,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   color: var(--fg);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   padding: 9px 36px 9px 11px;
   outline: 0;
   transition: border-color var(--motion-fast);
@@ -114,7 +114,7 @@
 
 .remote-config { display: flex; flex-direction: column; gap: 16px; }
 
-.remote-checkbox { display: flex; align-items: center; gap: 10px; font-size: var(--text-md); }
+.remote-checkbox { display: flex; align-items: center; gap: 10px; font-size: var(--text-sm); }
 
 .remote-checkbox input { width: 15px; height: 15px; accent-color: var(--accent); }
 
@@ -124,6 +124,6 @@
 
 .remote-rotate-confirm { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); }
 
-.remote-rotate-confirm p { margin: 0; font-size: var(--text-md); }
+.remote-rotate-confirm p { margin: 0; font-size: var(--text-sm); }
 
-.remote-error { color: var(--danger); overflow-wrap: anywhere; font-size: var(--text-md); }
+.remote-error { color: var(--danger); overflow-wrap: anywhere; font-size: var(--text-sm); }

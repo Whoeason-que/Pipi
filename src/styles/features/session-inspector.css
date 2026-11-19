@@ -23,7 +23,7 @@
   flex: 1;
   padding: 0 var(--space-1);
   font-family: inherit;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
 }
 
 .ipanels {
@@ -50,7 +50,7 @@
 .ip h4 {
   font-size: var(--text-sm);
   color: var(--muted);
-  font-weight: 550;
+  font-weight: 600;
   margin-bottom: 14px;
   display: flex;
   align-items: center;
@@ -111,7 +111,7 @@
 .state-context-percent {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -128,10 +128,10 @@
 .state-context-value strong {
   color: var(--fg);
   font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 550;
+  font-size: var(--text-2xl);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.01em;
 }
 
 .state-context-value span {
@@ -200,8 +200,8 @@
   margin-top: auto;
   color: var(--fg);
   font-family: var(--font-mono);
-  font-size: 20px;
-  font-weight: 550;
+  font-size: var(--text-2xl);
+  font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -301,7 +301,7 @@
 .state-field-label {
   color: var(--faint);
   font-size: var(--text-xs);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
 }
 
 .state-field-value {
@@ -359,8 +359,8 @@
 .state-cache-head strong {
   color: var(--fg);
   font-family: var(--font-mono);
-  font-size: var(--text-md);
-  font-weight: 550;
+  font-size: var(--text-sm);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -407,10 +407,10 @@
 .state-stat-value {
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: 22px;
-  font-weight: 550;
+  font-size: var(--text-2xl);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
@@ -660,7 +660,7 @@
 .subagent-run-title {
   color: var(--fg);
   font-size: var(--text-sm);
-  font-weight: 550;
+  font-weight: 600;
 }
 
 /* 布局与排版由 .meta-row 拥有。 */
@@ -714,9 +714,9 @@
 
 .subagent-entry-role {
   color: var(--faint);
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
 }
 
 .subagent-entry.user .subagent-entry-role { color: var(--accent-text); }

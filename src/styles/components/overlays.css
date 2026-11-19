@@ -10,7 +10,7 @@
   background: var(--danger-soft);
   border-bottom: 1px solid var(--danger-border);
   color: var(--danger);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   flex-shrink: 0;
 }
 
@@ -60,7 +60,7 @@
 }
 
 .confirm-message {
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   line-height: 1.7;
   color: var(--fg);
 }
@@ -101,7 +101,7 @@
 
 .modal-header h2 {
   font-size: var(--text-body);
-  font-weight: 650;
+  font-weight: 600;
   flex: 1;
 }
 
@@ -189,7 +189,7 @@
 }
 
 .scope-menu-title {
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 500;
   color: var(--fg);
 }
@@ -285,7 +285,7 @@
   min-height: var(--control-sm);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--r-sm);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -300,7 +300,7 @@
 }
 
 @media (max-width: 860px) {
-  .quick-picker-input input { font-size: 16px; }
+  .quick-picker-input input { font-size: var(--text-lg); }
 }
 
 @media (hover: none) and (pointer: coarse) {

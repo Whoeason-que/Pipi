@@ -30,7 +30,7 @@
   gap: 16px;
   padding: 10px 20px;
   border-top: 1px solid var(--line-soft);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   align-items: start;
 }
 
@@ -121,7 +121,7 @@
   color: var(--warn);
   background: var(--warn-soft);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--text-xs);
 }
 
 /* Agent 工作台设置栏：宽屏常驻，沿用会话检查器的拖宽与抽屉外壳。 */
@@ -171,7 +171,7 @@
   gap: 8px;
   min-width: 0;
   font-size: var(--text-body);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .agent-settings-title > .mono {
@@ -259,7 +259,7 @@
 @media (max-width: 860px) {
   .agent-settings-panel input:not([type="checkbox"]):not([type="radio"]),
 .agent-settings-panel textarea {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 
   .drow {
