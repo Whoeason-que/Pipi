@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useDialogFocus } from "../components/use-dialog-focus";
+import { Dialog } from "radix-ui";
 import { formatRuntimeError } from "../chat-runtime";
 import { invoke } from "../platform";
 import { useI18n } from "../i18n";
@@ -17,13 +16,12 @@ export function MarkdownImage({ src = "", alt = "", agent }: { src?: string; alt
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<ImageState | null>(null);
   const [open, setOpen] = useState(false);
-  const dialog = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const identity = JSON.stringify([agent?.name, agent?.workspace, path, revision]);
   const current = state?.identity === identity ? state : null;
   const url = current?.url ?? "";
   const error = !path ? t("chat.imageUnsupported") : !agent ? t("chat.imageNoAgent") : current?.error ?? "";
   const name = path?.split(/[\\/]/).pop() || alt || t("chat.image");
-  useDialogFocus(dialog, () => setOpen(false), open && !!url && !error);
 
   useEffect(() => {
     setOpen(false);
@@ -51,7 +49,7 @@ export function MarkdownImage({ src = "", alt = "", agent }: { src?: string; alt
 
   return <span className="chat-image">
     {url && !error ? <>
-      <button type="button" className="chat-image-button" onClick={() => setOpen(true)} aria-label={`${t("chat.imageEnlarge")}：${alt || name}`}>
+      <button ref={trigger} type="button" className="chat-image-button" onClick={() => setOpen(true)} aria-label={`${t("chat.imageEnlarge")}：${alt || name}`}>
         <img src={url} alt={alt || name} loading="lazy" onError={imageError} />
       </button>
       <span className="chat-image-caption">
@@ -62,17 +60,26 @@ export function MarkdownImage({ src = "", alt = "", agent }: { src?: string; alt
       <span>{error ? `${alt || name}：${error}` : t("chat.imageLoading")}</span>
       {error && path && agent && <button type="button" className="btn small ghost" onClick={() => setRevision(value => value + 1)}>{t("common.retry")}</button>}
     </span>}
-    {open && url && !error && createPortal(
-      <div className="chat-image-backdrop" onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <div className="chat-image-dialog" role="dialog" aria-modal="true" aria-label={alt || name} ref={dialog} tabIndex={-1}>
-          <div className="chat-image-caption">
-            <span title={path ?? undefined}>{name}</span>
-            <a href={url} download={name} tabIndex={0}>{t("chat.imageDownload")}</a>
-            <button type="button" className="btn small" onClick={() => setOpen(false)}>{t("common.close")}</button>
-          </div>
-          <img src={url} alt={alt || name} onError={imageError} />
-        </div>
-      </div>, document.body,
-    )}
+    <Dialog.Root open={open && !!url && !error} onOpenChange={(next) => { if (!next) setOpen(false); }}>
+      <Dialog.Portal>
+        {/* Content 嵌在 Overlay 内：`.chat-image-backdrop` 是既有的 flex 居中层。 */}
+        <Dialog.Overlay className="chat-image-backdrop">
+          <Dialog.Content
+            className="chat-image-dialog"
+            aria-modal="true"
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => { event.preventDefault(); trigger.current?.focus(); }}
+          >
+            <Dialog.Title className="sr-only">{alt || name}</Dialog.Title>
+            <div className="chat-image-caption">
+              <span title={path ?? undefined}>{name}</span>
+              <a href={url} download={name} tabIndex={0}>{t("chat.imageDownload")}</a>
+              <button type="button" className="btn small" onClick={() => setOpen(false)}>{t("common.close")}</button>
+            </div>
+            <img src={url} alt={alt || name} onError={imageError} />
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Portal>
+    </Dialog.Root>
   </span>;
 }

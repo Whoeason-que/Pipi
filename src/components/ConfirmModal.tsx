@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Dialog } from "radix-ui";
 import { useI18n } from "../i18n";
 import { IconClose } from "../icons";
+import { useDialogReturnFocus } from "./use-dialog-focus";
 
 /**
  * 删除确认框。焦点陷阱、背景 inert、滚动锁与 Escape/点外关闭由 Radix Dialog
@@ -22,13 +23,7 @@ export default function ConfirmModal({
 }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
-  // 没有 Dialog.Trigger 时 Radix 不会自动把焦点还给打开它的按钮；在首次渲染
-  // （Radix 把焦点移进弹窗之前）记下当时的 activeElement，关闭时还回去。
-  const [returnFocus] = useState<HTMLElement | null>(() =>
-    typeof document !== "undefined" && document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null,
-  );
+  const returnFocus = useDialogReturnFocus();
   const closeBlocked = (event: Event) => {
     if (busy) event.preventDefault();
   };
@@ -47,10 +42,7 @@ export default function ConfirmModal({
           onEscapeKeyDown={closeBlocked}
           onPointerDownOutside={closeBlocked}
           onInteractOutside={closeBlocked}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (returnFocus?.isConnected) returnFocus.focus();
-          }}
+          onCloseAutoFocus={returnFocus}
         >
           <div className="modal-header">
             <Dialog.Title>{title}</Dialog.Title>

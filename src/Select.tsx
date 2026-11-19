@@ -34,7 +34,12 @@ interface ChoiceProps {
   searchable?: boolean;
 }
 
-const PORTAL_STYLES = { menuPortal: (base: Record<string, unknown>) => ({ ...base, zIndex: 80 }) };
+// Radix 的模态 Dialog 会给 body 设 pointer-events: none（只在自己的 Content 上恢复），
+// 菜单挂到 body 后必须显式恢复，否则选项点不到。点选项不算「点弹窗外」由弹窗的
+// onInteractOutside 放行。
+const PORTAL_STYLES = {
+  menuPortal: (base: Record<string, unknown>) => ({ ...base, zIndex: 80, pointerEvents: "auto" as const }),
+};
 
 function currentOption(value: string, options: Choice[]): Choice | null {
   if (!value) return null;

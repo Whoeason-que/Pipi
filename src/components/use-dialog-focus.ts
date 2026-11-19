@@ -1,9 +1,11 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 /**
  * 手写模态的焦点陷阱：Tab 在弹窗内循环、Escape 关闭、卸载时把焦点还给
  * 打开它的元素。`escapeGuard` 用于让内层控件先吃掉 Escape（例如 focus 还在
  * react-select 的菜单里时，这一下只该关菜单）。
+ *
+ * Radix Dialog 负责自己的焦点陷阱；弹窗组件只需要 `useDialogReturnFocus`。
  */
 export function useDialogFocus(
   ref: RefObject<HTMLElement | null>,
@@ -60,4 +62,21 @@ export function useDialogFocus(
       if (released && previous?.isConnected) previous.focus();
     };
   }, [ref, active]);
+}
+
+/**
+ * Radix Dialog 在弹窗外点击/按 Escape 关闭后不保证把焦点还给触发它的元素
+ * （没有 Dialog.Trigger 时尤其明显）。弹窗在挂载那一刻记下 opener，关闭时还给它；
+ * 挂在 `onCloseAutoFocus` 上使用。
+ */
+export function useDialogReturnFocus(): (event: Event) => void {
+  const [opener] = useState<HTMLElement | null>(() =>
+    typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
+  return useCallback((event: Event) => {
+    event.preventDefault();
+    if (opener?.isConnected) opener.focus();
+  }, [opener]);
 }
