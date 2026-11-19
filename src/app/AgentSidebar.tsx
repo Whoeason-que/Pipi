@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconChevronRight, IconEye, IconPlus } from "../icons";
 import ActionMenu from "../components/ActionMenu";
 import AgentAvatar from "../components/AgentAvatar";
@@ -63,11 +63,19 @@ export interface AgentSidebarProps {
 
 export default function AgentSidebar(props: AgentSidebarProps) {
   const { t } = useI18n();
-  const [collapsedAgents, setCollapsedAgents] = useState<Set<string>>(
-    () => new Set(),
+  // 默认只展开当前 Agent：全部展开时一屏只剩截断的会话标题。
+  // 记“已展开”而不是“已折叠”，Agent 列表异步到达时也不会全部弹开。
+  const [expandedAgents, setExpandedAgents] = useState<Set<string>>(
+    () => new Set(props.selected ? [props.selected] : []),
   );
+  // 从概览/最近活动跳到另一个 Agent 的会话时，左栏要跟着展开那一段。
+  useEffect(() => {
+    const active = props.selected;
+    if (!active) return;
+    setExpandedAgents(previous => previous.has(active) ? previous : new Set(previous).add(active));
+  }, [props.selected]);
   const toggleAgent = (name: string) => {
-    setCollapsedAgents((previous) => {
+    setExpandedAgents((previous) => {
       const next = new Set(previous);
       if (next.has(name)) next.delete(name);
       else next.add(name);
@@ -85,7 +93,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
       archivedIds,
       props.showArchived,
     );
-    const expanded = !collapsedAgents.has(agent.name);
+    const expanded = expandedAgents.has(agent.name);
     const statuses = sessions.map((session) =>
       props.sessionStatus(agent.name, session.id),
     );
