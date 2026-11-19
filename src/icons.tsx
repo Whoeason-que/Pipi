@@ -31,7 +31,6 @@ function IconBase({
   );
 }
 
-/** 返回（顶栏 / 详情页） */
 export function IconBack() {
   return (
     <IconBase>
@@ -40,7 +39,6 @@ export function IconBack() {
   );
 }
 
-/** 前进（内置浏览器） */
 export function IconForward() {
   return (
     <IconBase>
@@ -49,7 +47,6 @@ export function IconForward() {
   );
 }
 
-/** 地球（内置浏览器 / 地址） */
 export function IconGlobe() {
   return (
     <IconBase>
@@ -59,7 +56,6 @@ export function IconGlobe() {
   );
 }
 
-/** 前往（地址栏提交） */
 export function IconArrowRight() {
   return (
     <IconBase>
@@ -82,7 +78,6 @@ export function IconChevronRight({
   );
 }
 
-/** 下拉展开箭头（工作区 pill / 选择器） */
 export function IconChevronDown() {
   return (
     <IconBase>
@@ -91,7 +86,6 @@ export function IconChevronDown() {
   );
 }
 
-/** 关闭（错误条 / 弹窗） */
 export function IconClose() {
   return (
     <IconBase>
@@ -135,7 +129,6 @@ export function IconPanel() {
   );
 }
 
-/** 右侧面板开关（信息/引用/上下文） */
 export function IconPanelRight() {
   return (
     <IconBase>
@@ -161,7 +154,6 @@ export function IconFolder() {
   );
 }
 
-/** 文件（预览标题、文件树） */
 export function IconFile() {
   return (
     <IconBase>
@@ -171,7 +163,6 @@ export function IconFile() {
   );
 }
 
-/** 显示隐藏文件（睁眼） */
 export function IconEye() {
   return (
     <IconBase>
@@ -181,7 +172,6 @@ export function IconEye() {
   );
 }
 
-/** 文件树展开箭头 */
 export function IconCaret({ expanded = false }: { expanded?: boolean } = {}) {
   return (
     <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
@@ -201,7 +191,6 @@ export function IconMessage() {
   );
 }
 
-/** 设置 */
 export function IconGear() {
   return (
     <IconBase>
@@ -211,7 +200,6 @@ export function IconGear() {
   );
 }
 
-/** Agent（左栏分区：普通 Agent） */
 export function IconAgent() {
   return (
     <IconBase>
@@ -223,7 +211,6 @@ export function IconAgent() {
   );
 }
 
-/** Subagent（左栏分区：Agent 组合工具创建的 child） */
 export function IconSubagent() {
   return (
     <IconBase>
@@ -235,7 +222,6 @@ export function IconSubagent() {
   );
 }
 
-/** 自动化（触发器 → 步骤链） */
 export function IconWorkflow() {
   return (
     <IconBase>
@@ -248,7 +234,6 @@ export function IconWorkflow() {
   );
 }
 
-/** 运行（自动化 / 手动触发） */
 export function IconPlay({ size = 14 }: { size?: number } = {}) {
   return (
     <IconBase size={size}>
@@ -257,8 +242,6 @@ export function IconPlay({ size = 14 }: { size?: number } = {}) {
   );
 }
 
-/** 搜索（搜索分区 / 输入框内放大镜） */
-/** 论坛（对话气泡） */
 export function IconForum() {
   return (
     <IconBase>
@@ -276,7 +259,6 @@ export function IconSearch() {
   );
 }
 
-/** 新建（Agent / 会话） */
 export function IconPlus() {
   return (
     <IconBase>
@@ -285,7 +267,6 @@ export function IconPlus() {
   );
 }
 
-/** 清空（终端缓冲 / 列表） */
 export function IconEraser() {
   return (
     <IconBase>
@@ -296,7 +277,6 @@ export function IconEraser() {
   );
 }
 
-/** 分叉会话 */
 export function IconFork() {
   return (
     <IconBase>
@@ -307,7 +287,6 @@ export function IconFork() {
   );
 }
 
-/** 检查器（右侧详情面板） */
 export function IconGrid() {
   return (
     <IconBase>
@@ -317,7 +296,6 @@ export function IconGrid() {
   );
 }
 
-/** 发送（composer 主按钮） */
 export function IconSend() {
   return (
     <IconBase size={13}>
@@ -326,7 +304,6 @@ export function IconSend() {
   );
 }
 
-/** 停止（运行中） */
 export function IconStop({ size = 11 }: { size?: number } = {}) {
   return (
     <IconBase size={size}>
@@ -335,7 +312,6 @@ export function IconStop({ size = 11 }: { size?: number } = {}) {
   );
 }
 
-/** 复制（消息操作） */
 export function IconCopy() {
   return (
     <IconBase size={13}>
@@ -345,7 +321,6 @@ export function IconCopy() {
   );
 }
 
-/** 已复制（消息操作的瞬时反馈） */
 export function IconCheck() {
   return (
     <IconBase size={13}>
@@ -354,7 +329,6 @@ export function IconCheck() {
   );
 }
 
-/** 技能（能力包火花） */
 export function IconSkill() {
   return (
     <IconBase>
@@ -364,7 +338,6 @@ export function IconSkill() {
   );
 }
 
-/** MCP / 服务器（两层机架） */
 export function IconServer() {
   return (
     <IconBase>
@@ -375,7 +348,6 @@ export function IconServer() {
   );
 }
 
-/** 统计 / 用量趋势 */
 export function IconChart() {
   return (
     <IconBase>
@@ -384,7 +356,6 @@ export function IconChart() {
   );
 }
 
-/** 刷新 / 重新读取 */
 export function IconRefresh() {
   return (
     <IconBase>
@@ -396,7 +367,6 @@ export function IconRefresh() {
   );
 }
 
-/** 安装（装入全局技能 store） */
 export function IconDownload() {
   return (
     <IconBase>
@@ -407,7 +377,6 @@ export function IconDownload() {
   );
 }
 
-/** 警告三角形（通用错误） */
 export function IconAlertTriangle({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -418,7 +387,6 @@ export function IconAlertTriangle({ size }: { size?: number }) {
   );
 }
 
-/** 钥匙（认证 / API Key 异常） */
 export function IconKey({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -428,7 +396,6 @@ export function IconKey({ size }: { size?: number }) {
   );
 }
 
-/** 时钟（速率限制 / 频次耗尽） */
 export function IconClock({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -438,7 +405,6 @@ export function IconClock({ size }: { size?: number }) {
   );
 }
 
-/** 断网 / 连接中断 */
 export function IconWifiOff({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -453,7 +419,6 @@ export function IconWifiOff({ size }: { size?: number }) {
   );
 }
 
-/** 图层 / 上下文窗口 */
 export function IconLayers({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -464,7 +429,6 @@ export function IconLayers({ size }: { size?: number }) {
   );
 }
 
-/** 盾牌（权限 / 沙箱） */
 export function IconShield({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -473,7 +437,6 @@ export function IconShield({ size }: { size?: number }) {
   );
 }
 
-/** 盾牌告警（沙箱拒绝 / 完全访问） */
 export function IconShieldAlert({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -484,7 +447,6 @@ export function IconShieldAlert({ size }: { size?: number }) {
   );
 }
 
-/** 协议切换 / 双向循环 */
 export function IconArrowRepeat({ size }: { size?: number }) {
   return (
     <IconBase size={size}>
@@ -496,12 +458,10 @@ export function IconArrowRepeat({ size }: { size?: number }) {
   );
 }
 
-/** 工作区源码管理 */
 export function IconGit() {
   return <IconBase><circle cx="6" cy="5" r="3" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="19" r="3" /><path d="M6 8v8m12-7c0 5-12 1-12 7" /></IconBase>;
 }
 
-/** 用户终端（导航栏、终端面板）。 */
 export function IconTerminal() {
   return <IconBase><path d="m4 7 4 4-4 4" /><path d="M12 15h8" /></IconBase>;
 }
@@ -525,7 +485,6 @@ export function IconCollapseAll({ size = 14 }: { size?: number } = {}) {
   );
 }
 
-/** 用户 / 人类 */
 export function IconUser({ size }: { size?: number } = {}) {
   return (
     <IconBase size={size}>
@@ -535,7 +494,6 @@ export function IconUser({ size }: { size?: number } = {}) {
   );
 }
 
-/** 锁定（已关闭） */
 export function IconLock({ size }: { size?: number } = {}) {
   return (
     <IconBase size={size}>

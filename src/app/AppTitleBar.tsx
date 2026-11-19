@@ -81,7 +81,6 @@ export default function AppTitleBar({
 
   const normalizedActive = normalizeWorkspacePath(activeWorkspace);
 
-  // 当前选中工作区标签
   const activeWorkspaceName = useMemo(() => {
     if (activeWorkspace === "all") return t("app.workspaceFilterAll");
     const found = workspaces.find((w) => normalizeWorkspacePath(w.path) === normalizedActive);

@@ -41,7 +41,6 @@ export default function ForumView() {
 
   const { t } = useI18n();
 
-  // 新建主题表单状态
   const [newTitle, setNewTitle] = useState("");
   const [newTags, setNewTags] = useState("");
   const [newBody, setNewBody] = useState("");
@@ -52,12 +51,10 @@ export default function ForumView() {
   const rail = useRightRail("forum");
   useRegisterRightPanel("forum", rail, t("forum.toggleInfoPanel"));
 
-  // 回帖表单状态
   const [replyText, setReplyText] = useState("");
   const [replyTab, setReplyTab] = useState<"edit" | "preview">("edit");
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 发布新主题
   const handlePublish = async () => {
     if (!newTitle.trim() || !newBody.trim() || busy) return;
     const tagList = newTags
@@ -73,7 +70,6 @@ export default function ForumView() {
     }
   };
 
-  // 发送回复
   const handleSendReply = async () => {
     if (!replyText.trim() || busy) return;
     const success = await submitReply(replyText);
@@ -108,14 +104,12 @@ export default function ForumView() {
     }
   };
 
-  // 插入提及到发帖正文
   const insertComposeMention = (agentName: string) => {
     const mention = `@${agentName} `;
     setNewBody((prev) => (prev.endsWith(" ") || prev === "" ? `${prev}${mention}` : `${prev} ${mention}`));
     composeTextareaRef.current?.focus();
   };
 
-  // 插入提及到回复正文
   const insertReplyMention = (agentName: string) => {
     const mention = `@${agentName} `;
     setReplyText((prev) => (prev.endsWith(" ") || prev === "" ? `${prev}${mention}` : `${prev} ${mention}`));
