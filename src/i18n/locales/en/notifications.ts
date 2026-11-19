@@ -1,7 +1,7 @@
 export const notifications = {
   thisDevice: "This device",
   desktopHint: "Receive system notifications while the window is in the background.",
-  webHint: "iPhone requires iOS 16.4 or later: open over HTTPS, add to Home Screen, then launch from its icon and enable notifications. Keep the Pipi host running and online.",
+  webHint: "On iPhone (iOS 16.4+): open over HTTPS, add to Home Screen, launch from its icon, then enable notifications. Keep the host running.",
   desktopEnabled: "Enable desktop notifications",
   backgroundOnly: "Notify when the window is unfocused or hidden.",
   subscribed: "This device is subscribed",
@@ -12,9 +12,9 @@ export const notifications = {
   reconnect: "Reconnect notifications",
   disable: "Disable notifications on this device",
   test: "Send test notification",
-  testSent: "Test notification submitted. Check system notifications; delivery depends on notification and Focus settings.",
+  testSent: "Test submitted. Check system notifications; Focus may suppress it.",
   categories: "Notification types (all subscribed devices)",
   completed: "Reply completed",
   failed: "Run failed",
-  privacy: "Notifications include only the Agent name and status, without conversation text, commands or secrets. Web Push is encrypted through the browser push service.",
+  privacy: "Notifications include only the Agent name and status—never conversation text or secrets. Web Push is encrypted by the browser.",
 };

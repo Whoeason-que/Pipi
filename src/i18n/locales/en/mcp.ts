@@ -43,7 +43,7 @@ export const mcp = {
   testNoError: "The server returned no error details.",
   reset: "Discard changes",
   saving: "Saving…",
-  saveNote: "Startup failures and timeouts are reported by Test connection; agent.toml requirement checks run only when a turn starts.",
+  saveNote: "Test connection reports startup failures and timeouts; agent.toml checks run when a turn starts.",
   fields: {
     agent: "Agent",
     agentHint: "MCP servers are declared per Agent; every session of that Agent shares them.",

@@ -74,7 +74,7 @@ export const inspector = {
   unpin: "Unpin",
   entryGone: "This entry is no longer in the current session.",
   notebookEmpty:
-    "No notebook for this session yet. Once the Agent starts a multi-step task, plans and walkthroughs appear here.",
+    "No notebook yet; plans and walkthroughs appear once the Agent starts a multi-step task.",
   planProgress: "Plan progress",
 
   cacheHit: "Cache hit",
@@ -104,7 +104,7 @@ export const inspector = {
   newSession: "(new session)",
   context: "Context",
   compactHint:
-    "Summarize the current session now (skips the threshold; uses the same fork/archive settings as automatic compaction)",
+    "Summarize now; skips the threshold and uses the same fork settings.",
   compacting: "Compacting…",
   compactNow: "Summarize",
   agentCompact: "Compact",

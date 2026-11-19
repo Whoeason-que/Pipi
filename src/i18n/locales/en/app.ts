@@ -125,9 +125,8 @@ export const app = {
   useCustomModelId: "Use custom model ID: {input}",
   modelProtocolHint: "This model uses the {api} protocol (per the catalog).",
 
-  // 思考程度
   reasoningEffort: "Reasoning effort",
-  reasoningHint: "Higher effort can take longer and use more tokens. Available levels depend on the model and provider; default leaves the choice to the model.",
+  reasoningHint: "Higher effort costs more tokens; available levels depend on the model.",
   reasoning: {
     default: "Model default",
     none: "Off",

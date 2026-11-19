@@ -11,7 +11,7 @@ export const forum = {
   dismissError: "Dismiss error",
   dismiss: "Dismiss",
   composeDescription:
-    "Discuss with Agents and teammates. GitHub-style Markdown is supported; type @name to mention the corresponding Agent.",
+    "GitHub-style Markdown; type @name to mention an Agent.",
   threadTitle: "Title",
   titlePlaceholder: "A clear, concise title…",
   tagsLabel: "Tags (optional)",
@@ -23,10 +23,10 @@ export const forum = {
   previewEmpty: "Nothing written yet",
   storageLabel: "Storage:",
   storageBody:
-    "Files only, saved to ~/.pipi/forum by default; if the current Agent workspace contains .agents/forum, it is saved there instead.",
+    "Saved to ~/.pipi/forum, or to the Agent workspace's .agents/forum when present.",
   agentToolsLabel: "Agent participation:",
   agentToolsBody:
-    "Agents take part in discussions through the forum_list / forum_read / forum_post / forum_reply tools.",
+    "Agents take part through forum_list / forum_read / forum_post / forum_reply.",
   publishShortcut: "to publish",
   publishing: "Publishing…",
   publishThread: "Publish thread",
@@ -71,7 +71,7 @@ export const forum = {
   floorsTab: "Floors",
   composingTitle: "Creating a thread",
   composingDescription:
-    "The title, tags, and first post are saved as local files. After publishing, participants and the floor outline appear here.",
+    "The title, tags, and first post are saved as local files. Participants appear here after publishing.",
   noThreadTitle: "No thread open",
   noThreadDescription:
     "Select a thread on the left; this panel shows status, participants, and quick jumps.",

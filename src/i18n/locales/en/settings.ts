@@ -48,13 +48,13 @@ export const settings = {
   searchProviders: "Search providers (name / id)…",
   anthropicProtocol: "Anthropic protocol",
   alreadyAdded: "Added",
-  presetNote: "{count} providers · source {source}; presets only fill the endpoint, protocol and environment variable name. You always supply the key (environment variable first, then plaintext).",
+  presetNote: "{count} providers · {source}. Presets fill endpoint and protocol; you supply the key (env var first, then plaintext).",
 
   name: "Name",
   namePlaceholder: "e.g. DeepSeek",
   apiProtocol: "API protocol",
   apiAuto: "Auto (follow catalog, recommended)",
-  apiAutoHint: "Auto: chooses the protocol per model (some gateways use different protocols per model); falls back to {api} when the catalog is unavailable.",
+  apiAutoHint: "Chooses the protocol per model; falls back to {api} when the catalog is unavailable.",
   apiManualHint: "Pinned to {api}: the system never rewrites it or switches protocols to recover.",
   envKey: "Key environment variable (recommended)",
   apiKeyPlain: "API key (plaintext, stored locally at your own risk)",
@@ -77,7 +77,7 @@ export const settings = {
   milliseconds: "ms",
   baseDelayHint: "After the nth failure, wait initial backoff × 2ⁿ⁻¹ (with jitter).",
   maxDelay: "Backoff cap",
-  maxDelayHint: "Give up when the server asks to wait longer (no silent waiting); no-progress timeouts retry at most once more.",
+  maxDelayHint: "Stop when the server asks to wait longer; no-progress timeouts retry once.",
 
   remoteCredentials: "Remote access credentials",
   webAccessProtection: "Web access protection",
@@ -114,7 +114,7 @@ export const settings = {
   fileIconTheme: "File icon theme",
   pipiDefault: "Pipi default",
   unavailableTheme: "Unavailable theme",
-  fileIconThemeHint: "Uses file icon themes installed in VS Code on the Pipi host. Seti is selected by default when available; install other themes in VS Code and refresh this list.",
+  fileIconThemeHint: "Uses VS Code icon themes on the Pipi host; refresh after installing one.",
 
   chineseSimplified: "Chinese, Simplified",
   english: "English",

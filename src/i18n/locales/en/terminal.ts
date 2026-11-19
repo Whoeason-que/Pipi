@@ -17,6 +17,6 @@ export const terminal = {
   railNameLabel: "Name",
   railPathLabel: "Path",
   railAgentLabel: "Agent",
-  railNote: "Terminals belong to the workspace. They keep running while you switch sessions, pages, or Agents, and every Agent in this workspace shares them.",
+  railNote: "Terminals belong to the workspace and keep running across sessions and Agents.",
   railTabs: "Terminals",
 };

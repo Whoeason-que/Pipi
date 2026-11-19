@@ -418,7 +418,6 @@ export default function AgentWorkbench({
                     placeholder={t("agents.modelIdPlaceholder")}
                     onModelChange={changeModel}
                   />
-                  <span className="hint">{t("agents.modelHint")}</span>
                   {draftProvider && (
                     <span className="hint mono">
                       {draftProvider.api} · {draftProvider.baseUrl}

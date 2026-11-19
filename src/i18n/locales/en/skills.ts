@@ -12,7 +12,7 @@ export const skills = {
   locationHint: "Location: ~/.av/skills (override with AV_HOME)",
   storeTitle: "Global skill store",
   storeDescription:
-    "Installing places a capability pack in the local store; it enters a session’s prompt only after you enable it in the Agent workspace.",
+    "Install puts content in the local store; enable it in the Agent workspace before a session uses it.",
   installed: "Installed skills",
   contentVersions: "Content versions",
   contentIssues: "Content issues",
@@ -43,11 +43,11 @@ export const skills = {
   contentMissing: "Content missing",
   removeTitle: "Remove skill from store",
   removeMessage:
-    "Deletes all versions of {name} from the store (irreversible). It is refused while an Agent still declares the skill; disable it on the Agent’s Skills page first.",
+    "Delete all versions of {name}? This cannot be undone. Refused while an Agent declares it; disable it there first.",
   remove: "Remove",
   noticeVerifiedAll: "Verified {count} versions: content matches the index",
   noticeVerifyIssues:
-    "Some versions have missing or drifted content (see the list markers); drift is only cleared by reinstalling the source",
+    "Some versions are missing or drifted; reinstall the source.",
   noticeRemoved: "Removed {name} from the store ({count} versions)",
 
   // 技能库侧栏
@@ -65,7 +65,7 @@ export const skills = {
   contentEmptyDescription: "The current version has no readable SKILL.md.",
   noSelection: "No skill selected",
   noSelectionDescription:
-    "Select a skill card in the main area to see versions, sources, verification results, and the Agents that enable it.",
+    "Select a skill to see versions, sources, verification, and enabling Agents.",
   sourcePath: "Path in source",
   installedAt: "Installed at",
   versionsHeading: "Versions · {count}",
@@ -81,7 +81,7 @@ export const skills = {
   enable: "Enable",
   disable: "Disable",
   enableNote:
-    "Enabling writes the highest declaration layer in effect for this Agent and the matching agent.lock; it applies when the next session starts.",
+    "Writes this Agent’s contract and agent.lock; applies when the next session starts.",
 
   // Agent 技能页
   syncReportResolved: "Resolved locks: {names}",
@@ -96,7 +96,7 @@ export const skills = {
   enabledCount: "{count} skills enabled",
   noneEnabled: "No skills enabled",
   overviewDescription:
-    "Skill content comes from the global store; this page only manages the current Agent’s declarations and resolution lock.",
+    "Skills come from the global store; this page manages this Agent’s declarations and lock.",
   declaration: "Declaration",
   projectLayer: "Project layer",
   projectLayerHint:
@@ -117,13 +117,13 @@ export const skills = {
   syncing: "Syncing…",
   repairDrift: "Repair drift",
   syncHint:
-    "Restore missing content from agent.lock (git sources go online); content that does not match the lock is only reinstalled when Repair drift is on.",
+    "Restore missing content from agent.lock (git sources go online). Drifted content is only reinstalled with Repair drift.",
   filtersHeading: "Filters (only / exclude / sources)",
   onlyHint: "Only inject matching skill names (glob)",
   excludeHint: "Matching skill names are not injected (takes precedence over only)",
   sourcesHint: "Replace the conventional skill directories per layer",
   toggleHint:
-    "Enabling or disabling writes the contract and agent.lock immediately (same implementation as av skill add/remove), with no save step. Running sessions are unaffected; changes apply when the next session starts.",
+    "Writes the contract and agent.lock immediately; running sessions are unaffected and changes apply next session.",
 
   // 安装弹层
   modeAuto: "Auto (source contains exactly one skill)",
@@ -134,20 +134,20 @@ export const skills = {
   sourceLabel: "Source",
   sourcePlaceholder: "owner/repo@ref#subdir or /local/skill/dir",
   sourceHint:
-    "Git sources are shallow-fetched to the exact commit with system git (goes online and may take a while); local directories are copied as a content snapshot.",
+    "Git sources are fetched at the exact commit (network); local directories are copied.",
   sourceExamples: "Examples",
   exampleFill: "Use {source}",
   selectionMode: "Selection strategy",
   skillNames: "Skill names",
   namesHint:
-    "Separate with commas or spaces; every name must exist in the source or the whole install is rejected.",
+    "Separate with commas or spaces; every name must exist or the install is rejected.",
   dryRun: "Preview only (dry-run, writes nothing)",
   upToDate: "Up to date",
   willInstall: "Will install",
   installedDone: "Installed",
   skipped: "Skipped",
   installNotEnableHint:
-    "Install ≠ enable: placing content in the store only makes it available; sessions get it after you enable it on the Agent’s Skills page.",
+    "Install ≠ enable: sessions use a skill only after you enable it on the Agent’s Skills page.",
   done: "Done",
   working: "Working… (git sources go online)",
   preview: "Preview",
@@ -161,10 +161,10 @@ export const skills = {
     filtered: "Filtered",
   },
   statusHint: {
-    ready: "Lock record and store content are both present; sessions will inject this skill",
+    ready: "Lock and content are present; sessions inject this skill.",
     missing:
-      "The lock resolves it but the store has no matching content: sync can reproduce it, and sessions fail until fixed",
-    broken: "Content exists but SKILL.md is missing or unparsable: sessions will fail",
+      "Locked but missing from the store; sync can restore it.",
+    broken: "SKILL.md is missing or unparsable; sessions will fail.",
     unresolved:
       "The contract declares use, but the adjacent agent.lock has no resolution record: run sync",
     filtered: "Filtered out by only / exclude; it will not enter the system prompt",
