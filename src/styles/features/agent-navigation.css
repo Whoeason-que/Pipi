@@ -185,15 +185,21 @@
   padding: 0 4px;
 }
 
-/* 会话状态只染标题字体（参考 Git 文件名状态色）：绿 = 运行、红 = 出错 / 中断、
-   黄 = 重试中；蓝 = 完成且未读，打开后回到常态色。 */
-.session.status-running .session-title { color: var(--status-running); }
+/* 会话状态只落成行尾一个 5px 点：绿 = 运行、黄 = 重试中、红 = 出错 / 中断、
+   蓝 = 完成且未读。标题保持常态色，整行不再按状态换色。 */
+.session-state {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--faint);
+}
 
-.session.status-completed .session-title { color: var(--status-unread-text); }
-
-.session.status-error .session-title { color: var(--danger); }
-
-.session.status-retrying .session-title { color: var(--warn); }
+.session-state.running { background: var(--status-running); }
+.session-state.retrying { background: var(--warn); }
+.session-state.error { background: var(--danger); }
+.session-state.unread { background: var(--status-unread-text); }
 
 /* 会话仓库行已并入 Agent 头部：计数与状态点见 .agent-row-meta。 */
 .repo-meta {

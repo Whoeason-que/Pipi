@@ -19,7 +19,8 @@ export interface GraphLayoutRow {
   missingParent: boolean;
 }
 
-const colors = ["#3794ff", "#ffb000", "#dc267f", "#994f00", "#40b0a6", "#b66dff"];
+/** 泳道线一律中性灰：颜色只留给会话状态与当前分支，避免侧栏变成彩带。 */
+const colors = ["var(--graph-lane-1)", "var(--graph-lane-2)", "var(--graph-lane-3)"];
 
 /** Nodes arrive in display order, with each child before its visible parents. */
 export function layoutGraph(nodes: readonly GraphNode[]): GraphLayoutRow[] {

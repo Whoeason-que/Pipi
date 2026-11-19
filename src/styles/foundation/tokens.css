@@ -33,6 +33,10 @@
   --stripe: rgba(255, 255, 255, 0.03);
   --hover: rgba(255, 255, 255, 0.055);
   --hover-2: rgba(255, 255, 255, 0.09);
+  /* 会话历史图的泳道线：中性三档，按邻近泳道交替；当前分支的点用 accent。 */
+  --graph-lane-1: rgba(255, 255, 255, 0.24);
+  --graph-lane-2: rgba(255, 255, 255, 0.16);
+  --graph-lane-3: rgba(255, 255, 255, 0.11);
   --accent: #8fa9ff;
   --accent-text: #b7c8ff;
   --on-accent: #101a33;
@@ -151,6 +155,9 @@
   --stripe: rgba(20, 22, 26, 0.02);
   --hover: rgba(20, 22, 26, 0.045);
   --hover-2: rgba(20, 22, 26, 0.08);
+  --graph-lane-1: rgba(20, 22, 26, 0.3);
+  --graph-lane-2: rgba(20, 22, 26, 0.2);
+  --graph-lane-3: rgba(20, 22, 26, 0.13);
   --accent: #24262b;
   --accent-text: #24262b;
   --accent-soft: rgba(20, 22, 26, 0.055);

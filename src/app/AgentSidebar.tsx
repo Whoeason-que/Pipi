@@ -113,17 +113,15 @@ export default function AgentSidebar(props: AgentSidebarProps) {
       const archived = archivedIds.has(session.id);
       const status = props.sessionStatus(agent.name, session.id);
       const unread = props.sessionUnread(agent.name, session.id);
-      const statusClass =
-        status && (status !== "completed" || unread)
-          ? ` status-${status}`
-          : "";
+      // 状态只落成行尾一个 5px 点；完成态被读过后就没有点。
+      const state = status === "completed" ? (unread ? "unread" : null) : status;
       const current = session.id === currentSessionId;
       const title = session.title || t("workspace.untitled");
       const age = compactAge(session.lastActive, now);
       return (
         <div key={session.id} className="repo-branch">
           <div
-            className={`sidebar-row session branch-row${statusClass}${current ? " active" : ""}${archived ? " archived-session" : ""}`}
+            className={`sidebar-row session branch-row${current ? " active" : ""}${archived ? " archived-session" : ""}`}
           >
             <button
               type="button"
@@ -139,6 +137,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
             >
               <GraphRow row={row} current={current} />
               <span className="truncate session-title fade-end">{title}</span>
+              {state && <span className={`session-state ${state}`} aria-hidden="true" />}
               {age && (
                 <span
                   className="session-when mono"

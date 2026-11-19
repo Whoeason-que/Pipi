@@ -45,10 +45,10 @@ export function GraphRow({ row, current = false, continuation = false, lanes = g
 
   return <span className="graph-row" style={{ width }} aria-hidden="true">
     <svg className="graph-lines" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-      {paths.map(path => <path key={path.key} d={path.d} fill="none" stroke={path.color}
+      {paths.map(path => <path key={path.key} d={path.d} fill="none" style={{ stroke: path.color }}
         strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
     </svg>
     {!continuation && dot < lanes && <span className={`graph-marker${current ? " current" : ""}${row.missingParent ? " boundary" : ""}`}
-      style={{ left: laneX(dot), color: row.color }} />}
+      style={{ left: laneX(dot), color: current ? "var(--accent)" : row.color }} />}
   </span>;
 }
