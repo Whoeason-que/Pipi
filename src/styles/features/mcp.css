@@ -66,7 +66,7 @@
   --tile-size: 24px;
   --tile-icon-size: 13px;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--hover);
   color: var(--accent-text);
 }
@@ -99,9 +99,9 @@
 
 .mcp-pill {
   flex-shrink: 0;
-  padding: 0 5px;
+  padding: 0 4px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   color: var(--faint);
   font-size: var(--text-xs);
   font-weight: 500;

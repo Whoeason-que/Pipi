@@ -97,7 +97,7 @@ input[type="radio"] { accent-color: var(--accent); }
   background: var(--line-2);
   border: 3px solid transparent;
   background-clip: content-box;
-  border-radius: 6px;
+  border-radius: var(--r);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -128,8 +128,8 @@ kbd {
   border: 1px solid var(--line);
   white-space: nowrap;
   font-size: var(--text-xs);
-  border-radius: 5px;
-  padding: 1px 5px;
+  border-radius: var(--r-sm);
+  padding: 1px 4px;
   background: var(--stripe);
   box-shadow: 0 1px 0 var(--line-soft);
 }

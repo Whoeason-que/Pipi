@@ -60,7 +60,7 @@
 
 /* 消息输入、模型与推理选择、引导及待发队列。 */
 .composer-attachments { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px 0; }
-.composer-attachment { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; max-width: 180px; padding: 3px 4px 3px 9px; border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--stripe); color: var(--muted); font-size: var(--text-xs); }
+.composer-attachment { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; max-width: 180px; padding: 4px 4px 4px 8px; border: 1px solid var(--line-soft); border-radius: var(--r); background: var(--stripe); color: var(--muted); font-size: var(--text-xs); }
 .composer-attachment button { border: 0; background: transparent; color: var(--muted); font-size: var(--text-lg); cursor: pointer; }
 /* 外观与尺寸由 .composer-trigger.icon 拥有，这里只放大 “+” 字形。 */
 .composer-attach { font-size: 22px; }
@@ -75,7 +75,7 @@
   align-items: center;
   gap: 6px;
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--r-full);
   padding: 6px 12px;
   color: var(--muted);
   background: var(--panel-2);
@@ -195,7 +195,7 @@
   flex-shrink: 0;
   gap: var(--space-1);
   min-height: 36px;
-  padding: 0 9px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: var(--r);
   background: transparent;
@@ -325,7 +325,7 @@
 .send-action { position: relative; flex-shrink: 0; }
 /* 外观由 .composer-trigger 拥有；延迟按钮更紧凑，且始终保留方形最小宽度。 */
 .delay-trigger { min-width: 36px; gap: 4px; font-size: var(--text-xs); }
-.send-action { display: flex; align-items: center; gap: 3px; margin-left: 2px; }
+.send-action { display: flex; align-items: center; gap: 4px; margin-left: 2px; }
 .composer-mode-hint {
   padding: 0 10px 6px;
   color: var(--muted);
@@ -357,7 +357,7 @@
 .traffic-stop { background: var(--danger); color: var(--on-danger); }
 .traffic-steer { background: var(--warn); }
 .traffic-send { background: var(--ok); }
-.send-waiting { position: absolute; right: 0; bottom: calc(100% + 6px); color: var(--muted); background: var(--panel); padding: 3px 8px; border-radius: var(--r-full); font-size: var(--text-xs); white-space: nowrap; }
+.send-waiting { position: absolute; right: 0; bottom: calc(100% + 6px); color: var(--muted); background: var(--panel); padding: 4px 8px; border-radius: var(--r-full); font-size: var(--text-xs); white-space: nowrap; }
 /* 定位与碰撞翻转由 Radix Popover 负责，这里只管外观。 */
 /* 表面由 .composer-popover 拥有，这里只管宽度与内部排版。 */
 .delay-panel {
@@ -439,7 +439,7 @@
 .composer-queue-title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   color: var(--fg);
 }
@@ -522,7 +522,7 @@
 }
 
 .composer-queue-group-label {
-  margin: 0 0 3px;
+  margin: 0 0 4px;
   padding: 0 8px;
   color: var(--faint);
   font-size: var(--text-xs);
@@ -542,7 +542,7 @@
 .composer-queue li {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 6px 8px;
   border-radius: var(--r);
   transition: background var(--motion-fast);
@@ -559,7 +559,7 @@
   width: 20px;
   height: 20px;
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  border-radius: var(--r);
   background: var(--stripe);
   color: var(--faint);
   font-size: var(--text-xs);
@@ -571,7 +571,7 @@
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .composer-queue-text {
@@ -621,7 +621,7 @@
   }
 
   .composer-bar {
-    gap: 7px;
+    gap: 8px;
     padding: 2px 10px 10px;
   }
 
@@ -647,7 +647,7 @@
 
   .composer textarea {
     font-size: var(--text-lg);
-    padding: 15px 14px 8px;
+    padding: 16px 14px 8px;
     min-height: 74px;
   }
 }
@@ -670,7 +670,7 @@
 
   .permission-trigger-label { display: none; }
 
-  .permission-trigger { padding: 0 7px; }
+  .permission-trigger { padding: 0 8px; }
 }
 
 @media (max-width: 520px) {
@@ -684,7 +684,7 @@
 
 @media (max-width: 520px) {
   .composer-queue {
-    padding: 9px 8px 18px;
+    padding: 8px 8px 18px;
   }
 
   .composer-queue-status {
@@ -705,18 +705,18 @@
   max-width: calc(var(--prose-width) + var(--space-6) * 2);
   margin-inline: auto;
 }
-.question-card { padding: 12px; margin-bottom: 8px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--panel); }
+.question-card { padding: 12px; margin-bottom: 8px; border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); }
 .question-card-title { font-weight: 600; }
 .question-card p { margin: 8px 0; white-space: pre-wrap; }
 .question-options { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-.question-options button { padding: 5px 10px; border: 1px solid var(--line-soft); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.question-options button { padding: 4px 10px; border: 1px solid var(--line-soft); border-radius: var(--r); background: transparent; color: inherit; cursor: pointer; }
 .question-options button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.question-card textarea { width: 100%; min-height: 50px; margin-bottom: 6px; padding: 7px; border: 1px solid var(--line-soft); border-radius: 6px; color: inherit; background: transparent; resize: vertical; }
+.question-card textarea { width: 100%; min-height: 50px; margin-bottom: 6px; padding: 8px; border: 1px solid var(--line-soft); border-radius: var(--r); color: inherit; background: transparent; resize: vertical; }
 .question-history { margin-bottom: 8px; color: var(--muted); font-size: var(--text-sm); }
 .question-history summary { cursor: pointer; }
 .question-history-item { margin: 8px 0; white-space: pre-wrap; }
-.question-history-item p { margin: 3px 0; }
-.approval-card { padding: 12px; margin-bottom: 8px; border: 1px solid var(--warn); border-radius: 10px; background: var(--panel); }
+.question-history-item p { margin: 4px 0; }
+.approval-card { padding: 12px; margin-bottom: 8px; border: 1px solid var(--warn); border-radius: var(--r-lg); background: var(--panel); }
 .approval-card p { margin: 8px 0; white-space: pre-wrap; }
 .approval-card pre { max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .approval-actions { display: flex; gap: 8px; }
@@ -776,7 +776,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 10px 7px;
+  padding: 6px 10px 8px;
 }
 
 .permission-menu-list {
@@ -806,7 +806,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--r);
   outline: none;
   text-align: left;
   cursor: pointer;
@@ -863,7 +863,7 @@
 }
 
 .permission-menu-default {
-  padding: 7px 6px 5px;
+  padding: 8px 6px 4px;
   color: var(--faint);
   font-size: var(--text-xs);
 }
@@ -871,9 +871,9 @@
 .permission-menu-reset {
   display: block;
   width: 100%;
-  padding: 7px 6px;
+  padding: 8px 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: none;
   color: var(--accent-text);
   font: inherit;

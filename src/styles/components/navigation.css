@@ -21,7 +21,7 @@
   position: relative;
   width: 36px;
   height: 36px;
-  border-radius: 6px;
+  border-radius: var(--r);
   color: var(--faint);
 }
 
@@ -179,7 +179,7 @@
   width: 100%;
   min-width: 0;
   min-height: var(--row-detail-height);
-  padding: 5px var(--space-2);
+  padding: 4px var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: transparent;
@@ -440,7 +440,7 @@
   /* 窄屏页头仍是紧凑操作条：标题占剩余空间，按钮组需要时换到下一行。 */
 
   .screen-header {
-    padding: 5px 12px;
+    padding: 4px 12px;
     height: auto;
     min-height: var(--header-height);
     flex-wrap: wrap;
@@ -588,9 +588,9 @@
 .vs-search {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 30px;
-  margin: 4px 2px 5px;
+  margin: 4px 2px 4px;
   padding: 0 8px;
   border: 1px solid var(--line-soft);
   border-radius: var(--r-sm);
@@ -623,10 +623,10 @@
 .vs-workspace-row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
   min-height: 44px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
@@ -643,7 +643,7 @@
   width: 26px;
   height: 26px;
   flex-shrink: 0;
-  border-radius: 7px;
+  border-radius: var(--r);
   background: var(--hover);
   color: var(--muted);
   font-size: var(--text-xs);
@@ -730,7 +730,7 @@
   gap: 8px;
   width: 100%;
   margin-top: 4px;
-  padding: 7px 10px;
+  padding: 8px 10px;
   border: 0;
   border-top: 1px solid var(--line-soft);
   background: transparent;
@@ -787,8 +787,8 @@
 .vs-custom-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 5px 8px;
+  gap: 8px;
+  padding: 4px 8px;
   border-radius: var(--r-sm);
 }
 
@@ -887,7 +887,7 @@
   font-size: var(--text-xs);
   font-family: var(--font-mono);
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--panel);
   border: 1px solid var(--line-soft);
   color: var(--faint);

@@ -55,7 +55,7 @@
 .history-main {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
   flex: 1;
   padding: 6px 0;

@@ -5,7 +5,7 @@
   width: 41px;
   height: 41px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
 }
 
 .agent-avatar svg {
@@ -71,7 +71,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: transparent;
   cursor: pointer;
 }
@@ -84,7 +84,7 @@
 .agent-row-avatar {
   width: 16px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--muted);
   transition: opacity var(--motion-fast);
@@ -163,7 +163,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 5px;
+  gap: 4px;
   margin-right: 2px;
 }
 
@@ -301,7 +301,7 @@
   width: 100%;
   padding: 4px 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: transparent;
   text-align: left;
   font-size: var(--text-xs);
@@ -311,7 +311,7 @@
 .archive-toggle-meta {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .archived-agent {

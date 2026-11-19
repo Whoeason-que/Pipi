@@ -50,7 +50,7 @@
 
 .drow .v .sub {
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: var(--text-sm);
   color: var(--faint);
 }
@@ -107,7 +107,7 @@
 .test-safety-note {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   max-width: 100%;
   margin: 0 auto 8px;
   line-height: 1.45;
@@ -152,7 +152,7 @@
 .agent-settings-head .agent-avatar {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
 }
 
 .agent-settings-head .agent-avatar svg {
@@ -181,7 +181,7 @@
 }
 
 .agent-settings-head .sub {
-  margin-top: 3px;
+  margin-top: 4px;
   overflow: hidden;
   color: var(--faint);
   font-size: var(--text-sm);
@@ -196,7 +196,7 @@
   /* 列数跟随标签数（基础 / 权限 / 技能 / 文件 / 测试…），永不换行 */
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 3px;
+  gap: 4px;
   margin: 0 16px;
   padding: 4px;
 }
@@ -359,7 +359,7 @@
 }
 
 .file-tab {
-  padding: 5px 12px;
+  padding: 4px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-full);
   background: transparent;
@@ -417,7 +417,7 @@
 }
 
 .agent-settings-panel .file-tab {
-  padding: 4px 9px;
+  padding: 4px 8px;
   font-size: var(--text-xs);
 }
 

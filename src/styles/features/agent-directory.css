@@ -58,7 +58,7 @@
 .agent-card-top {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -86,7 +86,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--faint);
   font-size: var(--text-xs);
 }
@@ -100,7 +100,7 @@
 .agent-card-live {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: var(--ok);
   font-weight: 500;
 }
@@ -132,7 +132,7 @@
   gap: 12px;
   min-width: 0;
   margin-top: auto;
-  padding-top: 11px;
+  padding-top: 12px;
   border-top: 1px solid var(--line-soft);
   color: var(--faint);
   font-size: var(--text-xs);
@@ -210,7 +210,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
   padding: 6px 0;
   border: 0;
@@ -368,7 +368,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 13px 8px 13px 28px;
+  padding: 12px 8px 12px 28px;
   border: 0;
   border-bottom: 1px solid var(--line-soft);
   border-radius: 0;
@@ -390,7 +390,7 @@
   top: 50%;
   width: 7px;
   height: 7px;
-  margin-top: -3.5px;
+  margin-top: -4px;
   border-radius: 50%;
   background: var(--line-2);
 }
@@ -413,7 +413,7 @@
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .activity-name b {
@@ -470,7 +470,7 @@
 
 @media (max-width: 520px) {
   .agent-card {
-    padding: 15px;
+    padding: 16px;
   }
 
   /* 窄屏组头只留组名，计数信息由组内卡片自带。 */

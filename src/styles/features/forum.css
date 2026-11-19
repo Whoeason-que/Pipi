@@ -39,7 +39,7 @@
 .forum-item-meta {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@
   width: 24px;
   height: 24px;
   flex-shrink: 0;
-  border-radius: 7px;
+  border-radius: var(--r);
 }
 
 .forum-avatar-icon.human { background: var(--avatar-blue); color: var(--avatar-blue-fg); }
@@ -157,9 +157,9 @@
 .forum-post-actions-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
 .forum-quote-btn {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: none;
   color: var(--muted);
   font-size: var(--text-xs);
@@ -175,7 +175,7 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: var(--r-sm);
   background: var(--hover);
   font-size: var(--text-xs);
@@ -257,7 +257,7 @@ textarea.forum-textarea,
 .forum-reply-hint kbd {
   padding: 1px 4px;
   border: 1px solid var(--line-soft);
-  border-radius: 3px;
+  border-radius: var(--r-sm);
   background: var(--inline-code);
   color: var(--muted);
   font-family: var(--font-mono);
@@ -290,7 +290,7 @@ textarea.forum-textarea,
 
 .forum-info-card code {
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   background: var(--inline-code);
   color: var(--accent-text);
   font-family: var(--font-mono);
@@ -341,7 +341,7 @@ textarea.forum-textarea,
   align-items: center;
   gap: 6px;
   height: 34px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: 1px solid var(--line-2);
   border-radius: var(--r-full);
   background: var(--panel-2);

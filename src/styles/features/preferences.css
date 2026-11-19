@@ -3,7 +3,7 @@
 .settings-autosave {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -90,7 +90,7 @@
 .retry-settings .settings-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 24px;
+  gap: 4px 24px;
   padding: 20px 0;
   border-bottom: 1px solid var(--line-soft);
 }
@@ -274,7 +274,7 @@
   height: 122px;
   overflow: hidden;
   border: 1px solid var(--preview-line);
-  border-radius: 6px;
+  border-radius: var(--r);
   background: var(--preview-bg);
 }
 
@@ -313,8 +313,8 @@
   display: flex;
   flex: 0 0 25%;
   flex-direction: column;
-  gap: 9px;
-  padding: 13px 7px;
+  gap: 8px;
+  padding: 12px 8px;
   border-right: 1px solid var(--preview-line);
   background: var(--preview-nav);
 }
@@ -328,7 +328,7 @@
 
 .theme-preview-sidebar b {
   width: 65%;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
   background: var(--preview-accent);
 }
 
@@ -337,7 +337,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   padding: 0 12px 12px;
 }
@@ -345,7 +345,7 @@
 .theme-preview-bar {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   height: 24px;
   margin-bottom: 4px;
   border-bottom: 1px solid var(--preview-line);
@@ -369,8 +369,8 @@
   width: 55%;
   height: 13px;
   align-self: flex-end;
-  margin-bottom: 3px;
-  border-radius: 4px;
+  margin-bottom: 4px;
+  border-radius: var(--r-sm);
   background: var(--preview-accent);
   opacity: 0.7;
 }
@@ -383,7 +383,7 @@
   height: 20px;
   margin-top: auto;
   border: 1px solid var(--preview-line);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: var(--preview-card);
 }
 
@@ -412,7 +412,7 @@
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .locale-caption strong {

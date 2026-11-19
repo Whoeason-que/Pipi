@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px;
+  padding: 8px 14px;
   background: var(--danger-soft);
   border-bottom: 1px solid var(--danger-border);
   color: var(--danger);
@@ -146,7 +146,7 @@
   align-items: center;
   flex-shrink: 0;
   min-height: var(--control-sm);
-  padding: 5px var(--space-2);
+  padding: 4px var(--space-2);
   border: 0;
   border-radius: var(--r-sm);
   outline: none;

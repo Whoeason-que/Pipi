@@ -60,7 +60,7 @@
   border-radius: var(--r-sm);
   color: var(--fg);
   font-size: var(--text-sm);
-  padding: 9px 36px 9px 11px;
+  padding: 8px 36px 8px 12px;
   outline: 0;
   transition: border-color var(--motion-fast);
 }
@@ -79,7 +79,7 @@
   cursor: pointer;
   font-size: var(--text-sm);
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--r);
   line-height: 1;
 }
 

@@ -113,10 +113,11 @@
   --z-picker-backdrop: 120;
   --z-picker: 121;
   --z-image: 220;
+  /* 圆角只有四档：控件 4、行/输入 8、卡片 12、浮层/气泡 16；胶囊用 full。 */
   --r-sm: 4px;
   --r: 8px;
-  --r-lg: 14px;
-  --r-xl: 18px;
+  --r-lg: 12px;
+  --r-xl: 16px;
   --r-full: 999px;
   --rail-width: 48px;
   --thread-width: 800px;
