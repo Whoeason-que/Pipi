@@ -3,6 +3,7 @@
    每个文件包含所属功能的响应式与触屏规则；保持这里的级联顺序。
    手写样式，使用显式主题令牌，兼容 Tauri 的各平台 WebView。 */
 
+@import "./styles/foundation/fonts.css";
 @import "./styles/foundation/tokens.css";
 @import "./styles/foundation/base.css";
 @import "./styles/components/controls.css";

@@ -1,0 +1,19 @@
+/* 界面自带字体：拉丁字母与符号用 Geist / Geist Mono，随应用分发
+   （可变字重 100–900，见 assets/fonts/OFL.txt）；CJK 字面仍由系统提供。
+   不要在每个组件里另选字体族，字号与字重走 tokens.css 的刻度。 */
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../assets/fonts/Geist-Variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../assets/fonts/GeistMono-Variable.woff2") format("woff2");
+}

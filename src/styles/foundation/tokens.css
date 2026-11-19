@@ -2,14 +2,14 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* 每个字形独立回退：拉丁取 Inter / 系统无衬线，CJK 显式落到简体字面，
-     不会像 system-ui 那样在 Linux 上把中文交给 Noto Sans CJK JP。 */
+  /* 拉丁字母走随应用分发的 Geist（fonts.css），不依赖操作系统装没装；
+     CJK 显式落到简体字面，不会像 system-ui 那样在 Linux 上交给 Noto Sans CJK JP。 */
   --font-sans:
-    "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Noto Sans",
+    "Geist", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-mono:
-    "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Noto Sans Mono",
-    "DejaVu Sans Mono", monospace;
+    "Geist Mono", "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas,
+    "Noto Sans Mono", "DejaVu Sans Mono", monospace;
   /* 四层表面足够：主区（bg）、外壳（panel）、卡片（card）、抬起的输入/气泡（panel-2）。
      同一屏不要再区分 8 种只差 1% 明度的深蓝——层级靠留白与一条中性分隔线。 */
   --bg: #0f141b;

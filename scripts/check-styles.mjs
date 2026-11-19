@@ -5,8 +5,10 @@
  * 规则来源：src/styles/foundation/tokens.css 的注释与 src/styles/README.md。
  * 只检查“尺度”，不检查颜色——颜色由主题令牌（src/theme）拥有。
  *
- * 例外只允许两类：图标字形尺寸（.file-glyph / .composer-attach）与
- * 2px 微圆角（预览缩略图、细进度条）。新增例外请在这里写明理由。
+ * 例外只允许三类：图标字形尺寸（.file-glyph / .composer-attach）、
+ * 2px 微圆角（预览缩略图、细进度条），以及 fonts.css 里 @font-face 的
+ * 可变字重区间（`100 900` 是字体文件的能力声明，不是排版字重）。
+ * 新增例外请在这里写明理由。
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -60,6 +62,7 @@ for (const file of walk(STYLES)) {
     for (const match of text.matchAll(/font-weight:\s*([^;]+);/g)) {
       const value = match[1].trim();
       if (value === "normal !important") continue; // 代码高亮里清掉继承的加粗
+      if (rel === "foundation/fonts.css" && /^\d{3} \d{3}$/.test(value)) continue;
       if (!ALLOWED_WEIGHTS.has(value)) {
         report(file, line, `font-weight ${value} — 只允许 400/500/600`);
       }

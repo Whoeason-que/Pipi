@@ -2,7 +2,7 @@
 
 样式以职责和功能为边界。一个功能无论出现在主区、侧栏还是弹窗，其专属样式都由同一份文件拥有。
 
-- `foundation/`：主题令牌、全局重置、基础排版、共享动画和无障碍偏好。
+- `foundation/`：主题令牌、界面字体（`fonts.css` 自带 Geist / Geist Mono）、全局重置、基础排版、共享动画和无障碍偏好。
 - `components/`：`controls.css` 拥有控件与共享内容行为，`forms.css` 拥有表单和选择器，`overlays.css` 拥有反馈与弹层，`navigation.css` 拥有导航和工具栏，`panels.css` 拥有面板外壳。
 - `features/`：Agent 身份与目录、会话活动、配置、消息、工具调用、输入与待发队列、搜索、技能、偏好、供应商、远程访问、工作区、论坛、文件、Git 与 Agent 统计。
 - `content/`：Markdown 正文、代码块和语法高亮，在消息、论坛与文件预览中共用。
@@ -13,6 +13,7 @@
 
 所有功能文件共用一套尺度，新增样式不要再引入新值：
 
+- 字体：拉丁字母用自带 Geist / Geist Mono（`src/assets/fonts`，OFL），CJK 走系统字面；组件里不要再声明其他字体族。
 - 字号六档：`--text-xs` 11 / `--text-sm` 12 / `--text-body` 14 / `--text-lg` 16 / `--text-xl` 18 / `--text-2xl` 22；欢迎页大字用 `--text-display`。`.file-glyph`、`.composer-attach` 的 `font-size` 是图标尺寸而非排版字号，不受此限。
 - 字重只有 400/500/600；字距只有 `0`、`-0.01em`（大标题）与 `0.06em`（全大写小标签）。
 - 圆角只有 `--r-sm` 4 / `--r` 8 / `--r-lg` 12 / `--r-xl` 16 / `--r-full`；2px 只留给预览缩略图之类的微元素。
