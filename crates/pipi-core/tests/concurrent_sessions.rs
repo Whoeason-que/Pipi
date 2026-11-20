@@ -20,8 +20,8 @@ use std::time::{Duration, Instant};
 use pipi_core::events::{EventEmitter, RuntimeEvent};
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
-use pipi_protocol::session::SessionRepo;
-use pipi_protocol::{Api, Message, Model};
+use pipi_protocol::session::{EntryKind, SessionRepo};
+use pipi_protocol::{Api, Message, Model, ReasoningEffort};
 use pipi_session::GitSessionRepo;
 use pipi_venv::agents;
 
@@ -1493,6 +1493,110 @@ fn temporary_test_keeps_real_tool_side_effects() {
         .expect("清空临时聊天记录");
     assert_ne!(replacement.session_id, temporary.session_id);
     assert!(changed_file.is_file(), "清空聊天记录不能回滚工具副作用");
+
+    let _ = std::fs::remove_dir_all(home);
+}
+
+/// 只调思考档位不再立刻产生 model_change 提交（右栏不再出现一串一模一样的
+/// 「model_change: …」）；归档与分叉前的兜底提交把它带走，两边历史都带上
+/// 最新档位。
+#[test]
+fn effort_only_model_change_defers_and_flushes_before_archive_and_fork() {
+    let _guard = pipi_test_support::HOME_LOCK
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_home();
+    let base = format!("http://{}/v1", spawn_stalling_endpoint("E"));
+    fixture_agent("agent-effort", &base);
+    write_settings(std::slice::from_ref(&base));
+
+    let runtime = runtime();
+    let state = RuntimeState::new(runtime.handle().clone());
+    let model = Model {
+        id: "agent-effort-model".into(),
+        name: "Mock".into(),
+        api: Api::OpenAICompletions,
+        base_url: base.clone(),
+        max_tokens: 256,
+        context_window: 0,
+        reasoning_effort: None,
+    };
+    let repo = agent_repo("agent-effort");
+    // 种子会话先带一次模型选择，之后的档位调整才是 effort-only
+    let id = {
+        let mut sink = repo.create().expect("创建会话");
+        sink.append_model_change(&model).expect("写入模型选择");
+        sink.append_message(&Message::user_text("先跑一轮"))
+            .expect("写入种子消息");
+        sink.commit_point().expect("提交种子会话");
+        sink.session_id().to_string()
+    };
+    state
+        .open_session("agent-effort", &id)
+        .expect("打开种子会话");
+    assert_eq!(repo.history(&id).expect("读提交历史").len(), 1);
+
+    let effort = Model {
+        reasoning_effort: Some(ReasoningEffort::High),
+        ..model.clone()
+    };
+    state
+        .set_session_model("agent-effort", &id, Some(effort))
+        .expect("调整思考档位");
+    assert_eq!(
+        repo.history(&id).expect("读提交历史").len(),
+        1,
+        "effort-only 变更不得产生独立提交"
+    );
+    assert_eq!(
+        repo.entries(&id).expect("读条目").len(),
+        3,
+        "条目应随恢复文件等待随轮提交"
+    );
+
+    // 分叉前的兜底提交：分叉带上最新档位，源会话也不再欠账
+    let fork = state
+        .fork_session("agent-effort", &id, None)
+        .expect("分叉应先落盘缓冲的条目");
+    assert_eq!(
+        repo.history(&id).expect("读提交历史").len(),
+        2,
+        "分叉前应把缓冲的 model_change 提交掉"
+    );
+    let forked = repo.entries(&fork.session_id).expect("读分叉条目");
+    assert_eq!(forked.len(), 3, "分叉复制源会话的全部已提交条目");
+    assert!(matches!(
+        forked.last().map(|entry| &entry.kind),
+        Some(EntryKind::ModelChange { .. })
+    ));
+
+    // 归档前的兜底提交：槽里的延迟条目不丢，归档区看得到
+    let archive_id = {
+        let mut sink = repo.create().expect("创建会话");
+        sink.append_model_change(&model).expect("写入模型选择");
+        sink.append_message(&Message::user_text("要归档的会话"))
+            .expect("写入种子消息");
+        sink.commit_point().expect("提交种子会话");
+        sink.session_id().to_string()
+    };
+    state
+        .open_session("agent-effort", &archive_id)
+        .expect("打开待归档会话");
+    let low = Model {
+        reasoning_effort: Some(ReasoningEffort::Low),
+        ..model
+    };
+    state
+        .set_session_model("agent-effort", &archive_id, Some(low))
+        .expect("调整思考档位");
+    state
+        .archive_session("agent-effort", &archive_id)
+        .expect("归档应先落盘缓冲的 model_change");
+    let archived = repo.entries_archived(&archive_id).expect("读归档条目");
+    assert!(matches!(
+        archived.last().map(|entry| &entry.kind),
+        Some(EntryKind::ModelChange { .. })
+    ));
 
     let _ = std::fs::remove_dir_all(home);
 }

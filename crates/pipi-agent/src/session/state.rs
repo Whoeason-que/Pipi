@@ -102,6 +102,16 @@ impl SessionHandle {
     }
 }
 
+/// 模型身份是否一致（忽略思考档位）：只调 reasoning effort 不算换模型。
+/// 克隆后清掉档位做整值比较，`Model` 未来新增字段会自动纳入身份判定。
+fn same_model_identity(previous: &Model, next: &Model) -> bool {
+    let mut previous = previous.clone();
+    let mut next = next.clone();
+    previous.reasoning_effort = None;
+    next.reasoning_effort = None;
+    previous == next
+}
+
 /// 单会话所有者不可 Clone；外部快照不会持有 writer。
 pub struct AgentSession {
     state: SessionHandle,
@@ -362,10 +372,18 @@ impl AgentSession {
                 writer
                     .append_model_change(target)
                     .map_err(|e| e.to_string())?;
-                // 提交点（手动切模型）：空闲时的模型变更入史
-                writer
-                    .commit_point()
-                    .map_err(|error| format!("Cannot commit model change: {error}"))?;
+                // 提交点（手动切模型）：模型身份变化当场入史；只调思考档位是
+                // 记账性变更，留在缓冲随下一轮一起提交（压缩分叉、归档/删除
+                // 脱离与宿主退出前都会兜底提交）—— 否则拖一次档位滑杆就会
+                // 多出一串一模一样的「model_change: …」提交。没有既有选择
+                // （会话一直用 Agent 默认模型）时按真实切换处理。
+                let effort_only =
+                    matches!(&*selected, Some(previous) if same_model_identity(previous, target));
+                if !effort_only {
+                    writer
+                        .commit_point()
+                        .map_err(|error| format!("Cannot commit model change: {error}"))?;
+                }
                 drop(writer);
                 if let Ok(mut tracker) = self.state.stats.lock() {
                     tracker.set_context_max(
@@ -424,6 +442,48 @@ impl AgentSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn identity_model(id: &str, base_url: &str) -> Model {
+        Model {
+            id: id.into(),
+            name: "Mock".into(),
+            api: pipi_protocol::Api::OpenAICompletions,
+            base_url: base_url.into(),
+            max_tokens: 8192,
+            context_window: 128_000,
+            reasoning_effort: None,
+        }
+    }
+
+    #[test]
+    fn effort_is_not_part_of_model_identity() {
+        let base = identity_model("mock", "https://example.test/v1");
+        let mut effort = base.clone();
+        effort.reasoning_effort = Some(pipi_protocol::ReasoningEffort::High);
+        assert!(same_model_identity(&base, &effort));
+        assert!(same_model_identity(&effort, &base));
+        assert!(same_model_identity(&effort, &effort));
+    }
+
+    #[test]
+    fn identity_covers_every_field_except_effort() {
+        let base = identity_model("mock", "https://example.test/v1");
+        let mut renamed = base.clone();
+        renamed.name = "Renamed".into();
+        let mut moved = base.clone();
+        moved.base_url = "https://other.test/v1".into();
+        let mut reprotocoled = base.clone();
+        reprotocoled.api = pipi_protocol::Api::AnthropicMessages;
+        let mut resized = base.clone();
+        resized.context_window = 200_000;
+        let other = identity_model("other", "https://example.test/v1");
+        for variant in [renamed, moved, reprotocoled, resized, other] {
+            assert!(
+                !same_model_identity(&base, &variant),
+                "{variant:?} 是真实的模型切换"
+            );
+        }
+    }
 
     #[test]
     fn stale_generation_cannot_clear_new_run() {

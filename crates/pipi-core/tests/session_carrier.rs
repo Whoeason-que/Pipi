@@ -429,3 +429,97 @@ fn completed_answer_waiting_for_commit_is_not_marked_interrupted() {
     assert_eq!(repo.history(&id).unwrap().len(), 0);
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// 只调思考档位（模型身份不变）不再立刻产生 model_change 提交：条目先进
+/// 恢复文件，随下一轮一起落盘；重开不提交也能恢复档位；轮次提交摘要仍是
+/// 那一轮的用户消息。
+#[test]
+fn effort_only_model_change_defers_its_commit_to_the_next_turn() {
+    use pipi_agent::session::{AbortPolicy, AgentSession, SessionStorage};
+    use pipi_protocol::{AbortSignal, Model, ReasoningEffort};
+    use std::sync::Arc;
+
+    let dir = pipi_test_support::temp_dir("pipi-effort-defer");
+    let repo = Arc::new(GitSessionRepo::new(dir.join("sessions.git")));
+    let base = Model {
+        id: "mock".into(),
+        name: "Mock".into(),
+        api: pipi_protocol::Api::OpenAICompletions,
+        base_url: String::new(),
+        max_tokens: 32,
+        context_window: 0,
+        reasoning_effort: None,
+    };
+    // 种子先落一次模型选择，之后的档位调整才是 effort-only
+    let mut log = repo.create().unwrap();
+    let id = log.session_id().to_string();
+    log.append_model_change(&base).unwrap();
+    log.commit_point().unwrap();
+    drop(log);
+    let (log, entries) = repo.open_with_entries(&id).unwrap();
+    let session = AgentSession::restore(
+        SessionStorage {
+            log,
+            repo: Some(repo.clone()),
+        },
+        entries,
+        Some(base.clone()),
+        AbortSignal::new(),
+    )
+    .unwrap();
+    assert_eq!(repo.history(&id).unwrap().len(), 1);
+
+    let effort = Model {
+        reasoning_effort: Some(ReasoningEffort::High),
+        ..base.clone()
+    };
+    session
+        .set_model(Some(effort.clone()), Some(effort.clone()))
+        .unwrap();
+    assert_eq!(
+        repo.history(&id).unwrap().len(),
+        1,
+        "effort-only 变更不得产生独立提交"
+    );
+    assert_eq!(
+        repo.entries(&id).unwrap().len(),
+        2,
+        "条目应写入恢复文件，等待随轮提交"
+    );
+
+    // 下一轮（启动失败也算一轮）把延迟条目一起带走
+    session
+        .reserve_run(AbortPolicy::Reset)
+        .unwrap()
+        .fail_start("next prompt", "mock", "test failure".into())
+        .unwrap();
+    let history = repo.history(&id).unwrap();
+    assert_eq!(history.len(), 2);
+    // history 是 git log 顺序（最新在前）：history[0] 才是这一轮的提交
+    assert_eq!(
+        history[0].entries.len(),
+        3,
+        "model_change + user + 启动失败应在同一次提交"
+    );
+    assert!(
+        history[0].summary.contains("user: next prompt"),
+        "轮次提交摘要不应被 model_change 抢走: {}",
+        history[0].summary
+    );
+
+    // 重开能恢复新档位（此时已随轮提交，不再有恢复条目）
+    drop(session);
+    let (log, entries) = repo.open_with_entries(&id).unwrap();
+    let reopened = AgentSession::restore(
+        SessionStorage {
+            log,
+            repo: Some(repo.clone()),
+        },
+        entries,
+        Some(base),
+        AbortSignal::new(),
+    )
+    .unwrap();
+    assert_eq!(reopened.snapshot().unwrap().selected_model, Some(effort));
+    std::fs::remove_dir_all(dir).ok();
+}

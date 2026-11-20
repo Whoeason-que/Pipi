@@ -213,7 +213,7 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 | --- | --- | --- |
 | 会话创建 | `pipi-agent/src/session/state.rs`（写 model_change / env，宿主提供声明） | 单轮会话在 git 里 0 commit，列表/浏览都看不到——与 §3 否掉的「下次输入才提交」是同一个毛病 |
 | 压缩条目 | 轮末之后的 `run_compaction`；空闲时的手动 `compact_now` | 压缩记录不入史，回放按旧历史 |
-| 手动切模型 | `pipi-agent/src/session/state.rs`（`set_model`，空闲时追加 model_change） | 模型变更不入史 |
+| 手动换模型 | `pipi-agent/src/session/state.rs`（`set_model`，空闲时追加 model_change；模型身份变化当场提交，只调思考档位随下一轮） | 模型变更不入史 |
 | 异常终态尾部修复 | `pipi-agent/src/session/ledger.rs`（`settle_unanswered_tail`） | 超时 / 中止收尾会把半配对批次与终态一起提交；提交前先补齐缺失的工具结果，载入时再兜一道（幂等） |
 - 读：`ls-tree -r <branch>` 拿路径与 blob id（顺序即对话顺序）→ 一次
   `cat-file --batch` 流式取内容 → 逐行 serde 成 `SessionEntry` → 之后的
@@ -340,8 +340,9 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 - 读侧：`ls-tree -r` + 一次 `cat-file --batch`；列表只取少量 blob（标题/模型/
   最后活跃），不整读会话。
 - 提交点由内核决定（`pipi-agent/src/session/commit.rs`）：轮末、超时收尾、
-  启动失败、会话创建、env 记账、空闲切模型、尾部修复、压缩（分叉与原地）。
-  轮末在阻塞线程池上跑。
+  启动失败、会话创建、env 记账、空闲换模型（模型身份变化；只调思考档位的
+  model_change 留在缓冲随下一轮提交，归档/分叉/宿主退出前兜底）、尾部修复、
+  压缩（分叉与原地）。轮末在阻塞线程池上跑。
 - 装配点 `pipi-core/src/runtime/store.rs` 返回组合载体 `AgentSessionRepo`：
   **新建一律 git**；旧 `sessions/*.jsonl` 会话按 id 兼容（读、续写、归档、删除
   都按会话当前所在载体分发，同一个会话只有一个载体）；列表合并两区按 id 去重。

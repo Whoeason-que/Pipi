@@ -217,6 +217,12 @@ impl RuntimeState {
                 "Session \"{session_id}\" is running or has background tasks; please stop or terminate them before forking"
             ));
         }
+        // 分叉从已提交的 tip 复制：源会话槽里可能还留着缓冲的记账条目
+        // （如只调思考档位、未随轮提交的 model_change），先落盘再 fork ——
+        // 否则 repo.fork 以「有未提交条目」拒绝，分叉也拿不到最新档位。
+        if let Some(source) = sessions.get(&SessionKey::new(agent_name, session_id)) {
+            source.engine.commit_idle()?;
+        }
 
         // A fork must not duplicate a live question or an undelivered answer.
         // Read the durable source too: the source session may not be open.
@@ -360,6 +366,12 @@ impl RuntimeState {
             return Err(format!(
                 "Session \"{session_id}\" is running, has queued messages or managed background tasks; please cancel queued messages and stop or terminate tasks before {operation}"
             ));
+        }
+        // 脱离前把缓冲的记账条目落盘（如只调思考档位、还没随轮提交的
+        // model_change）：归档随后会拒绝带恢复条目的会话，删除多一次提交
+        // 也无害。提交失败不拦脱离 —— 归档路径还会被 repo.archive 拦住。
+        if let Some(session) = sessions.get(&key) {
+            let _ = session.engine.commit_idle();
         }
         sessions.remove(&key);
         Ok(())

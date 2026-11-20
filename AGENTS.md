@@ -108,7 +108,7 @@ src/                 React + TypeScript 前端
 
 - Rust 数据模型一律 `derive(Serialize, Deserialize)` 并 `#[serde(rename_all = "camelCase")]`，与前端类型对齐。
 - 消息 / 会话的 JSON 字段名与 pi 保持一致（`role`、`toolResult`、`toolCall`、`parentId`……），移植改动不许悄悄改格式。
-- **会话载体是 git 分支，且是唯一载体**（`sessions.git`，见 `docs/git-session-store.md`）：一条 entry 一个文件、一轮一个 commit，**行格式与 JSONL 完全一致**（blob 内容就是今天那一行）。写入是缓冲式的，所以**提交点由内核决定**（`pipi-agent/src/session/commit.rs`）：轮末在 `harvest` 返回后、`run_compaction` 之前、运行守卫释放之前；轮外还有会话创建、env 记账、空闲切模型、异常终态的尾部修复；压缩分叉的新载体在换账本之前提交。提交失败不失败本轮（条目留在缓冲随下一轮自愈）。新增、续写、压缩、归档全在分支上；未迁移机器上的旧 `sessions/*.jsonl` 不再被运行时直接读取，只经显式 `import_sessions` 命令（或 `cargo run -p pipi-session --example import_legacy_sessions`）迁到 git 后才可用 —— 导入实现在 `pipi-session/src/legacy.rs`，幂等、原文件改名 `.jsonl.imported` 保留。
+- **会话载体是 git 分支，且是唯一载体**（`sessions.git`，见 `docs/git-session-store.md`）：一条 entry 一个文件、一轮一个 commit，**行格式与 JSONL 完全一致**（blob 内容就是今天那一行）。写入是缓冲式的，所以**提交点由内核决定**（`pipi-agent/src/session/commit.rs`）：轮末在 `harvest` 返回后、`run_compaction` 之前、运行守卫释放之前；轮外还有会话创建、env 记账、空闲换模型（模型身份变化才当场提交；只调思考档位的 model_change 留在缓冲随下一轮提交，归档/分叉/宿主退出前兜底）、异常终态的尾部修复；压缩分叉的新载体在换账本之前提交。提交失败不失败本轮（条目留在缓冲随下一轮自愈）。新增、续写、压缩、归档全在分支上；未迁移机器上的旧 `sessions/*.jsonl` 不再被运行时直接读取，只经显式 `import_sessions` 命令（或 `cargo run -p pipi-session --example import_legacy_sessions`）迁到 git 后才可用 —— 导入实现在 `pipi-session/src/legacy.rs`，幂等、原文件改名 `.jsonl.imported` 保留。
 - **分层与依赖方向以 `architecture.toml` 为准**（`cargo xtask arch` 机检）：
   契约层（`pipi-protocol`）只放 DTO 与端口，不放实现；引擎（`pipi-agent`）不碰
   agent.toml 契约、不直连网络（provider 只以契约层端口出现），拥有单会话状态、运行守卫、恢复与压缩

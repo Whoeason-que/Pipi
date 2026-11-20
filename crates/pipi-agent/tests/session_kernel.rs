@@ -1338,3 +1338,80 @@ async fn commit_failure_skips_automatic_compaction() {
         "手动压缩拒绝原因必须可诊断: {manual_events:?}"
     );
 }
+
+/// 只调思考档位是记账性变更：追加条目但不产生提交，随下一轮一起落盘 ——
+/// 否则拖一次档位滑杆就是一串一模一样的「model_change: …」提交。
+#[tokio::test]
+async fn effort_only_model_change_defers_its_commit_to_the_next_turn() {
+    let data = Arc::new(Ledger::default());
+    let session = AgentSession::create(
+        storage(data.clone()),
+        Some(model()),
+        Some(model()),
+        AbortSignal::new(),
+    )
+    .unwrap();
+    let creation = data.commits.load(Ordering::SeqCst);
+
+    let effort_model = Model {
+        reasoning_effort: Some(ReasoningEffort::High),
+        ..model()
+    };
+    session
+        .set_model(Some(effort_model.clone()), Some(effort_model.clone()))
+        .unwrap();
+    assert_eq!(
+        data.commits.load(Ordering::SeqCst),
+        creation,
+        "effort-only 变更不得立刻产生提交"
+    );
+    assert_eq!(
+        data.entries
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|entry| matches!(entry.kind, EntryKind::ModelChange { .. }))
+            .count(),
+        1,
+        "条目应已入账，等待随轮提交"
+    );
+
+    session
+        .reserve_run(AbortPolicy::Reset)
+        .unwrap()
+        .prepare(request(false, false), SessionHooks::default())
+        .unwrap()
+        .run()
+        .await
+        .unwrap();
+    assert_eq!(
+        data.commits.load(Ordering::SeqCst),
+        creation + 1,
+        "下一轮的轮末提交把延迟条目一起带走"
+    );
+}
+
+/// 模型身份变化（id/端点/协议/限额任一不同）仍是真实的切换：当场提交入史。
+#[tokio::test]
+async fn switching_model_identity_still_commits_immediately() {
+    let data = Arc::new(Ledger::default());
+    let session = AgentSession::create(
+        storage(data.clone()),
+        Some(model()),
+        Some(model()),
+        AbortSignal::new(),
+    )
+    .unwrap();
+    let creation = data.commits.load(Ordering::SeqCst);
+
+    let other = Model {
+        id: "other".into(),
+        ..model()
+    };
+    session.set_model(Some(other.clone()), Some(other)).unwrap();
+    assert_eq!(
+        data.commits.load(Ordering::SeqCst),
+        creation + 1,
+        "模型身份变化必须当场提交"
+    );
+}
