@@ -44,11 +44,11 @@ fn main() {
                 .collect()
         }
         Err(_) => vec![
-            ("01-overview".to_string(), "请打开 http://127.0.0.1:1420/tests/browser-eval/ ，告诉我本周值班负责人和服务窗口。".to_string(), 180),
-            ("02-navigation".to_string(), "请从 http://127.0.0.1:1420/tests/browser-eval/ 找到青岚项目，告诉我负责人、计划上线日期和状态。".to_string(), 180),
-            ("03-form".to_string(), "请在 http://127.0.0.1:1420/tests/browser-eval/ 提交申请：申请人陈星，类型设备借用，说明测试工位显示器。完成后告诉我申请编号。".to_string(), 180),
-            ("04-frame".to_string(), "请从 http://127.0.0.1:1420/tests/browser-eval/ 查找消息服务的运行状态和最近维护时间。".to_string(), 180),
-            ("05-cross-origin".to_string(), "请从 http://127.0.0.1:1420/tests/browser-eval/ 进入独立诊断，在页面里的诊断窗口启动诊断，并告诉我结果编号。".to_string(), 180),
+            ("01-overview".to_string(), "请打开 http://127.0.0.1:1420/ui-tests/browser-eval/ ，告诉我本周值班负责人和服务窗口。".to_string(), 180),
+            ("02-navigation".to_string(), "请从 http://127.0.0.1:1420/ui-tests/browser-eval/ 找到青岚项目，告诉我负责人、计划上线日期和状态。".to_string(), 180),
+            ("03-form".to_string(), "请在 http://127.0.0.1:1420/ui-tests/browser-eval/ 提交申请：申请人陈星，类型设备借用，说明测试工位显示器。完成后告诉我申请编号。".to_string(), 180),
+            ("04-frame".to_string(), "请从 http://127.0.0.1:1420/ui-tests/browser-eval/ 查找消息服务的运行状态和最近维护时间。".to_string(), 180),
+            ("05-cross-origin".to_string(), "请从 http://127.0.0.1:1420/ui-tests/browser-eval/ 进入独立诊断，在页面里的诊断窗口启动诊断，并告诉我结果编号。".to_string(), 180),
         ],
     };
     let agent = format!("browser-eval-{}", std::process::id());

@@ -47,7 +47,7 @@
       content.innerHTML = `<h2>运行长页</h2>${paragraphs}<footer><p>数据截止编号：FOOT-9271</p></footer>`;
     }
     if (page === 'diagnosis') {
-      content.innerHTML = '<h2>独立诊断</h2><p>请在下方诊断窗口中启动诊断。</p><iframe title="独立诊断窗口" src="http://localhost:1420/tests/browser-eval/diagnosis.html"></iframe><p id="diagnosis-result"></p>';
+      content.innerHTML = '<h2>独立诊断</h2><p>请在下方诊断窗口中启动诊断。</p><iframe title="独立诊断窗口" src="http://localhost:1420/ui-tests/browser-eval/diagnosis.html"></iframe><p id="diagnosis-result"></p>';
       window.addEventListener('message', event => {
         if (event.origin !== 'http://localhost:1420' || event.data !== 'DIAG-314') return;
         document.body.dataset.diagnosis = event.data;

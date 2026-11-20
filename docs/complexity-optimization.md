@@ -83,7 +83,7 @@ shell 与 child Agent 共用 `JobState` 的快照、输出裁剪、游标、终�
 - `src/ipc.ts` 集中描述全部 39 个命令的参数与返回值（现为 47 个），以及六类宿主事件。
 - UI 调用经过类型化命令边界，不再由调用者自行填写 `invoke<T>(string)` 的结果类型。
 - 前端契约测试核对类型映射、桌面声明与注册、Web 路由和参数要求；命令拼写、参数类型、返回类型和必需会话身份的偏差会失败。
-- `tests/fixtures/ipc-wire.json` 由 Rust 序列化回归与 TypeScript DTO 校验共同使用，覆盖设置、Agent、模型、消息、统计、会话、后台任务及六类事件。
+- `ui-tests/fixtures/ipc-wire.json` 由 Rust 序列化回归与 TypeScript DTO 校验共同使用，覆盖设置、Agent、模型、消息、统计、会话、后台任务及六类事件。
 - 前端可选字段对齐 Rust 的省略规则；Rust 持久化字段未改名。
 
 README 与 AGENTS.md 同步记录状态所有权、私有模块和必跑契约测试。

@@ -39,7 +39,7 @@ install -m 600 "$source_home/settings.json" "$eval_root/home/settings.json"
   exit 1
 }
 
-if curl -fsS http://127.0.0.1:1420/tests/browser-eval/ >/dev/null 2>&1; then
+if curl -fsS http://127.0.0.1:1420/ui-tests/browser-eval/ >/dev/null 2>&1; then
   echo "reusing the fixture server already listening on 1420"
 else
   log_file="$eval_root/vite.log"
@@ -51,7 +51,7 @@ else
       cat "$log_file" >&2
       exit 1
     fi
-    if curl -fsS http://127.0.0.1:1420/tests/browser-eval/ >/dev/null 2>&1; then
+    if curl -fsS http://127.0.0.1:1420/ui-tests/browser-eval/ >/dev/null 2>&1; then
       ready=true
       break
     fi

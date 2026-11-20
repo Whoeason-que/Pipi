@@ -65,7 +65,7 @@ fn main() {
         })
         .setup(move |app| {
             let main = app.get_webview("main").ok_or("missing main webview")?;
-            main.navigate("http://localhost:1420/tests/browser-panel.browser.html".parse()?)?;
+            main.navigate("http://localhost:1420/ui-tests/browser-panel.browser.html".parse()?)?;
             let handle = app.handle().clone();
             let browser = Arc::new(pipi_lib::browser::DesktopBrowser::new(handle.clone()));
             app.manage(browser.clone());
@@ -78,11 +78,11 @@ fn main() {
                 tauri::async_runtime::block_on(async {
                     assert!(tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"file:///etc/passwd"}), &|_| {}).await.is_err());
                     assert_eq!(handle.webviews().keys().filter(|label| label.starts_with("browser-")).count(), 0);
-                    let navigation = serde_json::json!({"action":"navigate", "url":"http://localhost:1420/tests/browser-panel.browser.html"});
+                    let navigation = serde_json::json!({"action":"navigate", "url":"http://localhost:1420/ui-tests/browser-panel.browser.html"});
                     let lease = browser.lease_session("test-agent", "test-session");
                     let (agent_result, ui_result) = tokio::join!(
                         tool.execute(&context, &navigation, &|_| {}),
-                        browser.ui("test-agent", "test-session", "navigate", Some("http://localhost:1420/tests/browser-panel.browser.html"), None, &lease),
+                        browser.ui("test-agent", "test-session", "navigate", Some("http://localhost:1420/ui-tests/browser-panel.browser.html"), None, &lease),
                     );
                     agent_result.expect("agent creates browser");
                     ui_result.expect("concurrent user navigation");
@@ -97,7 +97,7 @@ fn main() {
                 assert_eq!(attached[0], true);
                 assert!(attached[1].as_str().unwrap().contains("browser-panel.browser.html"));
                 println!("PANEL_ATTACHED_TO_AGENT_BROWSER");
-                main.eval(r#"(()=>{const input=document.querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'http://localhost:1420/tests/browser-panel.browser.html'); input.dispatchEvent(new Event('input',{bubbles:true})); setTimeout(()=>input.form.requestSubmit(),100)})()"#).expect("submit fixture");
+                main.eval(r#"(()=>{const input=document.querySelector('input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'http://localhost:1420/ui-tests/browser-panel.browser.html'); input.dispatchEvent(new Event('input',{bubbles:true})); setTimeout(()=>input.form.requestSubmit(),100)})()"#).expect("submit fixture");
                 std::thread::sleep(Duration::from_secs(4));
                 assert_eq!(handle.webviews().keys().filter(|label| label.starts_with("browser-")).count(), 1);
                 let child = handle.webviews().into_iter().find(|(label, _)| label.starts_with("browser-"));
@@ -226,7 +226,7 @@ fn main() {
                     assert_eq!(rx.await.unwrap(), "\"two\"");
                     tool.execute(&context, &serde_json::json!({"action":"scroll", "direction":"down"}), &|_| {}).await.expect("scroll tool");
                     println!("SELECT_AND_SCROLL_OK");
-                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://localhost:1420/tests/browser-eval/?page=request"}), &|_| {}).await.expect("open form");
+                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://localhost:1420/ui-tests/browser-eval/?page=request"}), &|_| {}).await.expect("open form");
                     let form = tool.execute(&context, &serde_json::json!({"action":"snapshot"}), &|_| {}).await.unwrap();
                     let ToolResultContent::Text { text } = &form.content[0] else { panic!("expected text") };
                     let form: serde_json::Value = serde_json::from_str(text.split_once('\n').unwrap().1).unwrap();
@@ -249,7 +249,7 @@ fn main() {
                     tokio::time::sleep(Duration::from_millis(100)).await;
                     assert!(tool.execute(&context, &serde_json::json!({"action":"click", "element":submit}), &|_| {}).await.is_err(), "DOM changes must invalidate remaining references");
                     println!("FORM_REFERENCES_AND_MUTATION_GUARD_OK");
-                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://127.0.0.1:1420/tests/browser-eval/?page=diagnosis"}), &|_| {}).await.expect("open cross-origin frame");
+                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://127.0.0.1:1420/ui-tests/browser-eval/?page=diagnosis"}), &|_| {}).await.expect("open cross-origin frame");
                     tokio::time::sleep(Duration::from_millis(500)).await;
                     let frame = tool.execute(&context, &serde_json::json!({"action":"snapshot"}), &|_| {}).await.unwrap();
                     let ToolResultContent::Text { text } = &frame.content[0] else { panic!("expected text") };
@@ -257,7 +257,7 @@ fn main() {
                     assert!(frame["unavailableFrames"].as_array().unwrap().iter().any(|entry| entry["title"] == "独立诊断窗口"));
                     assert!(!frame["elements"].as_array().unwrap().iter().any(|entry| entry["text"] == "启动诊断"));
                     println!("CROSS_ORIGIN_LIMIT_REPORTED");
-                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://localhost:1420/tests/browser-panel.browser.html"}), &|_| {}).await.expect("restore fixture");
+                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://localhost:1420/ui-tests/browser-panel.browser.html"}), &|_| {}).await.expect("restore fixture");
                     tokio::time::sleep(Duration::from_secs(2)).await;
                     let result = tool.execute(&context, &serde_json::json!({"action":"snapshot"}), &|_| {}).await.expect("fresh snapshot");
                     let ToolResultContent::Text { text } = &result.content[0] else { panic!("expected text") };
@@ -286,7 +286,7 @@ fn main() {
                     println!("NAVIGATION_FAILURE_RESULT {:?}", failed);
                     assert!(failed.is_err());
                     println!("NAVIGATION_FAILURE_OK");
-                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://localhost:1420/tests/browser-panel.browser.html?agent=1"}), &|_| {}).await.expect("navigate tool");
+                    tool.execute(&context, &serde_json::json!({"action":"navigate", "url":"http://localhost:1420/ui-tests/browser-panel.browser.html?agent=1"}), &|_| {}).await.expect("navigate tool");
                     let state = browser.ui("test-agent", "test-session", "state", None, None, &browser.lease_session("test-agent", "test-session")).await.unwrap();
                     assert!(state.url.contains("?agent=1"));
                     println!("NAVIGATION_STATE_OK");
@@ -301,7 +301,7 @@ fn main() {
                 main.eval("document.querySelector('#toggle').click()").expect("show panel");
                 std::thread::sleep(Duration::from_secs(1));
                 println!("PANEL_AFTER_TOGGLE {}", handle.webviews().keys().filter(|label| label.starts_with("browser-")).count());
-                main.navigate("http://localhost:1420/tests/browser-panel.browser.html?reload=1".parse().unwrap()).unwrap();
+                main.navigate("http://localhost:1420/ui-tests/browser-panel.browser.html?reload=1".parse().unwrap()).unwrap();
                 std::thread::sleep(Duration::from_secs(3));
                 let (tx, rx) = std::sync::mpsc::channel();
                 main.eval_with_callback("[!document.querySelector('.browser-toolbar button:last-child').disabled, document.querySelector('.browser-toolbar input').value]", move |value| { let _ = tx.send(value); }).unwrap();
@@ -344,7 +344,7 @@ fn main() {
                     let pending_browser = browser.clone();
                     let pending_lease = stale.clone();
                     let pending = tokio::spawn(async move {
-                        pending_browser.ui("test-agent", "pending-session", "navigate", Some("http://localhost:1420/tests/browser-panel.browser.html"), None, &pending_lease).await
+                        pending_browser.ui("test-agent", "pending-session", "navigate", Some("http://localhost:1420/ui-tests/browser-panel.browser.html"), None, &pending_lease).await
                     });
                     tokio::time::sleep(Duration::from_millis(150)).await;
                     let started = std::time::Instant::now();
@@ -355,7 +355,7 @@ fn main() {
                     let restored_browser = browser.clone();
                     let restored_lease = fresh.clone();
                     let restored = tokio::spawn(async move {
-                        restored_browser.ui("test-agent", "pending-session", "navigate", Some("http://localhost:1420/tests/browser-panel.browser.html"), None, &restored_lease).await
+                        restored_browser.ui("test-agent", "pending-session", "navigate", Some("http://localhost:1420/ui-tests/browser-panel.browser.html"), None, &restored_lease).await
                     });
                     release_tx.send(()).unwrap();
                     assert!(tokio::time::timeout(Duration::from_secs(15), pending).await.unwrap().unwrap().is_err());
@@ -365,13 +365,13 @@ fn main() {
                     println!("PENDING_CREATION_REVOKED_WITHOUT_CLOSING_RESTORED_VIEW");
                     browser.close_session("test-agent", "pending-session");
                     let newer = browser.lease_session("test-agent", "pending-session");
-                    let newer_view = browser.ui("test-agent", "pending-session", "navigate", Some("http://localhost:1420/tests/browser-panel.browser.html"), None, &newer).await.unwrap();
+                    let newer_view = browser.ui("test-agent", "pending-session", "navigate", Some("http://localhost:1420/ui-tests/browser-panel.browser.html"), None, &newer).await.unwrap();
                     assert_ne!(restored.label, newer_view.label, "a closing view must not be adopted by a restored session");
                     tokio::time::sleep(Duration::from_millis(300)).await;
                     assert!(handle.get_webview(&newer_view.label).is_some());
                     println!("RESTORED_SESSION_DOES_NOT_REUSE_CLOSING_VIEW");
                     let other = browser.lease_session("other-agent", "other-session");
-                    let other_view = browser.ui("other-agent", "other-session", "navigate", Some("http://localhost:1420/tests/browser-panel.browser.html"), None, &other).await.unwrap();
+                    let other_view = browser.ui("other-agent", "other-session", "navigate", Some("http://localhost:1420/ui-tests/browser-panel.browser.html"), None, &other).await.unwrap();
                     browser.close_agent("test-agent");
                     assert!(!newer.is_valid());
                     assert!(other.is_valid());

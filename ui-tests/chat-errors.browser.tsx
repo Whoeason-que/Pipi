@@ -1,4 +1,4 @@
-// npm run dev 后打开 /tests/chat-errors.browser.html；?mode=uncertain 验证发送响应丢失。
+// npm run dev 后打开 /ui-tests/chat-errors.browser.html；?mode=uncertain 验证发送响应丢失。
 // 全部为本地假数据，不连接真实宿主或模型。
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

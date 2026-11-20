@@ -1,4 +1,4 @@
-// npm run dev 后打开 /tests/files.browser.html。仅使用假数据，不连接真实 Agent 或发送模型请求。
+// npm run dev 后打开 /ui-tests/files.browser.html。仅使用假数据，不连接真实 Agent 或发送模型请求。
 // ?emptySessions=1 验证没有历史会话的 Agent 仍能引用到新草稿。
 // ?twoWorkspaces=1 验证从另一 Agent 的会话文件打开时，选择写入目标工作区。
 // Git -> File 回归：先在 File 打开 readme.md，再在 Git 打开 staged.ts 并点击「在 File 打开」。
@@ -27,7 +27,7 @@ window.fetch = (input, init) => String(input).includes("/api/auth/status")
 window.__PIPI_DEV_PLATFORM__ = {
   ...platform,
   invoke: async <T,>(command: string, args?: Record<string, unknown>): Promise<T> => {
-    // /tests/files.browser.html?delay=1200 可观察首次加载和有缓存时的后台刷新。
+    // /ui-tests/files.browser.html?delay=1200 可观察首次加载和有缓存时的后台刷新。
     const delay = Math.min(2000, Math.max(0, Number(new URLSearchParams(location.search).get("delay")) || 0));
     if (delay && ["workspace_changes", "workspace_diff", "list_workspace_files", "preview_workspace_file"].includes(command)) {
       await new Promise(resolve => setTimeout(resolve, delay));

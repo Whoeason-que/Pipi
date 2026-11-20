@@ -67,7 +67,7 @@ src/                 React + TypeScript 前端
 直接调 `dispatch`），`src/ipc.ts` 是前端侧的类型化边界。加命令 = 改
 `COMMANDS` + 一个结构体 + 一个函数 + 两处一行转发，再跑 `npm run test:frontend`
 （契约测试以 `commands.rs` 为准核对三方）与 `cargo test -p pipi-core`；wire 字段
-变动同步 `tests/fixtures/ipc-wire.json`。不要绕回 `invoke<T>(string)`，也不要在
+变动同步 `ui-tests/fixtures/ipc-wire.json`。不要绕回 `invoke<T>(string)`，也不要在
 壳层手写参数解析。
 `crates/pipi-core/src/runtime/` 的子模块保持私有，公共调用继续经过 `runtime` 入口。
 宿主事件载荷**一律**带身份 envelope（`agentName` + `sessionId` + `runId`）：

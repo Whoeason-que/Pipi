@@ -73,7 +73,7 @@ File、Git 与会话操作记录共用 FilePreview / FileContent 渲染，读取
 - `cargo test -p pipi-core --features server`：路径、限额、UTF-8、格式、Git 不执行仓库命令，
   以及公开命令覆盖普通/未出生仓库、删除文件、特殊名称和子目录工作区。
 - `cargo xtask arch`、`cargo check --workspace`、`npm run build`。
-- `npm run dev` 后打开 `/tests/files.browser.html`，在完整应用中使用固定假数据验证独立导航、工作区切换、
+- `npm run dev` 后打开 `/ui-tests/files.browser.html`，在完整应用中使用固定假数据验证独立导航、工作区切换、
   指定会话引用、历史操作记录、多标签、Markdown、图片、Git 和迟到响应；不连接真实模型。
 
 当前机器 `/tmp/.git` 会干扰测试的项目发现；完整宿主回归使用 `TMPDIR=/var/tmp` 隔离。

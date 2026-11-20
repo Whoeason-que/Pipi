@@ -6,7 +6,7 @@
 //! 复制命令表，也不再手写 JSON 参数解析。
 //!
 //! 参数结构体统一 `#[serde(rename_all = "camelCase")]`，字段名、类型与可选性
-//! 就是前端 `src/ipc.ts` 的宿主命令契约（由 `tests/ipc-contract.test.ts` 核对）。
+//! 就是前端 `src/ipc.ts` 的宿主命令契约（由 `ui-tests/ipc-contract.test.ts` 核对）。
 
 use crate::remote::{CommandSource, RemoteAccessConfig, RemoteAccessStatus};
 use serde::de::DeserializeOwned;

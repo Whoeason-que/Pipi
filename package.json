@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test:frontend": "node --experimental-strip-types --test --experimental-test-isolation=none tests/*.test.ts",
+    "test:frontend": "node --experimental-strip-types --test --experimental-test-isolation=none ui-tests/*.test.ts",
     "lint:styles": "node scripts/check-styles.mjs",
     "preview": "vite preview",
     "tauri": "tauri",

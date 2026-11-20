@@ -22,7 +22,7 @@ server_pid=$!
 ready=false
 for _ in {1..50}; do
   if ! kill -0 "$server_pid" 2>/dev/null; then cat "$log_file" >&2; exit 1; fi
-  if curl -fsS http://127.0.0.1:1420/tests/browser-eval/ >/dev/null 2>&1; then ready=true; break; fi
+  if curl -fsS http://127.0.0.1:1420/ui-tests/browser-eval/ >/dev/null 2>&1; then ready=true; break; fi
   sleep 0.2
 done
 [[ "$ready" == true ]] || { cat "$log_file" >&2; exit 1; }

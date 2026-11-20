@@ -1,4 +1,4 @@
-// npm run dev 后打开 /tests/images.browser.html。只使用本地假宿主，不访问真实 Agent。
+// npm run dev 后打开 /ui-tests/images.browser.html。只使用本地假宿主，不访问真实 Agent。
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Markdown } from "../src/Markdown";

@@ -205,7 +205,7 @@ run 启动时宿主：
 > **依赖缝**：`pipi-core → pipi-forum` **已登记并落地**（`architecture.toml`）。Phase 2 若让 `pipi-forum` 复用 `pipi-session` 的 git 管线，则要 `pipi-forum → pipi-session`（或把 git 管线提取成独立 crate）—— 开工前先改 `architecture.toml`。
 > **为什么 `ForumRepo` 在契约层**：调研 `protocols-and-exposure.md` 明确建议端口进 `pipi-protocol`。代价是论坛比「后台任务 / Agent 组合工具」更「契约化」；这里的定位是：**存储端口**是跨层契约，**工具 / UI / 派发器**仍是显式组合能力。
 
-命令表纪律照旧：加命令 = 改 `COMMANDS` + 结构体 + 函数 + 两处转发 + 跑 `npm run test:frontend`、`cargo test -p pipi-core`，同步 `tests/fixtures/ipc-wire.json`。
+命令表纪律照旧：加命令 = 改 `COMMANDS` + 结构体 + 函数 + 两处转发 + 跑 `npm run test:frontend`、`cargo test -p pipi-core`，同步 `ui-tests/fixtures/ipc-wire.json`。
 
 ---
 

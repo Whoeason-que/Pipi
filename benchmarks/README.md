@@ -128,7 +128,7 @@ fixture 服务器只依赖 Python 标准库，不需要网络，基础工具 15 
 `run_browser.sh` 会复用（或启动）`127.0.0.1:1420` 上的 Vite fixture，创建隔离
 `PIPI_HOME`，然后用 `crates/pipi/examples/browser_agent_eval.rs` 驱动真实桌面
 WebView，最后调用 `grade_browser.py`。任务定义在 `benchmarks/tasks/browser.json`，
-fixture 页面在 `tests/browser-eval/`。
+fixture 页面在 `ui-tests/browser-eval/`。
 
 浏览器题除文本断言外，还会读页面 `dataset` 证据（提交记录、诊断编号、筛选值），
 并从工具事件里核对 action（`fill`/`select`/`click`/`scroll`），避免「答案碰巧
@@ -146,7 +146,7 @@ PIPI_BENCH_KEEP=1 bash benchmarks/run_browser.sh   # 保留临时 home
 
 1. 在对应的 `benchmarks/tasks/*.json` 追加任务；
 2. MCP 题按需在 `benchmarks/fixtures/mcp_server.py` 增加确定性工具；
-3. 浏览器题在 `tests/browser-eval/index.html` 增加 fixture 页面，并把可验证的
+3. 浏览器题在 `ui-tests/browser-eval/index.html` 增加 fixture 页面，并把可验证的
    状态写进 `document.body.dataset`；
 4. 用 `--filter <id>` 单独跑新题，再跑全量。
 

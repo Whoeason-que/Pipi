@@ -24,7 +24,7 @@ for _ in {1..50}; do
     cat "$log_file" >&2
     exit 1
   fi
-  if grep -q 'ready in' "$log_file" && curl -fsS http://127.0.0.1:1420/tests/browser-panel.browser.html >/dev/null 2>&1; then
+  if grep -q 'ready in' "$log_file" && curl -fsS http://127.0.0.1:1420/ui-tests/browser-panel.browser.html >/dev/null 2>&1; then
     ready=true
     break
   fi

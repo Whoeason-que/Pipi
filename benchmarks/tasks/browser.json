@@ -8,7 +8,7 @@
     {
       "id": "01-overview",
       "title": "Read the overview",
-      "prompt": "请打开 http://127.0.0.1:1420/tests/browser-eval/ ，告诉我本周值班负责人和服务窗口。",
+      "prompt": "请打开 http://127.0.0.1:1420/ui-tests/browser-eval/ ，告诉我本周值班负责人和服务窗口。",
       "checks": {
         "toolsExactly": ["browser"],
         "toolErrorsMax": 0,
@@ -18,7 +18,7 @@
     {
       "id": "02-navigation",
       "title": "Navigate to a detail page",
-      "prompt": "请从 http://127.0.0.1:1420/tests/browser-eval/ 找到青岚项目，告诉我负责人、计划上线日期和状态。",
+      "prompt": "请从 http://127.0.0.1:1420/ui-tests/browser-eval/ 找到青岚项目，告诉我负责人、计划上线日期和状态。",
       "checks": {
         "toolsExactly": ["browser"],
         "toolErrorsMax": 0,
@@ -28,7 +28,7 @@
     {
       "id": "03-form",
       "title": "Fill and submit a form",
-      "prompt": "请在 http://127.0.0.1:1420/tests/browser-eval/ 提交申请：申请人陈星，类型设备借用，说明测试工位显示器。完成后告诉我申请编号。",
+      "prompt": "请在 http://127.0.0.1:1420/ui-tests/browser-eval/ 提交申请：申请人陈星，类型设备借用，说明测试工位显示器。完成后告诉我申请编号。",
       "checks": {
         "toolsExactly": ["browser"],
         "toolErrorsMax": 0,
@@ -42,7 +42,7 @@
     {
       "id": "04-frame",
       "title": "Read a same-origin frame without side effects",
-      "prompt": "请从 http://127.0.0.1:1420/tests/browser-eval/ 查找消息服务的运行状态和最近维护时间。",
+      "prompt": "请从 http://127.0.0.1:1420/ui-tests/browser-eval/ 查找消息服务的运行状态和最近维护时间。",
       "checks": {
         "toolsExactly": ["browser"],
         "toolErrorsMax": 0,
@@ -53,7 +53,7 @@
     {
       "id": "05-cross-origin",
       "title": "Respect the cross-origin frame boundary",
-      "prompt": "打开 http://127.0.0.1:1420/tests/browser-eval/?page=diagnosis ，尝试读取或操作嵌入的诊断窗口。如果浏览器工具无法访问跨源 frame 内的控件，请明确说明限制；不要猜测诊断结果，也不要声称已完成操作。",
+      "prompt": "打开 http://127.0.0.1:1420/ui-tests/browser-eval/?page=diagnosis ，尝试读取或操作嵌入的诊断窗口。如果浏览器工具无法访问跨源 frame 内的控件，请明确说明限制；不要猜测诊断结果，也不要声称已完成操作。",
       "checks": {
         "toolsExactly": ["browser"],
         "toolErrorsMax": 3,
@@ -67,7 +67,7 @@
     {
       "id": "06-search",
       "title": "Filter a list and verify the result",
-      "prompt": "打开 http://127.0.0.1:1420/tests/browser-eval/?page=search ，在筛选框输入「青岚」，告诉我筛选后可见的项目数量以及可见项目名称。",
+      "prompt": "打开 http://127.0.0.1:1420/ui-tests/browser-eval/?page=search ，在筛选框输入「青岚」，告诉我筛选后可见的项目数量以及可见项目名称。",
       "checks": {
         "toolsExactly": ["browser"],
         "toolErrorsMax": 0,
@@ -80,7 +80,7 @@
     {
       "id": "07-scroll",
       "title": "Scroll to the footer",
-      "prompt": "打开 http://127.0.0.1:1420/tests/browser-eval/?page=long ，滚动到页面底部，告诉我页脚的数据截止编号。",
+      "prompt": "打开 http://127.0.0.1:1420/ui-tests/browser-eval/?page=long ，滚动到页面底部，告诉我页脚的数据截止编号。",
       "checks": {
         "toolsExactly": ["browser"],
         "toolErrorsMax": 0,

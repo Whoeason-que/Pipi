@@ -160,8 +160,8 @@ test("front-end guards and the Tauri shells keep the shapes the command table im
 });
 
 test("Rust wire fixtures fit frontend DTOs and typed invoke rejects misspelled commands and missing session identity", () => {
-  const fixture = read("tests/fixtures/ipc-wire.json");
-  const filename = path.join(root, "tests/fixtures/wire-check.ts");
+  const fixture = read("ui-tests/fixtures/ipc-wire.json");
+  const filename = path.join(root, "ui-tests/fixtures/wire-check.ts");
   const code = `
 import type { McpServerStatusView, McpProbeResultView, RemoteAccessStatus, AgentDefinition, AgentEditableFiles, AgentSkills, AgentStatsView, ModelConfig, Settings, SessionStatsView, SessionInfoView, SessionSnapshotView, SkillLibrary } from "../../src/types";
 import type { MessageView } from "../../src/chat-runtime";
