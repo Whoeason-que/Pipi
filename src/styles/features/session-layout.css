@@ -36,6 +36,18 @@
   gap: 6px;
 }
 
+/* 页头的分叉入口：只在该会话树真的有分叉时出现。 */
+.chat-forks {
+  gap: 4px;
+  padding: 0 8px;
+  font-size: var(--text-sm);
+}
+
+.chat-forks svg {
+  width: 13px;
+  height: 13px;
+}
+
 .chat-title b {
   flex: 1 1 auto;
   min-width: 0;

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSessionGraph, buildSessionTree, visibleSessions, type SessionTreeNode } from "../src/chat/session-tree.ts";
+import {
+  buildSessionTree,
+  findSessionTree,
+  sessionTreeEntries,
+  sessionTreeSize,
+  visibleSessions,
+  type SessionTreeNode,
+} from "../src/chat/session-tree.ts";
 import type { SessionSummaryView } from "../src/types.ts";
 
 function session(
@@ -22,14 +29,12 @@ function ids(nodes: SessionTreeNode[]): string[] {
   return nodes.flatMap((node) => [node.session.id, ...ids(node.children)]);
 }
 
-test("archive visibility hides the entire descendant chain and restores the full graph", () => {
+test("archive visibility hides the entire descendant chain and restores the full tree", () => {
   const sessions = [session("grandchild", 5, "child"), session("child", 4, "root"), session("root", 3), session("other", 2)];
   const archived = new Set(["root"]);
   assert.deepEqual(visibleSessions(sessions, archived, false).map((item) => item.id), ["other"]);
-  const graph = buildSessionGraph(buildSessionTree(visibleSessions(sessions, archived, true)));
-  assert.deepEqual(graph.map((row) => row.node.session.id), ["grandchild", "child", "root", "other"]);
-  assert.equal(graph[0].output[0].targetId, "child");
-  assert.equal(graph[1].output[0].targetId, "root");
+  const tree = buildSessionTree(visibleSessions(sessions, archived, true));
+  assert.deepEqual(ids(tree), ["root", "child", "grandchild", "other"]);
   assert.deepEqual(visibleSessions(sessions, new Set(), false).map((item) => item.id), sessions.map((item) => item.id));
 });
 
@@ -88,50 +93,57 @@ test("duplicate ids and self-parenting do not duplicate nodes", () => {
   assert.deepEqual(ids(tree), ["a", "self"]);
 });
 
-test("graph joins sibling forks at their source and ends before the next root", () => {
-  const graph = buildSessionGraph(buildSessionTree([
-    session("fork-a", 4, "source"),
-    session("fork-b", 3, "source"),
-    session("source", 2),
-    session("other", 1),
-  ]));
-  assert.deepEqual(graph.map((row) => row.node.session.id), ["fork-a", "fork-b", "source", "other"]);
-  assert.deepEqual(graph[2].input.map((lane) => lane.targetId), ["source", "source"]);
-  assert.equal(graph[2].output.length, 0);
-  assert.equal(graph[3].input.length, 0);
-  assert.equal(graph[3].output.length, 0);
+test("session tree entries open the newest node and sort by that activity", () => {
+  const tree = buildSessionTree([
+    session("fork-new", 30, "root"),
+    session("root", 20),
+    session("fork-old", 10, "root"),
+    session("other", 5),
+  ]);
+  const entries = sessionTreeEntries(tree);
+  assert.deepEqual(entries.map((entry) => entry.root.session.id), ["root", "other"]);
+  assert.deepEqual(entries.map((entry) => entry.tip.session.id), ["fork-new", "other"]);
+  assert.equal(sessionTreeSize(tree[0]), 3);
+  assert.equal(sessionTreeSize(tree[1]), 1);
 });
 
-test("graph carries nested forks to their actual parent and breaks corrupt cycles", () => {
-  const graph = buildSessionGraph(buildSessionTree([
-    session("grandchild", 5, "child"),
-    session("child", 4, "root"),
-    session("sibling", 3, "root"),
-    session("root", 2),
-    session("a", 1, "b"),
-    session("b", 0, "a"),
-  ]));
-  assert.deepEqual(graph.map((row) => row.node.session.id), ["grandchild", "child", "sibling", "root", "b", "a"]);
-  assert.equal(graph[0].output[0].targetId, "child");
-  assert.equal(graph[1].output[0].targetId, "root");
-  assert.equal(graph[3].output.length, 0);
-  assert.equal(graph.at(-1)?.output.length, 0);
+test("session tree entries keep archived forks out of the entry point", () => {
+  const tree = buildSessionTree([
+    session("fork-new", 30, "root"),
+    session("root", 20),
+    session("fork-old", 10, "root"),
+  ]);
+  const [entry] = sessionTreeEntries(tree, new Set(["fork-new"]));
+  assert.equal(entry.tip.session.id, "root");
 });
 
-test("graph keeps known forks together when their source is outside the list", () => {
-  const archived = [
+test("session tree entries fall back to the newest archived node when everything is archived", () => {
+  const tree = buildSessionTree([
+    session("fork-new", 30, "root"),
+    session("root", 20),
+  ]);
+  const [entry] = sessionTreeEntries(tree, new Set(["fork-new", "root"]));
+  assert.equal(entry.tip.session.id, "fork-new");
+});
+
+test("session tree entries keep a fork chain together when its source is outside the list", () => {
+  const entries = sessionTreeEntries(buildSessionTree([
     session("nested", 3, "fork"),
     session("fork", 2, "active-source"),
     session("independent", 1),
-  ];
-  const graph = buildSessionGraph(buildSessionTree(archived));
-  assert.deepEqual(graph.map((row) => row.node.session.id), ["nested", "fork", "independent"]);
-  assert.equal(graph[0].output[0].targetId, "fork");
-  assert.equal(graph[1].node.missingParentId, "active-source");
-  assert.equal(graph[1].output.length, 0);
-  assert.equal(graph[2].input.length, 0);
+  ]));
+  assert.deepEqual(entries.map((entry) => entry.root.session.id), ["fork", "independent"]);
+  assert.equal(entries[0].tip.session.id, "nested");
+  assert.equal(entries[0].root.missingParentId, "active-source");
+});
 
-  const afterRestore = buildSessionGraph(buildSessionTree(archived.filter((item) => item.id !== "fork")));
-  assert.equal(afterRestore[0].node.missingParentId, "fork");
-  assert.equal(afterRestore[0].output.length, 0);
+test("findSessionTree locates the root tree for a nested fork and misses unknown ids", () => {
+  const tree = buildSessionTree([
+    session("grandchild", 3, "child"),
+    session("child", 2, "root"),
+    session("root", 1),
+    session("other", 0),
+  ]);
+  assert.equal(findSessionTree(tree, "grandchild")?.session.id, "root");
+  assert.equal(findSessionTree(tree, "missing"), null);
 });

@@ -607,6 +607,93 @@
   min-width: 0;
 }
 
+/* ---- 会话树：当前会话所在的首次会话与它的分叉 ---- */
+
+.session-tree-hint {
+  margin: -6px 0 10px;
+  color: var(--faint);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.session-tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+}
+
+.session-tree-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.session-tree-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 8px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line-soft);
+}
+
+.session-tree-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.session-tree-row:hover { background: var(--hover); color: var(--fg); }
+
+.session-tree-row.current {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.session-tree-marker {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--line-2);
+}
+
+.session-tree-row.current .session-tree-marker { background: var(--accent); }
+
+.session-tree-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-tree-title { font-size: var(--text-sm); font-weight: 500; }
+
+.session-tree-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  color: var(--faint);
+  font-size: var(--text-xs);
+}
+
+.session-tree-root { flex: none; }
+
 /* ---- Subagent 运行预览 ---- */
 
 .subagent-panel {

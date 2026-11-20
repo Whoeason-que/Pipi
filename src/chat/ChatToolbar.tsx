@@ -1,5 +1,6 @@
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
+import { IconGitBranch } from "../icons";
 
 interface ChatToolbarProps {
   agentName: string;
@@ -8,6 +9,9 @@ interface ChatToolbarProps {
   temporary: boolean;
   ready: boolean;
   clearing: boolean;
+  /** 当前会话所在树的额外分支数；0 时不显示入口。 */
+  forkCount?: number;
+  onOpenSessionTree?: () => void;
   onBack?: () => void;
   onClear?: () => void;
 }
@@ -19,6 +23,8 @@ export default function ChatToolbar({
   temporary,
   ready,
   clearing,
+  forkCount = 0,
+  onOpenSessionTree,
   onBack,
   onClear,
 }: ChatToolbarProps) {
@@ -68,6 +74,20 @@ export default function ChatToolbar({
             </button>
           )}
         </>
+      ) : forkCount > 0 && onOpenSessionTree ? (
+        <button
+          type="button"
+          className="btn ghost chat-forks"
+          onClick={onOpenSessionTree}
+          aria-label={t("chat.sessionTree")}
+          title={`${t("chat.sessionTree")} · ${t(
+            forkCount === 1 ? "app.sessionForkCountOne" : "app.sessionForkCount",
+            { count: forkCount },
+          )}`}
+        >
+          <IconGitBranch size={13} />
+          <span className="mono">{forkCount}</span>
+        </button>
       ) : undefined}
     />
   );

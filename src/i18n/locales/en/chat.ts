@@ -14,6 +14,7 @@ export const chat = {
   permissionDefault: "Agent default ({mode})",
   permissionUseDefault: "Use Agent default ({mode})",
   permissionPlan: "Plan · read only",
+  sessionTree: "Session tree",
   permissionAsk: "Ask before actions",
   permissionWorkspace: "Workspace",
   permissionAuto: "Auto review",

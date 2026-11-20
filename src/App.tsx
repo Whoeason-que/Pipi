@@ -624,6 +624,7 @@ export default function App() {
             initialController={view.sessionId === null ? navigationMemory.controllerFor(current.name, null) : undefined} onControllerReady={bindChatController}
             onOpenFile={path => files.openWorkspaceFile(current.name, path)}
             title={sessionTitle || t("chat.newSessionTitle")} sessionId={view.sessionId} sessions={sessionRuntime}
+            sessionList={sessionsByAgent[current.name] ?? []} onOpenSession={sessionId => openSession(current.name, sessionId)}
             blockedSessionIds={[...navigation.blockedSessionIdsRef.current]} onBack={() => selectAgent(current.name)} onError={safeSetError}
             onRunningChange={handleRunningChange} onStopRequested={sessionId => markSessionSuspended(current.name, sessionId)} onSessionReset={info => {
               setActiveSession(info ?? null);

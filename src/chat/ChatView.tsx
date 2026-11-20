@@ -38,11 +38,17 @@ import { useResizableWidth } from "../resizable";
 import { readStored, writeStored } from "../storage";
 import type { SessionRuntime } from "../session-runtime";
 import type { SessionController } from "../session-controller";
+import {
+  buildSessionTree,
+  findSessionTree,
+  sessionTreeSize,
+} from "./session-tree";
 import type {
   AgentDefinition,
   ModelConfig,
   ProviderConfig,
   SessionInfoView,
+  SessionSummaryView,
 } from "../types";
 
 interface ChatViewProps {
@@ -52,6 +58,9 @@ interface ChatViewProps {
   /** 正在查看的会话 id；null = 新会话（还没有文件，首次发送时创建）。 */
   sessionId: string | null;
   sessions: SessionRuntime;
+  /** 当前 Agent 的顶层会话：右栏会话树与页头的分叉入口使用。 */
+  sessionList?: SessionSummaryView[];
+  onOpenSession?: (sessionId: string) => void;
   blockedSessionIds: string[];
   onBack?: () => void;
   onOpenFile?: (path: string) => void;
@@ -86,6 +95,8 @@ export default function ChatView({
   providers,
   sessionId: initialSessionId,
   sessions,
+  sessionList,
+  onOpenSession,
   blockedSessionIds,
   onBack,
   onOpenFile,
@@ -125,6 +136,13 @@ export default function ChatView({
   const ready = snapshot.load === "ready";
   const stopping = snapshot.operation === "stopping";
   const sessionId = snapshot.sessionId;
+  // 页头分叉入口：当前会话所在的那棵会话树有多少条分叉；树本身在右栏 History。
+  const forkCount = useMemo(() => {
+    if (!sessionId || !sessionList?.length) return 0;
+    const forest = buildSessionTree(sessionList.filter((session) => !session.parentSessionId));
+    const tree = findSessionTree(forest, sessionId);
+    return tree ? sessionTreeSize(tree) - 1 : 0;
+  }, [sessionId, sessionList]);
   const sessionModel = snapshot.model;
   const isCustomModel = snapshot.isCustomModel;
   const connecting = snapshot.operation !== "uncertain" && ready && !stopping && isAwaitingResponse(snapshot.chat);
@@ -462,6 +480,8 @@ export default function ChatView({
     chipDetailMode: previewChip ? "preview" : "pinned",
     onUnpinChip: () => setPinnedChip(null),
     runtime: sessions,
+    sessionList: sessionList ?? [],
+    onOpenSession: onOpenSession ?? (() => {}),
   };
 
   return (
@@ -481,6 +501,11 @@ export default function ChatView({
         temporary={isTest}
         ready={ready}
         clearing={clearingTest}
+        forkCount={isTest ? 0 : forkCount}
+        onOpenSessionTree={() => {
+          setInspectorOpen(true);
+          setActiveInspectorTab("history");
+        }}
         onBack={onBack}
         onClear={onClearTest ? () => void clearTest() : undefined}
       />

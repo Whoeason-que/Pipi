@@ -1,5 +1,4 @@
 import type { SessionSummaryView } from "../types";
-import { layoutGraph, type GraphLayoutRow } from "../components/graph-layout.ts";
 
 /** Hide archived sessions and every descendant, including through multiple forks. */
 export function visibleSessions(
@@ -88,22 +87,50 @@ export function buildSessionTree(
   return tree;
 }
 
-export interface SessionGraphRow extends GraphLayoutRow {
-  node: SessionTreeNode;
+/** 深度优先展开一棵会话树（父节点在前）。 */
+export function sessionTreeNodes(node: SessionTreeNode): SessionTreeNode[] {
+  return [node, ...node.children.flatMap(sessionTreeNodes)];
 }
 
-/** Children precede their source, like commits in the SCM history graph. */
-export function buildSessionGraph(tree: SessionTreeNode[]): SessionGraphRow[] {
-  const ordered: Array<{ node: SessionTreeNode; parentId?: string }> = [];
-  const visit = (node: SessionTreeNode, parentId?: string) => {
-    for (const child of node.children) visit(child, node.session.id);
-    ordered.push({ node, parentId });
-  };
-  for (const root of tree) visit(root);
+/** 一棵会话树的节点总数（含根）。 */
+export function sessionTreeSize(node: SessionTreeNode): number {
+  return 1 + node.children.reduce((total, child) => total + sessionTreeSize(child), 0);
+}
 
-  const layout = layoutGraph(ordered.map(({ node, parentId }) => {
-    const source = parentId ?? node.missingParentId;
-    return { id: node.session.id, parentIds: source ? [source] : [] };
-  }));
-  return layout.map((row, index) => ({ ...row, node: ordered[index].node }));
+export interface SessionTreeEntry {
+  root: SessionTreeNode;
+  /** 树内最近活跃的节点：左栏一行代表整棵树时显示它、点击进入它。 */
+  tip: SessionTreeNode;
+}
+
+/**
+ * 左栏的根会话行：每棵树一行，按树内最近活动倒序。
+ * 归档分叉在还有可用节点时不作为入口；全部归档时才退回整棵树的最新节点。
+ */
+export function sessionTreeEntries(
+  tree: SessionTreeNode[],
+  archivedIds: ReadonlySet<string> = new Set(),
+): SessionTreeEntry[] {
+  return tree
+    .map((root) => {
+      const nodes = sessionTreeNodes(root);
+      const live = archivedIds.size
+        ? nodes.filter((node) => !archivedIds.has(node.session.id))
+        : nodes;
+      const pool = live.length ? live : nodes;
+      const tip = pool.reduce((best, node) =>
+        node.session.lastActive > best.session.lastActive ? node : best);
+      return { root, tip };
+    })
+    .sort((left, right) => right.tip.session.lastActive - left.tip.session.lastActive);
+}
+
+/** 找到包含指定会话的那棵根树（右栏按当前会话定位）。 */
+export function findSessionTree(
+  tree: SessionTreeNode[],
+  sessionId: string,
+): SessionTreeNode | null {
+  const contains = (node: SessionTreeNode): boolean =>
+    node.session.id === sessionId || node.children.some(contains);
+  return tree.find(contains) ?? null;
 }
