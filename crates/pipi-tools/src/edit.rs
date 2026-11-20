@@ -347,7 +347,9 @@ pub fn restore_line_endings(s: String, ending: &str) -> String {
 
 /// 基于 similar 生成的 unified diff。
 /// 返回 (diff 文本, 首个变更行号 1-indexed)。
-pub fn diff_summary(base: &str, new: &str) -> (String, Option<usize>) {
+/// similar 默认不输出 `---`/`+++` 文件头，但前端渲染器（@pierre/diffs）按
+/// unified diff 规范要求文件头存在，否则整块被当成未知 blob 丢弃。
+pub fn diff_summary(base: &str, new: &str, path: &str) -> (String, Option<usize>) {
     if base == new {
         return (String::new(), None);
     }
@@ -366,8 +368,11 @@ pub fn diff_summary(base: &str, new: &str) -> (String, Option<usize>) {
             break;
         }
     }
-    let unified = diff.unified_diff().context_radius(2).to_string();
-    (unified, first_changed)
+    let display = path.strip_prefix('/').unwrap_or(path);
+    let mut unified = diff.unified_diff();
+    unified.context_radius(2);
+    unified.header(&format!("a/{display}"), &format!("b/{display}"));
+    (unified.to_string(), first_changed)
 }
 
 fn edit_from(index: usize, item: &Value) -> Result<Edit, String> {
@@ -534,7 +539,7 @@ impl AgentTool for EditTool {
         .map_err(|e| format!("Could not edit file: {path}. Error: {e}"))?
         .map_err(|e| format!("Could not edit file: {path}. Error: {e}"))?;
 
-        let (diff, first_changed_line) = diff_summary(&normalized, &new_content);
+        let (diff, first_changed_line) = diff_summary(&normalized, &new_content, path);
         Ok(ToolOutput {
             content: vec![ToolResultContent::Text {
                 text: format!("Successfully replaced {} block(s) in {path}.", edits.len()),
@@ -635,8 +640,9 @@ mod tests {
 
     #[test]
     fn diff_summary_reports_first_changed_line() {
-        let (diff, first) = diff_summary("a\nb\nc", "a\nB\nc");
+        let (diff, first) = diff_summary("a\nb\nc", "a\nB\nc", "src/x.rs");
         assert_eq!(first, Some(2));
+        assert!(diff.starts_with("--- a/src/x.rs\n+++ b/src/x.rs\n"));
         assert!(diff.contains("-b"));
         assert!(diff.contains("+B"));
     }
