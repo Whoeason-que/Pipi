@@ -199,10 +199,20 @@ export default function App() {
     await navigation.openSession(agent, session);
   });
   const { runningSessions, handleRunningChange, agentHasRunning,
-    sessionStatus, sessionUnread, markSessionRead, markSessionInterrupted,
+    sessionStatus, sessionUnread, markSessionRead, markSessionSuspended,
     forgetRunningSession, forgetRunningAgent } = useHostEvents({ sessionRuntime, refreshSessions,
     safeSetError, setError, setActiveSession, selectedRef, activeSessionRef, viewedSessionRef,
     blockedSessionIdsRef: navigation.blockedSessionIdsRef, sessionInfoRequestRef: navigation.sessionInfoRequestRef });
+
+  /** 概览页的 Stop：停当前轮后立刻标 suspended；真正的运行错误仍由 session-error 标红。 */
+  const stopSession = useCallback(async (agentName: string, sessionId: string) => {
+    try {
+      await invoke("stop_run", { agentName, sessionId });
+      markSessionSuspended(agentName, sessionId);
+    } catch (errorValue) {
+      safeSetError(formatRuntimeError(errorValue));
+    }
+  }, [markSessionSuspended, safeSetError]);
 
   // 顶栏 Workspaces 菜单的运行点：按主 Agent 的 workspace 聚合，与列表计数同口径。
   const runningWorkspacePaths = useMemo(() => {
@@ -307,6 +317,21 @@ export default function App() {
   const configureAgent = (agentName: string) => navigate({ kind: "workbench", agentName });
   const startCreating = () => navigate({ kind: "create" });
   const openSession = (agentName: string, sessionId: string) => { void navigation.openSession(agentName, sessionId); };
+
+  /**
+   * 概览页的 Resume：只打开会话并取消队列暂停，不合成 prompt。
+   * 队列里有待发消息时由队列 worker 继续；没有时把控制权交还用户。
+   */
+  const resumeSession = useCallback(async (agentName: string, sessionId: string) => {
+    try {
+      await invoke("open_session", { agentName, sessionId });
+      await invoke("set_prompt_queue_paused", { agentName, sessionId, paused: false });
+    } catch (errorValue) {
+      safeSetError(formatRuntimeError(errorValue));
+      return;
+    }
+    openSession(agentName, sessionId);
+  }, [openSession, safeSetError]);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const closeNavigation = useCallback(() => setSidebarOpen(false), []);
   useDialogFocus(sidebarRef, closeNavigation, mobile && sidebarOpen);
@@ -481,7 +506,11 @@ export default function App() {
     setPreviewWorkspacePaths(previous => ({ ...previous, [section]: path }));
     openSection(section);
   };
-  const overviewProps = { section: collection, agents: visibleAgents, sessions: filteredSessionsByAgent, running: runningSessions, onAgent: selectAgent, onSession: openSession,
+  const overviewProps = { section: collection, agents: visibleAgents, sessions: filteredSessionsByAgent, onAgent: selectAgent, onSession: openSession,
+    sessionStatus, sessionUnread,
+    onMarkRead: markSessionRead,
+    onStopSession: (agentName: string, sessionId: string) => { void stopSession(agentName, sessionId); },
+    onResumeSession: (agentName: string, sessionId: string) => { void resumeSession(agentName, sessionId); },
     groups: overviewGroups,
     groupActions: {
       onOpenFiles: (path: string) => openWorkspaceSection("files", path),
@@ -596,7 +625,7 @@ export default function App() {
             onOpenFile={path => files.openWorkspaceFile(current.name, path)}
             title={sessionTitle || t("chat.newSessionTitle")} sessionId={view.sessionId} sessions={sessionRuntime}
             blockedSessionIds={[...navigation.blockedSessionIdsRef.current]} onBack={() => selectAgent(current.name)} onError={safeSetError}
-            onRunningChange={handleRunningChange} onStopRequested={sessionId => markSessionInterrupted(current.name, sessionId)} onSessionReset={info => {
+            onRunningChange={handleRunningChange} onStopRequested={sessionId => markSessionSuspended(current.name, sessionId)} onSessionReset={info => {
               setActiveSession(info ?? null);
               const active = viewRef.current;
               if (info && active.kind === "chat" && active.agentName === current.name) commitView({ ...active, sessionId: info.sessionId });

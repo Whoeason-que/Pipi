@@ -108,6 +108,7 @@ export const app = {
   // 会话状态
   sessionStatus: {
     retrying: "Retrying",
+    suspended: "Suspended",
     completed: "Completed",
     error: "Failed or interrupted",
     completedUnread: "Completed · Unread",

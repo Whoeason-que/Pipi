@@ -1467,7 +1467,13 @@ export function installDevMock(): void {
           if (conversation.queue.messages.length) { conversation.queue.paused = true; publishDemoQueue(conversation); }
           if (conversation.runTimer) clearTimeout(conversation.runTimer);
           conversation.runTimer = null;
-          if (conversation.running) emitDemoAgentEvent(conversation, { type: "agent_end" });
+          if (conversation.running) {
+            // 和真实引擎一致：用户 Stop 的收尾带 aborted 标记，状态落为 suspended。
+            emitDemoAgentEvent(conversation, {
+              type: "agent_end",
+              messages: [{ role: "assistant", content: "", stopReason: "aborted" }],
+            });
+          }
           conversation.running = false;
           conversation.activePermissionMode = null;
           return Promise.resolve(null);

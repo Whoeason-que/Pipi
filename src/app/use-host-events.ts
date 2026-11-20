@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatRuntimeError } from "../chat-runtime";
+import type { MessageView } from "../chat-runtime";
 import { invoke, onHostReconnect } from "../platform";
 import { sessionKey, sessionKeyPrefix, splitSessionKey } from "../session-key.ts";
 import type { SessionRuntime } from "../session-runtime";
@@ -33,8 +34,11 @@ export interface HostEventState {
   sessionUnread: (agentName: string, sessionId: string | null) => boolean;
   /** 打开会话即视为已读；进行中的新一轮也会清掉上一次的未读。 */
   markSessionRead: (agentName: string, sessionId: string) => void;
-  /** 用户主动停止后标红；正常结束仍由 agent_end 记为完成。 */
-  markSessionInterrupted: (agentName: string, sessionId: string) => void;
+  /**
+   * 用户主动停止后标为 suspended（可恢复）；只在 running / retrying 时生效，
+   * 避免迟到请求把已经完成或失败的收尾覆盖掉。真正的错误仍由 session-error 标红。
+   */
+  markSessionSuspended: (agentName: string, sessionId: string) => void;
   forgetRunningSession: (agentName: string, sessionId: string) => void;
   forgetRunningAgent: (agentName: string) => void;
 }
@@ -160,20 +164,25 @@ export function useHostEvents(options: HostEventOptions): HostEventState {
   );
 
   /**
-   * 正常收尾：已经标红（错误 / 中断）的会话不允许被 agent_end 洗成完成；
+   * 正常收尾：已经标红（错误）、已挂起或已完成的会话不允许被 agent_end 洗成完成；
    * 只有真正从运行态落到完成的、且用户没在看的会话才算未读。
    */
   const completeRun = useCallback(
-    (agentName: string, sessionId: string) => {
+    (agentName: string, sessionId: string, messages?: MessageView[]) => {
       const key = runningKey(agentName, sessionId);
       const current = statusesRef.current.get(key);
-      if (current === "error" || current === "completed") return;
+      if (current === "error" || current === "suspended" || current === "completed") return;
+      // 用户 Stop 的收尾也是 agent_end：以事件里的 aborted 标记为准，
+      // 避免“先完成收尾、后收到 stop 响应”的竞态把挂起洗成完成/未读。
+      const aborted = messages?.some(
+        (message) => message.role === "assistant" && message.stopReason === "aborted",
+      ) ?? false;
       applyStatuses((previous) => {
         const next = new Map(previous);
-        next.set(key, "completed");
+        next.set(key, aborted ? "suspended" : "completed");
         return next;
       });
-      if (!isViewed(agentName, sessionId)) markUnread(agentName, sessionId);
+      if (!aborted && !isViewed(agentName, sessionId)) markUnread(agentName, sessionId);
     },
     [runningKey, applyStatuses, isViewed, markUnread],
   );
@@ -195,9 +204,18 @@ export function useHostEvents(options: HostEventOptions): HostEventState {
     [unreadSessions, runningKey],
   );
 
-  const markSessionInterrupted = useCallback(
-    (agentName: string, sessionId: string) => markStatus(agentName, sessionId, "error"),
-    [markStatus],
+  const markSessionSuspended = useCallback(
+    (agentName: string, sessionId: string) => {
+      const key = runningKey(agentName, sessionId);
+      applyStatuses((previous) => {
+        const current = previous.get(key);
+        if (current !== "running" && current !== "retrying") return previous;
+        const next = new Map(previous);
+        next.set(key, "suspended");
+        return next;
+      });
+    },
+    [runningKey, applyStatuses],
   );
 
   useEffect(() => {
@@ -285,7 +303,7 @@ export function useHostEvents(options: HostEventOptions): HostEventState {
           resumeFromRetry(meta.agentName, meta.sessionId);
           break;
         case "agent_end":
-          completeRun(meta.agentName, meta.sessionId);
+          completeRun(meta.agentName, meta.sessionId, event.messages);
           break;
         default:
           break;
@@ -384,7 +402,7 @@ export function useHostEvents(options: HostEventOptions): HostEventState {
     sessionStatus,
     sessionUnread,
     markSessionRead,
-    markSessionInterrupted,
+    markSessionSuspended,
     forgetRunningSession,
     forgetRunningAgent,
   };

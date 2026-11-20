@@ -1,22 +1,31 @@
-import { useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import AgentAvatar from "../components/AgentAvatar";
 import ActionMenu from "../components/ActionMenu";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import {
   IconArrowUpRight,
+  IconCheck,
   IconChevronRight,
   IconFile,
   IconFolder,
   IconGit,
-  IconMessage,
   IconPlus,
 } from "../icons";
 import type { AgentDefinition, SessionSummaryView } from "../types";
-import { sessionKey, sessionKeyPrefix } from "../session-key.ts";
 import type { AgentSection } from "./navigation";
 import { useRegisterRightPanel, useRightRail } from "./right-rail";
 import { OverviewRail } from "./OverviewRail";
+import SessionAttention from "./SessionAttention";
+import {
+  ATTENTION_BADGE_TONE,
+  ATTENTION_LABEL_KEY,
+  ATTENTION_STATUSES,
+  agentAttentionItems,
+  attentionCounts,
+  type AttentionItem,
+} from "./session-attention";
+import type { SessionRunStatus } from "./session-status";
 import type { WorkspaceGroupInfo } from "./workspaces";
 
 interface WorkspaceOverviewProps {
@@ -24,7 +33,11 @@ interface WorkspaceOverviewProps {
   agents: AgentDefinition[];
   agent?: AgentDefinition;
   sessions: Record<string, SessionSummaryView[]>;
-  running: Set<string>;
+  sessionStatus: (agentName: string, sessionId: string | null) => SessionRunStatus | undefined;
+  sessionUnread: (agentName: string, sessionId: string | null) => boolean;
+  onMarkRead: (agentName: string, sessionId: string) => void;
+  onStopSession: (agentName: string, sessionId: string) => void;
+  onResumeSession: (agentName: string, sessionId: string) => void;
   /** 主 Agent 按工作区分组；subagents 分区或单 Agent 视图传 null（维持平铺）。 */
   groups: WorkspaceGroupInfo[] | null;
   groupActions: {
@@ -39,177 +52,86 @@ interface WorkspaceOverviewProps {
   onCreate: () => void;
 }
 
-type Activity = { agent: AgentDefinition; session: SessionSummaryView };
-
 /** 折叠体 id：path 转义成 id 安全字符，encodeURIComponent 保证不同 path 不撞车。 */
 function groupBodyId(path: string): string {
   return `workspace-group-${encodeURIComponent(path).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
 
-function relativeTime(
-  timestamp: number,
-  now: number,
-  format: Intl.RelativeTimeFormat,
-): string {
-  const diff = timestamp - now;
-  const distance = Math.abs(diff);
-  if (distance < 60_000) return format.format(0, "second");
-  if (distance < 3_600_000) return format.format(Math.trunc(diff / 60_000), "minute");
-  if (distance < 86_400_000) return format.format(Math.trunc(diff / 3_600_000), "hour");
-  if (distance < 7 * 86_400_000) return format.format(Math.trunc(diff / 86_400_000), "day");
-  return "";
-}
-
-function SessionActivity({
-  items,
-  running,
-  onSession,
+/** Agent 卡片：只展示有状态的 Agent，卡片上只留状态徽标，不再列会话。 */
+function AgentCard({
+  item,
+  attention,
+  onAgent,
 }: {
-  items: Activity[];
-  running: Set<string>;
-  onSession: WorkspaceOverviewProps["onSession"];
+  item: AgentDefinition;
+  attention: AttentionItem[];
+  onAgent: WorkspaceOverviewProps["onAgent"];
 }) {
-  const { locale, t } = useI18n();
-  const date = new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const relative = new Intl.RelativeTimeFormat(
-    locale === "zh" ? "zh-CN" : "en",
-    { numeric: "auto" },
-  );
-  const now = Date.now();
+  const { t } = useI18n();
+  const counts = attentionCounts(attention);
   return (
-    <div className="activity-list">
-      {items.map(({ agent, session }) => {
-        const isRunning = running.has(sessionKey(agent.name, session.id));
-        const lastActive = session.lastActive;
-        const absolute = lastActive ? date.format(lastActive) : "";
-        const timeLabel = lastActive
-          ? relativeTime(lastActive, now, relative) || absolute
-          : t("workspace.noActivity");
-        return (
-          <button
-            type="button"
-            key={sessionKey(agent.name, session.id)}
-            className={`activity-row${isRunning ? " is-running" : ""}`}
-            onClick={() => onSession(agent.name, session.id)}
+    <div className="agent-card-slot">
+      <button
+        type="button"
+        className="surface surface-interactive agent-card"
+        onClick={() => onAgent(item.name)}
+      >
+        <span className="agent-card-avatar">
+          <AgentAvatar name={item.name} subagent={item.subagent} />
+        </span>
+        <span className="agent-card-id">
+          <b>{item.name}</b>
+          <span className="agent-card-kind">
+            {item.subagent ? "Subagent" : "Agent"}
+          </span>
+        </span>
+        <span className="agent-card-alerts">
+          {ATTENTION_STATUSES.map((status) => counts[status] > 0 && (
+            <span key={status} className={`badge pill ${ATTENTION_BADGE_TONE[status]}`}>
+              <span className="agent-card-alert-dot" aria-hidden="true" />
+              {t(ATTENTION_LABEL_KEY[status])}
+              <span className="agent-card-alert-count">{counts[status]}</span>
+            </span>
+          ))}
+        </span>
+        <span className="agent-card-copy">
+          {item.description || t("workspace.agentPlaceholder")}
+        </span>
+        <span className="agent-card-footer">
+          <span
+            className="agent-card-directory"
+            title={item.workspace || t("workspace.defaultDirectory")}
           >
-            <span className="activity-name">
-              <b>
-                <span className="activity-title">
-                  {session.title || t("workspace.untitled")}
-                </span>
-                {isRunning && (
-                  <em className="badge pill ok">
-                    {t("workspace.runningBadge")}
-                  </em>
-                )}
-              </b>
-              <small>
-                <span>{agent.name}</span>
-                <span>
-                  {t(
-                    session.messageCount === 1
-                      ? "workspace.messagesOne"
-                      : "workspace.messages",
-                    { count: session.messageCount },
-                  )}
-                </span>
-              </small>
-            </span>
-            <time
-              dateTime={
-                lastActive ? new Date(lastActive).toISOString() : undefined
-              }
-              title={absolute || undefined}
-            >
-              {timeLabel}
-            </time>
-            <span className="activity-arrow">
-              <IconArrowUpRight />
-            </span>
-          </button>
-        );
-      })}
+            <IconFolder />
+            <span>{item.workspace || t("workspace.defaultDirectory")}</span>
+          </span>
+          <span
+            className="agent-card-model"
+            title={item.provider?.id || item.model || undefined}
+          >
+            <span>{t("workspace.defaultModel")}</span>
+            <strong>
+              {item.provider?.id || item.model || t("workspace.noModel")}
+            </strong>
+          </span>
+        </span>
+        <span className="activity-arrow">
+          <IconArrowUpRight />
+        </span>
+      </button>
     </div>
   );
 }
 
-/** Agent 卡片：平铺网格与工作区分组体共用同一份标记。 */
-function AgentCard({
-  item,
-  sessions,
-  running,
-  onAgent,
-}: {
-  item: AgentDefinition;
-  sessions: Record<string, SessionSummaryView[]>;
-  running: Set<string>;
-  onAgent: WorkspaceOverviewProps["onAgent"];
-}) {
+/** 有 Agent 但没有一个需要介入时的总览空态。 */
+function AttentionEmpty({ subagents }: { subagents: boolean }) {
   const { t } = useI18n();
-  const itemRunning =
-    [...running].filter((key) =>
-      key.startsWith(sessionKeyPrefix(item.name)),
-    ).length > 0;
-  const sessionCount = (sessions[item.name] ?? []).length;
   return (
-    <button
-      type="button"
-      className="surface surface-interactive agent-card"
-      onClick={() => onAgent(item.name)}
-    >
-      <div className="agent-card-top">
-        <AgentAvatar name={item.name} subagent={item.subagent} />
-        <div className="agent-card-identity">
-          <b>{item.name}</b>
-          <span className="agent-card-sub">
-            <span>{item.subagent ? "Subagent" : "Agent"}</span>
-            <span>
-              {t(
-                sessionCount === 1
-                  ? "common.sessionCountOne"
-                  : "common.sessionCount",
-                { count: sessionCount },
-              )}
-            </span>
-            {itemRunning && (
-              <span className="agent-card-live">
-                <i />
-                {t("workspace.runningBadge")}
-              </span>
-            )}
-          </span>
-        </div>
-        <span className="activity-arrow">
-          <IconArrowUpRight />
-        </span>
-      </div>
-      <p className="agent-card-copy">
-        {item.description || t("workspace.agentPlaceholder")}
-      </p>
-      <div className="agent-card-footer">
-        <span
-          className="agent-card-directory"
-          title={item.workspace || t("workspace.defaultDirectory")}
-        >
-          <IconFolder />
-          <span>{item.workspace || t("workspace.defaultDirectory")}</span>
-        </span>
-        <span
-          className="agent-card-model"
-          title={item.provider?.id || item.model || undefined}
-        >
-          <span>{t("workspace.defaultModel")}</span>
-          <strong>
-            {item.provider?.id || item.model || t("workspace.noModel")}
-          </strong>
-        </span>
-      </div>
-    </button>
+    <div className="empty-state attention-clear">
+      <span className="icon-tile ok" aria-hidden="true"><IconCheck /></span>
+      <h2>{t("workspace.attentionClearTitle")}</h2>
+      <p>{t(subagents ? "workspace.attentionClearSubagents" : "workspace.attentionClearAgents")}</p>
+    </div>
   );
 }
 
@@ -249,26 +171,19 @@ function AgentGroup({
   group,
   collapsed,
   onToggle,
-  sessions,
-  running,
+  attentionByAgent,
   onAgent,
   actions,
 }: {
   group: WorkspaceGroupInfo;
   collapsed: boolean;
   onToggle: (path: string) => void;
-  sessions: Record<string, SessionSummaryView[]>;
-  running: Set<string>;
+  attentionByAgent: Map<string, AttentionItem[]>;
   onAgent: WorkspaceOverviewProps["onAgent"];
   actions: WorkspaceOverviewProps["groupActions"];
 }) {
   const { t } = useI18n();
   const bodyId = groupBodyId(group.path);
-  // 组内会话数合计：各组自算，与卡片上的单 Agent 口径（sessions[name].length）一致。
-  const sessionTotal = group.agents.reduce(
-    (sum, item) => sum + (sessions[item.name]?.length ?? 0),
-    0,
-  );
   const removable = group.custom && group.agents.length === 0;
   return (
     <article className="workspace-group">
@@ -298,14 +213,6 @@ function AgentGroup({
                   ? "workspace.groupAgentCountOne"
                   : "workspace.groupAgentCount",
                 { count: group.agents.length },
-              )}
-            </span>
-            <span>
-              {t(
-                sessionTotal === 1
-                  ? "workspace.groupSessionCountOne"
-                  : "workspace.groupSessionCount",
-                { count: sessionTotal },
               )}
             </span>
           </span>
@@ -350,8 +257,7 @@ function AgentGroup({
               <AgentCard
                 key={item.name}
                 item={item}
-                sessions={sessions}
-                running={running}
+                attention={attentionByAgent.get(item.name) ?? []}
                 onAgent={onAgent}
               />
             ))}
@@ -371,7 +277,11 @@ export default function WorkspaceOverview({
   agents,
   agent,
   sessions,
-  running,
+  sessionStatus,
+  sessionUnread,
+  onMarkRead,
+  onStopSession,
+  onResumeSession,
   groups,
   groupActions,
   onAgent,
@@ -401,17 +311,33 @@ export default function WorkspaceOverview({
       return next;
     });
   };
-  const visible = agent ? [agent] : agents;
-  const recent = visible
-    .flatMap((item) =>
-      (sessions[item.name] ?? []).map((session) => ({ agent: item, session })),
-    )
-    .sort((a, b) => b.session.lastActive - a.session.lastActive);
-  const isRunning = (item: Activity) =>
-    running.has(sessionKey(item.agent.name, item.session.id));
-  // 正在运行的会话置顶，剩下的按最近活动排序。
-  const active = recent.filter(isRunning);
-  const activity = recent.filter((item) => !isRunning(item)).slice(0, 8);
+  const attentionByAgent = useMemo(() => {
+    const map = new Map<string, AttentionItem[]>();
+    for (const item of agent ? [agent] : agents) {
+      map.set(item.name, agentAttentionItems(
+        sessions[item.name] ?? [],
+        (sessionId) => sessionStatus(item.name, sessionId),
+        (sessionId) => sessionUnread(item.name, sessionId),
+      ));
+    }
+    return map;
+  }, [agent, agents, sessions, sessionStatus, sessionUnread]);
+  const statusAgents = (agent ? [agent] : agents)
+    .filter((item) => (attentionByAgent.get(item.name)?.length ?? 0) > 0);
+  const statusAgentNames = new Set(statusAgents.map((item) => item.name));
+  const statusGroups = groups
+    ? groups
+        .map((group) => ({
+          ...group,
+          agents: group.agents.filter((item) => statusAgentNames.has(item.name)),
+        }))
+        .filter((group) => group.agents.length > 0)
+    : null;
+  const recent = agent
+    ? (sessions[agent.name] ?? [])
+        .map((session) => ({ agent, session }))
+        .sort((a, b) => b.session.lastActive - a.session.lastActive)
+    : [];
 
   return (
     <div
@@ -467,47 +393,21 @@ export default function WorkspaceOverview({
           ) : undefined}
         />
         <div className="page-scroll">
-          <p className="page-intro">
-            {agent?.description ||
-              t(
-                agent
-                  ? "workspace.agentDescription"
-                  : subagents
-                    ? "workspace.subagentsDescription"
-                    : "workspace.description",
-              )}
-          </p>
-
-        {active.length > 0 && (
-          <section className="page-section overview-active">
-            <div className="section-heading section-heading-ruled">
-              <h2>{t("workspace.activeWork")} <span className="section-count">{active.length}</span></h2>
-              <span>{t("workspace.activeHint")}</span>
-            </div>
-            <SessionActivity items={active} running={running} onSession={onSession} />
-          </section>
-        )}
+          <div className="overview-body">
+          {agent?.description && (
+            <p className="page-intro">{agent.description}</p>
+          )}
 
         {agent && (
-          <section
-            className="surface agent-facts"
-            aria-label={t("workspace.agentInfo")}
-          >
-            <div>
-              <span>{t("workspace.directory")}</span>
-              <strong title={agent.workspace ?? undefined}>
+          <>
+            <section className="meta-row sep agent-overview-meta" aria-label={t("workspace.agentInfo")}>
+              <span title={agent.workspace || t("workspace.defaultDirectory")}>
                 {agent.workspace || t("workspace.defaultDirectory")}
-              </strong>
-            </div>
-            <div>
-              <span>{t("workspace.defaultModel")}</span>
-              <strong>
+              </span>
+              <span title={agent.provider?.id || agent.model || undefined}>
                 {agent.provider?.id || agent.model || t("workspace.noModel")}
-              </strong>
-            </div>
-            <div>
-              <span>{t("workspace.permissions")}</span>
-              <strong>
+              </span>
+              <span>
                 {t(
                   agent.permissions.tools.length === 1
                     ? "workspace.toolsOne"
@@ -515,95 +415,76 @@ export default function WorkspaceOverview({
                   { count: agent.permissions.tools.length },
                 )}{" "}
                 / {t(`workspace.sandbox.${agent.permissions.sandbox}`)}
-              </strong>
-            </div>
-          </section>
+              </span>
+            </section>
+            <SessionAttention
+              sessions={sessions[agent.name] ?? []}
+              statusFor={(sessionId) => sessionStatus(agent.name, sessionId)}
+              unreadFor={(sessionId) => sessionUnread(agent.name, sessionId)}
+              onOpen={(sessionId) => onSession(agent.name, sessionId)}
+              onStop={(sessionId) => onStopSession(agent.name, sessionId)}
+              onResume={(sessionId) => onResumeSession(agent.name, sessionId)}
+              onMarkRead={(sessionId) => onMarkRead(agent.name, sessionId)}
+            />
+          </>
         )}
 
-        {/* 平铺模式：subagents 分区与单 Agent 视图（groups 传 null），渲染行为与既往一致。 */}
+        {/* 平铺模式：Subagents 页只列有状态的 Agent，不再列会话。 */}
         {!agent && groups === null && (
           <section className="page-section">
             <div className="section-heading section-heading-ruled">
               <h2>
                 {t(subagents ? "nav.subagents" : "workspace.yourAgents")}
-                <span className="section-count">{agents.length}</span>
+                <span className="section-count">{statusAgents.length}</span>
               </h2>
-              <span>
-                {t(
-                  subagents ? "workspace.subagentsHint" : "workspace.agentsHint",
-                )}
-              </span>
             </div>
-            <div className="agent-cards">
-              {agents.map((item) => (
-                <AgentCard
-                  key={item.name}
-                  item={item}
-                  sessions={sessions}
-                  running={running}
-                  onAgent={onAgent}
-                />
-              ))}
-            </div>
-            {!agents.length && (
+            {statusAgents.length ? (
+              <div className="agent-cards">
+                {statusAgents.map((item) => (
+                  <AgentCard
+                    key={item.name}
+                    item={item}
+                    attention={attentionByAgent.get(item.name) ?? []}
+                    onAgent={onAgent}
+                  />
+                ))}
+              </div>
+            ) : agents.length ? (
+              <AttentionEmpty subagents={subagents} />
+            ) : (
               <EmptyAgentsCard subagents={subagents} onCreate={onCreate} />
             )}
           </section>
         )}
 
-        {/* 分组模式：多主 Agent 概览；组本身是一级结构，不再渲染「Your Agents」标题。 */}
-        {!agent && groups !== null &&
-          (groups.length ? (
+        {/* 分组模式：只保留有状态 Agent 的工作区分组。 */}
+        {!agent && groups !== null && (
+          statusGroups && statusGroups.length ? (
             <div className="workspace-groups">
-              {groups.map((group) => (
+              {statusGroups.map((group) => (
                 <AgentGroup
                   key={group.path}
                   group={group}
                   collapsed={collapsedGroups.has(group.path)}
                   onToggle={toggleGroup}
-                  sessions={sessions}
-                  running={running}
+                  attentionByAgent={attentionByAgent}
                   onAgent={onAgent}
                   actions={groupActions}
                 />
               ))}
             </div>
+          ) : agents.length ? (
+            <section className="page-section">
+              <AttentionEmpty subagents={false} />
+            </section>
           ) : (
-            !agents.length && (
-              <section className="page-section">
-                <EmptyAgentsCard subagents={false} onCreate={onCreate} />
-              </section>
-            )
-          ))}
+            <section className="page-section">
+              <EmptyAgentsCard subagents={false} onCreate={onCreate} />
+            </section>
+          )
+        )}
 
-        <section className="page-section">
-          <div className="section-heading section-heading-ruled">
-            <h2>{t("workspace.recent")}</h2>
-            <span>
-              {t(
-                agent
-                  ? "workspace.resumeHint"
-                  : subagents
-                    ? "workspace.allSubagents"
-                    : "workspace.allAgents",
-              )}
-            </span>
           </div>
-          {activity.length ? (
-            <SessionActivity
-              items={activity}
-              running={running}
-              onSession={onSession}
-            />
-          ) : !active.length ? (
-            <div className="empty-card compact">
-              <IconMessage />
-              <p>
-                {t(agent ? "workspace.emptyAgent" : "workspace.emptyWorkspace")}
-              </p>
-            </div>
-          ) : <p className="caption overview-no-recent">{t("workspace.noOtherActivity")}</p>}
-        </section>
         <footer className="caption overview-footer">
           <span>
             {t("workspace.shortcutHint")} <kbd>Ctrl / ⌘ K</kbd>
@@ -614,14 +495,14 @@ export default function WorkspaceOverview({
       </div>
       <OverviewRail
         controller={rail}
-        agents={agents}
+        agents={statusAgents}
         agent={agent}
         sessions={sessions}
-        running={running}
-        groups={groups}
+        sessionStatus={sessionStatus}
+        sessionUnread={sessionUnread}
+        groups={statusGroups}
         onOpenFiles={groupActions.onOpenFiles}
         onOpenGit={groupActions.onOpenGit}
-        onSession={onSession}
       />
     </div>
   );

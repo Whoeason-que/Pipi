@@ -1,9 +1,14 @@
-import { RightRailEmpty } from "../components/RightRailEmpty";
 import { useI18n } from "../i18n";
-import { IconFile, IconGit, IconMessage } from "../icons";
-import { sessionKey } from "../session-key.ts";
+import { IconFile, IconGit } from "../icons";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { RightRail, type RightRailController } from "./right-rail";
+import {
+  ATTENTION_STATUSES,
+  agentAttentionItems,
+  attentionCounts,
+  type AttentionStatus,
+} from "./session-attention";
+import type { SessionRunStatus } from "./session-status";
 import type { WorkspaceGroupInfo } from "./workspaces";
 
 interface OverviewRailProps {
@@ -11,81 +16,61 @@ interface OverviewRailProps {
   agents: AgentDefinition[];
   agent?: AgentDefinition;
   sessions: Record<string, SessionSummaryView[]>;
-  running: Set<string>;
+  sessionStatus: (agentName: string, sessionId: string | null) => SessionRunStatus | undefined;
+  sessionUnread: (agentName: string, sessionId: string | null) => boolean;
   groups: WorkspaceGroupInfo[] | null;
   onOpenFiles: (path: string) => void;
   onOpenGit: (path: string) => void;
-  onSession: (name: string, id: string) => void;
 }
-
-type Entry = { agent: AgentDefinition; session: SessionSummaryView };
 
 /**
  * 概览/单 Agent/子 Agent 的右栏。只放主区没有的东西：
- * 单 Agent 给配置上下文（提示词来源、压缩阈值、MCP）与完整工具清单；
+ * 单 Agent 给配置上下文（提示词来源、压缩阈值、MCP）、完整工具清单与队列计数；
  * 概览给汇总计数与工作区索引（路径 + Files/Git 入口），不再镜像会话列表。
  */
-function relativeLabel(millis: number, locale: string): string {
-  if (!millis) return "";
-  const diff = millis - Date.now();
-  const distance = Math.abs(diff);
-  const relative = new Intl.RelativeTimeFormat(locale === "zh" ? "zh-CN" : "en", { numeric: "auto" });
-  if (distance < 60_000) return relative.format(0, "second");
-  if (distance < 3_600_000) return relative.format(Math.trunc(diff / 60_000), "minute");
-  if (distance < 86_400_000) return relative.format(Math.trunc(diff / 3_600_000), "hour");
-  if (distance < 7 * 86_400_000) return relative.format(Math.trunc(diff / 86_400_000), "day");
-  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en", {
-    month: "short",
-    day: "numeric",
-  }).format(millis);
-}
-
 function promptScopeKey(agent: AgentDefinition): string {
   const scope = agent.systemPrompt;
   return `agents.promptScope${scope.charAt(0).toUpperCase()}${scope.slice(1)}`;
 }
+
+const RAIL_DOT: Record<AttentionStatus, string> = {
+  running: "ok",
+  retrying: "warn",
+  failed: "danger",
+  suspended: "suspended",
+  unread: "accent",
+};
 
 export function OverviewRail({
   controller,
   agents,
   agent,
   sessions,
-  running,
+  sessionStatus,
+  sessionUnread,
   groups,
   onOpenFiles,
   onOpenGit,
-  onSession,
 }: OverviewRailProps) {
-  const { locale, t } = useI18n();
-  const visible = agent ? [agent] : agents;
-  const entries: Entry[] = visible
-    .flatMap((item) =>
-      (sessions[item.name] ?? []).map((session) => ({ agent: item, session })),
-    )
-    .sort((a, b) => b.session.lastActive - a.session.lastActive);
-  const isRunning = (entry: Entry) =>
-    running.has(sessionKey(entry.agent.name, entry.session.id));
-  const runningCount = entries.filter(isRunning).length;
+  const { t } = useI18n();
   const label = agent ? t("workspace.railAgentTitle") : t("workspace.railTitle");
   const subtitle = agent
     ? agent.workspace || t("workspace.defaultDirectory")
     : t("workspace.railSubtitle");
-
-  const row = (entry: Entry) => {
-    const title = entry.session.title || t("workspace.untitled");
-    return (
-      <button
-        type="button"
-        className="right-rail-item"
-        key={sessionKey(entry.agent.name, entry.session.id)}
-        onClick={() => onSession(entry.agent.name, entry.session.id)}
-      >
-        {isRunning(entry) && <span className="status-dot ok halo" />}
-        <span className="truncate right-rail-item-main">{title}</span>
-        <small>{relativeLabel(entry.session.lastActive, locale)}</small>
-      </button>
-    );
-  };
+  const attention = agent
+    ? agentAttentionItems(
+        sessions[agent.name] ?? [],
+        (sessionId) => sessionStatus(agent.name, sessionId),
+        (sessionId) => sessionUnread(agent.name, sessionId),
+      )
+    : [];
+  const attentionByStatus = attentionCounts(attention);
+  const statusLabel = (status: AttentionStatus) =>
+    status === "running" ? t("common.running")
+      : status === "retrying" ? t("app.sessionStatus.retrying")
+        : status === "suspended" ? t("app.sessionStatus.suspended")
+          : status === "failed" ? t("workspace.attentionFailed")
+            : t("workspace.attentionUnread");
 
   return (
     <RightRail id="overview-rail" controller={controller} label={label} subtitle={subtitle}>
@@ -121,15 +106,23 @@ export function OverviewRail({
             </div>
           </section>
           <section className="right-rail-section">
-            <h3>{t("workspace.railSessions")}</h3>
-            {entries.length ? (
-              <div className="right-rail-list">{entries.slice(0, 12).map(row)}</div>
+            <h3>{t("workspace.railQueue")}</h3>
+            {attention.length ? (
+              <div className="right-rail-list">
+                {ATTENTION_STATUSES.map((status) => {
+                  const count = attentionByStatus[status];
+                  if (!count) return null;
+                  return (
+                    <div className="right-rail-item attention-rail-item" key={status}>
+                      <span className={`status-dot ${RAIL_DOT[status]}`} aria-hidden="true" />
+                      <span className="truncate right-rail-item-main">{statusLabel(status)}</span>
+                      <small>{count}</small>
+                    </div>
+                  );
+                })}
+              </div>
             ) : (
-              <RightRailEmpty
-                icon={<IconMessage />}
-                title={t("workspace.railNoSessions")}
-                description={t("workspace.railNoSessionsHint")}
-              />
+              <p className="caption">{t("workspace.railQueueEmpty")}</p>
             )}
           </section>
         </>
@@ -147,21 +140,6 @@ export function OverviewRail({
                   { count: agents.length },
                 )}
               </span>
-            </div>
-            <div className="right-rail-kv">
-              <span>{t("workspace.railSessionsLabel")}</span>
-              <span>
-                {t(
-                  entries.length === 1
-                    ? "workspace.groupSessionCountOne"
-                    : "workspace.groupSessionCount",
-                  { count: entries.length },
-                )}
-              </span>
-            </div>
-            <div className="right-rail-kv">
-              <span>{t("workspace.railRunningLabel")}</span>
-              <span>{runningCount}</span>
             </div>
           </section>
           {groups !== null && groups.length > 0 && (

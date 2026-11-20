@@ -298,6 +298,7 @@
 .status-dot.warn { background: var(--warn); }
 .status-dot.danger { background: var(--danger); }
 .status-dot.accent { background: var(--accent); }
+.status-dot.suspended { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
 .status-dot.muted { opacity: .55; }
 
 .status-dot.halo.ok { box-shadow: 0 0 0 3px var(--ok-soft); }

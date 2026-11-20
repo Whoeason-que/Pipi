@@ -1,0 +1,13 @@
+/** 侧栏与右栏共用的紧凑时长（1m/2h/3d/5w）；超过两个月不显示，绝对时间放 title。 */
+export function compactAge(timestamp: number, now = Date.now()): string {
+  const minutes = Math.trunc((now - timestamp) / 60_000);
+  if (minutes < 1) return "1m";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.trunc(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.trunc(hours / 24);
+  if (days < 7) return `${days}d`;
+  const weeks = Math.trunc(days / 7);
+  if (weeks < 9) return `${weeks}w`;
+  return "";
+}
