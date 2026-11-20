@@ -1,3 +1,14 @@
+import { formatClock } from "./ToolDetails";
+
+/** 同一天只显示时分秒；跨天补上「月/日」，避免旧提交只剩一个时间。 */
+export function formatCommitTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  const time = formatClock(timestamp);
+  return date.toDateString() === new Date().toDateString()
+    ? time
+    : `${date.getMonth() + 1}/${date.getDate()} ${time.slice(0, 5)}`;
+}
+
 /** 侧栏与右栏共用的紧凑时长（1m/2h/3d/5w）；超过两个月不显示，绝对时间放 title。 */
 export function compactAge(timestamp: number, now = Date.now()): string {
   const minutes = Math.trunc((now - timestamp) / 60_000);

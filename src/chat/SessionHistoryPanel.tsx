@@ -3,20 +3,10 @@ import type { AgentDefinition, SessionCommitView } from "../types";
 import { formatRuntimeError } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
-import { RightRailEmpty } from "../components/RightRailEmpty";
 import { GraphRow } from "../components/GraphRow";
 import { layoutGraph } from "../components/graph-layout";
-import { IconGitBranch, IconRefresh } from "../icons";
-import { formatClock } from "./ToolDetails";
-
-/** 同一天只显示时分秒；跨天补上「月/日」，避免旧提交只剩一个时间。 */
-function formatCommitTime(timestamp: number): string {
-  const date = new Date(timestamp);
-  const time = formatClock(timestamp);
-  return date.toDateString() === new Date().toDateString()
-    ? time
-    : `${date.getMonth() + 1}/${date.getDate()} ${time.slice(0, 5)}`;
-}
+import { IconCaret, IconRefresh } from "../icons";
+import { formatCommitTime } from "./session-age";
 
 interface Props {
   agent: AgentDefinition;
@@ -34,6 +24,7 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [open, setOpen] = useState(true);
   const request = useRef(0);
   const wasRunning = useRef(running);
   const graph = useMemo(() => layoutGraph(commits.map(commit => ({
@@ -94,15 +85,22 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
   };
 
   return (
-    <div className="session-history">
-      <section className="ip">
-        <h4>
-          <IconGitBranch />
+    <section className="session-history">
+      <div className="workbench-section-header">
+        <button
+          type="button"
+          className="workbench-section-title"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <IconCaret expanded={open} />
           {t("inspector.historyTitle")}
-          {commits.length > 0 && <span className="count-badge">{commits.length}</span>}
+        </button>
+        <div className="workbench-actions">
+          {commits.length > 0 && <span className="sb-count">{commits.length}</span>}
           <button
             type="button"
-            className="history-refresh"
+            className="icon-btn compact"
             onClick={() => void refresh()}
             disabled={loading || !sessionId}
             title={t("inspector.historyRefresh")}
@@ -110,92 +108,78 @@ export default function SessionHistoryPanel({ agent, sessionId, running, active 
           >
             <IconRefresh />
           </button>
-        </h4>
-        {error && (
-          <p className="file-error" role="status">
-            {t("inspector.historyLoadFailed", { error })}
+        </div>
+      </div>
+      {open && error && (
+        <p className="file-error" role="alert">
+          {t("inspector.historyLoadFailed", { error })}
+        </p>
+      )}
+      {open && (!sessionId ? (
+        <p className="file-notice">{t("inspector.historyNoSession")}</p>
+      ) : commits.length === 0 ? (
+        loading ? (
+          <p className="file-notice" role="status">
+            {t("common.loading")}
           </p>
-        )}
-        {!sessionId ? (
-          <RightRailEmpty
-            icon={<IconGitBranch size={19} />}
-            title={t("inspector.historyEmptyTitle")}
-            description={t("inspector.historyNoSession")}
-          />
-        ) : commits.length === 0 ? (
-          loading ? (
-            <div className="inspector-loading" role="status">
-              <span className="file-state-spinner" />
-              {t("common.loading")}
-            </div>
-          ) : (
-            <RightRailEmpty
-              icon={<IconGitBranch size={19} />}
-              title={t("inspector.historyEmptyTitle")}
-              description={t("inspector.historyEmptyHint")}
-            />
-          )
         ) : (
-          <ol className="history-list">
-            {commits.map((commit, index) => {
-              const open = expanded.has(commit.id);
-              const title = commit.summary.replace(/^user:\s*/, "");
-              return (
-                <li
-                  key={commit.id}
-                  className={`history-item${commit.isTip ? " tip" : ""}`}
+          <p className="file-notice">{t("inspector.historyEmptyHint")}</p>
+        )
+      ) : (
+        <ol className="session-git-list">
+          {commits.map((commit, index) => {
+            const openEntry = expanded.has(commit.id);
+            const title = commit.summary.replace(/^user:\s*/, "");
+            const description = [
+              title || t("inspector.historyEmptySummary"),
+              commit.turn != null ? t("inspector.historyTurn", { turn: commit.turn }) : null,
+              formatCommitTime(commit.timestamp),
+              commit.id,
+            ].filter(Boolean).join("\n");
+            return (
+              <li key={commit.id}>
+                <button
+                  type="button"
+                  className="sidebar-row scm-history-row"
+                  aria-expanded={openEntry}
+                  title={description}
+                  onClick={() => toggle(commit.id)}
                 >
-                  <button
-                    type="button"
-                    className="history-head"
-                    aria-expanded={open}
-                    onClick={() => toggle(commit.id)}
-                  >
-                    <GraphRow row={graph[index]} current={commit.isTip} />
-                    <span className="history-main">
-                      <span className="history-title" title={title}>
-                        {title || t("inspector.historyEmptySummary")}
-                      </span>
-                      <span className="meta-row">
-                        {commit.turn != null && (
-                          <span>{t("inspector.historyTurn", { turn: commit.turn })}</span>
-                        )}
-                        <span>{formatCommitTime(commit.timestamp)}</span>
-                        <span className="history-hash">{commit.id.slice(0, 7)}</span>
-                        {commit.isTip && (
-                          <span className="badge pill accent">{t("inspector.historyTip")}</span>
-                        )}
-                      </span>
-                    </span>
-                    <span className="history-entry-count">{commit.entries.length}</span>
-                  </button>
-                  {open && commit.entries.length > 0 && (
-                    <div className="history-details">
-                      <GraphRow row={graph[index]} continuation />
-                      <ul className="history-entries">
-                        {commit.entries.map((entry) => (
-                          <li
-                            key={`${commit.id}-${entry.seq}-${entry.id}`}
-                            className="history-entry"
-                          >
-                            <span
-                              className={`badge pill ${entry.kind === "compaction" || entry.kind === "context_edit" ? "accent" : "neutral"} history-kind`}
-                            >
-                              {kindLabels[entry.kind] ?? entry.kind}
-                            </span>
-                            <span className="history-seq">#{entry.seq}</span>
-                            <span className="history-entry-id">{entry.id}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                  <GraphRow row={graph[index]} current={commit.isTip} />
+                  <span className="truncate scm-history-subject">
+                    {title || t("inspector.historyEmptySummary")}
+                  </span>
+                  {commit.isTip && (
+                    <span className="scm-history-ref">{t("inspector.historyTip")}</span>
                   )}
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-    </div>
+                  <span className="scm-history-sha">{commit.id.slice(0, 7)}</span>
+                </button>
+                {openEntry && commit.entries.length > 0 && (
+                  <div className="scm-history-files">
+                    <GraphRow row={graph[index]} continuation />
+                    <div className="scm-history-file-list">
+                      {commit.entries.map((entry) => (
+                        <div
+                          key={`${commit.id}-${entry.seq}-${entry.id}`}
+                          className="sidebar-row scm-history-file"
+                        >
+                          <span
+                            className={`badge pill ${entry.kind === "compaction" || entry.kind === "context_edit" ? "accent" : "neutral"}`}
+                          >
+                            {kindLabels[entry.kind] ?? entry.kind}
+                          </span>
+                          <span className="truncate session-entry-id">{entry.id}</span>
+                          <span className="scm-history-sha">#{entry.seq}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      ))}
+    </section>
   );
 }

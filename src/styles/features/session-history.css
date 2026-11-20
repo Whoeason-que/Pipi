@@ -1,123 +1,46 @@
-/* 右栏会话提交与展开的轮次条目。 */
-.session-history {
+/* 右栏的会话 git 视图（会话树 + Commits）：section header 与行骨架直接复用
+   Source Control（file git）的 .workbench-section-* / .scm-history-*，
+   这里只补右栏自己的容器、列表间距与展开行细节。 */
+.session-history,
+.session-tree {
   display: flex;
   flex-direction: column;
+  /* 泳道标记用右栏底色打孔，与 Git 页的 .scm-history 一致。 */
+  --graph-background: var(--nav-bg);
 }
 
-.history-refresh {
-  margin-left: auto;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--r);
+.session-tree {
+  margin-bottom: 12px;
+}
+
+.session-tree-hint {
+  margin: 6px 4px 8px;
   color: var(--faint);
-  background: none;
-  cursor: pointer;
-}
-
-.history-refresh:hover:not(:disabled) {
-  color: var(--fg);
-  border-color: var(--line);
-  background: var(--hover);
-}
-
-.history-refresh:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.history-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.history-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  padding: 0 4px 0 0;
-  border: 0;
-  border-radius: var(--r);
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.history-head:hover {
-  background: var(--stripe);
-}
-
-.history-main {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-  padding: 6px 0;
-}
-
-.history-title {
-  color: var(--fg);
-  font-size: var(--text-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.history-hash {
-  font-family: var(--font-mono);
-}
-
-.history-entry-count {
-  flex: none;
-  padding-top: 6px;
-  color: var(--faint);
-  font: 10px/16px var(--font-mono);
-}
-
-.history-details {
-  display: flex;
-  gap: 8px;
-}
-
-.history-entries {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 8px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.history-entry {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
   font-size: var(--text-xs);
-  color: var(--muted);
+  line-height: 1.55;
 }
 
-.history-kind {
+.session-git-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0 4px 8px;
+  list-style: none;
+}
+
+/* 会话提交展开的条目与 commit 文件行同高：kind 徽标代替文件字形，序号靠右。 */
+.session-history .scm-history-file .badge {
   flex: none;
 }
 
-.history-seq {
-  flex: none;
-  color: var(--faint);
-  font-family: var(--font-mono);
-}
-
-.history-entry-id {
+.session-entry-id {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--faint);
   font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.session-history .scm-history-file .scm-history-sha {
+  margin-left: auto;
 }

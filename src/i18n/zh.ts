@@ -449,7 +449,6 @@ export const zh: DeepPartial<I18nSchema> = {
     history: "历史",
     historyTitle: "提交",
     historyRefresh: "刷新历史",
-    historyEmptyTitle: "还没有提交",
     historyEmptyHint: "每完成一轮，都会在会话分支上形成一个提交。",
     historyNoSession: "打开一个会话后可以看到它的历史。",
     historyLoadFailed: "无法加载会话历史：{error}",

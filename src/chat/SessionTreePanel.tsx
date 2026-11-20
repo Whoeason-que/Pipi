@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
-import { IconGitBranch } from "../icons";
+import { IconCaret } from "../icons";
+import { GraphRow } from "../components/GraphRow";
+import { graphLaneCount, layoutGraph } from "../components/graph-layout";
 import type { SessionSummaryView } from "../types";
-import { compactAge } from "./session-age";
+import { formatCommitTime } from "./session-age";
 import {
   buildSessionTree,
   findSessionTree,
+  sessionTreeLogRows,
   sessionTreeSize,
-  type SessionTreeNode,
 } from "./session-tree";
 
 interface Props {
@@ -28,6 +30,7 @@ export default function SessionTreePanel({
 }: Props) {
   const { t } = useI18n();
   const currentRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(true);
   const forest = useMemo(
     () => buildSessionTree(sessionList.filter((session) => !session.parentSessionId)),
     [sessionList],
@@ -37,72 +40,102 @@ export default function SessionTreePanel({
     [forest, sessionId],
   );
   const size = root ? sessionTreeSize(root) : 0;
+  // git log 顺序：新分叉在上、首次会话在最后；泳道图与 Commits 面板同一个组件。
+  const logRows = useMemo(
+    () => (root ? sessionTreeLogRows(root) : []),
+    [root],
+  );
+  const graph = useMemo(
+    () =>
+      layoutGraph(
+        logRows.map((row) => ({
+          id: row.node.session.id,
+          parentIds: row.parentIds,
+        })),
+      ),
+    [logRows],
+  );
+  // 全树统一图列宽度：否则每行按自己的泳道数定宽，标题列会错位。
+  const lanes = Math.max(1, ...graph.map(graphLaneCount));
 
   useEffect(() => {
-    if (!active || size <= 1) return;
+    if (!active || !open || size <= 1) return;
     const frame = requestAnimationFrame(() => {
       currentRef.current?.scrollIntoView({ block: "nearest" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [active, sessionId, size]);
+  }, [active, open, sessionId, size]);
 
   // 没有分叉时树只有当前一行，留在右栏只是噪音。
   if (!root || size <= 1) return null;
 
-  const renderNode = (node: SessionTreeNode) => {
-    const session = node.session;
-    const current = session.id === sessionId;
-    const title = session.title || t("workspace.untitled");
-    const age = compactAge(session.lastActive);
-    return (
-      <div className="session-tree-node" key={session.id}>
+  return (
+    <section className="session-tree">
+      <div className="workbench-section-header">
         <button
           type="button"
-          ref={current ? currentRef : undefined}
-          className={`session-tree-row${current ? " current" : ""}`}
-          aria-current={current ? "page" : undefined}
-          onClick={() => {
-            if (!current) onOpenSession(session.id);
-          }}
-          title={title}
+          className="workbench-section-title"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
         >
-          <span className="session-tree-marker" aria-hidden="true" />
-          <span className="session-tree-main">
-            <span className="truncate session-tree-title">{title}</span>
-            <span className="session-tree-meta">
-              <span>
-                {t(
+          <IconCaret expanded={open} />
+          {t("inspector.sessionTree")}
+        </button>
+        <div className="workbench-actions">
+          <span className="sb-count">{size}</span>
+        </div>
+      </div>
+      {open && (
+        <>
+          <p className="session-tree-hint">{t("inspector.sessionTreeHint")}</p>
+          <ol className="session-git-list">
+            {logRows.map((row, index) => {
+              const session = row.node.session;
+              const current = session.id === sessionId;
+              const title = session.title || t("workspace.untitled");
+              const hash = (session.id.split("-").pop() ?? session.id).slice(0, 7);
+              const description = [
+                title,
+                t(
                   session.messageCount === 1
                     ? "inspector.sessionTreeMessageCountOne"
                     : "inspector.sessionTreeMessageCount",
                   { count: session.messageCount },
-                )}
-              </span>
-              {age && <span>{age}</span>}
-              {node === root && (
-                <span className="tag session-tree-root">{t("inspector.sessionTreeRoot")}</span>
-              )}
-            </span>
-          </span>
-        </button>
-        {node.children.length > 0 && (
-          <div className="session-tree-children">
-            {node.children.map(renderNode)}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  return (
-    <section className="ip session-tree">
-      <h4>
-        <IconGitBranch />
-        {t("inspector.sessionTree")}
-        <span className="count-badge">{size}</span>
-      </h4>
-      <p className="session-tree-hint">{t("inspector.sessionTreeHint")}</p>
-      <div className="session-tree-list">{renderNode(root)}</div>
+                ),
+                formatCommitTime(session.lastActive),
+                hash,
+              ].join("\n");
+              return (
+                <li key={session.id}>
+                  <button
+                    type="button"
+                    ref={current ? currentRef : undefined}
+                    className={`sidebar-row scm-history-row${current ? " active" : ""}`}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => {
+                      if (!current) onOpenSession(session.id);
+                    }}
+                    title={description}
+                  >
+                    <GraphRow row={graph[index]} current={current} lanes={lanes} />
+                    <span className="truncate scm-history-subject">{title}</span>
+                    {current ? (
+                      <span className="scm-history-ref">
+                        {t("inspector.sessionTreeCurrent")}
+                      </span>
+                    ) : row.node === root ? (
+                      <span className="scm-history-ref">
+                        {t("inspector.sessionTreeRoot")}
+                      </span>
+                    ) : null}
+                    <span className="scm-history-sha">{session.messageCount}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
     </section>
   );
 }
