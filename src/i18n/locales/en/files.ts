@@ -119,20 +119,8 @@ export const files = {
   openingFile: "Opening file…",
   refreshFailed: "Refresh failed. Showing the last result: {error}",
   copyFilePath: "Copy file path",
-  toolOperationNotice: "{name} tool call record, shown separately from the file on disk.",
-  toolOperationNoticeFailed: "{name} tool call record (failed), shown separately from the file on disk.",
-  noToolDiff: "This tool call has no text diff to show.",
   noTextDiff: "This file has no text changes.",
   diff: "Diff",
-
-  // session files panel
-  fileCount: "{count} files",
-  operationCount: "{count} operations",
-  errorCount: "{count} failed",
-  operationDiff: "{name} diff {index}",
-  operationDiffFailed: "{name} diff {index} (failed)",
-  sessionFilesHint: "Files touched by read / write / edit in this session, with operation records.",
-  noFileOperationsTitle: "No file operations yet",
 
   // sidebar
   filterFiles: "Filter files…",

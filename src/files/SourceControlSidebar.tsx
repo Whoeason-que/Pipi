@@ -17,7 +17,7 @@ import type { WorkspaceFilesState } from "./use-workspace-files";
 type Change = WorkspaceChange & { mode: WorkspaceDiffMode };
 type GroupKind = "conflicts" | "staged" | "working";
 
-export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFilesState; onOpenFile: (path: string) => void }) {
+export function SourceControlSidebar({ state, onOpenFile, bare = false }: { state: WorkspaceFilesState; onOpenFile: (path: string) => void; bare?: boolean }) {
   const { t } = useI18n();
   const { closeNavigation } = useContext(LayoutContext);
   const { changes, store, view } = state;
@@ -100,15 +100,7 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
   const collapseGroups = () => setCollapsed(new Set(groups.map(group => group.key)));
   const changeView = tree ? t("files.viewAsList") : t("files.viewAsTree");
   const notRepo = changes.value?.isRepo === false;
-  return <SidebarPane
-    title={t("files.sourceControl")}
-    actions={<ActionMenu label={t("files.sourceControlActions")} actions={[
-      { label: t("common.refresh"), run: state.refresh },
-      { label: changeView, run: toggleTree },
-      { label: t("files.collapseAll"), run: collapseGroups },
-    ]} />}
-  >
-  <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
+  const content = <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
     {!state.target ? <p className="file-notice">{t("files.noWorkspaceHintSidebar")}</p> : <>
       <div className="workbench-section-header">
         <div className="workbench-section-title"><IconCaret expanded />{t("files.changes")}</div>
@@ -209,7 +201,17 @@ export function SourceControlSidebar({ state, onOpenFile }: { state: WorkspaceFi
     {discarding && <ConfirmModal title={t("files.discardChanges")} message={t(discarding.mode === "untracked" ? "files.deleteWorkspaceEntry" : "files.discardConfirmation", { path: discarding.path })}
       confirmLabel={t("files.discardChanges")} onCancel={() => setDiscarding(null)}
       onConfirm={() => run({ kind: "discard", path: discarding.path, untracked: discarding.mode === "untracked" })} />}
-  </div>
+  </div>;
+  if (bare) return content;
+  return <SidebarPane
+    title={t("files.sourceControl")}
+    actions={<ActionMenu label={t("files.sourceControlActions")} actions={[
+      { label: t("common.refresh"), run: state.refresh },
+      { label: changeView, run: toggleTree },
+      { label: t("files.collapseAll"), run: collapseGroups },
+    ]} />}
+  >
+  {content}
   </SidebarPane>;
 }
 

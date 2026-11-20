@@ -15,10 +15,6 @@
 
 .file-row small { font-size: var(--text-xs); color: var(--faint); white-space: nowrap; }
 
-.file-tool + .file-tool { border-top: 1px solid var(--line-soft); }
-
-.file-workbench .file-operation { margin: 2px 4px 4px; font-size: var(--text-xs); }
-
 .file-content-toolbar input { flex: 1; width: 0; }
 
 .file-notice,
@@ -181,21 +177,43 @@
 
 .workspace-files-page .file-reference button.btn { white-space: normal; overflow-wrap: anywhere; }
 
-.session-files-panel { min-height: 0; }
-
-.session-files-count {
-  flex-shrink: 0;
-  color: var(--faint);
-  font-size: var(--text-xs);
-}
-
 .workspace-files-page .file-preview-scroll { min-height: 0; max-height: none; }
 
 .workspace-files-page .file-media object { height: 55vh; }
 
-.session-files-panel .file-notice { margin: 6px 0; }
+/* ---- 会话右栏的工作区视图（RailWorkspacePanel） ---- */
 
-.session-files-panel .file-preview { margin-top: 12px; }
+.rail-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+}
+
+/* 侧栏内容在自然高度内由外层统一滚动，内部列表不再各自占满。 */
+.rail-workspace-side {
+  flex: none;
+  max-height: 45%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 8px;
+}
+
+.rail-workspace-side .workspace-files-sidebar { overflow: visible; }
+
+/* 嵌入式检查器没有固定高度：百分比 max-height 不生效，改用视口上限。 */
+.embedded-inspector .rail-workspace-side { max-height: 40vh; }
+
+.rail-workspace .file-preview { flex: 1; min-height: 0; }
+
+.rail-workspace .file-preview-scroll { min-height: 0; max-height: none; }
+
+.rail-workspace .file-preview-title { flex-wrap: wrap; }
+
+.rail-workspace .file-preview-title .file-preview-chip { order: 3; }
 
 @media (max-width: 720px) {
   .file-preview-title { flex-wrap: wrap; }

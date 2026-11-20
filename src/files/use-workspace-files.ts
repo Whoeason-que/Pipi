@@ -73,10 +73,11 @@ export function useWorkspaceFiles(target: WorkspaceFileTarget | null, mode: Work
     () => invoke("workspace_changes", { agentName: lookupTarget }));
   const preview = useFileResource<WorkspaceFile | WorkspaceDiff>(key && selected ? JSON.stringify(["preview", key, view.selected]) : null, revision, () => {
     const path = selected!.path;
-    if (mode === "files") return invoke("preview_workspace_file", { agentName: lookupTarget, path });
+    // commit tab 与 mode 无关：files 侧栏（如右栏 explorer）也可能选中它。
     if (selected?.mode === "commit") return invoke("workspace_git_commit_diff", {
       agentName: lookupTarget, repository: selected.repository, commit: selected.commit, path,
     });
+    if (mode === "files") return invoke("preview_workspace_file", { agentName: lookupTarget, path });
     return invoke("workspace_diff", { agentName: lookupTarget, path, mode: selected!.mode });
   });
   const fileAction = async (path: string, operation: WorkspaceFileOperation) => {

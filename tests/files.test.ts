@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { gitStatusMeta, parsePatch } from "../src/files/diff.ts";
 import { FileResourceCache } from "../src/files/resource-cache.ts";
-import { codeFence, fileGlyph, formatReference, linkedPath, makeReference, markdownImagePath, toolFiles } from "../src/files/model.ts";
+import { codeFence, fileGlyph, formatReference, linkedPath, makeReference, markdownImagePath } from "../src/files/model.ts";
 import type { WorkspaceFile } from "../src/files/types.ts";
 import { WorkspaceViewStore } from "../src/files/workspace-view.ts";
 import { chatReducer, INITIAL_CHAT_STATE, type MessageView } from "../src/chat-runtime.ts";
@@ -73,18 +73,7 @@ test("聊天图片支持工作区相对路径、绝对路径和本地 file URL�
   }
 });
 
-test("会话文件保留多次操作与失败标记，不把它们合成为工作区历史 diff", () => {
-  const result = toolFiles([
-    { key: "write-1", role: "toolResult", text: "", toolName: "write", toolArgs: { path: "a.txt" } },
-    { key: "edit-1", role: "toolResult", text: "", toolName: "edit", toolArgs: { path: "a.txt" }, toolDetails: { diff: "+new" }, isError: true },
-    { key: "bash-1", role: "toolResult", text: "", toolName: "bash", toolArgs: { path: "ignored" } },
-  ]);
-  assert.equal(result.length, 1);
-  assert.equal(result[0].calls, 2);
-  assert.equal(result[0].errors, 1);
-  assert.equal(result[0].operations[0].patch, null);
-  assert.equal(result[0].operations[1].patch, "+new");
-});
+
 
 test("File 与 Git 的状态按工作区隔离，刷新保留目录、标签和阅读位置", () => {
   const values = new Map<string, string>();
@@ -122,11 +111,12 @@ test("历史会话按工具调用 id 和名称恢复文件参数与差异，多�
   ];
   const hydrate = { type: "hydrate" as const, messages, stats: null, running: false };
   const first = chatReducer(INITIAL_CHAT_STATE, hydrate);
-  const files = toolFiles(first.entries);
-  assert.deepEqual(files.map(file => file.path), ["src/a.ts", "src/b.ts"]);
-  assert.equal(files[0].operations[0].patch, "-old a\n+new a");
+  const patches = first.entries.filter(entry => entry.role === "toolResult").map(entry => [
+    (entry.toolArgs as { path?: string } | undefined)?.path, (entry.toolDetails as { diff?: string } | undefined)?.diff,
+  ]);
+  assert.deepEqual(patches, [["src/b.ts", "-old b\n+new b"], ["src/a.ts", "-old a\n+new a"], [undefined, undefined]]);
   const again = chatReducer(first, hydrate);
-  assert.deepEqual(toolFiles(again.entries), files);
+  assert.equal(again.entries.length, first.entries.length, "重复水合不能增生条目");
   assert.equal(again.entries.at(-1)?.toolArgs, undefined, "工具名不匹配时不能套用其他调用的参数");
 });
 

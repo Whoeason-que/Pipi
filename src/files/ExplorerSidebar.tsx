@@ -11,6 +11,7 @@ import { invoke } from "../platform";
 import { gitStatusMeta } from "./diff";
 import { FileGlyph, FolderGlyph } from "./FileGlyph";
 import { useFileResource, type WorkspaceFilesState } from "./use-workspace-files";
+import { readWorkspaceTab } from "./workspace-view";
 import { WorkspaceHistory, type OpenCommitDiff } from "./WorkspaceHistory";
 import type { WorkspaceEntry, WorkspaceFileOperation, WorkspaceListing } from "./types";
 
@@ -20,8 +21,8 @@ const parentPath = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf(
 const basename = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const join = (directory: string, name: string) => directory ? `${directory}/${name}` : name;
 
-export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
-  state: WorkspaceFilesState; onQuickOpen: () => void; onOpenCommit: OpenCommitDiff;
+export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false }: {
+  state: WorkspaceFilesState; onQuickOpen: () => void; onOpenCommit: OpenCommitDiff; bare?: boolean;
 }) {
   const { t, locale } = useI18n();
   const { closeNavigation } = useContext(LayoutContext);
@@ -225,26 +226,27 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
       {listing?.truncated && <p className="file-notice">{t("files.directoryTruncated")}</p>}
     </>;
   }
-  const parent = selectedFolder ?? (view.selected ? parentPath(view.selected) : "");
-  return <SidebarPane
-    title={t("files.explorer")}
-    actions={<ActionMenu label={t("files.explorerActions")} actions={[
-      { label: t("files.quickOpenFile"), run: onQuickOpen },
-      { label: t("files.showHiddenFiles"), run: () => store?.setHidden(!view.showHidden) },
-      ...(clipboard ? [{ label: t("files.paste"), run: () => void paste(parent) }] : []),
-    ]} />}
-  >
-  <div className="file-workbench workspace-files-sidebar explorer-sidebar">
+  const parent = selectedFolder ?? (view.selected ? parentPath(readWorkspaceTab(view.selected).path) : "");
+  const menu = <ActionMenu label={t("files.explorerActions")} actions={[
+    { label: t("files.quickOpenFile"), run: onQuickOpen },
+    { label: t("files.showHiddenFiles"), run: () => store?.setHidden(!view.showHidden) },
+    ...(clipboard ? [{ label: t("files.paste"), run: () => void paste(parent) }] : []),
+  ]} />;
+  const content = <div className="file-workbench workspace-files-sidebar explorer-sidebar">
     <section className="explorer-open-editors">
       <button type="button" className="workbench-section-title" aria-expanded={editorsOpen} onClick={() => setEditorsOpen(open => !open)}>
         <IconCaret expanded={editorsOpen} />{t("files.openEditors")}
       </button>
-      {editorsOpen && view.tabs.map(path => <button key={path} type="button" className={`sidebar-row explorer-editor-row${path === view.selected ? " active" : ""}`}
-        aria-pressed={path === view.selected} title={path} onClick={() => { setSelectedFolder(null); store?.select(path); closeNavigation(); }}>
+      {editorsOpen && view.tabs.map(path => {
+        const editorTab = readWorkspaceTab(path);
+        const label = editorTab.mode === "commit" ? `${basename(editorTab.path)} @${editorTab.commit.slice(0, 8)}` : basename(editorTab.path);
+        return <button key={path} type="button" className={`sidebar-row explorer-editor-row${path === view.selected ? " active" : ""}`}
+        aria-pressed={path === view.selected} title={editorTab.path} onClick={() => { setSelectedFolder(null); store?.select(path); closeNavigation(); }}>
         {view.drafts.has(path) && <span className="editor-dirty" />}
-        <FileGlyph path={path} size="sm" /><span className={`truncate${view.previewTab === path ? " preview" : ""}`}>{basename(path)}</span>
-        <small className="truncate">{parentPath(path)}</small>
-      </button>)}
+        <FileGlyph path={editorTab.path} size="sm" /><span className={`truncate${view.previewTab === path ? " preview" : ""}`}>{label}</span>
+        <small className="truncate">{parentPath(editorTab.path)}</small>
+      </button>;
+      })}
     </section>
     <section className="explorer-contents">
       <div className={`workbench-section-header${dropTarget === "" ? " drop-target" : ""}`} onDragOver={event => dragOver(event, "")} onDrop={event => drop(event, "")}>
@@ -257,6 +259,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
           <button className="icon-btn compact" title={t("files.newFolder")} aria-label={t("files.newFolder")} onClick={() => startInput("createFolder", parent)}><span className="explorer-new-icon"><IconFolder /><IconPlus /></span></button>
           <button className="icon-btn compact" title={t("common.refresh")} aria-label={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
           <button className="icon-btn compact" title={t("files.collapseAll")} aria-label={t("files.collapseAll")} onClick={() => store?.collapseFolders()}><IconCollapseAll /></button>
+          {bare && menu}
         </div>
       </div>
       {error && <p className="file-error" role="alert">{error}</p>}
@@ -269,7 +272,10 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit }: {
       path={timelinePath} onOpenDiff={onOpenCommit} />}
     {deleting !== null && <ConfirmModal title={t("files.deleteTitle")} message={t("files.deleteWorkspaceEntry", { path: deleting })}
       onCancel={() => setDeleting(null)} onConfirm={async () => { await mutate(deleting, { kind: "delete" }); }} />}
-  </div>
+  </div>;
+  if (bare) return content;
+  return <SidebarPane title={t("files.explorer")} actions={menu}>
+  {content}
   </SidebarPane>;
 }
 

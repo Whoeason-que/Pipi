@@ -9,8 +9,7 @@ import { formatReference, makeReference } from "./model";
 import type { WorkspaceDiff, WorkspaceFile } from "./types";
 
 export type PreviewSource = { type: "file"; file: WorkspaceFile }
-  | { type: "git"; diff: WorkspaceDiff }
-  | { type: "tool"; id: string; path: string; name: string; patch: string; error: boolean };
+  | { type: "git"; diff: WorkspaceDiff };
 
 interface Props {
   path: string | null;
@@ -31,6 +30,8 @@ interface Props {
   emptyTone?: "ok";
   /** 只保留正文：隐藏文件标题条、diff 基线说明、文件工具栏与引用区（工作区主区当前使用）。 */
   minimal?: boolean;
+  /** file 类型也展示「在文件中打开」：右栏预览用（主区 file 预览自身就是打开态，不传）。 */
+  showOpenFile?: boolean;
   sideBySide?: boolean;
   hunkAction?: { label: string; run: (hunk: number) => void; disabled: boolean };
 }
@@ -38,7 +39,7 @@ interface Props {
 /** File、Git 和会话操作记录共用渲染；不拥有文件读取、工作区或会话身份。 */
 export function FilePreview({ path, source, loading = false, error = "", onOpenFile, onReference,
   referenceOptions, referenceLabel, referenceDisabled = false, scroll = 0, onScroll,
-  emptyTitle, emptyHint, emptyIcon, emptyExtra, emptyTone, minimal = false, sideBySide = false, hunkAction }: Props) {
+  emptyTitle, emptyHint, emptyIcon, emptyExtra, emptyTone, minimal = false, showOpenFile = false, sideBySide = false, hunkAction }: Props) {
   const { t } = useI18n();
   const resolvedReferenceLabel = referenceLabel ?? t("files.addToComposer");
   const resolvedEmptyTitle = emptyTitle ?? t("files.selectFileTitle");
@@ -49,7 +50,7 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
   const clipboard = useCopyFeedback();
   const scroller = useRef<HTMLDivElement>(null);
   const file = source?.type === "file" ? source.file : null;
-  const identity = file ? `${path}:${file.version}` : source?.type === "tool" ? source.id : path;
+  const identity = file ? `${path}:${file.version}` : path;
   useEffect(() => { setLines(null); setComment(""); setFeedback(""); }, [identity]);
   useLayoutEffect(() => { if (!loading && source && scroller.current) scroller.current.scrollTop = scroll; }, [path, loading, identity]);
   const reference = () => {
@@ -72,10 +73,9 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
         {source?.type === "git" && <span className="file-preview-chip git" title={`${t("files.diffBase")}: ${source.diff.base}`}>
           <IconGit /> {source.diff.base}
         </span>}
-        {source?.type === "tool" && <span className={`file-preview-chip${source.error ? " danger" : ""}`}>{source.name}{source.error ? ` ${t("common.failed")}` : ""}</span>}
         <button type="button" className="icon-btn file-copy-path" title={clipboard.state === "idle" ? t("files.copyFilePath") : clipboard.state === "copied" ? t("common.copied") : t("chat.copyFailed")}
           aria-label={t("files.copyFilePath")} onClick={() => void clipboard.copy(path)}><IconCopy /></button>
-        {source && source.type !== "file" && onOpenFile && <button type="button" className="btn small ghost" onClick={() => onOpenFile(path)}>{t("files.openInFile")}</button>}
+        {source && (source.type !== "file" || showOpenFile) && onOpenFile && <button type="button" className="btn small ghost" onClick={() => onOpenFile(path)}>{t("files.openInFile")}</button>}
       </div>}
       <div className="file-preview-scroll" ref={scroller} onScroll={event => { if (!loading && source) onScroll?.(event.currentTarget.scrollTop); }}>
         {error && source && <p className="file-error" role="status">{t("files.refreshFailed", { error })}</p>}
@@ -90,10 +90,6 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
             </div>}
             {source.diff.truncated && minimal && <p className="file-notice">{t("files.truncatedDiffNote")}</p>}
             <DiffView key={source.diff.path} patch={source.diff.patch} hideFileHeaders sideBySide={sideBySide} hunkAction={hunkAction} />
-          </>
-          : source?.type === "tool" ? <>
-            <p className="file-notice">{source.error ? t("files.toolOperationNoticeFailed", { name: source.name }) : t("files.toolOperationNotice", { name: source.name })}</p>
-            <DiffView patch={source.patch} emptyText={t("files.noToolDiff")} />
           </> : null}
       </div>
       {!minimal && file && onReference && <div className="file-reference">

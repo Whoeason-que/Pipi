@@ -839,10 +839,13 @@
   font-size: var(--text-sm);
 }
 
-/* ============ 内置浏览器 ============ */
-
 /* 窄栏是「地址行 + 控制行」，面板够宽时收成单行浏览器式工具栏。 */
 .browser-ipanel.active { height: 100%; }
+
+/* 工作区两页（explorer / git）：上半部复用左栏侧栏内容，下半部 FilePreview。 */
+.workspace-ipanel.active { height: 100%; }
+
+/* ============ 内置浏览器 ============ */
 
 .browser-panel {
   display: flex;

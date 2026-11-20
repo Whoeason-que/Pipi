@@ -1,22 +1,4 @@
-import type { ChatEntry } from "../chat-runtime";
-import type { FileReference, ToolFile, WorkspaceFile } from "./types";
-
-/** 这些是工具操作记录，不等同于 Git diff 或会话开始时的工作区快照。 */
-export function toolFiles(entries: ChatEntry[]): ToolFile[] {
-  const files = new Map<string, ToolFile>();
-  for (const entry of entries) {
-    if (entry.role !== "toolResult" || !["read", "write", "edit"].includes(entry.toolName ?? "")) continue;
-    const path = (entry.toolArgs as { path?: unknown } | undefined)?.path;
-    if (typeof path !== "string" || !path) continue;
-    const item = files.get(path) ?? { path, calls: 0, errors: 0, operations: [] };
-    item.calls++;
-    if (entry.isError) item.errors++;
-    const details = entry.toolDetails as { diff?: unknown } | undefined;
-    item.operations.push({ id: entry.key, name: entry.toolName!, patch: typeof details?.diff === "string" ? details.diff : null, error: !!entry.isError });
-    files.set(path, item);
-  }
-  return [...files.values()].reverse();
-}
+import type { FileReference, WorkspaceFile } from "./types";
 
 export function codeFence(text: string, language = ""): string {
   const longest = (text.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 2);

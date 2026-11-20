@@ -42,10 +42,3 @@ export interface FileReference {
   excerpt?: string;
   comment?: string;
 }
-
-export interface ToolFile {
-  path: string;
-  calls: number;
-  errors: number;
-  operations: Array<{ id: string; name: string; patch: string | null; error: boolean }>;
-}

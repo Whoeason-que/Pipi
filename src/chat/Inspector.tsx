@@ -17,7 +17,7 @@ import {
   getInspectorTabLabel,
   type InspectorTab,
 } from "./inspector-tabs";
-import { SessionFilesPanel } from "../files/SessionFilesPanel";
+import { RailWorkspacePanel } from "../files/RailWorkspacePanel";
 import { NotebookPanel } from "./NotebookPanel";
 import SessionHistoryPanel from "./SessionHistoryPanel";
 import SessionTreePanel from "./SessionTreePanel";
@@ -637,12 +637,21 @@ export default function Inspector({
         </div>
 
         <div
-          className={`ipanel${tab === "files" ? " active" : ""}`}
-          id="ipanel-files"
+          className={`ipanel workspace-ipanel${tab === "explorer" ? " active" : ""}`}
+          id="ipanel-explorer"
           role="tabpanel"
-          aria-labelledby="itab-files"
+          aria-labelledby="itab-explorer"
         >
-          <SessionFilesPanel key={JSON.stringify([agent.name, sessionId])} entries={entries} active={tab === "files" && !hidden} onOpenFile={onOpenFile} />
+          <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="files" active={tab === "explorer" && !hidden} running={running} onOpenFile={onOpenFile} />
+        </div>
+
+        <div
+          className={`ipanel workspace-ipanel${tab === "git" ? " active" : ""}`}
+          id="ipanel-git"
+          role="tabpanel"
+          aria-labelledby="itab-git"
+        >
+          <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="git" active={tab === "git" && !hidden} running={running} onOpenFile={onOpenFile} />
         </div>
 
         <div

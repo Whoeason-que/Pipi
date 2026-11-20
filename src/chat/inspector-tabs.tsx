@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
-export type InspectorTab = "notebook" | "detail" | "state" | "history" | "files" | "search" | "browser" | "terminal";
+export type InspectorTab = "notebook" | "detail" | "state" | "history" | "explorer" | "git" | "search" | "browser" | "terminal";
 
 export const INSPECTOR_TABS: Array<{ id: InspectorTab }> = [
   { id: "state" },
   { id: "detail" },
   { id: "notebook" },
-  { id: "files" },
+  { id: "explorer" },
+  { id: "git" },
   { id: "history" },
   { id: "search" },
   { id: "browser" },
@@ -58,8 +59,16 @@ export function InspectorTabIcon({
         <path d="M6 8.5v7M8.5 6H14a4 4 0 0 1 4 4v.5" />
       </>
     ),
-    files: (
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h8" />
+    explorer: (
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+    ),
+    git: (
+      <>
+        <line x1="6" x2="6" y1="3" y2="15" />
+        <circle cx="18" cy="6" r="3" />
+        <circle cx="6" cy="18" r="3" />
+        <path d="M18 9a9 9 0 0 1-9 9" />
+      </>
     ),
     search: (
       <>
