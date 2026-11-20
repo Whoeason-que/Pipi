@@ -80,7 +80,7 @@
 .scm-row-action { visibility: hidden; }
 :is(.scm-row, .scm-group-header):is(:hover, :focus-within, .active) .scm-row-action { visibility: visible; }
 .scm-minus { display: block; width: 10px; height: 1px; background: currentColor; }
-.scm-status-badge {
+.scm-status-letter {
   flex: 0 0 13px;
   color: var(--faint);
   text-align: center;
@@ -88,12 +88,12 @@
   font-weight: 600;
 }
 
-:is(.scm-status-badge, .scm-filename, .file-row-name):is(.added, .untracked) { color: var(--git-added); }
-:is(.scm-status-badge, .scm-filename, .file-row-name).modified { color: var(--git-modified); }
-:is(.scm-status-badge, .scm-filename, .file-row-name).deleted { color: var(--git-deleted); }
-:is(.scm-status-badge, .scm-filename, .file-row-name).conflict { color: var(--git-conflict); }
+:is(.scm-status-letter, .scm-filename, .file-row-name):is(.added, .untracked) { color: var(--git-added); }
+:is(.scm-status-letter, .scm-filename, .file-row-name).modified { color: var(--git-modified); }
+:is(.scm-status-letter, .scm-filename, .file-row-name).deleted { color: var(--git-deleted); }
+:is(.scm-status-letter, .scm-filename, .file-row-name).conflict { color: var(--git-conflict); }
 .scm-filename.deleted { text-decoration: line-through; }
-.workspace-files-sidebar .file-row > .scm-status-badge { flex: 0 0 13px; }
+.workspace-files-sidebar .file-row > .scm-status-letter { flex: 0 0 13px; }
 .scm-filename { flex: 0 1 auto; }
 .scm-directory:empty { display: none; }
 
@@ -122,4 +122,4 @@
 .scm-history-files { display: flex; gap: 4px; padding-left: 4px; background: var(--bg); }
 .scm-history-file-list { flex: 1; min-width: 0; }
 .scm-history-file { padding-left: 0; }
-.scm-history-file .scm-status-badge { margin-left: auto; }
+.scm-history-file .scm-status-letter { margin-left: auto; }

@@ -54,7 +54,7 @@ export default function CommandPalette({ items, onChoose, onClose }: {
             <span className="caption palette-kind">{kindLabel(item.target)}</span>
             <span><b>{item.label}</b><small>{item.detail}</small></span><span className="palette-return">↵</span>
           </div>)}
-          {!results.length && <div className="palette-empty">{t("app.noQuickResults")}</div>}
+          {!results.length && <div className="list-status">{t("app.noQuickResults")}</div>}
         </div>
         <div className="caption palette-footer"><span>{t("app.selectHint")}</span><span>{t("app.openHint")}</span><span>{t("app.closeHint")}</span></div>
       </Dialog.Content>

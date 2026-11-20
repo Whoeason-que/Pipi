@@ -149,7 +149,7 @@ function ToolResultCard({ entry }: { entry: ChatEntry }) {
       >
         <span className="tool-name">
           {identity.kind === "mcp" && (
-            <span className="tool-server-badge">{identity.server}</span>
+            <span className="tag pill">{identity.server}</span>
           )}
           {identity.kind === "mcp" ? identity.tool : toolName}
         </span>

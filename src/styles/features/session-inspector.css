@@ -952,12 +952,9 @@
   border: 1.5px solid var(--line-2);
   border-top-color: var(--accent);
   border-radius: 50%;
-  animation: browser-spin 0.7s linear infinite;
+  animation: control-spin 0.7s linear infinite;
 }
 
-@keyframes browser-spin {
-  to { transform: rotate(360deg); }
-}
 
 .browser-go {
   display: inline-flex;

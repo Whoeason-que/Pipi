@@ -417,13 +417,7 @@
   border: 1.5px solid var(--accent-border);
   border-top-color: var(--accent);
   border-radius: 50%;
-  animation: automation-spin 0.8s linear infinite;
-}
-
-@keyframes automation-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: control-spin 0.8s linear infinite;
 }
 
 /* ==========================================================================

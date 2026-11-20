@@ -146,7 +146,7 @@ export default function ForumView() {
           ? <>{thread.thread.author} · {t("forum.createdAt", { time: formatRelativeTime(thread.thread.created) })} · {t("forum.postCount", { count: thread.posts.length })}</>
           : undefined}
         actions={!composing && thread ? (
-          <span className={`badge forum-status-pill ${thread.thread.status === "open" ? "ok" : "neutral"}`}>
+          <span className={`badge forum-status ${thread.thread.status === "open" ? "ok" : "neutral"}`}>
             {thread.thread.status === "open" ? (
               <>
                 <span className="status-dot-pulse" />

@@ -270,14 +270,10 @@
   box-shadow: 0 0 0 2px var(--rail-bg);
 }
 
-.rail-filter-badge {
+.rail-filter-dot {
   position: absolute;
   right: 5px;
   top: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
   box-shadow: 0 0 0 2px var(--rail-bg);
 }
 
@@ -718,11 +714,6 @@
   text-transform: uppercase;
 }
 
-.vs-menu-empty {
-  padding: 10px;
-  color: var(--faint);
-  font-size: var(--text-sm);
-}
 
 .vs-manage-entry {
   display: flex;

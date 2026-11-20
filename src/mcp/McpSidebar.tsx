@@ -110,7 +110,7 @@ export function McpSidebar({
                       <span className="truncate sidebar-item-title">
                         {server.name}
                         {!server.enabled && (
-                          <span className="mcp-pill">{t("mcp.disabled")}</span>
+                          <span className="badge pill">{t("mcp.disabled")}</span>
                         )}
                       </span>
                       <span className="caption mcp-item-meta">

@@ -69,7 +69,7 @@
 
 /* ============ Agent 工作台：临时测试提示 ============ */
 
-.test-mode-pill {
+.test-mode-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -83,15 +83,7 @@
   white-space: nowrap;
 }
 
-.test-mode-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.test-mode-dot.running {
-  background: var(--ok);
+.test-mode-chip .status-dot.running {
   box-shadow: 0 0 0 3px var(--ok-soft);
   animation: pipi-pulse 1.2s ease-in-out infinite;
 }
@@ -261,7 +253,7 @@
     display: none;
   }
 
-  .test-workbench .test-mode-pill {
+  .test-workbench .test-mode-chip {
     padding-inline: 8px;
   }
 
@@ -301,7 +293,7 @@
     padding-inline: 8px;
   }
 
-  .test-workbench .test-mode-pill {
+  .test-workbench .test-mode-chip {
     font-size: 0;
     width: 26px;
     padding: 0;

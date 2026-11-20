@@ -97,16 +97,7 @@
   color: var(--muted);
 }
 
-.mcp-pill {
-  flex-shrink: 0;
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-full);
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
+.mcp-item-body .badge { flex-shrink: 0; margin-left: var(--space-1); }
 
 .mcp-status-dot {
   flex-shrink: 0;

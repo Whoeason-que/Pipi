@@ -146,19 +146,7 @@
 }
 
 /* MCP 工具：服务器名做小徽标，工具名保持正文尺寸。 */
-.tool-server-badge {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-full);
-  color: var(--faint);
-  font-family: var(--font-sans, inherit);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  vertical-align: 1px;
-}
+.tool-name .tag { margin-right: 6px; vertical-align: 1px; }
 
 /* 工具结果图片（MCP / browser）：缩略图，不撑破详情宽度。 */
 .tool-images {

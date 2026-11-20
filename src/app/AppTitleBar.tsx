@@ -211,7 +211,7 @@ export default function AppTitleBar({
                     <p className="vs-add-hint">{t("app.workspaceAddHint")}</p>
                     <div className="vs-menu-section">{t("app.workspaceCustomSection")}</div>
                     {customWorkspaces.length === 0 ? (
-                      <div className="vs-menu-empty">{t("app.workspaceCustomEmpty")}</div>
+                      <div className="list-status">{t("app.workspaceCustomEmpty")}</div>
                     ) : customWorkspaces.map((ws) => {
                       const name = ws.name || getWorkspaceBasename(ws.path);
                       return (
@@ -294,7 +294,7 @@ export default function AppTitleBar({
                     })}
 
                     {visibleWorkspaces.length === 0 && (
-                      <div className="vs-menu-empty">
+                      <div className="list-status">
                         {query.trim() ? t("app.workspaceFilterEmpty") : t("app.workspaceEmpty")}
                       </div>
                     )}

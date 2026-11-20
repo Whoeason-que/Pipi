@@ -54,8 +54,8 @@ export default function ChatToolbar({
       }
       actions={temporary ? (
         <>
-          <span className="test-mode-pill">
-            <span className={`test-mode-dot${running ? " running" : ""}`} />
+          <span className="test-mode-chip">
+            <span className={`status-dot${running ? " ok running" : ""}`} />
             {t("chat.temporaryTest")}
           </span>
           {onClear && (

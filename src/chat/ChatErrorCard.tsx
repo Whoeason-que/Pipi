@@ -50,11 +50,11 @@ export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
   // 用户主动中止：以温和低调的 pill 胶囊展现，不给红色惊悚感
   if (info.category === "aborted") {
     return (
-      <div className="chat-aborted-pill" role="status" aria-label={info.title}>
-        <span className="chat-aborted-icon">
+      <div className="chat-abort-chip" role="status" aria-label={info.title}>
+        <span className="chat-abort-icon">
           <IconStop size={11} />
         </span>
-        <span className="chat-aborted-text">{info.title}</span>
+        <span className="chat-abort-text">{info.title}</span>
       </div>
     );
   }
@@ -66,11 +66,11 @@ export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
     : copied ? t("common.copied") : t("chat.copyError");
 
   const isLongError = info.rawError.length > 70 || info.rawError.includes("\n");
-  const tone = WARN_TONES.has(info.category) ? " chat-error-tone-warn" : "";
+  const warn = WARN_TONES.has(info.category);
 
   return (
     <div
-      className={`chat-error-card${tone}`}
+      className={`chat-error-card${warn ? " chat-error-tone-warn" : ""}`}
       data-category={info.category}
       role="alert"
       aria-label={t("chat.errorAriaLabel", {
@@ -82,7 +82,7 @@ export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
         <div className="chat-error-icon">{renderCategoryIcon(info.category)}</div>
         <div className="chat-error-title-wrap">
           <span className="truncate chat-error-title">{info.title}</span>
-          <span className="chat-error-badge">{info.badge}</span>
+          <span className={`badge ${warn ? "warn" : "danger"}`}>{info.badge}</span>
         </div>
         <button
           type="button"

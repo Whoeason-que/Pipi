@@ -85,6 +85,6 @@ function CommitFile({ file, onOpen }: { file: WorkspaceGitCommitFile; onOpen: ()
     <FileGlyph path={file.path} size="sm" />
     <span className="truncate">{file.path.slice(slash + 1)}</span>
     {slash >= 0 && <span className="truncate scm-directory">{file.path.slice(0, slash)}</span>}
-    <span className={`scm-status-badge ${meta.tone}`} title={meta.label}>{file.status}</span>
+    <span className={`scm-status-letter ${meta.tone}`} title={meta.label}>{file.status}</span>
   </button>;
 }

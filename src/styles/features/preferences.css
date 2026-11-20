@@ -394,12 +394,9 @@
   padding: 14px;
 }
 
-.locale-badge {
-  display: grid;
-  place-items: center;
+.locale-tile {
+  --tile-size: 34px;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--stripe);

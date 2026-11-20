@@ -66,7 +66,7 @@ export default function AppNavigation({
             <Icon />
             {section === "agents" && isWorkspaceFiltered && (
                 <span
-                  className="rail-filter-badge"
+                  className="status-dot accent rail-filter-dot"
                   aria-label={t("app.workspaceFiltering")}
                 />
               )}

@@ -90,7 +90,7 @@ export function LocaleOption({
       aria-pressed={active}
       onClick={onClick}
     >
-      <span className="locale-badge" aria-hidden="true">
+      <span className="icon-tile locale-tile" aria-hidden="true">
         {code === "ZH" ? "文" : "Aa"}
       </span>
       <span className="locale-caption">

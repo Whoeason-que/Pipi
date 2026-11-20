@@ -249,7 +249,7 @@ function ChangeRow({ file, group, depth, selected, disabled, onOpen, onPin, onSt
             {group === "staged" ? <span className="scm-minus" /> : <IconPlus />}
           </button>
         </div>
-        <span className={`scm-status-badge ${meta.tone}`} title={meta.label}>{file.mode === "untracked" ? "U" : group === "conflicts" ? "!" : meta.code.trim()}</span>
+        <span className={`scm-status-letter ${meta.tone}`} title={meta.label}>{file.mode === "untracked" ? "U" : group === "conflicts" ? "!" : meta.code.trim()}</span>
       </div>
     </ContextMenu.Trigger>
     <ContextMenu.Portal><ContextMenu.Content className="action-menu" aria-label={file.path}>

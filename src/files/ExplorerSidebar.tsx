@@ -206,7 +206,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
         {directory ? <IconCaret expanded={expanded} /> : <span className="file-caret-spacer" />}
         {directory ? <FolderGlyph path={entry.path} expanded={expanded} /> : <FileGlyph path={entry.path} size="sm" />}
         <span className={`truncate file-row-name ${decoration?.tone ?? ""}`}>{entry.name}</span>
-        {decoration && <span className={`scm-status-badge ${decoration.tone}`} title={decoration.label}>{decoration.tone === "untracked" ? "U" : decoration.tone === "conflict" ? "!" : decoration.code.trim().at(-1)}</span>}
+        {decoration && <span className={`scm-status-letter ${decoration.tone}`} title={decoration.label}>{decoration.tone === "untracked" ? "U" : decoration.tone === "conflict" ? "!" : decoration.code.trim().at(-1)}</span>}
       </button>;
       return <div key={entry.path} role="none">
         {input?.entry?.path === entry.path ? inputRow(depth) : supported ? <ContextMenu.Root>

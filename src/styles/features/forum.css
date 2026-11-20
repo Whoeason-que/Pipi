@@ -91,7 +91,7 @@
   background: var(--bg);
 }
 
-.forum-status-pill { flex-shrink: 0; }
+.forum-status { flex-shrink: 0; }
 
 .forum-main-content {
   position: relative;
