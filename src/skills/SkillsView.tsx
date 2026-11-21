@@ -190,7 +190,7 @@ export function SkillsView({
               ) : (
                 <section className="skills-panel">
                   <div className="skills-panel-head">
-                    <h3 className="caption skills-sub">{t("skills.installed")} <span>{library.skills.length}</span></h3>
+                    <h3 className="caption skills-sub">{t("skills.installed")} <span className="count-badge">{library.skills.length}</span></h3>
                     <span className="dim">
                       {skillName ? t("skills.viewingSkill", { name: skillName }) : t("skills.selectCardHint")}
                     </span>
@@ -274,7 +274,7 @@ function SkillCard({ skill, active, onSelect }: { skill: StoreSkill; active: boo
       <div className="skills-card-head">
         <span className="icon-tile skills-card-icon"><IconSkill /></span>
         <span className="truncate skills-card-name mono">{skill.name}</span>
-        <span className={`skill-dot ${healthy ? "ok" : "error"}`} title={healthy ? t("skills.currentVersionPresent") : t("skills.currentVersionMissing")} />
+        <span className={`status-dot ${healthy ? "ok" : "danger"}`} title={healthy ? t("skills.currentVersionPresent") : t("skills.currentVersionMissing")} />
       </div>
       <p className="skills-card-desc">{skill.description ?? t("skills.noDescription")}</p>
       <div className="caption skills-card-foot">

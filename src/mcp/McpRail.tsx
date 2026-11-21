@@ -55,7 +55,7 @@ export function McpRail({
             <div className="right-rail-kv">
               <span>{t("mcp.statusLabel")}</span>
               <span className="mcp-status-line">
-                <span className={`mcp-status-dot${connected ? " on" : ""}`} />
+                <span className={`status-dot ${connected ? "ok" : "muted"}`} />
                 {connected ? t("mcp.connected") : t("mcp.disconnected")}
               </span>
             </div>

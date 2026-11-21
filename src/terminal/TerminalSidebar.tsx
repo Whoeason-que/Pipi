@@ -54,7 +54,7 @@ export function TerminalSidebar() {
                   }}
                 >
                   <span
-                    className={`terminal-tab-dot${tab.running ? " running" : ""}`}
+                    className={`status-dot terminal-tab-dot${tab.running ? " ok" : ""}`}
                     aria-hidden="true"
                   />
                   <span className="truncate terminal-side-title">{tab.title}</span>

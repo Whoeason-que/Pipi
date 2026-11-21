@@ -2,24 +2,6 @@
 
 /* ============ 错误提示 ============ */
 
-.error {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  background: var(--danger-soft);
-  border-bottom: 1px solid var(--danger-border);
-  color: var(--danger);
-  font-size: var(--text-sm);
-  flex-shrink: 0;
-}
-
-.error span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .error-dismiss {
   background: transparent;
   border: 0;
@@ -32,11 +14,12 @@
   justify-content: center;
   width: 20px;
   height: 20px;
+  transition: opacity var(--motion-fast);
 }
 
 .error-dismiss svg {
-  width: 13px;
-  height: 13px;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
 }
 
 .error-dismiss:hover {
@@ -55,7 +38,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 41;
+  z-index: var(--z-modal);
   width: min(420px, calc(100vw - 48px));
 }
 
@@ -75,7 +58,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 40;
+  z-index: var(--z-modal-backdrop);
 }
 
 .modal {
@@ -209,8 +192,8 @@
 }
 
 .scope-menu-check svg {
-  width: 15px;
-  height: 15px;
+  width: var(--icon);
+  height: var(--icon);
 }
 
 /* 顶部键盘选择器共用弹层、输入区和结果行。 */

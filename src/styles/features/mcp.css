@@ -50,6 +50,7 @@
 
 .mcp-group-head .icon-btn {
   opacity: .6;
+  transition: opacity var(--motion-fast);
 }
 
 .mcp-group-head:hover .icon-btn,
@@ -64,7 +65,7 @@
 
 .mcp-item-icon {
   --tile-size: 24px;
-  --tile-icon-size: 13px;
+  --tile-icon-size: var(--icon-sm);
   flex-shrink: 0;
   border-radius: var(--r-sm);
   background: var(--hover);
@@ -98,18 +99,6 @@
 }
 
 .mcp-item-body .badge { flex-shrink: 0; margin-left: var(--space-1); }
-
-.mcp-status-dot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--line-strong, var(--line));
-}
-
-.mcp-status-dot.on {
-  background: var(--ok);
-}
 
 /* ———— 中栏 ———— */
 

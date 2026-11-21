@@ -138,8 +138,8 @@
 }
 
 .agent-settings-panel .right-rail-head-icon .agent-avatar svg {
-  width: 15px;
-  height: 15px;
+  width: var(--icon);
+  height: var(--icon);
 }
 
 /* 内容沿用 .right-rail-body 的 14px 内边距；测试页自带滚动与内边距。 */
@@ -336,6 +336,7 @@
   color: var(--muted);
   font-size: var(--text-sm);
   cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
 }
 
 .file-tab:hover {

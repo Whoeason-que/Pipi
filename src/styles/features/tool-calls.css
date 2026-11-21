@@ -60,10 +60,6 @@
 }
 
 .chip-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ok);
   animation: chip-pulse 1.1s ease-in-out infinite;
 }
 

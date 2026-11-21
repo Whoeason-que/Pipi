@@ -587,7 +587,7 @@ export default function App() {
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={t("app.closeNavigation")} onClick={closeNavigation} />}
       <main className="content-pane main" inert={mobile && sidebarOpen}>
         {error && (
-          <div className="error" role="alert">
+          <div className="notice banner" role="alert">
             <IconAlertTriangle size={15} />
             <span>{error}</span>
             <button type="button" className="error-dismiss" aria-label={t("app.dismissError")} onClick={() => setError(null)}>

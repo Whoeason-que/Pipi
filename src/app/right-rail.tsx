@@ -205,7 +205,7 @@ export function RightRail({
             {tabs.map((tab) => (
               <Tabs.Trigger key={tab.id} value={tab.id}
                 className={`caption panel-tab right-rail-tab${tab.id === selected?.id ? " active" : ""}`}>
-                {tab.icon}{tab.label}{tab.badge !== undefined && <span className="right-rail-badge">{tab.badge}</span>}
+                {tab.icon}{tab.label}{tab.badge !== undefined && <span className="count-badge">{tab.badge}</span>}
               </Tabs.Trigger>
             ))}
           </Tabs.List>

@@ -305,7 +305,7 @@ export function TerminalPanel({
                 onClick={() => setSelected(tab.id)}
               >
                 <span
-                  className={`terminal-tab-dot${tab.running ? " running" : ""}`}
+                  className={`status-dot terminal-tab-dot${tab.running ? " ok" : ""}`}
                   aria-hidden="true"
                 />
                 <span className="terminal-tab-title">{tab.title}</span>

@@ -149,7 +149,7 @@ export default function ForumView() {
           <span className={`badge forum-status ${thread.thread.status === "open" ? "ok" : "neutral"}`}>
             {thread.thread.status === "open" ? (
               <>
-                <span className="status-dot-pulse" />
+                <span className="status-dot ok halo" />
                 {t("forum.statusOpen")}
               </>
             ) : (
@@ -162,7 +162,7 @@ export default function ForumView() {
         ) : undefined}
       />
       {error && (
-        <div className="error" role="alert">
+        <div className="notice banner" role="alert">
           <span>{error}</span>
           <button
             type="button"

@@ -5,7 +5,7 @@
 }
 
 .skills-item-icon {
-  --tile-icon-size: 13px;
+  --tile-icon-size: var(--icon-sm);
   --tile-size: 24px;
   flex-shrink: 0;
   border-radius: var(--r-sm);
@@ -42,17 +42,6 @@
   font-size: var(--text-sm);
   line-height: 1.5;
 }
-
-.skill-dot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-
-.skill-dot.error { background: var(--danger); }
-
-.skill-dot.ok { background: var(--ok); }
 
 .skills-screen {
   display: flex;
@@ -142,18 +131,7 @@
   text-transform: uppercase;
 }
 
-.skills-sub span {
-  display: inline-block;
-  min-width: 18px;
-  margin-left: 4px;
-  padding: 0 4px;
-  border-radius: var(--r-full);
-  background: var(--hover);
-  color: var(--muted);
-  text-align: center;
-  letter-spacing: 0;
-  font-family: var(--font-mono);
-}
+.skills-sub .count-badge { margin-left: 4px; }
 
 .skills-cards {
   display: grid;
@@ -289,7 +267,7 @@
 }
 
 .agent-skills-overview-icon {
-  --tile-icon-size: 17px;
+  --tile-icon-size: var(--icon);
   --tile-size: 34px;
   flex-shrink: 0;
   border-radius: var(--r-sm);
@@ -316,6 +294,7 @@
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: var(--stripe);
+  transition: border-color var(--motion-fast), background var(--motion-fast);
 }
 
 .agent-skills-row:hover { border-color: var(--line-soft); background: var(--hover); }

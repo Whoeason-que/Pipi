@@ -115,7 +115,7 @@ export function McpSidebar({
                       </span>
                       <span className="caption mcp-item-meta">
                         <span
-                          className={`mcp-status-dot${connected ? " on" : ""}`}
+                          className={`status-dot ${connected ? "ok" : "muted"}`}
                           title={connected ? t("mcp.connected") : t("mcp.disconnected")}
                         />
                         <span>

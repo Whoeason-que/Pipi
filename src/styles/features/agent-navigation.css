@@ -180,12 +180,8 @@
 /* 会话状态只落成一个 5px 点，放在行首图位：绿 = 运行、黄 = 重试中、
    空心 = 已挂起、红 = 出错 / 中断、蓝 = 完成且未读。标题保持常态色，整行不按状态换色。 */
 .session-state {
-  flex: none;
-  width: 5px;
-  height: 5px;
+  --dot-size: 5px;
   margin-left: 2px;
-  border-radius: 50%;
-  background: var(--faint);
 }
 
 .agent-sidebar .repo-branch .session-state {
@@ -195,12 +191,6 @@
   margin-left: 0;
   transform: translateY(-50%);
 }
-
-.session-state.running { background: var(--status-running); }
-.session-state.retrying { background: var(--warn); }
-.session-state.suspended { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
-.session-state.error { background: var(--danger); }
-.session-state.unread { background: var(--status-unread-text); }
 
 /* 左栏根会话行沿用侧栏行高；22px 与 git 图的原始行高一致。 */
 .repo-branch {
@@ -301,6 +291,7 @@
   border-radius: var(--r-sm);
   background: transparent;
   text-align: left;
+  transition: color var(--motion-fast);
   font-size: var(--text-sm);
   cursor: pointer;
 }

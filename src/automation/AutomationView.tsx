@@ -606,7 +606,7 @@ export default function AutomationView() {
                 onClick={() => setRailTab("runs")}
               >
                 {t("automation.runs")}
-                <span className="automation-count">{runs.length}</span>
+                <span className="section-count">{runs.length}</span>
               </button>
               <button
                 type="button"

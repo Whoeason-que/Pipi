@@ -116,7 +116,7 @@
 
 .remote-checkbox { display: flex; align-items: center; gap: 10px; font-size: var(--text-sm); }
 
-.remote-checkbox input { width: 15px; height: 15px; accent-color: var(--accent); }
+.remote-checkbox input { width: 16px; height: 16px; accent-color: var(--accent); }
 
 .remote-actions { justify-content: flex-start; margin-top: 10px; }
 

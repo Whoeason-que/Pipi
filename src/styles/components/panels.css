@@ -72,7 +72,7 @@ body.resizing * {
 .inspector-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 29;
+  z-index: var(--z-inspector-backdrop);
   background: var(--scrim-light);
   border: 0;
   cursor: pointer;
@@ -152,6 +152,7 @@ body.resizing * {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast);
 }
 
 .panel-tab:hover:not(.active) {
@@ -182,17 +183,7 @@ body.resizing * {
 
 .right-rail-tab svg { width: 12px; height: 12px; }
 
-.right-rail-badge {
-  min-width: 16px;
-  padding: 0 4px;
-  border-radius: var(--r-full);
-  background: var(--hover-2);
-  color: var(--muted);
-  text-align: center;
-  font: var(--text-xs) var(--font-mono);
-}
-
-.right-rail-tab.active .right-rail-badge { background: var(--accent-soft); color: var(--accent-text); }
+.right-rail-tab.active .count-badge { background: var(--accent-soft); color: var(--accent-text); }
 
 .right-rail-body {
   flex: 1;
@@ -285,6 +276,7 @@ body.resizing * {
   text-align: left;
   font-size: var(--text-sm);
   cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
 }
 
 .right-rail-item:hover { background: var(--hover); color: var(--fg); }
@@ -322,7 +314,7 @@ body.resizing * {
 .right-rail-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 46;
+  z-index: var(--z-right-rail-backdrop);
   border: 0;
   background: var(--scrim-light);
   cursor: pointer;
@@ -341,11 +333,11 @@ body.resizing * {
     bottom: 0;
     width: min(360px, 90vw);
     height: calc(100dvh - var(--safe-top) - var(--header-height));
-    z-index: 47;
+    z-index: var(--z-right-rail);
     border-radius: 0;
     box-shadow: var(--shadow);
     transform: translateX(100%);
-    transition: transform .2s ease;
+    transition: transform var(--motion-slow) ease;
   }
 
   .right-rail.closed { display: flex; visibility: hidden; }
@@ -373,11 +365,11 @@ body.resizing * {
     padding-bottom: var(--safe-bottom);
     box-shadow: var(--shadow);
     transform: translateX(100%);
-    transition: transform 0.2s ease;
+    transition: transform var(--motion-slow) ease;
     top: calc(var(--safe-top) + var(--header-height));
     height: calc(100dvh - var(--safe-top) - var(--header-height));
     padding-top: 0;
-    z-index: 45;
+    z-index: var(--z-inspector);
   }
 
   .chat-shell:not(.inspector-open) .inspector {
@@ -393,6 +385,5 @@ body.resizing * {
   .inspector-backdrop {
     touch-action: none;
     top: var(--safe-top);
-    z-index: 44;
   }
 }

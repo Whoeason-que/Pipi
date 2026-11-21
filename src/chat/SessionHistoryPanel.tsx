@@ -182,7 +182,7 @@ export default function SessionHistoryPanel({
           {t("inspector.historyTitle")}
         </button>
         <div className="workbench-actions">
-          {commits.length > 0 && <span className="sb-count">{commits.length}</span>}
+          {commits.length > 0 && <span className="count-badge">{commits.length}</span>}
           <button
             type="button"
             className="icon-btn compact"

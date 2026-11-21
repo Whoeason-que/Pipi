@@ -38,7 +38,7 @@
 .agent-card {
   display: grid;
   flex: 1;
-  grid-template-columns: 36px minmax(0, 1fr) minmax(min-content, 42%) 15px;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(min-content, 42%) 16px;
   grid-template-rows: auto auto auto;
   align-items: center;
   column-gap: var(--space-3);
@@ -72,8 +72,8 @@
 }
 
 .agent-card-avatar .agent-avatar svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 .agent-card-id {
@@ -115,10 +115,7 @@
 }
 
 .agent-card-alert-dot {
-  width: 5px;
-  height: 5px;
-  flex: none;
-  border-radius: 50%;
+  --dot-size: 5px;
   background: currentColor;
 }
 
@@ -347,6 +344,7 @@
   font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
+  transition: color var(--motion-fast);
 }
 
 .workspace-group-meta {
@@ -385,8 +383,8 @@
 }
 
 .screen-header .overview-avatar svg {
-  width: 15px;
-  height: 15px;
+  width: var(--icon);
+  height: var(--icon);
 }
 
 /* ============ 页脚 ============ */

@@ -71,7 +71,7 @@ export default function AppNavigation({
             {section === "agents" &&
               running.agents && (
                 <span
-                  className="rail-running"
+                  className="status-dot ok rail-running"
                   aria-label={t("common.running")}
                 />
               )}

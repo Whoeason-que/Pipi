@@ -189,7 +189,7 @@ export function McpView({
           }
         />
         <div className="page-scroll mcp-body">
-          {loadError && <div className="error" role="alert">{loadError}</div>}
+          {loadError && <div className="notice banner" role="alert">{loadError}</div>}
           {!selected || !agent || !server || !draft ? (
             <div className="empty-state">
               <span className="icon-tile"><IconServer /></span>
@@ -219,7 +219,7 @@ export function McpView({
                   <span className="caption">{agent.name}</span>
                 </div>
                 <span className="caption mcp-status-line">
-                  <span className={`mcp-status-dot${status?.connected ? " on" : ""}`} />
+                  <span className={`status-dot ${status?.connected ? "ok" : "muted"}`} />
                   {status?.connected ? t("mcp.connected") : t("mcp.notRunYet")}
                 </span>
               </div>

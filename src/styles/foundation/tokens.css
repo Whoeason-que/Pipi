@@ -117,6 +117,15 @@
   --z-picker-backdrop: 120;
   --z-picker: 121;
   --z-image: 220;
+  /* 抽屉与模态层：业务内容之上、顶栏之下；backdrop 一律比自己的面板低一档。 */
+  --z-modal-backdrop: 40;
+  --z-modal: 41;
+  --z-drawer-backdrop: 41;
+  --z-drawer: 42;
+  --z-inspector-backdrop: 44;
+  --z-inspector: 45;
+  --z-right-rail-backdrop: 46;
+  --z-right-rail: 47;
   /* 圆角只有四档：控件 4、行/输入 8、卡片 12、浮层/气泡 16；胶囊用 full。 */
   --r-sm: 4px;
   --r: 8px;

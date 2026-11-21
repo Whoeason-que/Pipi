@@ -1,7 +1,7 @@
 /* 工作区文件树、文件导航与文件工作台布局。 */
 .file-workbench { display: flex; flex-direction: column; min-height: 0; gap: var(--space-3); color: var(--fg); }
 
-.file-workbench .file-row:not(.sidebar-row) { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; text-align: left; background: transparent; min-height: var(--control-sm); padding: var(--space-1) var(--space-2); color: var(--muted); font-size: var(--text-sm); border-radius: var(--r-sm); }
+.file-workbench .file-row:not(.sidebar-row) { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; text-align: left; background: transparent; min-height: var(--control-sm); padding: var(--space-1) var(--space-2); color: var(--muted); font-size: var(--text-sm); border-radius: var(--r-sm); transition: background var(--motion-fast), color var(--motion-fast); }
 
 .file-row:not(.sidebar-row):hover:not(:disabled),
 .diff-wrap-toggle:hover { background: var(--hover); color: var(--fg); }
@@ -48,7 +48,7 @@
 
 .workspace-files-page { flex: 1; min-height: 0; overflow: hidden; padding: 0; gap: 0; flex-direction: row; }
 
-.file-copy-path svg { width: 13px; height: 13px; }
+.file-copy-path svg { width: var(--icon-sm); height: var(--icon-sm); }
 
 @media (hover: none) and (pointer: coarse) {
   .file-row:active:not(:disabled) { background: var(--accent-soft); }
@@ -57,7 +57,7 @@
 /* 文件内容、媒体、引用与差异预览。 */
 /* 文件图标在文件树、标签页与 Git 改动中保持一致。 */
 .file-glyph { display: inline-grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; color: var(--muted); }
-.file-glyph.sm { width: 21px; height: 21px; }
+.file-glyph.sm { width: 22px; height: 22px; }
 .file-glyph svg, .file-glyph img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .file-glyph.themed { font-size: 20px; line-height: 1; }
 .file-glyph.themed.sm { font-size: 16px; }
@@ -101,7 +101,7 @@
 
 .file-selection-hint { margin: 4px 8px 10px; }
 
-.file-source { display: flex; align-items: flex-start; min-width: max-content; padding: 0 0 12px; background: var(--code-bg); color: #ececec; font: var(--text-sm)/22px var(--font-mono); }
+.file-source { display: flex; align-items: flex-start; min-width: max-content; padding: 0 0 12px; background: var(--code-bg); color: var(--code-fg); font: var(--text-sm)/22px var(--font-mono); }
 
 .file-line-numbers { display: flex; flex-direction: column; position: sticky; left: 0; background: var(--card); border-right: 1px solid var(--line-soft); }
 
@@ -138,7 +138,7 @@
 
 .diff-hunk-pos { color: var(--faint); padding: 0 4px; white-space: nowrap; }
 
-.diff-wrap-toggle { min-height: var(--control-sm); padding: 4px 10px; border: 1px solid var(--line-soft); border-radius: var(--r-full); background: var(--panel); color: var(--muted); font-size: var(--text-xs); cursor: pointer; }
+.diff-wrap-toggle { min-height: var(--control-sm); padding: 4px 10px; border: 1px solid var(--line-soft); border-radius: var(--r-full); background: var(--panel); color: var(--muted); font-size: var(--text-xs); cursor: pointer; transition: background var(--motion-fast), color var(--motion-fast); }
 
 .diff-lines { min-width: 0; }
 
@@ -173,7 +173,7 @@
 
 .file-media a { color: var(--accent-text); font-size: var(--text-sm); }
 
-.file-state-spinner { width: 13px; height: 13px; flex-shrink: 0; border: 2px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: control-spin .75s linear infinite; }
+.file-state-spinner { width: var(--icon-sm); height: var(--icon-sm); flex-shrink: 0; border: 2px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: control-spin .75s linear infinite; }
 
 .workspace-files-page .file-reference button.btn { white-space: normal; overflow-wrap: anywhere; }
 
@@ -242,13 +242,14 @@
 .workbench-editor-area { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .workbench-editor-area > .file-preview { flex: 1; min-height: 0; border: 0; background: transparent; }
 .workbench-tabs {
-  display: flex; flex-shrink: 0; min-height: 35px; overflow: auto hidden;
+  display: flex; flex-shrink: 0; min-height: 36px; overflow: auto hidden;
   background: var(--nav-bg); border-bottom: 1px solid var(--line-soft);
   scrollbar-width: thin;
 }
 .workbench-tab {
   display: flex; align-items: stretch; flex: 0 0 auto; max-width: 250px;
   color: var(--muted); border-right: 1px solid var(--line-soft); border-top: 1px solid transparent;
+  transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
 }
 .workbench-tab:is(.active, :hover) { background: var(--bg); color: var(--fg); }
 .workbench-tab.active { border-top-color: var(--accent); }
@@ -265,7 +266,7 @@
 .workbench-tab.dirty .workbench-tab-close:not(:hover):not(:focus-visible) svg { opacity: 0; }
 .workbench-tab-close:is(:hover, :focus-visible) .editor-dirty { opacity: 0; }
 
-.workbench-editor-action { flex-shrink: 0; min-height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg); font-size: var(--text-sm); }
+.workbench-editor-action { flex-shrink: 0; min-height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg); font-size: var(--text-sm); transition: background var(--motion-fast); }
 .workbench-editor-action:hover:not(:disabled) { background: var(--hover); }
 .workbench-editor-action:disabled { opacity: .45; }
 
@@ -293,9 +294,9 @@
 .workbench-find {
   position: absolute; top: 0; right: 14px; z-index: 1; display: flex; align-items: center;
   gap: 4px; max-width: 80%; padding: 4px; background: var(--nav-bg); border: 1px solid var(--line-soft);
-  box-shadow: 0 2px 8px #0003;
+  box-shadow: var(--card-shadow);
 }
-.workbench-find > svg { width: 14px; height: 14px; flex-shrink: 0; }
+.workbench-find > svg { width: var(--icon-sm); height: var(--icon-sm); flex-shrink: 0; }
 .workbench-status { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 22px; padding: 0 8px; border-top: 1px solid var(--line-soft); background: var(--nav-bg); font-size: var(--text-sm); }
 .workspace-git-page .diff-view { --panel: var(--bg); }
 .workspace-git-page .diff-summary {

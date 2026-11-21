@@ -365,7 +365,7 @@
 }
 
 .state-cache-track {
-  height: 5px;
+  height: 4px;
   border-radius: var(--r-full);
   background: var(--track);
   overflow: hidden;
@@ -506,6 +506,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
 }
 
 .compact-now:hover:not(:disabled) {
@@ -600,7 +601,7 @@
   height: 100%;
   border-radius: var(--r-full);
   background: var(--bar);
-  transition: width 0.2s ease;
+  transition: width var(--motion-slow) ease;
 }
 
 .notebook-body {
@@ -856,7 +857,7 @@
   color: var(--faint);
 }
 
-.browser-address-icon svg { width: 13px; height: 13px; }
+.browser-address-icon svg { width: var(--icon-sm); height: var(--icon-sm); }
 
 .browser-address input {
   height: 100%;

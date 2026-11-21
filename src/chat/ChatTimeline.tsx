@@ -293,7 +293,7 @@ export default function ChatTimeline({
       {connecting && (
         <div className="row connecting-row">
           <div className="row-inner" role="status">
-            <span className="connecting-dot" aria-hidden="true" />
+            <span className="status-dot connecting-dot" aria-hidden="true" />
             <span>{t("chat.connecting")}</span>
           </div>
         </div>

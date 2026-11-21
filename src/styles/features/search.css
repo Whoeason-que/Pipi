@@ -11,18 +11,18 @@
 
 .find-current .row-inner {
   outline: 1px solid var(--warn-border);
-  outline-offset: 5px;
+  outline-offset: 4px;
 }
 
 .find-preview .row-inner {
   outline: 2px dashed var(--accent-text);
-  outline-offset: 5px;
+  outline-offset: 4px;
   box-shadow: 0 0 0 6px var(--accent-soft);
 }
 
 .find-pinned .row-inner {
   outline: 2px solid var(--accent);
-  outline-offset: 5px;
+  outline-offset: 4px;
   box-shadow: 0 0 0 6px var(--accent-soft);
 }
 

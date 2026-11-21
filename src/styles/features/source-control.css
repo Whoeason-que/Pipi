@@ -53,19 +53,21 @@
 
 .scm-commit,
 .scm-message { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; padding: 8px 12px 6px; }
-.scm-commit textarea { resize: vertical; min-height: 35px; max-height: 130px; }
+.scm-commit textarea { resize: vertical; min-height: 36px; max-height: 130px; }
 .scm-message p { margin: 0 0 4px; font-size: var(--text-sm); }
 .scm-repo-trigger {
   display: flex; align-items: center; align-self: flex-start; gap: 4px; max-width: calc(100% - 20px);
   margin: 4px 10px 0; padding: 4px 4px; border: 0; background: transparent; color: var(--fg);
   font-size: var(--text-sm);
+  transition: background var(--motion-fast);
 }
 .scm-repo-trigger:hover { background: var(--hover); }
-.scm-repo-trigger svg { width: 14px; height: 14px; flex-shrink: 0; }
+.scm-repo-trigger svg { width: var(--icon-sm); height: var(--icon-sm); flex-shrink: 0; }
 .scm-branch {
   display: flex; align-items: center; gap: 4px; min-height: var(--row-height); padding: 0 8px;
   border: 0; border-top: 1px solid var(--line-soft); background: transparent;
   color: var(--fg); text-align: left; font-size: var(--text-sm);
+  transition: background var(--motion-fast);
 }
 .scm-branch:hover:not(:disabled) { background: var(--hover); }
 .scm-branches { max-height: var(--radix-dropdown-menu-content-available-height, 300px); overflow: auto; }
@@ -112,7 +114,7 @@
   padding: 0 8px 0 4px;
 }
 
-.scm-history-row > svg { width: 14px; height: 14px; flex-shrink: 0; margin-left: 4px; }
+.scm-history-row > svg { width: var(--icon-sm); height: var(--icon-sm); flex-shrink: 0; margin-left: 4px; }
 .scm-history-subject { flex: 1; min-width: 20px; }
 .scm-history-ref {
   display: inline-block; max-width: min(40%, 110px); padding: 0 4px; border-radius: var(--r-sm);

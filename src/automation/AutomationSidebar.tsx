@@ -76,7 +76,7 @@ export function AutomationSidebar() {
                     closeNavigation();
                   }}
                 >
-                  <span className="automation-side-dot" aria-hidden="true" />
+                  <span className="status-dot automation-side-dot" aria-hidden="true" />
                   <span className="automation-side-copy">
                     <span className="truncate automation-side-name">
                       {definition?.name || view.id}

@@ -14,7 +14,7 @@ export function SidebarSectionHeader({
     <div className="caption column-header sb-sec">
       <span>{title}</span>
       <span className="spacer" />
-      {count !== undefined && <span className="caption sb-count">{count}</span>}
+      {count !== undefined && <span className="count-badge">{count}</span>}
       {children}
     </div>
   );

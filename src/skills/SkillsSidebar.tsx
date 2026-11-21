@@ -63,7 +63,7 @@ export function SkillsSidebar({
               <span className="skills-item-body">
                 <span className="truncate sidebar-item-title">
                   {skill.name}
-                  {missing && <span className="skill-dot error" title={t("skills.currentVersionMissing")} />}
+                  {missing && <span className="status-dot danger" title={t("skills.currentVersionMissing")} />}
                 </span>
                 <span className="truncate sidebar-item-meta">
                   {sourceLabel(t, skill.source, skill.sourceType, current?.revision ?? null)}

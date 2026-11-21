@@ -86,21 +86,14 @@
 .terminal-tab-close { margin-right: 2px; }
 
 .terminal-tab-dot {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--faint);
-}
-
-.terminal-tab-dot.running {
-  background: var(--status-running);
+  --dot-size: 7px;
 }
 
 .terminal-side-close {
   flex-shrink: 0;
   margin-right: 2px;
   opacity: 0;
+  transition: opacity var(--motion-fast);
 }
 
 .terminal-side-item:hover .terminal-side-close,
@@ -158,6 +151,7 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+  transition: border-color var(--motion-fast), color var(--motion-fast), background var(--motion-fast);
 }
 
 .terminal-new svg {
@@ -185,7 +179,7 @@
 
 /* 聊天右栏的终端仍用紧凑工具栏；页面终端走 .screen-header。 */
 .terminal-panel.variant-rail .terminal-toolbar {
-  min-height: 24px;
+  min-height: var(--row-height);
   flex-wrap: wrap;
 }
 

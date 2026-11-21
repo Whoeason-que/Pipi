@@ -285,7 +285,7 @@ export default function AppTitleBar({
                             <span className="vs-workspace-path">{ws.path}</span>
                           </span>
                           <span className="vs-workspace-meta">
-                            {running && <span className="vs-run-dot" title={t("common.running")} />}
+                            {running && <span className="status-dot ok halo" title={t("common.running")} />}
                             <span>{countText(ws.agentCount)}</span>
                             {selected && <span className="vs-check"><IconCheck /></span>}
                           </span>

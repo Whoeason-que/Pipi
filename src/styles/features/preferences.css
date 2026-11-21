@@ -243,10 +243,11 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   border: 1px solid var(--line-2);
   border-radius: 50%;
+  transition: border-color var(--motion-fast), background var(--motion-fast), color var(--motion-fast);
 }
 
 .option-check.selected {
@@ -256,8 +257,8 @@
 }
 
 .option-check svg {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   stroke-width: 2.4;
 }
 

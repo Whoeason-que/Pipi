@@ -154,7 +154,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
                   disabled={busy} onClick={() => void run({ kind: operation, paths: group.files.map(file => file.path) })}>
                   {operation === "stage" ? <IconPlus /> : <span className="scm-minus" />}
                 </button>}
-                <span className="sb-count">{group.files.length}</span>
+                <span className="count-badge">{group.files.length}</span>
               </div>
               {!closed && (tree
                 ? <ChangeTree files={group.files} render={(file, depth) => renderRow(file, group.key, depth)} />

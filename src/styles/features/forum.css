@@ -10,7 +10,7 @@
 
 .forum-sidebar-tab {
   flex: 1;
-  min-height: 22px;
+  min-height: var(--row-height);
   padding: 0;
 }
 
@@ -114,8 +114,6 @@
 }
 
 /* ---- 帖子头像 ---- */
-
-.status-dot-pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 
 .forum-avatar-icon {
   display: inline-grid;
@@ -354,7 +352,7 @@ textarea.forum-textarea,
 
 .forum-scroll-bottom:hover { background: var(--card); transform: translateY(-1px); }
 
-.forum-scroll-bottom svg { width: 13px; height: 13px; }
+.forum-scroll-bottom svg { width: var(--icon-sm); height: var(--icon-sm); }
 
 .forum.rail-open .forum-scroll-bottom { right: calc(var(--right-rail-width, 320px) + 24px); }
 

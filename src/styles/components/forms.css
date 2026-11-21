@@ -172,7 +172,7 @@ textarea.text-input,
   height: 24px;
   background: var(--line-2);
   border-radius: var(--r-lg);
-  transition: background 0.25s ease;
+  transition: background var(--motion-slow) ease;
 }
 
 .ios-toggle .slider::before {
@@ -185,7 +185,7 @@ textarea.text-input,
   background: #fff;
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 0.25s ease;
+  transition: transform var(--motion-slow) ease;
 }
 
 .ios-toggle input:checked + .slider,
@@ -197,7 +197,7 @@ textarea.text-input,
 .ios-toggle input:focus-visible + .slider,
 .settings-toggle input:focus-visible + .slider {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .ios-toggle input:checked + .slider::before {

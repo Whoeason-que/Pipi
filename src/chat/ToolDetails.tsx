@@ -99,7 +99,7 @@ export function ChipRow({
                 })}
                 aria-expanded={chip.id === pinnedId}
               >
-                {chip.status === "running" && <span className="chip-dot" aria-hidden="true" />}
+                {chip.status === "running" && <span className="status-dot ok chip-dot" aria-hidden="true" />}
                 {chip.status === "error" && <span className="chip-x" aria-hidden="true">✕</span>}
                 <span className="chip-name">{chip.name}</span>
               </button>

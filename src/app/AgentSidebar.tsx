@@ -18,6 +18,15 @@ import {
   type SessionRunStatus,
 } from "./session-status";
 
+/** 会话状态 → 共享 .status-dot 色调；unread 是完成态的未读变体。 */
+const SESSION_DOT_TONES: Record<string, string> = {
+  running: "ok",
+  retrying: "warn",
+  suspended: "suspended",
+  error: "danger",
+  unread: "unread",
+};
+
 export interface AgentSidebarProps {
   agents: AgentDefinition[];
   archivedAgents: AgentDefinition[];
@@ -135,7 +144,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
               aria-current={current ? "page" : undefined}
             >
               <span className="truncate session-title fade-end">{title}</span>
-              {state && <span className={`session-state ${state}`} aria-hidden="true" />}
+              {state && <span className={`status-dot session-state ${SESSION_DOT_TONES[state]}`} aria-hidden="true" />}
               {age && (
                 <span
                   className="session-when mono"

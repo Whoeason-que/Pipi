@@ -294,7 +294,7 @@
 .model-effort-heading { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; }
 .model-effort-current { color: var(--accent-text); font-size: var(--text-sm); font-weight: 500; }
 .model-effort-heading .icon-btn { position: absolute; right: -6px; }
-.model-effort-model { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 36px; padding: 0 16px; border: 0; background: transparent; color: var(--muted); font-size: var(--text-sm); }
+.model-effort-model { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 36px; padding: 0 16px; border: 0; background: transparent; color: var(--muted); font-size: var(--text-sm); transition: color var(--motion-fast); }
 .model-effort-model:hover:not(:disabled) { color: var(--fg); }
 .model-effort-model svg { flex-shrink: 0; }
 .model-effort-slider { position: relative; margin-top: 8px; height: 40px; }
@@ -743,7 +743,7 @@
   color: var(--faint);
 }
 
-.permission-trigger-icon svg { width: 14px; height: 14px; }
+.permission-trigger-icon svg { width: var(--icon-sm); height: var(--icon-sm); }
 .permission-trigger-chevron svg { width: 12px; height: 12px; }
 
 .permission-trigger.tone-accent .permission-trigger-icon { color: var(--accent-text); }
@@ -851,7 +851,7 @@
   color: var(--accent-text);
 }
 
-.permission-menu-check svg { width: 14px; height: 14px; }
+.permission-menu-check svg { width: var(--icon-sm); height: var(--icon-sm); }
 
 .permission-menu-footer {
   flex-shrink: 0;

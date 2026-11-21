@@ -86,7 +86,7 @@ function AgentCard({
         <span className="agent-card-alerts">
           {ATTENTION_STATUSES.map((status) => counts[status] > 0 && (
             <span key={status} className={`badge pill ${ATTENTION_BADGE_TONE[status]}`}>
-              <span className="agent-card-alert-dot" aria-hidden="true" />
+              <span className="status-dot agent-card-alert-dot" aria-hidden="true" />
               {t(ATTENTION_LABEL_KEY[status])}
               <span className="agent-card-alert-count">{counts[status]}</span>
             </span>
