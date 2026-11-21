@@ -205,9 +205,8 @@ impl RuntimeState {
     }
 
     // ============ 会话归档 / 恢复 / 删除 ============
-    // 归档 / 恢复 / 删除都交给 [`SessionRepo`]：JSONL 载体上就是
-    // `sessions/<id>.jsonl` ↔ `sessions/.archive/<id>.jsonl` 的移动与删除，
-    // 与 Agent 归档同一套「文件即真相」语义。删除不可恢复，UI 层需确认。
+    // 归档 / 恢复 / 删除都交给 [`SessionRepo`]：归档/恢复由 SessionRepo 迁移
+    // git refs；删除不可恢复，UI 层需确认。
     // 注意：占用检查、从会话槽脱离与载体操作必须在同一把 sessions 锁内完成，
     // 否则检查与移动之间可能被并发 open_session 抢跑。空闲的当前会话可以由
     // 归档/删除操作自动脱离；正在运行或仍有托管后台任务的会话必须先停止。
@@ -218,21 +217,9 @@ impl RuntimeState {
     /// 空闲会话即使仍在前端打开，也会在移动前自动从运行时会话槽脱离。压缩换
     /// 会话后的内部归档走压缩路径里的 `repo.archive`（那时旧 id 已不是打开的会话）。
     pub fn archive_session(&self, agent_name: &str, session_id: &str) -> Result<(), String> {
-        validate_session_id(session_id)?;
-        let repo = Self::session_repo_for(agent_name)?;
-        let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
-        self.ensure_not_shutting_down()?;
-        if !repo.exists(session_id)? {
-            return Err("Session does not exist".into());
-        }
-        self.detach_idle_session(&mut sessions, agent_name, session_id, "archiving")?;
-        repo.archive(session_id)?;
-        self.permission_modes
-            .forget(&SessionKey::new(agent_name, session_id));
-        if let Some(browser) = self.browser.get() {
-            browser.close_session(agent_name, session_id);
-        }
-        Ok(())
+        self.retire_session(agent_name, session_id, "archiving", |repo| {
+            repo.archive(session_id)
+        })
     }
 
     /// 恢复归档会话。
@@ -244,6 +231,21 @@ impl RuntimeState {
 
     /// 彻底删除会话。不可恢复；UI 层需确认。
     pub fn delete_session(&self, agent_name: &str, session_id: &str) -> Result<(), String> {
+        self.retire_session(agent_name, session_id, "deleting", |repo| {
+            repo.delete(session_id)
+        })
+    }
+
+    /// 归档/删除会话共用的占用检查、槽位脱离与收尾；`apply` 是唯一的载体差异
+    /// （`SessionRepo::archive` / `SessionRepo::delete`），仍在同一把 sessions
+    /// 锁内完成。
+    fn retire_session(
+        &self,
+        agent_name: &str,
+        session_id: &str,
+        operation: &str,
+        apply: impl FnOnce(&dyn SessionRepo) -> Result<(), String>,
+    ) -> Result<(), String> {
         validate_session_id(session_id)?;
         let repo = Self::session_repo_for(agent_name)?;
         let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
@@ -251,8 +253,8 @@ impl RuntimeState {
         if !repo.exists(session_id)? {
             return Err("Session does not exist".into());
         }
-        self.detach_idle_session(&mut sessions, agent_name, session_id, "deleting")?;
-        repo.delete(session_id)?;
+        self.detach_idle_session(&mut sessions, agent_name, session_id, operation)?;
+        apply(repo.as_ref())?;
         self.permission_modes
             .forget(&SessionKey::new(agent_name, session_id));
         if let Some(browser) = self.browser.get() {
@@ -323,34 +325,32 @@ impl RuntimeState {
     /// 仍有托管后台任务的会话必须先停止/终止。占用检查与目录移动在同一把
     /// sessions 锁内，避免检查后被并发打开抢跑。
     pub fn archive_agent(&self, name: &str) -> Result<(), String> {
-        let workspace = Self::canonical_agent_workspace(name);
-        let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
-        // 空闲正式会话的 writer 也在这里释放，避免归档后仍有打开的文件句柄；
-        // 临时测试同样一并清掉。前端不需要先退出会话界面。
-        self.detach_agent_sessions_locked(&mut sessions, name, "archiving")?;
-        // `open_session` 也必须先取得这把锁；不要在检查与目录移动之间释放它，
-        // 否则并发打开会把一个仍指向活跃目录的 Session 插入 map，再由这里把
-        // 目录移走。归档是罕见的同步文件操作，短暂持锁优先于留下悬空会话。
-        agents::archive_agent(name)?;
-        if let Some(browser) = self.browser.get() {
-            browser.close_agent(name);
-        }
-        if let Some(workspace) = workspace {
-            self.close_terminals_if_unused(&workspace);
-        }
-        Ok(())
+        self.retire_agent(name, "archiving", agents::archive_agent)
     }
 
     /// 彻底删除 Agent。空闲会话会随操作自动释放；运行中或仍有托管后台任务的
     /// 会话必须先停止/终止；不可恢复。
     pub fn delete_agent(&self, name: &str) -> Result<(), String> {
+        self.retire_agent(name, "deleting", agents::delete_agent)
+    }
+
+    /// 归档/删除 Agent 共用的占用检查与收尾；`apply` 是唯一的目录操作差异
+    /// （`agents::archive_agent` / `agents::delete_agent`）。
+    fn retire_agent(
+        &self,
+        name: &str,
+        operation: &str,
+        apply: impl FnOnce(&str) -> Result<(), String>,
+    ) -> Result<(), String> {
         let workspace = Self::canonical_agent_workspace(name);
         let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
-        // 与归档相同：先释放所有空闲会话槽，再做不可逆删除。
-        self.detach_agent_sessions_locked(&mut sessions, name, "deleting")?;
-        // 与归档相同：占用检查和不可逆删除是同一个临界区，不能让
-        // `open_session` 在两者之间抢跑。
-        agents::delete_agent(name)?;
+        // 空闲正式会话的 writer 也在这里释放，避免归档后仍有打开的文件句柄；
+        // 临时测试同样一并清掉。前端不需要先退出会话界面。
+        self.detach_agent_sessions_locked(&mut sessions, name, operation)?;
+        // `open_session` 也必须先取得这把锁；不要在检查与目录移动之间释放它，
+        // 否则并发打开会把一个仍指向活跃目录的 Session 插入 map，再由这里把
+        // 目录移走。归档是罕见的同步文件操作，短暂持锁优先于留下悬空会话。
+        apply(name)?;
         if let Some(browser) = self.browser.get() {
             browser.close_agent(name);
         }

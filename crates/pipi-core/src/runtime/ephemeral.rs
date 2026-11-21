@@ -6,12 +6,11 @@
 //! 完整角色说明。这样「委派一次任务」不再沉淀成永久 Agent，SUBS 只留真正
 //! 可复用的角色。
 //!
-//! 组合工具（create_agent / run_agent / read_agent）与后台托管工具一律不
-//! 继承 —— 与 `create_agent` 创建的子 Agent 同一口径，子运行不能递归委派。
+//! 组合工具与后台托管工具一律不继承，子运行不能递归委派。
 
-use super::child::{configured_model_label, forward_progress};
+use super::fresh_child::{FreshChild, run_fresh_child};
 use super::*;
-use crate::tools::agent::{EphemeralRunRequest, result_from_messages};
+use crate::tools::agent::EphemeralRunRequest;
 use pipi_protocol::permissions::DEFAULT_TOOLS;
 
 /// 跑一次 inline 子运行并等待终态。`timeout` 供测试收紧；`progress` 把
@@ -66,98 +65,21 @@ pub(super) async fn run_ephemeral_with_sink(
         },
         Some(request.model.clone()),
         None,
-        abort.clone(),
+        abort,
     )?;
-    let reservation = engine.reserve_run(AbortPolicy::Preserve)?;
-    let session_id = reservation.session_id()?;
-    let run_id = reservation.run_id();
-    if let Some(sink) = session_sink {
-        sink(definition.name.clone(), session_id.clone(), run_id);
-    }
-    let inputs = (|| {
-        let prepared = agents::prepare_agent(&definition)?;
-        let (tool_context, resolved_env) =
-            agents::build_tool_context(&definition, &prepared, Some(session_id.clone()), abort)?;
-        append_declared_env(&engine, &resolved_env)?;
-        // 继承调用者本轮实际使用的模型（会话级覆盖优先于 Agent 默认）。
-        let resolved = resolve_model(&definition, Some(&request.model), Some(&resolved_env.vars))?;
-        let tools = Arc::new(pipi_tools::builtin_registry(&tool_context));
-        let system_prompt = agents::build_subagent_system_prompt(
-            &definition,
-            &tools.wire_tools(),
-            &request.instructions,
-        );
-        Ok::<_, String>((tool_context, tools, system_prompt, resolved))
-    })();
-    let (
-        tool_context,
-        tools,
-        system_prompt,
-        ResolvedModel {
-            model,
-            api_key,
-            auto_protocol,
+    run_fresh_child(
+        &definition,
+        engine,
+        prompt,
+        FreshChild::OneOff {
+            model: &request.model,
+            instructions: &request.instructions,
         },
-    ) = match inputs {
-        Ok(inputs) => inputs,
-        Err(error) => {
-            let name = configured_model_label(&definition);
-            let result = reservation.fail_start(prompt, &name, error)?;
-            return Ok(result_from_messages(
-                &definition.name,
-                &result.session_id,
-                &result.messages,
-            ));
-        }
-    };
-    let progress_sink: EventEmitter = {
-        let turns = Arc::new(AtomicUsize::new(0));
-        Arc::new(move |event| {
-            let RuntimeEvent::AgentEvent(envelope) = event else {
-                return;
-            };
-            forward_progress(progress.as_ref(), &turns, &envelope.event);
-        })
-    };
-    let request = RunRequest {
-        prompt: prompt.into(),
-        user_content: None,
-        system_prompt,
-        model: model.clone(),
-        provider: provider_for(),
-        tools,
-        tool_context,
-        tool_gate: None,
-        options: run_stream_options(api_key, &model, &session_id, auto_protocol),
-        retry: load_settings().retry.policy(),
-        tool_execution: ToolExecutionMode::Parallel,
-        budget: (model.context_window > 0).then(|| {
-            pipi_context::compaction::Budget::from_window(
-                model.context_window,
-                definition.compact_threshold_percent(),
-            )
-        }),
-        compaction: None,
-        timeout: Some(RunTimeout {
-            duration: timeout,
-            message: format!(
-                "Subtask run timed out ({} seconds), terminated",
-                timeout.as_secs()
-            ),
-        }),
-    };
-    let outcome = reservation
-        .prepare(
-            request,
-            make_session_hooks(progress_sink, definition.name.clone(), None),
-        )?
-        .run()
-        .await?;
-    Ok(result_from_messages(
-        &definition.name,
-        &outcome.session_id,
-        &outcome.messages,
-    ))
+        timeout,
+        progress,
+        session_sink,
+    )
+    .await
 }
 
 #[cfg(test)]
