@@ -5,9 +5,12 @@ import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import { RightRailEmpty } from "../components/RightRailEmpty";
 import { IconSubagent } from "../icons";
+import { Markdown } from "../Markdown";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { formatClock } from "./ToolDetails";
-import { parseToolName } from "./tool-identity";
+
+/** 输出块只渲染最近 20 条 assistant 文本（更早的在会话分支里，工具调用由运行行表达）。 */
+const OUTPUT_MAX_ROWS = 20;
 
 interface Props {
   agent: AgentDefinition;
@@ -20,7 +23,7 @@ interface Props {
   active: boolean;
 }
 
-/** 右侧栏的 Subagent 预览：本会话 run_agent 派生的 child session 列表 + 最近输出。 */
+/** 右侧栏的 Subagent tab：本会话 run_agent 派生的 child session 列表 + 输出预览。 */
 export default function SubagentPanel({ agent, sessionId, entries, parentRunning, runtime, active }: Props) {
   const { t } = useI18n();
   const [runs, setRuns] = useState<SessionSummaryView[]>([]);
@@ -101,11 +104,15 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
   const selected = runs.find((run) => run.id === selectedId) ?? null;
 
   return <div className="subagent-panel">
-    <section className="ip">
-      <h4>
-        {t("inspector.subagentRuns")}
-        {runs.length > 0 && <span className="count-badge subagent-count">{runs.length}</span>}
-      </h4>
+    <section className="subagent-runs">
+      <div className="workbench-section-header">
+        <span className="workbench-section-title">
+          {t("inspector.subagentRuns")}
+        </span>
+        <div className="workbench-actions">
+          {runs.length > 0 && <span className="sb-count">{runs.length}</span>}
+        </div>
+      </div>
       {error && <p className="file-error" role="status">{t("inspector.subagentLoadFailed", { error })}</p>}
       {runs.length === 0 ? (
         loading
@@ -116,30 +123,34 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
             description={t("inspector.subagentEmptyHint")}
           />
       ) : (
-        <div className="subagent-run-list">
+        <ol className="subagent-run-list">
           {runs.map((run) => {
             const running = runningIds.has(run.id) || runtime.isRunning(agent.name, run.id);
-            return <button
-              key={run.id}
-              type="button"
-              className={`subagent-run${run.id === selectedId ? " active" : ""}`}
-              aria-label={`${run.title || t("chat.newSessionTitle")} · ${running ? t("common.running") : t("chat.statusDone")}`}
-              onClick={() => setSelectedId(run.id)}
-            >
-              <span className={`status-dot subagent-dot${running ? " ok halo" : ""}`} aria-hidden="true" />
-              <span className="subagent-run-main">
-                <span className="truncate subagent-run-title">{run.title || t("chat.newSessionTitle")}</span>
-                <span className="meta-row">
-                  <span>{messageCount(run.messageCount)}</span>
-                  {run.lastActive > 0 && <span>{formatClock(run.lastActive)}</span>}
+            return <li key={run.id}>
+              <button
+                type="button"
+                className={`subagent-run${run.id === selectedId ? " active" : ""}`}
+                aria-label={`${run.title || t("chat.newSessionTitle")} · ${running ? t("common.running") : t("chat.statusDone")}`}
+                onClick={() => setSelectedId(run.id)}
+              >
+                <span className={`status-dot subagent-dot${running ? " ok halo" : ""}`} aria-hidden="true" />
+                <span className="subagent-run-main">
+                  <span className="truncate subagent-run-title">{run.title || t("chat.newSessionTitle")}</span>
+                  <span className="meta-row">
+                    <span>{messageCount(run.messageCount)}</span>
+                    {run.lastActive > 0 && <span>{formatClock(run.lastActive)}</span>}
+                  </span>
                 </span>
-              </span>
-            </button>;
+                <span className={`subagent-run-status${running ? " running" : ""}`}>
+                  {running ? t("common.running") : t("chat.statusDone")}
+                </span>
+              </button>
+            </li>;
           })}
-        </div>
+        </ol>
       )}
     </section>
-    {selected && <SubagentPreview
+    {selected && <SubagentOutput
       key={selected.id}
       run={selected}
       agent={agent}
@@ -149,7 +160,8 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
   </div>;
 }
 
-function SubagentPreview({ run, agent, runtime, running }: {
+/** 选中运行的输出块：只渲染 assistant 文本（Markdown），最近 20 条，圆角浅底可滚动。 */
+function SubagentOutput({ run, agent, runtime, running }: {
   run: SessionSummaryView;
   agent: AgentDefinition;
   runtime: SessionRuntime;
@@ -162,65 +174,56 @@ function SubagentPreview({ run, agent, runtime, running }: {
   );
   useEffect(() => { void controller.hydrate(); }, [controller]);
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const entries = snapshot.chat.entries.filter(isPreviewEntry).slice(-10);
+  const assistantRows = snapshot.chat.entries.filter(
+    (entry) => entry.role === "assistant" && entry.text.trim().length > 0,
+  );
+  const visibleRows = assistantRows.length > OUTPUT_MAX_ROWS
+    ? assistantRows.slice(-OUTPUT_MAX_ROWS)
+    : assistantRows;
+  const hiddenCount = assistantRows.length - visibleRows.length;
   const liveRunning = running || snapshot.chat.running;
-  const count = Math.max(run.messageCount, snapshot.chat.entries.length);
   const loadingSession = snapshot.load === "loading" || snapshot.load === "idle";
-  const messageCount = (value: number) =>
-    t(value === 1 ? "inspector.subagentMessageCountOne" : "inspector.subagentMessageCount", { count: value });
   const body = useRef<HTMLDivElement>(null);
-  const lastKey = entries.at(-1)?.key;
-  const lastText = entries.at(-1)?.text;
+  const lastKey = visibleRows.at(-1)?.key;
+  const lastText = visibleRows.at(-1)?.text;
 
-  // 预览跟随最新输出；用户切回来时也停在底部。
+  // 输出跟随最新内容；用户切回来时也停在底部。
   useEffect(() => {
     const element = body.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, [lastKey, lastText, liveRunning]);
 
-  return <section className="ip">
-    <h4>{t("inspector.subagentPreview")}</h4>
-    <div className="subagent-preview-head">
-      <span className={`status-dot subagent-dot${liveRunning ? " ok halo" : ""}`} aria-hidden="true" />
-      <strong className="truncate" title={run.title}>{run.title || t("chat.newSessionTitle")}</strong>
-      <span className={`subagent-status${liveRunning ? " running" : ""}`}>
+  return <section className="subagent-output">
+    <div className="subagent-output-head">
+      <h4 className="subagent-output-title">{t("inspector.subagentOutput")}</h4>
+      <span className={`subagent-output-status${liveRunning ? " running" : ""}`}>
         {liveRunning ? t("common.running") : t("chat.statusDone")}
       </span>
+      {hiddenCount > 0 && (
+        <span className="subagent-output-hint">
+          {t("inspector.subagentRecentRows", { visible: visibleRows.length, total: assistantRows.length })}
+        </span>
+      )}
     </div>
-    <div className="meta-row subagent-preview-meta">
-      <span>{messageCount(count)}</span>
-      {run.lastActive > 0 && <span>{formatClock(run.lastActive)}</span>}
-    </div>
-    {loadingSession && entries.length === 0
+    {loadingSession && visibleRows.length === 0
       ? <div className="subagent-loading" role="status"><span className="file-state-spinner" />{t("common.loading")}</div>
       : snapshot.load === "failed"
         ? <p className="file-error" role="alert">{t("inspector.subagentLoadFailed", { error: snapshot.error?.message ?? "" })}</p>
-        : entries.length === 0
-          ? <p className="ip-note">{liveRunning ? t("common.loading") : t("inspector.subagentNoOutput")}</p>
-          : <div className="subagent-preview-body" ref={body}>
-            {entries.map((entry) => <SubagentEntry key={entry.key} entry={entry} />)}
-          </div>}
+        : visibleRows.length === 0
+          ? <div className="subagent-output-empty">
+              {liveRunning ? t("common.loading") : t("inspector.subagentNoOutput")}
+            </div>
+          : <div className="subagent-output-body" ref={body}>
+              {hiddenCount > 0 && (
+                <div className="subagent-output-hidden">
+                  {t("inspector.subagentRecentRows", { visible: visibleRows.length, total: assistantRows.length })}
+                </div>
+              )}
+              {visibleRows.map((entry) => (
+                <div key={entry.key} className="subagent-output-row">
+                  <Markdown text={entry.text} />
+                </div>
+              ))}
+            </div>}
   </section>;
-}
-
-function isPreviewEntry(entry: ChatEntry): boolean {
-  return (entry.role === "user" || entry.role === "assistant" || entry.role === "toolResult")
-    && (entry.text.trim().length > 0 || Boolean(entry.toolName));
-}
-
-function SubagentEntry({ entry }: { entry: ChatEntry }) {
-  const { t } = useI18n();
-  const role = entry.role === "user"
-    ? t("inspector.userRole")
-    : entry.role === "assistant"
-      ? t("inspector.assistantRole")
-      : parseToolName(entry.toolName ?? "tool").display;
-  const status = entry.toolRunning ? t("common.running") : entry.isError ? t("common.failed") : "";
-  return <div className={`subagent-entry ${entry.role === "toolResult" ? "tool" : entry.role}`}>
-    <span className="subagent-entry-role">
-      {role}
-      {status && <span className={`subagent-entry-status${entry.isError ? " failed" : entry.toolRunning ? " running" : ""}`}> · {status}</span>}
-    </span>
-    {entry.text.trim() && <span className="subagent-entry-text">{entry.text}</span>}
-  </div>;
 }

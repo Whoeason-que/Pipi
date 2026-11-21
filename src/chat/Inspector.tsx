@@ -611,15 +611,6 @@ export default function Inspector({
           role="tabpanel"
           aria-labelledby="itab-history"
         >
-          {/* Subagent runs 单独列出：child session 不属于会话分叉树。 */}
-          <SubagentPanel
-            agent={agent}
-            sessionId={sessionId}
-            entries={entries}
-            parentRunning={running}
-            runtime={runtime}
-            active={tab === "history"}
-          />
           <SessionHistoryPanel
             key={JSON.stringify([agent.name, sessionId])}
             agent={agent}
@@ -628,6 +619,23 @@ export default function Inspector({
             onOpenSession={context.onOpenSession}
             running={running}
             active={tab === "history"}
+          />
+        </div>
+
+        <div
+          className={`ipanel${tab === "subagent" ? " active" : ""}`}
+          id="ipanel-subagent"
+          role="tabpanel"
+          aria-labelledby="itab-subagent"
+        >
+          {/* 本会话的 child runs：一次性子运行不属于会话分叉树。 */}
+          <SubagentPanel
+            agent={agent}
+            sessionId={sessionId}
+            entries={entries}
+            parentRunning={running}
+            runtime={runtime}
+            active={tab === "subagent"}
           />
         </div>
 

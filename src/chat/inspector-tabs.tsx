@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type InspectorTab = "notebook" | "detail" | "state" | "history" | "explorer" | "git" | "search" | "browser" | "terminal";
+export type InspectorTab = "notebook" | "detail" | "state" | "history" | "subagent" | "explorer" | "git" | "search" | "browser" | "terminal";
 
 export const INSPECTOR_TABS: Array<{ id: InspectorTab }> = [
   { id: "state" },
@@ -9,6 +9,7 @@ export const INSPECTOR_TABS: Array<{ id: InspectorTab }> = [
   { id: "explorer" },
   { id: "git" },
   { id: "history" },
+  { id: "subagent" },
   { id: "search" },
   { id: "browser" },
   { id: "terminal" },
@@ -57,6 +58,14 @@ export function InspectorTabIcon({
         <circle cx="6" cy="18" r="2.5" />
         <circle cx="18" cy="12" r="2.5" />
         <path d="M6 8.5v7M8.5 6H14a4 4 0 0 1 4 4v.5" />
+      </>
+    ),
+    subagent: (
+      <>
+        <rect x="9" y="3" width="6" height="5" rx="1.6" />
+        <rect x="3" y="16" width="6" height="5" rx="1.6" />
+        <rect x="15" y="16" width="6" height="5" rx="1.6" />
+        <path d="M12 8v4M6 16v-2h12v2" />
       </>
     ),
     explorer: (
