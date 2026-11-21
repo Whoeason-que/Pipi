@@ -4,11 +4,16 @@ import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 
-export interface SessionListState {
+type SessionsByAgent = Record<string, SessionSummaryView[]>;
+
+interface SessionLists {
+  sessionsByAgent: SessionsByAgent;
+  archivedSessionsByAgent: SessionsByAgent;
+}
+
+export interface SessionListState extends SessionLists {
   agents: AgentDefinition[];
   archivedAgents: AgentDefinition[];
-  sessionsByAgent: Record<string, SessionSummaryView[]>;
-  archivedSessionsByAgent: Record<string, SessionSummaryView[]>;
   refresh: () => Promise<void>;
   refreshSessions: (names: string[]) => Promise<void>;
   refreshArchived: () => Promise<void>;
@@ -30,10 +35,10 @@ export function useSessionList(
   const { locale, t } = useI18n();
   const [agents, setAgents] = useState<AgentDefinition[]>([]);
   const [archivedAgents, setArchivedAgents] = useState<AgentDefinition[]>([]);
-  const [sessionsByAgent, setSessionsByAgent] = useState<
-    Record<string, SessionSummaryView[]>
-  >({});
-  const [archivedSessionsByAgent, setArchivedSessionsByAgent] = useState<Record<string, SessionSummaryView[]>>({});
+  const [{ sessionsByAgent, archivedSessionsByAgent }, setSessionLists] = useState<SessionLists>({
+    sessionsByAgent: {},
+    archivedSessionsByAgent: {},
+  });
   // 供 refreshSessions 读取最新 Agent 名单；refresh 同步写入，不等重渲染。
   const agentsRef = useRef<AgentDefinition[]>([]);
   const sessionListRequestRef = useRef(new Map<string, number>());
@@ -54,38 +59,33 @@ export function useSessionList(
         return {
           name,
           requestId,
-          sessions: sessions.filter((session) => !session.parentSessionId),
-          archived: archived.filter((session) => !session.parentSessionId),
-          failed: false,
+          lists: {
+            active: sessions.filter((session) => !session.parentSessionId),
+            archived: archived.filter((session) => !session.parentSessionId),
+          },
         };
       } catch {
-        return { name, requestId, sessions: null, archived: null, failed: true };
+        return { name, requestId, lists: null };
       }
     }));
-    setSessionsByAgent((previous) => {
+    setSessionLists((previous) => {
       const known = new Set(agentsRef.current.map((agent) => agent.name));
-      const next = Object.fromEntries(Object.entries(previous).filter(([name]) => known.has(name)));
-      for (const result of results) {
-        if (
-          known.has(result.name)
-          && result.requestId === sessionListRequestRef.current.get(result.name)
-          && result.sessions
-        ) next[result.name] = result.sessions;
-      }
-      return next;
-    });
-    setArchivedSessionsByAgent((previous) => {
-      const known = new Set(agentsRef.current.map((agent) => agent.name));
-      const next = Object.fromEntries(Object.entries(previous).filter(([name]) => known.has(name)));
-      for (const result of results) {
-        if (known.has(result.name) && result.requestId === sessionListRequestRef.current.get(result.name) && result.archived) {
-          next[result.name] = result.archived;
+      const keepKnown = (lists: SessionsByAgent): SessionsByAgent =>
+        Object.fromEntries(Object.entries(lists).filter(([name]) => known.has(name)));
+      const next = {
+        sessionsByAgent: keepKnown(previous.sessionsByAgent),
+        archivedSessionsByAgent: keepKnown(previous.archivedSessionsByAgent),
+      };
+      for (const { name, requestId, lists } of results) {
+        if (lists && known.has(name) && requestId === sessionListRequestRef.current.get(name)) {
+          next.sessionsByAgent[name] = lists.active;
+          next.archivedSessionsByAgent[name] = lists.archived;
         }
       }
       return next;
     });
     const failedNames = results
-      .filter((result) => result.failed
+      .filter((result) => result.lists === null
         && result.requestId === sessionListRequestRef.current.get(result.name))
       .map((result) => result.name);
     if (failedNames.length) setError(t("app.sessionListFailed", {
@@ -120,23 +120,19 @@ export function useSessionList(
   }, [setError]);
 
   const removeAgentSessions = useCallback((agentName: string) => {
-    setSessionsByAgent((previous) => {
-      const next = { ...previous };
-      delete next[agentName];
-      return next;
-    });
-    setArchivedSessionsByAgent((previous) => {
-      const next = { ...previous };
-      delete next[agentName];
-      return next;
+    setSessionLists(({ sessionsByAgent, archivedSessionsByAgent }) => {
+      const active = { ...sessionsByAgent };
+      const archived = { ...archivedSessionsByAgent };
+      delete active[agentName];
+      delete archived[agentName];
+      return { sessionsByAgent: active, archivedSessionsByAgent: archived };
     });
   }, []);
 
   // agents 变化后拉取各 Agent 的会话列表；空列表也要清理旧数据。
   useEffect(() => {
     if (agents.length === 0) {
-      setSessionsByAgent({});
-      setArchivedSessionsByAgent({});
+      setSessionLists({ sessionsByAgent: {}, archivedSessionsByAgent: {} });
       return;
     }
     void refreshSessions(agents.map((agent) => agent.name));

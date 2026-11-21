@@ -12,7 +12,6 @@ use super::exec::GitExec;
 use super::{layout, refs};
 
 /// tree 里的一个条目文件。
-#[derive(Clone)]
 struct TreePath {
     seq: u64,
     kind: String,
@@ -21,28 +20,25 @@ struct TreePath {
 
 /// 读回一条分支上的全部条目（按 seq 升序）。
 pub fn read_entries(exec: &GitExec, ref_name: &str) -> Result<Vec<SessionEntry>, String> {
-    let paths = tree_paths(exec, ref_name)?;
-    let mut ordered = paths
-        .iter()
-        .map(|path| (path.seq, path.sha.clone()))
-        .collect::<Vec<_>>();
-    ordered.sort_by_key(|(seq, _)| *seq);
+    let mut paths = tree_paths(exec, ref_name)?;
+    paths.sort_by_key(|path| path.seq);
 
     let mut input = String::new();
-    for (_, sha) in &ordered {
-        input.push_str(sha);
+    for path in &paths {
+        input.push_str(&path.sha);
         input.push('\n');
     }
     let output = exec.run_with_stdin(&["cat-file", "--batch"], input.into_bytes())?;
     let blobs = parse_batch(&output);
 
     let mut entries = Vec::new();
-    for ((seq, _), blob) in ordered.iter().zip(blobs) {
+    for (path, blob) in paths.iter().zip(blobs) {
+        let seq = path.seq;
         let Some(blob) = blob else {
             eprintln!("pipi: 会话 {ref_name} 的第 {seq} 条读取失败，已跳过");
             continue;
         };
-        match serde_json::from_slice::<SessionEntry>(&blob) {
+        match serde_json::from_slice::<SessionEntry>(blob) {
             Ok(entry) => entries.push(entry),
             Err(error) => eprintln!("pipi: 会话 {ref_name} 的第 {seq} 条损坏，已跳过: {error}"),
         }
@@ -127,8 +123,7 @@ pub fn read_summaries(exec: &GitExec, prefix: &str) -> Result<Vec<SessionSummary
         let entries = blobs
             .iter()
             .map(|blob| {
-                blob.as_ref()
-                    .and_then(|bytes| serde_json::from_slice::<SessionEntry>(bytes).ok())
+                blob.and_then(|bytes| serde_json::from_slice::<SessionEntry>(bytes).ok())
             })
             .collect::<Vec<_>>();
         let pairs = selected
@@ -229,7 +224,7 @@ fn tree_paths(exec: &GitExec, ref_name: &str) -> Result<Vec<TreePath>, String> {
 ///
 /// 返回与请求顺序对齐的内容列表；对象缺失（`<name> missing`）或不是 blob 时
 /// 该项为 `None`。
-fn parse_batch(output: &[u8]) -> Vec<Option<Vec<u8>>> {
+fn parse_batch(output: &[u8]) -> Vec<Option<&[u8]>> {
     let mut out = Vec::new();
     let mut cursor = 0usize;
     while cursor < output.len() {
@@ -237,7 +232,7 @@ fn parse_batch(output: &[u8]) -> Vec<Option<Vec<u8>>> {
             break;
         };
         let header_end = cursor + offset;
-        let header = String::from_utf8_lossy(&output[cursor..header_end]).to_string();
+        let header = String::from_utf8_lossy(&output[cursor..header_end]);
         cursor = header_end + 1;
         let mut parts = header.split(' ');
         let _name = parts.next();
@@ -245,7 +240,7 @@ fn parse_batch(output: &[u8]) -> Vec<Option<Vec<u8>>> {
         let size = parts.next().and_then(|value| value.parse::<usize>().ok());
         match (object_type, size) {
             (Some("blob"), Some(size)) if cursor + size <= output.len() => {
-                out.push(Some(output[cursor..cursor + size].to_vec()));
+                out.push(Some(&output[cursor..cursor + size]));
                 cursor += size;
                 if output.get(cursor) == Some(&b'\n') {
                     cursor += 1;
@@ -266,9 +261,9 @@ mod tests {
         let stream = b"aaaa blob 2\n{}\nbbbb missing\ncccc blob 5\n[1,2]\n";
         let parsed = parse_batch(stream);
         assert_eq!(parsed.len(), 3);
-        assert_eq!(parsed[0].as_deref(), Some(&b"{}"[..]));
+        assert_eq!(parsed[0], Some(&b"{}"[..]));
         assert_eq!(parsed[1], None);
-        assert_eq!(parsed[2].as_deref(), Some(&b"[1,2]"[..]));
+        assert_eq!(parsed[2], Some(&b"[1,2]"[..]));
         // 截断的流：不 panic，读不出来就标 None
         let truncated = parse_batch(b"aaaa blob 9\n{}");
         assert_eq!(truncated.len(), 1);

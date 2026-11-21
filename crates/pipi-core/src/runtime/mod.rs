@@ -193,6 +193,7 @@ mod compaction;
 mod ephemeral;
 mod events;
 mod execution;
+mod fresh_child;
 mod lifecycle;
 mod model;
 mod permission;
