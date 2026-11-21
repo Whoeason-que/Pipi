@@ -3,6 +3,7 @@ import { errorMessage } from "../errors.ts";
 import { LayoutContext } from "../app/layout-context";
 import { overlayOpen } from "../components/overlays";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { Switch } from "../components/Switch";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { catalogSourceLabel, type CatalogProvider } from "../catalog";
 import { loadCatalog, resetCatalog } from "../catalog-client";
@@ -217,22 +218,19 @@ export default function SettingsView({
             <section className="surface settings-block">
               <span className="label">{t("settings.compaction")}</span>
               <div className="setting-checks">
-                <label className="ios-toggle settings-toggle">
-                  <input
-                    type="checkbox"
+                <label className="switch-row settings-row">
+                  <Switch
                     checked={draft.compaction.forkBeforeCompact}
-                    onChange={() =>
+                    onCheckedChange={(checked) =>
                       commit((previous) => ({
                         ...previous,
                         compaction: {
                           ...previous.compaction,
-                          forkBeforeCompact:
-                            !previous.compaction.forkBeforeCompact,
+                          forkBeforeCompact: checked,
                         },
                       }))
                     }
                   />
-                  <span className="slider" />
                   <span className="toggle-label">
                     <strong>{t("settings.forkBeforeCompact")}</strong>
                     <span>{t("settings.forkBeforeCompactDesc")}</span>

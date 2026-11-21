@@ -11,6 +11,7 @@ import { formatRuntimeError } from "../chat-runtime";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import {
   IconAgent,
@@ -436,18 +437,13 @@ export default function AutomationView() {
         }
         subtitle={<>{selected.agentName}{workspace ? ` · ${workspace}` : ""}</>}
         actions={<div className="automation-actions">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={draft.enabled}
-            aria-label={t("automation.enabled")}
-            title={draft.enabled ? t("automation.enabled") : t("automation.paused")}
-            className={`switch${draft.enabled ? " on" : ""}`}
+          <Switch
+            checked={draft.enabled}
+            onCheckedChange={() => void handleToggleEnabled()}
             disabled={busy !== null}
-            onClick={() => void handleToggleEnabled()}
-          >
-            <span className="switch-thumb" />
-          </button>
+            ariaLabel={t("automation.enabled")}
+            title={draft.enabled ? t("automation.enabled") : t("automation.paused")}
+          />
           <ActionMenu
             label={t("automation.moreActions")}
             actions={[

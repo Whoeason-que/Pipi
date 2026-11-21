@@ -144,9 +144,10 @@ textarea.text-input,
   margin-top: 2px;
 }
 
-/* ============ iOS-style toggle switch ============ */
+/* ============ 开关行（.switch 控件 + 文字标签）============ */
 
-.ios-toggle {
+/* <label> 包住 Switch（labelable button）与 .toggle-label，点文字也能切换。 */
+.switch-row {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -156,83 +157,16 @@ textarea.text-input,
   user-select: none;
 }
 
-.ios-toggle input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
+.switch-row:has(.switch:disabled) {
+  cursor: not-allowed;
 }
 
-.ios-toggle .slider {
-  position: relative;
-  display: inline-block;
-  flex-shrink: 0;
-  width: 42px;
-  height: 24px;
-  background: var(--line-2);
-  border-radius: var(--r-lg);
-  transition: background var(--motion-slow) ease;
-}
-
-.ios-toggle .slider::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  background: #fff;
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform var(--motion-slow) ease;
-}
-
-.ios-toggle input:checked + .slider,
-.settings-toggle input:checked + .slider {
-  /* 与共享 .switch 同一开启色：状态是强调色，不用主按钮的白色。 */
-  background: var(--switch-on);
-}
-
-.ios-toggle input:focus-visible + .slider,
-.settings-toggle input:focus-visible + .slider {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.ios-toggle input:checked + .slider::before {
-  transform: translateX(18px);
-}
-
-.ios-toggle input:disabled ~ .slider,
-.ios-toggle input:disabled ~ .toggle-label {
+.switch-row:has(.switch:disabled) .toggle-label {
   opacity: 0.4;
-  cursor: not-allowed;
 }
 
-.ios-toggle:has(input:disabled) {
-  cursor: not-allowed;
-}
-
-.ios-toggle .toggle-label {
+.toggle-label {
   line-height: 1.4;
-}
-
-/* Grid card variant: smaller slider for compact tool/option grids */
-
-.tool-grid-toggle .slider {
-  width: 34px;
-  height: 20px;
-  border-radius: var(--r-lg);
-}
-
-.tool-grid-toggle .slider::before {
-  width: 16px;
-  height: 16px;
-}
-
-.tool-grid-toggle input:checked + .slider::before {
-  transform: translateX(14px);
 }
 
 .actions {
@@ -243,7 +177,7 @@ textarea.text-input,
 }
 
 .form-row.full,
-.settings-choice-grid .tool-grid-toggle.wide {
+.settings-choice-grid .switch-row.wide {
   grid-column: 1 / -1;
 }
 
@@ -316,7 +250,7 @@ textarea.text-input,
   gap: 8px;
 }
 
-.settings-choice-grid .tool-grid-toggle,
+.settings-choice-grid .switch-row,
 .vertical-choices .tool-check {
   min-width: 0;
   padding: 8px 8px;
@@ -352,37 +286,37 @@ textarea.text-input,
   flex-wrap: wrap;
 }
 
-.settings-toggle {
+/* 设置行变体：多行标签占满左侧，开关靠右。 */
+.switch-row.settings-row {
   display: flex;
   gap: 18px;
   padding: 16px 0;
 }
 
-.settings-toggle + .settings-toggle {
+.switch-row.settings-row + .switch-row.settings-row {
   border-top: 1px solid var(--line);
 }
 
-.settings-toggle .toggle-label {
+.switch-row.settings-row .toggle-label {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 4px;
 }
 
-.settings-toggle .toggle-label strong {
+.switch-row.settings-row .toggle-label strong {
   font-size: var(--text-sm);
   font-weight: 500;
 }
 
-.settings-toggle .toggle-label > span {
+.switch-row.settings-row .toggle-label > span {
   color: var(--faint);
   font-size: var(--text-sm);
   line-height: 1.65;
 }
 
-.settings-toggle .slider {
+.switch-row.settings-row .switch {
   order: 2;
-  background: var(--line-2);
 }
 
 .settings-info-note {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { compactAge } from "../chat/session-age";
+import { Segmented } from "../components/Segmented";
 import { useI18n } from "../i18n";
 import { IconCheck, IconPlay, IconStop } from "../icons";
 import type { SessionSummaryView } from "../types";
@@ -114,24 +115,20 @@ export default function SessionAttention({
           {t("workspace.attentionTitle")} <span className="section-count">{items.length}</span>
         </h2>
         <div className="attention-filters">
-          <div className="segmented" role="group" aria-label={t("workspace.attentionFilter")}>
-            {FILTERS.map((value) => {
-              const label = value === "all" ? t("workspace.attentionAll") : t(ATTENTION_LABEL_KEY[value]);
-              const active = filter === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  className={`segmented-item${active ? " active" : ""}`}
-                  aria-pressed={active}
-                  onClick={() => setFilter(value)}
-                >
-                  {label}
+          <Segmented
+            ariaLabel={t("workspace.attentionFilter")}
+            value={filter}
+            onChange={setFilter}
+            options={FILTERS.map((value) => ({
+              value,
+              label: (
+                <>
+                  {value === "all" ? t("workspace.attentionAll") : t(ATTENTION_LABEL_KEY[value])}
                   <span className="attention-filter-count mono">{counts[value]}</span>
-                </button>
-              );
-            })}
-          </div>
+                </>
+              ),
+            }))}
+          />
         </div>
       </div>
 

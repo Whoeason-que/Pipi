@@ -2,11 +2,9 @@
 // agent.json。测试连接使用草稿（未保存的配置），不落连接缓存。
 
 import { useState } from "react";
-import { Dialog } from "radix-ui";
 import { formatRuntimeError } from "../chat-runtime";
-import { useDialogReturnFocus } from "../components/use-dialog-focus";
+import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n";
-import { IconClose } from "../icons";
 import { invoke } from "../platform";
 import { ChoiceSelect } from "../Select";
 import type { AgentDefinition, McpProbeResultView } from "../types";
@@ -42,7 +40,6 @@ export default function AddMcpServerModal({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<McpProbeResultView | null>(null);
-  const returnFocus = useDialogReturnFocus();
 
   const problem = validateDraft(draft);
   const problemText = problem ? t(`mcp.validation.${problem}`) : null;
@@ -93,35 +90,7 @@ export default function AddMcpServerModal({
   };
 
   return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Dialog.Portal>
-        {/* Content 嵌在 Overlay 内：`.modal-backdrop` 是既有的 flex 居中层，
-            Radix 默认把两者渲染成兄弟，那样 `.modal` 会失去居中。 */}
-        <Dialog.Overlay className="modal-backdrop">
-          <Dialog.Content
-            className="modal mcp-add-modal"
-            aria-modal="true"
-            aria-describedby={undefined}
-            onInteractOutside={(event) => {
-              // 下拉菜单挂在 body 上（menuInPortal），点击选项不是「点弹窗外」。
-              const target = event.target;
-              if (target instanceof Element && target.closest(".pipi-select__menu")) {
-                event.preventDefault();
-              }
-            }}
-            onCloseAutoFocus={returnFocus}
-          >
-            <div className="modal-header">
-              <Dialog.Title id="mcp-add-title">{t("mcp.addTitle")}</Dialog.Title>
-              <button
-                type="button"
-                className="icon-btn close-btn"
-                onClick={onClose}
-                title={t("common.close")}
-              >
-                <IconClose />
-              </button>
-            </div>
+    <Modal onClose={onClose} title={t("mcp.addTitle")} className="mcp-add-modal">
             <div className="modal-section">
               <div className="settings-field">
                 <label className="field-label" htmlFor="mcp-add-agent">
@@ -173,10 +142,7 @@ export default function AddMcpServerModal({
                 {saving ? t("mcp.saving") : t("mcp.addAction")}
               </button>
             </div>
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Modal>
   );
 }
 

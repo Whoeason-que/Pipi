@@ -2,6 +2,7 @@
 
 import { useContext } from "react";
 import { LayoutContext } from "../app/layout-context";
+import { Segmented } from "../components/Segmented";
 import { SidebarPane } from "../components/SidebarPane";
 import { IconForum, IconPlus, IconRefresh } from "../icons";
 import { useI18n } from "../i18n";
@@ -69,29 +70,17 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
         </>
       }
     >
-      <div className="segmented forum-sidebar-filter-tabs">
-        <button
-          type="button"
-          className={`segmented-item forum-sidebar-tab${statusFilter === "all" ? " active" : ""}`}
-          onClick={() => setStatusFilter("all")}
-        >
-          {t("forum.filterAll")}
-        </button>
-        <button
-          type="button"
-          className={`segmented-item forum-sidebar-tab${statusFilter === "open" ? " active" : ""}`}
-          onClick={() => setStatusFilter("open")}
-        >
-          {t("forum.statusOpen")}
-        </button>
-        <button
-          type="button"
-          className={`segmented-item forum-sidebar-tab${statusFilter === "closed" ? " active" : ""}`}
-          onClick={() => setStatusFilter("closed")}
-        >
-          {t("forum.statusClosed")}
-        </button>
-      </div>
+      <Segmented
+        className="forum-sidebar-filter-tabs"
+        itemClassName="forum-sidebar-tab"
+        value={statusFilter}
+        onChange={setStatusFilter}
+        options={[
+          { value: "all", label: t("forum.filterAll") },
+          { value: "open", label: t("forum.statusOpen") },
+          { value: "closed", label: t("forum.statusClosed") },
+        ]}
+      />
 
       {error && (
         <div className="forum-side-error">

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Segmented as SharedSegmented } from "../components/Segmented";
 import { useI18n } from "../i18n";
 import { scheduleSummary } from "./format";
 import { IconClose, IconPlus } from "../icons";
@@ -98,30 +99,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
+function Segmented<T>(props: {
   value: T;
   options: Array<{ value: T; label: string }>;
   onChange: (value: T) => void;
 }) {
-  return (
-    <div className="segmented automation-seg" role="group">
-      {options.map(option => (
-        <button
-          key={option.value}
-          type="button"
-          className={`segmented-item automation-seg-item${value === option.value ? " active" : ""}`}
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
+  return <SharedSegmented className="automation-seg" itemClassName="automation-seg-item" {...props} />;
 }
 
 function AutomationSettings({

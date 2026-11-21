@@ -1,3 +1,4 @@
+import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import {
   SANDBOX_LABELS,
@@ -27,14 +28,13 @@ export function ToolChoices({
       {KNOWN_TOOLS.map((tool) => (
         <label
           key={tool}
-          className={`ios-toggle tool-grid-toggle${tool.length > 18 ? " wide" : ""}`}
+          className={`switch-row${tool.length > 18 ? " wide" : ""}`}
         >
-          <input
-            type="checkbox"
+          <Switch
+            className="compact"
             checked={value.includes(tool)}
-            onChange={() => onToggle(tool)}
+            onCheckedChange={() => onToggle(tool)}
           />
-          <span className="slider" />
           <span className="toggle-label mono">{tool}</span>
         </label>
       ))}

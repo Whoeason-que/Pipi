@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { formatTokens } from "../chat-runtime";
 import AgentAvatar from "../components/AgentAvatar";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { Segmented } from "../components/Segmented";
 import { useI18n } from "../i18n";
 import { IconChart, IconClock, IconRefresh } from "../icons";
 import { invoke } from "../platform";
@@ -136,19 +137,14 @@ export default function StatsView({
               className="stats-agent-select"
             />
             <div className="stats-control-row">
-              <div className="segmented stats-range" role="group" aria-label={t("stats.range")}>
-                {RANGES.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    className={`segmented-item stats-range-btn${rangeDays === item.value ? " active" : ""}`}
-                    aria-pressed={rangeDays === item.value}
-                    onClick={() => setRangeDays(item.value)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                className="stats-range"
+                itemClassName="stats-range-btn"
+                ariaLabel={t("stats.range")}
+                value={rangeDays}
+                options={RANGES}
+                onChange={setRangeDays}
+              />
               {agent && (
                 <button
                   type="button"

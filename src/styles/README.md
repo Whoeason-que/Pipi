@@ -40,7 +40,7 @@
 - `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板空态复用 `RightRailEmpty`。
 - `.right-rail-section`：右栏内容分区（`h3` 微标题 + 参数行/列表/说明）；行用 `.right-rail-kv`（左右对齐的参数对）、`.right-rail-list` / `.right-rail-item`（可点的条目行）、`.right-rail-stats` / `.right-rail-stat`（两列指标卡）、`.right-rail-note`（说明框）。标签墙用 `.rail-tags`（带 gap，`.tag` 自身没有外边距）；行内两行主体（名称 + 路径等次级说明）用 `.rail-item-stack`。
 - `.segmented` / `.segmented-item`：互斥的视图或范围切换（统计范围、步骤类型、设置分栏、筛选 tab）；选中态统一是 accent-soft。功能样式只保留宽度、网格与密度。
-- `.switch` / `.switch-thumb`：开关（40×22 轨道 + 16px 圆钮），开启态加 `.on`（`--switch-on` 蓝色实底）；语义用 `role="switch"` + `aria-checked`，不要用 `.btn` 模拟。
+- `.switch` / `.switch-thumb`：开关（40×22 轨道 + 16px 圆钮，`.compact` 为密集网格的 34×20），开启态看 `[data-state="checked"]`（`--switch-on` 蓝色实底）。一律用 `components/Switch`（Radix Switch，`role="switch"` 按钮）渲染；带文字时包 `<label className="switch-row">`（`.settings-row` 是开关靠右的设置行变体）。
 - `.notice`：提示条（默认危险色），tone 用 `.warn` / `.ok` / `.info`；`.compact` 是面板内的窄条，`.banner` 是贴容器边缘的整行横幅。
 - `.meta-row`：一行灰色元信息，只用 gap 排版，需要 `·` 分隔时加 `.sep`。`.status-dot` 是状态点，tone 用 `.ok` / `.warn` / `.danger` / `.accent` / `.muted`，`.halo` 加光晕。
 - `.empty-state`：完整空状态（图标 + 标题 + 说明）；默认密度用于页面/主区，`.compact` 用于侧栏/右栏/检查器，`.fill` 撑满父容器。图标直接写 `.icon-tile`，尺寸与配色由 `.empty-state` 决定。`.empty-card` 是带虚线边框的空状态卡片（`.compact` 为横向紧凑变体）。

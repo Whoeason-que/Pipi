@@ -62,7 +62,7 @@
   opacity: .7;
 }
 
-.segmented-item.active .attention-filter-count {
+.segmented-item[data-state="on"] .attention-filter-count {
   opacity: 1;
 }
 

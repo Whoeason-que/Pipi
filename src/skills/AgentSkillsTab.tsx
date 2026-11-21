@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatRuntimeError } from "../chat-runtime";
+import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import { IconRefresh, IconSkill } from "../icons";
 import { invoke } from "../platform";
@@ -232,11 +233,7 @@ export function AgentSkillsTab({ agentName, onError, onChanged }: AgentSkillsTab
           <button type="button" className="btn ghost" disabled={busy || view.declared.length === 0} onClick={() => void sync()}>
             <IconRefresh /> {working === "sync" ? t("skills.syncing") : t("skills.syncDeclared")}
           </button>
-          <label className="ios-toggle">
-            <input type="checkbox" checked={repair} disabled={busy} onChange={(event) => setRepair(event.target.checked)} />
-            <span className="slider" />
-            <span className="toggle-label">{t("skills.repairDrift")}</span>
-          </label>
+          <Switch checked={repair} disabled={busy} onCheckedChange={setRepair} label={t("skills.repairDrift")} />
         </div>
         <span className="hint">
           {t("skills.syncHint")}

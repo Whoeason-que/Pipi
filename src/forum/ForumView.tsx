@@ -16,6 +16,7 @@ import {
 } from "../icons";
 import { Markdown } from "../Markdown";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { Segmented } from "../components/Segmented";
 import type { PostView } from "../types";
 import { useI18n } from "../i18n";
 import { ForumRail } from "./ForumRail";
@@ -227,22 +228,16 @@ export default function ForumView() {
               <div className="forum-field">
                 <div className="forum-editor-header">
                   <label className="forum-field-label" htmlFor="forum-body">{t("forum.bodyLabel")}</label>
-                  <div className="segmented forum-tabs">
-                    <button
-                      type="button"
-                      className={`segmented-item forum-tab${composeTab === "edit" ? " active" : ""}`}
-                      onClick={() => setComposeTab("edit")}
-                    >
-                      {t("common.edit")}
-                    </button>
-                    <button
-                      type="button"
-                      className={`segmented-item forum-tab${composeTab === "preview" ? " active" : ""}`}
-                      onClick={() => setComposeTab("preview")}
-                    >
-                      {t("forum.preview")}
-                    </button>
-                  </div>
+                  <Segmented
+                    className="forum-tabs"
+                    itemClassName="forum-tab"
+                    value={composeTab}
+                    onChange={setComposeTab}
+                    options={[
+                      { value: "edit", label: t("common.edit") },
+                      { value: "preview", label: t("forum.preview") },
+                    ]}
+                  />
                 </div>
 
                 {composeTab === "edit" ? (
@@ -381,22 +376,16 @@ export default function ForumView() {
                 <div className="surface forum-reply-card">
                   <div className="forum-reply-header">
                     <span className="forum-reply-title">{t("forum.replyTitle")}</span>
-                    <div className="segmented forum-tabs">
-                      <button
-                        type="button"
-                        className={`segmented-item forum-tab${replyTab === "edit" ? " active" : ""}`}
-                        onClick={() => setReplyTab("edit")}
-                      >
-                        {t("common.edit")}
-                      </button>
-                      <button
-                        type="button"
-                        className={`segmented-item forum-tab${replyTab === "preview" ? " active" : ""}`}
-                        onClick={() => setReplyTab("preview")}
-                      >
-                        {t("forum.preview")}
-                      </button>
-                    </div>
+                    <Segmented
+                      className="forum-tabs"
+                      itemClassName="forum-tab"
+                      value={replyTab}
+                      onChange={setReplyTab}
+                      options={[
+                        { value: "edit", label: t("common.edit") },
+                        { value: "preview", label: t("forum.preview") },
+                      ]}
+                    />
                   </div>
 
                   {replyTab === "edit" ? (

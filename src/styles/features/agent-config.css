@@ -183,7 +183,7 @@
 }
 
 /* 权限与提示词来源是“选择”而不是一组孤立卡片：整行给 hover 与选中反馈。 */
-.agent-settings-panel .settings-choice-grid .tool-grid-toggle:hover,
+.agent-settings-panel .settings-choice-grid .switch-row:hover,
 .agent-settings-panel .vertical-choices .tool-check:hover {
   border-color: var(--line-2);
   background: var(--hover);

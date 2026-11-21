@@ -28,6 +28,7 @@ import { useAgentConfigFields } from "./use-agent-config-fields";
 
 import AgentFileEditor from "./AgentFileEditor";
 import AgentAvatar from "../components/AgentAvatar";
+import { Switch } from "../components/Switch";
 import { AgentSkillsTab } from "../skills/AgentSkillsTab";
 import { RightRailHead } from "../app/right-rail";
 // ============ Agent 详情 ============
@@ -449,22 +450,13 @@ export default function AgentWorkbench({
                 <div className="settings-field">
                   <span className="field-label">{t("agents.group")}</span>
                   <div className="settings-switch-row">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={subagent}
-                      aria-label={t("agents.group")}
-                      className={`switch${subagent ? " on" : ""}`}
+                    <Switch
+                      checked={subagent}
+                      onCheckedChange={setSubagent}
                       disabled={saving}
-                      onClick={() => setSubagent(!subagent)}
-                    >
-                      <span className="switch-thumb" />
-                    </button>
-                    <span>
-                      {subagent
-                        ? t("agents.groupSubagent")
-                        : t("agents.groupAgent")}
-                    </span>
+                      ariaLabel={t("agents.group")}
+                      label={subagent ? t("agents.groupSubagent") : t("agents.groupAgent")}
+                    />
                   </div>
                   <span className="hint">{t("agents.groupHint")}</span>
                 </div>

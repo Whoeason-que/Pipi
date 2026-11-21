@@ -2,11 +2,10 @@
 // 只装不启用 —— 启用由 Agent 工作台的「技能」页完成（写 [resources.skills].use）。
 
 import { useState } from "react";
-import { Dialog } from "radix-ui";
 import { formatRuntimeError } from "../chat-runtime";
-import { useDialogReturnFocus } from "../components/use-dialog-focus";
+import { Modal } from "../components/Modal";
+import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
-import { IconClose } from "../icons";
 import { invoke } from "../platform";
 import type { SkillInstallReport } from "../types";
 import { shortHash } from "./labels";
@@ -45,8 +44,6 @@ export default function InstallSkillModal({
   const [working, setWorking] = useState(false);
   const [report, setReport] = useState<SkillInstallReport | null>(null);
 
-  const returnFocus = useDialogReturnFocus();
-
   const submit = async () => {
     const trimmed = source.trim();
     if (!trimmed) {
@@ -82,23 +79,7 @@ export default function InstallSkillModal({
   const finished = Boolean(report && !report.dryRun);
 
   return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Dialog.Portal>
-        {/* Content 嵌在 Overlay 内：`.modal-backdrop` 是既有的 flex 居中层，
-            Radix 默认把两者渲染成兄弟，那样 `.modal` 会失去居中。 */}
-        <Dialog.Overlay className="modal-backdrop">
-          <Dialog.Content
-            className="modal skill-install-modal"
-            aria-modal="true"
-            aria-describedby={undefined}
-            onCloseAutoFocus={returnFocus}
-          >
-            <div className="modal-header">
-              <Dialog.Title id="skill-install-title">{t("skills.install")}</Dialog.Title>
-              <button type="button" className="icon-btn close-btn" onClick={onClose} title={t("common.close")}>
-                <IconClose />
-              </button>
-            </div>
+    <Modal onClose={onClose} title={t("skills.install")} className="skill-install-modal">
             <div className="modal-section">
               <div className="settings-field">
                 <label className="field-label" htmlFor="skill-install-source">
@@ -163,15 +144,7 @@ export default function InstallSkillModal({
                   <span className="hint">{t("skills.namesHint")}</span>
                 </div>
               )}
-              <label className="ios-toggle">
-                <input
-                  type="checkbox"
-                  checked={dryRun}
-                  onChange={(event) => setDryRun(event.target.checked)}
-                />
-                <span className="slider" />
-                <span className="toggle-label">{t("skills.dryRun")}</span>
-              </label>
+              <Switch checked={dryRun} onCheckedChange={setDryRun} label={t("skills.dryRun")} />
 
               {report && (
                 <div className="skill-report">
@@ -212,9 +185,6 @@ export default function InstallSkillModal({
                 {working ? t("skills.working") : dryRun ? t("skills.preview") : t("skills.installAction")}
               </button>
             </div>
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Modal>
   );
 }

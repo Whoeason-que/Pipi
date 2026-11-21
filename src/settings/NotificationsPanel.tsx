@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "../errors.ts";
+import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import { invoke, isTauriRuntime } from "../platform";
 import { currentPushSubscription, disableWebPush, enableWebPush, supportsWebPush } from "../notifications-client";
@@ -29,9 +30,9 @@ export default function NotificationsPanel({ settings, onChange }: { settings: N
   return <section className="surface settings-block">
     <span className="label">{t("notifications.thisDevice")}</span>
     <p className="hint">{t(desktop ? "notifications.desktopHint" : "notifications.webHint")}</p>
-    {desktop ? <label className="ios-toggle settings-toggle">
-      <input type="checkbox" checked={settings.desktopEnabled} onChange={() => onChange({ ...settings, desktopEnabled: !settings.desktopEnabled })} />
-      <span className="slider" /><span className="toggle-label"><strong>{t("notifications.desktopEnabled")}</strong><span>{t("notifications.backgroundOnly")}</span></span>
+    {desktop ? <label className="switch-row settings-row">
+      <Switch checked={settings.desktopEnabled} onCheckedChange={(checked) => onChange({ ...settings, desktopEnabled: checked })} />
+      <span className="toggle-label"><strong>{t("notifications.desktopEnabled")}</strong><span>{t("notifications.backgroundOnly")}</span></span>
     </label> : <>
       <p role="status">{t(subscribed ? "notifications.subscribed" : "notifications.unsubscribed")}</p>
       {!supported && <p className="hint">{t("notifications.unsupported")}</p>}
@@ -56,9 +57,9 @@ export default function NotificationsPanel({ settings, onChange }: { settings: N
     {note && <p role="status" className="hint">{note}</p>}
     <span className="label">{t("notifications.categories")}</span>
     <div className="setting-checks">
-      {(["completed", "failed"] as const).map(kind => <label className="ios-toggle settings-toggle" key={kind}>
-        <input type="checkbox" checked={settings[kind]} onChange={() => onChange({ ...settings, [kind]: !settings[kind] })} />
-        <span className="slider" /><span className="toggle-label"><strong>{t(`notifications.${kind}`)}</strong></span>
+      {(["completed", "failed"] as const).map(kind => <label className="switch-row settings-row" key={kind}>
+        <Switch checked={settings[kind]} onCheckedChange={(checked) => onChange({ ...settings, [kind]: checked })} />
+        <span className="toggle-label"><strong>{t(`notifications.${kind}`)}</strong></span>
       </label>)}
     </div>
     <p className="hint">{t("notifications.privacy")}</p>

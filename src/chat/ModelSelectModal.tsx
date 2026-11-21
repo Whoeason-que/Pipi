@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Dialog } from "radix-ui";
-import { useDialogReturnFocus } from "../components/use-dialog-focus";
+import { Modal } from "../components/Modal";
 import { errorMessage } from "../errors.ts";
 import {
   catalogSourceLabel,
@@ -74,7 +73,7 @@ export default function ModelSelectModal({
   // 目录拉不到不影响切换模型：ModelPicker 会退化成手填，错误静默忽略
   const { catalog } = useCatalog();
   // Escape 先让给展开中的下拉菜单，否则一次按键会连菜单带弹窗一起关。
-  const returnFocus = useDialogReturnFocus();
+
 
   // 当前选中的供应商在目录里的条目（按「协议 + 端点」反查，口径与会话绑定一致）
   const activeProvider = providers.find((p) => p.id === selectedProviderId);
@@ -136,34 +135,7 @@ export default function ModelSelectModal({
   };
 
   return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
-      <Dialog.Portal>
-        {/* Content 嵌在 Overlay 内：`.modal-backdrop` 是既有的 flex 居中层，
-            Radix 默认把两者渲染成兄弟，那样 `.modal` 会失去居中。 */}
-        <Dialog.Overlay className="modal-backdrop">
-          <Dialog.Content
-            className="modal model-select-modal"
-            aria-modal="true"
-            aria-describedby={undefined}
-            onEscapeKeyDown={(event) => {
-              if (saving || document.querySelector(".pipi-select__menu")) event.preventDefault();
-            }}
-            onInteractOutside={(event) => {
-              // 下拉菜单挂在 body 上（menuInPortal），点击选项不是「点弹窗外」。
-              const target = event.target;
-              if (saving || (target instanceof Element && target.closest(".pipi-select__menu"))) {
-                event.preventDefault();
-              }
-            }}
-            onCloseAutoFocus={returnFocus}
-          >
-            <div className="modal-header">
-              <Dialog.Title id="model-select-title">{t("chat.selectSessionModel")}</Dialog.Title>
-              <button type="button" className="icon-btn close-btn" onClick={onClose} disabled={saving}>
-                ✕
-              </button>
-            </div>
-
+    <Modal onClose={onClose} title={t("chat.selectSessionModel")} className="model-select-modal" dismissBlocked={saving}>
             <div className="modal-section">
               <div className="mode-toggle-group">
                 <button
@@ -304,9 +276,6 @@ export default function ModelSelectModal({
                 {saving ? t("chat.switching") : t("chat.confirmSwitch")}
               </button>
             </div>
-          </Dialog.Content>
-        </Dialog.Overlay>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Modal>
   );
 }
