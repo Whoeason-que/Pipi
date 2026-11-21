@@ -97,140 +97,6 @@ pub trait AgentRunner: Send + Sync {
     }
 }
 
-pub struct CreateAgentTool {
-    model: Model,
-}
-
-impl CreateAgentTool {
-    pub fn new(model: Model) -> Self {
-        Self { model }
-    }
-}
-
-#[async_trait]
-impl AgentTool for CreateAgentTool {
-    fn name(&self) -> &'static str {
-        "create_agent"
-    }
-
-    fn description(&self) -> String {
-        "Create a persistent, reusable Pipi Agent that appears in the Subagent list. The new Agent inherits the current model, workspace, sandbox, and ordinary tools; instructions become its harness/AGENTS.md. Agent-composition tools are never inherited. Only create an Agent when the same role will be reused across sessions; for a one-off task call run_agent with instructions instead."
-            .into()
-    }
-
-    fn parameters(&self) -> Value {
-        json!({
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string",
-                    "description": "Stable Agent name using only letters, numbers, '-' and '_'"
-                },
-                "description": {
-                    "type": "string",
-                    "description": "Short description of the Agent's purpose"
-                },
-                "instructions": {
-                    "type": "string",
-                    "description": "Complete operating instructions written to harness/AGENTS.md"
-                },
-                "tools": {
-                    "type": "array",
-                    "description": "Optional subset of the current Agent's ordinary tools",
-                    "items": { "type": "string", "enum": DEFAULT_TOOLS }
-                }
-            },
-            "required": ["name", "instructions"],
-            "additionalProperties": false
-        })
-    }
-
-    fn requires_sequential(&self) -> bool {
-        true
-    }
-
-    async fn execute(
-        &self,
-        ctx: &ToolContext,
-        args: &Value,
-        _on_update: &(dyn Fn(ToolOutput) + Send + Sync),
-    ) -> Result<ToolOutput, String> {
-        let name = args["name"].as_str().ok_or("Missing name")?.trim();
-        let description = args
-            .get("description")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .trim();
-        let instructions = args["instructions"]
-            .as_str()
-            .ok_or("Missing instructions")?
-            .trim();
-        if instructions.is_empty() {
-            return Err("instructions cannot be empty".into());
-        }
-
-        // 只允许继承基础工具。后台任务工具也是显式高权限能力，不能因
-        // 默认继承或伪造工具参数而从父 Agent 传给新 Agent。
-        let ordinary_tools: Vec<String> = ctx
-            .permissions
-            .tools
-            .iter()
-            .filter(|tool| DEFAULT_TOOLS.contains(&tool.as_str()))
-            .cloned()
-            .collect();
-        let allowed: HashSet<&str> = ordinary_tools.iter().map(String::as_str).collect();
-        let selected_tools = match args.get("tools") {
-            None | Some(Value::Null) => ordinary_tools,
-            Some(Value::Array(values)) => {
-                let mut selected = Vec::with_capacity(values.len());
-                let mut seen = HashSet::new();
-                for value in values {
-                    let tool = value.as_str().ok_or("tools must be an array of strings")?;
-                    if !allowed.contains(tool) {
-                        return Err(format!(
-                            "Only tools already enabled for current Agent can be granted to new Agent: {tool}"
-                        ));
-                    }
-                    if seen.insert(tool) {
-                        selected.push(tool.to_string());
-                    }
-                }
-                selected
-            }
-            Some(_) => return Err("tools must be an array of strings".into()),
-        };
-        if selected_tools.is_empty() {
-            return Err("New Agent requires at least one ordinary tool".into());
-        }
-
-        let mut permissions = (*ctx.permissions).clone();
-        permissions.tools = selected_tools;
-        let workspace = ctx.workspace.to_string_lossy().into_owned();
-        let definition = agents::create_agent_with_instructions(
-            name,
-            description,
-            Some(&workspace),
-            Some(permissions),
-            Some(&self.model.id),
-            Some(self.model.clone()),
-            Some(instructions),
-            true,
-        )?;
-        let details = serde_json::to_value(&definition).map_err(|error| error.to_string())?;
-
-        Ok(ToolOutput {
-            content: vec![ToolResultContent::Text {
-                text: format!(
-                    "Created Agent {} at ~/.pipi/agents/{}/. It is persistent and can now be passed to run_agent.",
-                    definition.name, definition.name
-                ),
-            }],
-            details: Some(details),
-            terminate: false,
-        })
-    }
-}
-
 pub struct RunAgentTool {
     caller_agent: String,
     /// 调用者当前会话：inline 模式用它写 child session 的父会话标记。
@@ -328,7 +194,7 @@ impl RunAgentTool {
             .ok_or("Current host cannot run a one-off subagent (missing caller model)")?;
 
         // 只允许继承基础工具。组合 / 后台托管工具是显式高权限能力，
-        // 不能因为继承或伪造参数泄漏到下一层（与 create_agent 同一口径）。
+        // 不能因为继承或伪造参数泄漏到下一层。
         let ordinary_tools: Vec<String> = ctx
             .permissions
             .tools
@@ -390,7 +256,7 @@ impl AgentTool for RunAgentTool {
     }
 
     fn description(&self) -> String {
-        let inline = "Pass instructions instead of name to run a one-off subagent in a child session of the current Agent: no persistent Agent is created, and it inherits the current workspace, sandbox, and ordinary tools (foreground only). Prefer this for one-off delegation; use create_agent only when the same role will be reused.";
+        let inline = "Pass instructions instead of name to run a one-off subagent in a child session of the current Agent: no persistent Agent is created, and it inherits the current workspace, sandbox, and ordinary tools (foreground only). Prefer this for one-off delegation; pass name only to run an Agent the user created (persistent roles live in the sidebar, authored by the user, not by the model).";
         if self.default_background {
             format!(
                 "Submit an existing Pipi Agent as a managed background task in a fresh independent session, or resume a specific session in the foreground by passing sessionId. Return immediately with a job ID for background runs. By default the session is woken with the result: end your turn instead of polling. Use query_background_tasks for intermediate progress and manage_background_task to terminate it. Pass background:false only when the final output is needed before continuing. {inline}"

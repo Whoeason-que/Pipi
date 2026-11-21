@@ -12,8 +12,8 @@ use std::sync::{Arc, Mutex};
 use pipi_core::events::RuntimeEvent;
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
-use pipi_core::tools::agent::{AgentRunStatus, CreateAgentTool, ReadAgentTool};
-use pipi_protocol::permissions::{BACKGROUND_TASK_TOOLS, PermissionsConfig, SandboxMode};
+use pipi_core::tools::agent::{AgentRunStatus, ReadAgentTool};
+use pipi_protocol::permissions::{PermissionsConfig, SandboxMode};
 use pipi_protocol::session::SessionRepo;
 use pipi_protocol::tools::{AgentTool, ToolContext};
 use pipi_protocol::{AbortSignal, Api, Message, Model, ToolResultContent};
@@ -83,7 +83,6 @@ async fn create_run_and_read_agent_output() {
     let permissions = PermissionsConfig {
         tools: vec![
             "read".into(),
-            "create_agent".into(),
             "run_agent".into(),
             "read_agent".into(),
             "submit_background_task".into(),
@@ -104,81 +103,31 @@ async fn create_run_and_read_agent_output() {
         abort: AbortSignal::new(),
     };
 
-    let create = CreateAgentTool::new(model);
-    assert!(create.parameters()["properties"].get("subagent").is_none());
-    let created = create
-        .execute(
-            &context,
-            &json!({
-                "name": "composition-worker",
-                "description": "A test worker",
-                "instructions": "Return a concise result.",
-                "tools": ["read"]
-            }),
-            &|_| {},
-        )
-        .await
-        .unwrap();
-    assert!(matches!(
-        &created.content[0],
-        ToolResultContent::Text { text } if text.contains("composition-worker")
-    ));
-
+    // 模型面不再有 create_agent 工具（2026-11-21 退役）：持久 Agent 一律由
+    // 用户/registry 创建，模型只能 run_agent 引用。这里走 registry 造出同一
+    // 形态的 Agent，验证「创建 → 独立运行 → 重读输出」闭环不受影响。
+    let created = pipi_venv::agents::create_agent_with_instructions(
+        "composition-worker",
+        "A test worker",
+        Some(workspace.to_str().unwrap()),
+        Some(PermissionsConfig {
+            tools: vec!["read".into()],
+            sandbox: SandboxMode::WorkspaceWrite,
+        }),
+        Some(&model.id),
+        Some(model.clone()),
+        Some("Return a concise result."),
+        true,
+    )
+    .unwrap();
+    assert!(created.subagent);
     let definition = pipi_venv::agents::load_agent("composition-worker").unwrap();
     assert_eq!(definition.permissions.tools, vec!["read"]);
-    assert!(definition.subagent);
-    assert!(
-        BACKGROUND_TASK_TOOLS
-            .iter()
-            .all(|tool| !definition.permissions.tool_enabled(tool))
-    );
     assert_eq!(definition.workspace.as_deref(), workspace.to_str());
     let instructions =
         std::fs::read_to_string(home.join(".pipi/agents/composition-worker/harness/AGENTS.md"))
             .unwrap();
     assert!(instructions.contains("Return a concise result."));
-
-    // 未指定 tools 时也只继承已启用的基础工具，不继承后台任务或组合工具。
-    create
-        .execute(
-            &context,
-            &json!({
-                "name": "composition-default-worker",
-                "instructions": "Use inherited base tools only."
-            }),
-            &|_| {},
-        )
-        .await
-        .unwrap();
-    let default_definition = pipi_venv::agents::load_agent("composition-default-worker").unwrap();
-    assert_eq!(default_definition.permissions.tools, vec!["read"]);
-    assert!(
-        BACKGROUND_TASK_TOOLS
-            .iter()
-            .all(|tool| !default_definition.permissions.tool_enabled(tool))
-    );
-
-    // 即使调用参数绕过模型侧 JSON Schema，也不能授予后台任务工具。
-    for (index, tool) in BACKGROUND_TASK_TOOLS.iter().enumerate() {
-        let name = format!("composition-forbidden-tool-{index}");
-        let result = create
-            .execute(
-                &context,
-                &json!({
-                    "name": name,
-                    "instructions": "This creation must be rejected.",
-                    "tools": [tool]
-                }),
-                &|_| {},
-            )
-            .await;
-        let error = result.expect_err("后台任务工具不得授予新 Agent");
-        assert!(
-            error.contains("Only tools already enabled") || error.contains("基础工具"),
-            "{error}"
-        );
-        assert!(pipi_venv::agents::load_agent(&name).is_err());
-    }
 
     // 基础 registry 有意忽略目标配置中的 Agent 组合工具；child 深度固定为 1.
     let child_registry = pipi_tools::builtin_registry(&context);

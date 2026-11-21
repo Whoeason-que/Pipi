@@ -282,7 +282,7 @@ impl RuntimeState {
         if profile == RunProfile::Automation {
             let mut permissions = (*tool_context.permissions).clone();
             permissions.tools.retain(|tool| {
-                !matches!(tool.as_str(), "ask_question" | "create_agent" | "browser")
+                !matches!(tool.as_str(), "ask_question" | "browser")
                     && !pipi_protocol::permissions::BACKGROUND_TASK_TOOLS.contains(&tool.as_str())
             });
             tool_context.permissions = Arc::new(permissions);
@@ -366,8 +366,8 @@ impl RuntimeState {
         }
         let background_owner =
             BackgroundTaskOwner::new(def.name.clone(), session_id.clone(), run_id);
-        // run_agent 先于 create_agent 注册：一次性委派是默认动作，创建持久
-        // Agent 只在同一角色会被复用时才发生（工具顺序会影响模型的选择）。
+        // 委派 = run_agent 一件事：inline instructions 是一次性子运行，name 引用
+        // 用户创建的持久 Agent。模型不再有创建持久 Agent 的工具（2026-11-21 退役）。
         if legacy_or_full && tool_context.permissions.tool_enabled("run_agent") {
             let default_background = tool_context
                 .permissions
@@ -390,12 +390,6 @@ impl RuntimeState {
                 .with_caller_model(model.clone())
                 .with_session_sink(make_session_change_sink(event_sink.clone())),
             ));
-        }
-        if profile == RunProfile::Interactive
-            && legacy_or_full
-            && tool_context.permissions.tool_enabled("create_agent")
-        {
-            registry.push(Arc::new(CreateAgentTool::new(model.clone())));
         }
         if tool_context.permissions.tool_enabled("read_agent") {
             registry.push(Arc::new(ReadAgentTool));

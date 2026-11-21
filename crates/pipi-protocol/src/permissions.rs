@@ -177,14 +177,16 @@ pub const BACKGROUND_TASK_TOOLS: [&str; 3] = [
 pub const FORUM_TOOLS: [&str; 4] = ["forum_list", "forum_read", "forum_post", "forum_reply"];
 
 /// Pipi 已知内置工具名（基础工具 + 显式启用的 Agent 组合 / 后台任务 / 论坛工具）。
-pub const KNOWN_TOOLS: [&str; 18] = [
+/// 历史注记：`create_agent`（模型创建持久 Agent）已于 2026-11-21 退役——
+/// 配置只由用户创建，模型只能 inline 派生或引用既有 Agent；旧 agent.json
+/// 白名单里的残留名字加载不受影响，保存时由前端剔除。
+pub const KNOWN_TOOLS: [&str; 17] = [
     "read",
     "write",
     "edit",
     "bash",
     "memory",
     "notebook",
-    "create_agent",
     "run_agent",
     "read_agent",
     "submit_background_task",
@@ -316,7 +318,7 @@ mod tests {
         assert!(config.tool_enabled("read"));
         assert!(config.tool_enabled("bash"));
         // 组合工具必须显式启用
-        assert!(!config.tool_enabled("create_agent"));
+        assert!(!config.tool_enabled("run_agent"));
         assert_eq!(config.sandbox, SandboxMode::WorkspaceWrite);
     }
 

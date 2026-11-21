@@ -6,7 +6,7 @@ use crate::events::{
 };
 use crate::settings::{CompactionSettings, load_settings};
 use crate::tools::agent::{
-    AgentRunResult, AgentRunner, ChildProgressTx, CreateAgentTool, ReadAgentTool, RunAgentTool,
+    AgentRunResult, AgentRunner, ChildProgressTx, ReadAgentTool, RunAgentTool,
     result_from_messages,
 };
 use crate::tools::background::{
