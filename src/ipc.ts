@@ -81,6 +81,10 @@ export interface CommandMap {
   set_remote_access_enabled: { args: { enabled: boolean }; result: RemoteAccessStatus };
   remote_access_token: { args: { rotate: boolean }; result: string };
   list_sessions: { args: { agentName: string; archived?: boolean | null }; result: SessionSummaryView[] };
+  list_subagent_sessions: {
+    args: { agentName: string; sessionId: string };
+    result: SessionSummaryView[];
+  };
   open_session: { args: { agentName: string; sessionId: string }; result: SessionSnapshotView };
   session_info: { args: { agentName: string; sessionId: string }; result: SessionInfoView | null };
   session_infos: { args: {  }; result: SessionInfoView[] };

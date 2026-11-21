@@ -82,6 +82,7 @@ pub const COMMANDS: &[&str] = &[
     "set_remote_access_enabled",
     "remote_access_token",
     "list_sessions",
+    "list_subagent_sessions",
     "open_session",
     "session_info",
     "session_infos",
@@ -686,6 +687,21 @@ pub async fn remote_access_token(
 pub struct ListSessionsArgs {
     pub agent_name: String,
     pub archived: Option<bool>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListSubagentSessionsArgs {
+    pub agent_name: String,
+    /// 父会话 id：列出它名下的一次性子运行。
+    pub session_id: String,
+}
+
+pub fn list_subagent_sessions(
+    _runtime: &RuntimeState,
+    args: ListSubagentSessionsArgs,
+) -> Result<Vec<SessionSummary>, String> {
+    runtime::list_subagent_sessions(&args.agent_name, &args.session_id)
 }
 
 pub fn list_sessions(
@@ -1858,6 +1874,9 @@ pub async fn dispatch(
             to_value(remote_access_token(runtime, CommandSource::Web, parse(args)?).await?)
         }
         "list_sessions" => to_value(list_sessions(runtime, parse(args)?)?),
+        "list_subagent_sessions" => {
+            to_value(list_subagent_sessions(runtime, parse(args)?)?)
+        }
         "open_session" => to_value(open_session(runtime, parse(args)?)?),
         "session_info" => to_value(session_info(runtime, parse(args)?)?),
         "session_infos" => to_value(session_infos(runtime)?),
@@ -1953,7 +1972,7 @@ mod tests {
         assert_eq!(unique.len(), COMMANDS.len(), "COMMANDS 存在重复命令名");
         assert_eq!(
             COMMANDS.len(),
-            97,
+            98,
             "宿主命令数应为 97（前端 CommandMap 同步）"
         );
     }

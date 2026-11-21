@@ -552,7 +552,9 @@ mod tests {
                     .expect("agent dir")
                     .to_path_buf();
                 let repo = pipi_session::GitSessionRepo::new(agent_dir.join("sessions.git"));
-                let mut log = repo.create().map_err(|e| e.to_string())?;
+                let mut log = repo
+                    .create_subagent(&request.parent_session)
+                    .map_err(|e| e.to_string())?;
                 log.append_subagent_run(&request.caller_agent, &request.parent_session)
                     .map_err(|e| e.to_string())?;
                 log.append_message(&Message::user_text("scan files"))

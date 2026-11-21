@@ -599,3 +599,64 @@ fn history_lists_turn_commits_and_entry_kinds() {
     assert!(repo.history("0-missing").unwrap().is_empty());
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// 一次性子运行的存储语义：子会话按父归组（`subagent/<parent>/<child>`），
+/// 不进顶层列表；按 id 解析（exists / entries）对命名空间透明；
+/// 删除父会话时子会话级联消失。
+#[test]
+fn subagent_sessions_group_under_their_parent_and_cascade_on_delete() {
+    let dir = pipi_test_support::temp_dir("pipi-git-subagent-ns");
+    let repo = GitSessionRepo::new(dir.join("sessions.git"));
+
+    let mut parent = repo.create().unwrap();
+    parent.append_message(&Message::user_text("parent task")).unwrap();
+    parent.commit_point().unwrap();
+    let parent_id = parent.session_id().to_string();
+    drop(parent);
+
+    let mut child_ids = Vec::new();
+    for text in ["child one", "child two"] {
+        let mut child = repo.create_subagent(&parent_id).unwrap();
+        child.append_message(&Message::user_text(text)).unwrap();
+        child.commit_point().unwrap();
+        child_ids.push(child.session_id().to_string());
+        drop(child);
+    }
+    let (child1, child2) = (child_ids[0].clone(), child_ids[1].clone());
+
+    // 顶层列表只剩父会话；子运行列表按父归组、两条俱全
+    let top: Vec<String> = repo.list().into_iter().map(|s| s.id).collect();
+    assert_eq!(top, vec![parent_id.clone()]);
+    let grouped: Vec<String> = repo
+        .list_subagent_sessions(&parent_id)
+        .into_iter()
+        .map(|s| s.id)
+        .collect();
+    assert_eq!(grouped.len(), 2);
+    assert!(grouped.contains(&child1) && grouped.contains(&child2));
+
+    // 按 id 解析对命名空间透明：exists / entries 都直达子会话
+    assert!(repo.exists(&child1).unwrap());
+    let entries = repo.entries(&child2).unwrap();
+    let messages: Vec<String> = pipi_protocol::session::replay(&pipi_protocol::session::active_path(&entries))
+        .0
+        .into_iter()
+        .filter_map(|message| match message {
+            Message::User {
+                content: pipi_protocol::UserContent::Text(text),
+                ..
+            } => Some(text),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(messages, vec!["child two".to_string()]);
+
+    // 级联：删除父会话，名下子会话一并消失
+    repo.delete(&parent_id).unwrap();
+    assert!(!repo.exists(&parent_id).unwrap());
+    assert!(!repo.exists(&child1).unwrap());
+    assert!(!repo.exists(&child2).unwrap());
+    assert!(repo.list_subagent_sessions(&parent_id).is_empty());
+    assert!(repo.list().is_empty());
+    std::fs::remove_dir_all(dir).ok();
+}

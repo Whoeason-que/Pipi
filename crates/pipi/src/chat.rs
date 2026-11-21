@@ -12,7 +12,8 @@ use pipi_core::commands::{
     AgentStatsArgs, AnswerApprovalArgs, AnswerQuestionArgs, ArchiveAgentArgs, ArchiveSessionArgs,
     BrowserViewArgs, CancelQueuedPromptArgs, CompactNowArgs, CreateSessionArgs, DeleteAgentArgs,
     DeleteSessionArgs, ForkSessionArgs, ImportSessionsArgs, ListSessionsArgs,
-    ManageBackgroundTaskArgs, NewSessionArgs, OpenSessionArgs, OpenWorkbenchSessionArgs,
+    ListSubagentSessionsArgs, ManageBackgroundTaskArgs, NewSessionArgs, OpenSessionArgs,
+    OpenWorkbenchSessionArgs,
     QueryBackgroundTasksArgs, QueuePromptArgs, RestoreAgentArgs, RestoreSessionArgs,
     SendPromptArgs, SessionHistoryArgs, SessionInfoArgs, SessionMessagesArgs, SessionStatsArgs,
     SetPromptQueuePausedArgs, SetSessionModelArgs, SetSessionPermissionModeArgs, SteerArgs,
@@ -228,6 +229,14 @@ pub fn session_history(
     args: InvokeArgs<SessionHistoryArgs>,
 ) -> Result<Vec<SessionCommit>, String> {
     pipi_core::commands::session_history(&state, args.0)
+}
+
+#[tauri::command]
+pub fn list_subagent_sessions(
+    state: State<'_, Arc<RuntimeState>>,
+    args: InvokeArgs<ListSubagentSessionsArgs>,
+) -> Result<Vec<SessionSummary>, String> {
+    pipi_core::commands::list_subagent_sessions(&state, args.0)
 }
 
 #[tauri::command]

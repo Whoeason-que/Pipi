@@ -20,6 +20,16 @@ pub fn list_sessions(agent_name: &str) -> Result<Vec<SessionSummary>, String> {
     Ok(session_repo(&def)?.list())
 }
 
+/// 列出某父会话名下的一次性子运行摘要（Subagent 面板的数据源）。
+pub fn list_subagent_sessions(
+    agent_name: &str,
+    parent_session_id: &str,
+) -> Result<Vec<SessionSummary>, String> {
+    validate_session_id(parent_session_id)?;
+    let def = agents::load_agent(agent_name)?;
+    Ok(session_repo(&def)?.list_subagent_sessions(parent_session_id))
+}
+
 
 impl RuntimeState {
     /// 从会话载体读回并载入一条会话（账本重建）。不插入 map —— 调用方

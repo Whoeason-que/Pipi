@@ -120,6 +120,23 @@ impl SessionRepo for GitSessionRepo {
         Ok(Box::new(GitSink::create(self.exec.clone())))
     }
 
+    fn create_subagent(&self, parent_session_id: &str) -> Result<Box<dyn SessionLog>, String> {
+        validate_session_id(parent_session_id)?;
+        self.exec.ensure_ready()?;
+        Ok(Box::new(GitSink::create_subagent(
+            self.exec.clone(),
+            parent_session_id,
+        )))
+    }
+
+    fn list_subagent_sessions(&self, parent_session_id: &str) -> Vec<SessionSummary> {
+        let prefix = format!("{}/{}", refs::SUBAGENT_PREFIX, parent_session_id);
+        let mut summaries =
+            reader::read_summaries(&self.exec, &prefix).unwrap_or_default();
+        Self::enrich_with_pending(self, &mut summaries);
+        summaries
+    }
+
     fn open(&self, session_id: &str) -> Result<Box<dyn SessionLog>, String> {
         self.open_with_entries(session_id).map(|(log, _)| log)
     }
@@ -129,11 +146,18 @@ impl SessionRepo for GitSessionRepo {
         session_id: &str,
     ) -> Result<(Box<dyn SessionLog>, Vec<SessionEntry>), String> {
         validate_session_id(session_id)?;
-        let ref_name = refs::session_ref(session_id);
+        // 一次性子运行挂在 subagent/<parent>/ 命名空间下：按 id 解析实际分支
+        let ref_name = refs::resolve_session_ref(&self.exec, session_id)?
+            .ok_or_else(|| "Session does not exist".to_string())?;
         let mut entries = self.read_session(&ref_name)?;
         let turn = reader::count_turns(&self.exec, &ref_name)?;
-        let mut sink =
-            GitSink::from_entries(self.exec.clone(), session_id.to_string(), &entries, turn);
+        let mut sink = GitSink::from_entries_at(
+            self.exec.clone(),
+            session_id.to_string(),
+            ref_name,
+            &entries,
+            turn,
+        );
         let pending = journal::recover(&self.exec, session_id, &entries)?;
         for entry in &pending {
             sink.restore_pending(entry);
@@ -146,12 +170,15 @@ impl SessionRepo for GitSessionRepo {
 
     fn exists(&self, session_id: &str) -> Result<bool, String> {
         validate_session_id(session_id)?;
-        self.exec.ref_exists(&refs::session_ref(session_id))
+        refs::resolve_session_ref(&self.exec, session_id)
+            .map(|resolved| resolved.is_some())
     }
 
     fn entries(&self, session_id: &str) -> Result<Vec<SessionEntry>, String> {
         validate_session_id(session_id)?;
-        let mut entries = self.read_session(&refs::session_ref(session_id))?;
+        let ref_name = refs::resolve_session_ref(&self.exec, session_id)?
+            .ok_or_else(|| "Session does not exist".to_string())?;
+        let mut entries = self.read_session(&ref_name)?;
         let pending = journal::recover(&self.exec, session_id, &entries)?;
         entries.extend(pending);
         Ok(entries)
@@ -161,29 +188,7 @@ impl SessionRepo for GitSessionRepo {
         // 与 JSONL 实现同口径：列表失败不拖垮界面（返回空）
         let mut summaries =
             reader::read_summaries(&self.exec, refs::SESSION_PREFIX).unwrap_or_default();
-        for summary in &mut summaries {
-            if !journal::has_entries(&self.exec, &summary.id).unwrap_or(false) {
-                continue;
-            }
-            let Ok(committed) = self.read_session(&refs::session_ref(&summary.id)) else {
-                continue;
-            };
-            let Ok(pending) = journal::recover(&self.exec, &summary.id, &committed) else {
-                continue;
-            };
-            if pending.is_empty() {
-                continue;
-            }
-            if summary.title == "(空会话)" {
-                summary.title = crate::title_from_entries(committed.iter().chain(pending.iter()));
-            }
-            for entry in &pending {
-                if let pipi_protocol::session::EntryKind::Message { message } = &entry.kind {
-                    summary.message_count += 1;
-                    summary.last_active = summary.last_active.max(message.timestamp());
-                }
-            }
-        }
+        Self::enrich_with_pending(self, &mut summaries);
         summaries
     }
 
@@ -397,8 +402,13 @@ impl SessionRepo for GitSessionRepo {
     }
 
     fn delete(&self, session_id: &str) -> Result<(), String> {
-        let ref_name = refs::session_ref(session_id);
+        let ref_name = refs::resolve_session_ref(&self.exec, session_id)?
+            .ok_or_else(|| "Session does not exist".to_string())?;
         self.delete_session_ref(session_id, &ref_name, "Session does not exist")?;
+        // 级联删除名下的一次性子运行（分支按 subagent/<本会话>/ 归组）
+        if let Err(error) = refs::delete_subagent_tree(&self.exec, session_id) {
+            eprintln!("pipi: failed to cascade-delete subagent sessions of {session_id}: {error}");
+        }
         journal::clear(&self.exec, session_id).map_err(|e| e.to_string())
     }
 
@@ -409,6 +419,38 @@ impl SessionRepo for GitSessionRepo {
 }
 
 impl GitSessionRepo {
+    /// 把「缓冲里还有未提交条目」的会话补全（标题/计数/最后活跃时间）。
+    /// 顶层列表与子运行列表共用：列表失败不拖垮界面（逐条跳过）。
+    fn enrich_with_pending(repo: &GitSessionRepo, summaries: &mut [SessionSummary]) {
+        for summary in summaries.iter_mut() {
+            if !journal::has_entries(&repo.exec, &summary.id).unwrap_or(false) {
+                continue;
+            }
+            let ref_name = match refs::resolve_session_ref(&repo.exec, &summary.id) {
+                Ok(Some(ref_name)) => ref_name,
+                _ => continue,
+            };
+            let Ok(committed) = repo.read_session(&ref_name) else {
+                continue;
+            };
+            let Ok(pending) = journal::recover(&repo.exec, &summary.id, &committed) else {
+                continue;
+            };
+            if pending.is_empty() {
+                continue;
+            }
+            if summary.title == "(空会话)" {
+                summary.title = crate::title_from_entries(committed.iter().chain(pending.iter()));
+            }
+            for entry in &pending {
+                if let pipi_protocol::session::EntryKind::Message { message } = &entry.kind {
+                    summary.message_count += 1;
+                    summary.last_active = summary.last_active.max(message.timestamp());
+                }
+            }
+        }
+    }
+
     /// 删除一条会话分支：先删分叉来源 ref，再删分支（否则 marker 会把分支
     /// 对象继续保活，紧随其后的 gc --prune=now 清不掉）。
     fn delete_session_ref(

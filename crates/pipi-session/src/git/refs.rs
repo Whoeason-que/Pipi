@@ -14,9 +14,55 @@ use super::exec::GitExec;
 pub const SESSION_PREFIX: &str = "session";
 /// 归档区分支前缀（与 JSONL 的 `.archive` 目录等价）。
 pub const ARCHIVE_PREFIX: &str = "archive";
+/// 一次性子运行分支前缀：`refs/heads/subagent/<父会话id>/<子会话id>`。
+/// 与顶层会话（`session/`）同一仓库、不同 ref 目录 —— 顶层列表与缺省
+/// 读法结构性地看不见子运行，父会话删除时按前缀级联。
+pub const SUBAGENT_PREFIX: &str = "subagent";
 
 pub fn session_ref(session_id: &str) -> String {
     format!("refs/heads/{SESSION_PREFIX}/{session_id}")
+}
+
+pub fn subagent_ref(parent_session_id: &str, session_id: &str) -> String {
+    format!("refs/heads/{SUBAGENT_PREFIX}/{parent_session_id}/{session_id}")
+}
+
+/// 按会话 id 解析实际分支：先顶层 `session/<id>`，再在子运行命名空间里
+/// 找（`subagent/*/<id>`）。两处都没有返回 `None`。
+pub fn resolve_session_ref(exec: &GitExec, session_id: &str) -> Result<Option<String>, String> {
+    if exec.ref_exists(&session_ref(session_id))? {
+        return Ok(Some(session_ref(session_id)));
+    }
+    let pattern = format!("refs/heads/{SUBAGENT_PREFIX}/*/{session_id}");
+    let output = exec.run(&["for-each-ref", "--format=%(refname)", &pattern])?;
+    Ok(String::from_utf8_lossy(&output)
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .map(str::to_string))
+}
+
+/// 删除某父会话名下的全部子运行分支（父会话删除时级联），返回被删的
+/// 子会话 id。只删 ref 不 gc——调用方的 `gc --prune=now` 统一回收。
+pub fn delete_subagent_tree(
+    exec: &GitExec,
+    parent_session_id: &str,
+) -> Result<Vec<String>, String> {
+    let pattern = format!("refs/heads/{SUBAGENT_PREFIX}/{parent_session_id}/");
+    let output = exec.run(&["for-each-ref", "--format=%(refname)", &pattern])?;
+    let head = format!("refs/heads/{SUBAGENT_PREFIX}/{parent_session_id}/");
+    let mut deleted = Vec::new();
+    for line in String::from_utf8_lossy(&output).lines() {
+        let name = line.trim();
+        if name.is_empty() {
+            continue;
+        }
+        exec.run(&["update-ref", "-d", name])?;
+        if let Some(id) = name.strip_prefix(&head) {
+            deleted.push(id.to_string());
+        }
+    }
+    Ok(deleted)
 }
 
 pub fn archive_ref(session_id: &str) -> String {

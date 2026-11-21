@@ -989,6 +989,17 @@ async fn inline_background_run_is_managed_and_persisted_in_callers_library() {
         entries.first().map(|entry| &entry.kind),
         Some(EntryKind::SubagentRun { .. })
     ));
+    // 子会话按父归组：不在顶层列表里，但在父名下的子运行列表里
+    let top_level = repo.list();
+    assert!(
+        top_level.iter().all(|summary| summary.id != child_session_id),
+        "child session must not leak into the top-level listing"
+    );
+    let grouped = repo.list_subagent_sessions("parent-session");
+    assert!(
+        grouped.iter().any(|summary| summary.id == child_session_id),
+        "child session should be listed under its parent"
+    );
 
     // session_sink 已通知宿主（Subagent 面板靠它即时出列）
     let seen = sink_seen.lock().unwrap().clone();

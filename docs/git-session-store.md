@@ -100,9 +100,15 @@ git log --format='%s  [%(trailers:key=Turn,valueonly)]' # 每行带轮号
 ```text
 ~/.pipi/agents/<name>/sessions.git/          # git init --bare --initial-branch=main
   refs/heads/session/<session-id>            # 一条会话线（压缩后是新分支）
+  refs/heads/subagent/<parent-id>/<child-id> # 一次性子运行（inline child）按父归组的分支
   refs/heads/archive/<session-id>            # 归档（= 今天 sessions/.archive/ 的等价物）
   refs/heads/main                            # 自述 commit，兼作 HEAD 锚，让裸仓库 git log 可用
   refs/pipi/forks/<new-id>/<source-id>       # 分叉来源元数据（值 = 新分支 tip；删除会话时一起清）
+
+子运行命名空间（2026-11-21）：`run_agent` inline 的 child session 不与顶层会话混在
+`session/` 前缀下——顶层列表与 read_agent 的缺省读法**结构性**看不见它们；
+按 id 的读路径（exists / entries / open_with_entries）先查 `session/<id>`、
+再在 `subagent/*/<id>` 里解析，对调用方透明。删除父会话时按前缀级联删子运行。
 ```
 
 - **session id 不变**：仍是 `{millis}-{uuid}`，即分支名后缀。列表的 startedAt 仍取
@@ -238,7 +244,8 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
   注意与「工作区文件 revert」是两件事：把 agent 改过的文件恢复原状需要文件快照
   （opencode 影子仓库 `write-tree`、zcode per-file artifact），本设计不含，需另行决定。
 - **归档/恢复**：ref 在 `session/` 与 `archive/` 前缀间迁移（`update-ref` + 删旧 ref）。
-- **删除**：删 ref → `gc --prune=now`（实测 1 ms，独有对象不可读）。bare 仓库默认不写
+- **删除**：删 ref → `gc --prune=now`（实测 1 ms，独有对象不可读）。删除父会话时，
+  其名下的一次性子运行分支（`subagent/<父>/`）按前缀级联删除。bare 仓库默认不写
   reflog（实测无 `logs/` 目录），所以不需要 `reflog expire`；若日后开启
   `core.logAllRefUpdates`，删除路径必须补 `reflog expire --expire=now --all`，
   否则被删会话会被 reflog 兜住。注意：与其它线共享的保留段**不会**被清掉（仍被引用），

@@ -87,6 +87,7 @@ pub fn run() {
                 commands::close_terminal,
                 chat::session_messages,
                 chat::session_history,
+                chat::list_subagent_sessions,
                 chat::session_stats,
                 chat::agent_stats,
                 chat::list_sessions,

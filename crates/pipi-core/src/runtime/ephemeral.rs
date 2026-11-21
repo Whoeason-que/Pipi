@@ -54,7 +54,9 @@ pub(super) async fn run_ephemeral_with_sink(
     definition.permissions.tools = selected;
 
     let repo = session_repo(&definition)?;
-    let mut log = repo.create()?;
+    // child session 挂在父会话名下（subagent/<parent>/<child>），
+    // 不与调用者自己的顶层会话混在同一个列表前缀里。
+    let mut log = repo.create_subagent(&request.parent_session)?;
     log.append_subagent_run(&request.caller_agent, &request.parent_session)
         .map_err(|error| format!("Cannot mark one-off subagent session: {error}"))?;
     let engine = AgentSession::create(
@@ -229,14 +231,18 @@ mod tests {
 
         let repo = crate::runtime::agent_repo(&caller).unwrap();
         // child session 在子运行命名空间里按父会话归组，不进顶层列表
-        let summaries = repo.list();
+        let summaries = repo.list_subagent_sessions("1730000000000-parent");
         let child = summaries
             .iter()
             .find(|summary| summary.id == result.session_id)
-            .expect("child session should be listed");
+            .expect("child session should be listed under its parent");
         assert_eq!(
             child.parent_session_id.as_deref(),
             Some("1730000000000-parent")
+        );
+        assert!(
+            repo.list().iter().all(|summary| summary.id != result.session_id),
+            "child session must not leak into the top-level listing"
         );
         let entries = repo.entries(&result.session_id).unwrap();
         assert!(matches!(
@@ -249,9 +255,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(home);
     }
 
-    /// read_agent 的缺省读法（不传 sessionId）取「最近活跃的顶层会话」：
-    /// inline child 也挂在同一个库里且 last_active 可能更新，不过滤会遮蔽
-    /// agent 自己的最新会话。显式 sessionId 读 child 保持合法。
+    /// read_agent 的缺省读法取「最近活跃的顶层会话」：子运行在 subagent/
+    /// 命名空间里结构性不在此列，这里顺带守住「不遮蔽」的不变量；
+    /// 显式 sessionId 读 child 保持合法。
     #[test]
     fn read_agent_output_prefers_top_level_over_child_sessions() {
         let _home_guard = pipi_test_support::HOME_LOCK
@@ -282,9 +288,8 @@ mod tests {
         drop(top);
         // child 的 last_active 更新：不过滤时它会排在缺省读法的第一位
         std::thread::sleep(std::time::Duration::from_millis(20));
-        let mut child = repo.create().unwrap();
-        child
-            .append_subagent_run("read-default", "1730000000000-parent")
+        let mut child = repo
+            .create_subagent("1730000000000-parent")
             .unwrap();
         child.append_message(&Message::user_text("child task")).unwrap();
         child.commit_point().unwrap();

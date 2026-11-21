@@ -166,7 +166,9 @@ fn send_prompt_rejects_one_off_subagent_sessions() {
         .expect("agent dir")
         .to_path_buf();
     let repo = pipi_session::GitSessionRepo::new(agent_dir.join("sessions.git"));
-    let mut log = repo.create().expect("创建 child 会话");
+    let mut log = repo
+        .create_subagent("parent-session")
+        .expect("创建 child 会话");
     log
         .append_subagent_run("guard-test", "parent-session")
         .expect("写入子运行标记");
@@ -194,8 +196,8 @@ fn send_prompt_rejects_one_off_subagent_sessions() {
         "{error}"
     );
 
-    // 只读路径不受守卫影响：会话照常出现在列表里（parentSessionId 指向父会话）
-    let summaries = pipi_core::runtime::list_sessions("guard-test")
+    // 只读路径不受守卫影响：子会话照常出现在父名下的子运行列表里
+    let summaries = pipi_core::runtime::list_subagent_sessions("guard-test", "parent-session")
         .expect("只读列表不受守卫影响");
     let child = summaries
         .iter()

@@ -407,6 +407,18 @@ pub trait SessionRepo: Send + Sync {
         let log = self.open(session_id)?;
         Ok((log, entries))
     }
+    /// 在一次性子运行命名空间里新建一条会话（子会话按父会话归组存放）。
+    /// 默认退化成普通 create：没有子运行命名空间的载体不区分二者。
+    fn create_subagent(&self, parent_session_id: &str) -> Result<Box<dyn SessionLog>, String> {
+        let _ = parent_session_id;
+        self.create()
+    }
+    /// 某父会话名下的一次性子运行摘要（最近活跃倒序）。默认空：
+    /// 没有子运行命名空间的载体直接返回空。
+    fn list_subagent_sessions(&self, parent_session_id: &str) -> Vec<SessionSummary> {
+        let _ = parent_session_id;
+        Vec::new()
+    }
     /// 会话是否存在于活跃区（供「先检查、再进临界区」的调用点）。
     ///
     /// 实现必须对符号链接 fail-closed（返回 `Err`）—— 读、写、分叉都不得

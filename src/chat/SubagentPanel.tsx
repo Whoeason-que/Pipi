@@ -47,14 +47,14 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
     setLoading(true);
     try {
       const [sessionsResult, infosResult] = await Promise.allSettled([
-        invoke("list_sessions", { agentName: agent.name }),
+        invoke("list_subagent_sessions", { agentName: agent.name, sessionId }),
         invoke("session_infos"),
       ]);
       if (id !== request.current) return;
       if (sessionsResult.status === "rejected") throw sessionsResult.reason;
       const infos = infosResult.status === "fulfilled" ? infosResult.value : [];
       setRuns(sessionsResult.value
-        .filter((session) => session.parentSessionId === sessionId)
+        .slice()
         .sort((left, right) => right.lastActive - left.lastActive));
       setRunningIds(new Set(infos
         .filter((info) => info.agentName === agent.name && info.running)

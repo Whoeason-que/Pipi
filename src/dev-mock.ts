@@ -1278,6 +1278,15 @@ export function installDevMock(): void {
           }
           return Promise.resolve(listDemoSessions(agentName));
         }
+        case "list_subagent_sessions": {
+          const agentName = String(args.agentName ?? demoAgent.name);
+          const parentId = String(args.sessionId ?? "");
+          return Promise.resolve(
+            listDemoSessions(agentName)
+              .filter((session) => session.parentSessionId === parentId)
+              .sort((a, b) => Number(b.lastActive) - Number(a.lastActive)),
+          );
+        }
         case "open_session": {
           const agentName = String(args.agentName ?? demoAgent.name);
           const sessionId = String(args.sessionId ?? "");

@@ -295,6 +295,7 @@ const AGENT_COMMAND_ARGS: Record<string, { agentName?: "optional"; sessionId?: "
   answer_approval: { sessionId: "required" },
   session_messages: { sessionId: "required" },
   session_history: { sessionId: "required" },
+  list_subagent_sessions: { sessionId: "required" },
   session_stats: { sessionId: "required" },
   agent_stats: {},
   stop_run: { sessionId: "required" },

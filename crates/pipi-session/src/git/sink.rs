@@ -15,6 +15,9 @@ use crate::LedgerState;
 /// 一个 git 分支上的会话账本。
 pub struct GitSink {
     session_id: String,
+    /// 本账本提交到的分支：顶层会话 = `session/<id>`，一次性子运行 =
+    /// `subagent/<parent>/<id>`。构造时定死，之后不可变。
+    ref_name: String,
     exec: Arc<GitExec>,
     /// tip / seq / 环境记账 / 消息 id 映射（与 JSONL 载体同一套规则）。
     ledger: LedgerState,
@@ -36,8 +39,25 @@ pub struct GitSink {
 impl GitSink {
     /// 新建会话：分配 id，分支要到第一次提交才出现。
     pub fn create(exec: Arc<GitExec>) -> GitSink {
+        let session_id = format!("{}-{}", now_millis(), new_id());
+        Self::create_at(exec, &refs::session_ref(&session_id), session_id)
+    }
+
+    /// 新建一条一次性子运行会话：分支挂在父会话名下
+    /// （`subagent/<parent>/<child>`），首次提交才出现。
+    pub fn create_subagent(exec: Arc<GitExec>, parent_session_id: &str) -> GitSink {
+        let session_id = format!("{}-{}", now_millis(), new_id());
+        Self::create_at(
+            exec,
+            &refs::subagent_ref(parent_session_id, &session_id),
+            session_id,
+        )
+    }
+
+    fn create_at(exec: Arc<GitExec>, ref_name: &str, session_id: String) -> GitSink {
         GitSink {
-            session_id: format!("{}-{}", now_millis(), new_id()),
+            session_id,
+            ref_name: ref_name.to_string(),
             exec,
             ledger: LedgerState::empty(),
             last_append_ledger: None,
@@ -60,8 +80,21 @@ impl GitSink {
         entries: &[SessionEntry],
         turn: u64,
     ) -> GitSink {
+        let ref_name = refs::session_ref(&session_id);
+        Self::from_entries_at(exec, session_id, ref_name, entries, turn)
+    }
+
+    /// 同 [`from_entries`]，但显式指定提交分支（一次性子运行的打开路径）。
+    pub fn from_entries_at(
+        exec: Arc<GitExec>,
+        session_id: String,
+        ref_name: String,
+        entries: &[SessionEntry],
+        turn: u64,
+    ) -> GitSink {
         GitSink {
             session_id,
+            ref_name,
             exec,
             ledger: LedgerState::from_entries(entries),
             last_append_ledger: None,
@@ -124,7 +157,7 @@ impl GitSink {
             None => ("pipi", now_millis() / 1000),
         };
         let mut stream = String::new();
-        stream.push_str(&format!("commit {}\n", refs::session_ref(&self.session_id)));
+        stream.push_str(&format!("commit {}\n", self.ref_name));
         stream.push_str(&format!(
             "author {role} <{role}@pipi.local> {timestamp} +0000\n"
         ));
@@ -292,7 +325,7 @@ impl SessionLog for GitSink {
     }
 
     fn commit_point(&mut self) -> std::io::Result<()> {
-        let ref_name = refs::session_ref(&self.session_id);
+        let ref_name = self.ref_name.clone();
         if self.uncertain_commit || self.recovered {
             let committed = if self.exec.ref_exists(&ref_name).map_err(io_error)? {
                 super::reader::read_entries(&self.exec, &ref_name).map_err(io_error)?
