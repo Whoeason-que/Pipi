@@ -97,27 +97,6 @@ export function sessionTreeSize(node: SessionTreeNode): number {
   return 1 + node.children.reduce((total, child) => total + sessionTreeSize(child), 0);
 }
 
-/** git log 的一行：树节点 + 指向父会话的边（喂给 layoutGraph）。 */
-export interface SessionLogRow {
-  node: SessionTreeNode;
-  /** 父会话 id；父不在列表里时保留 missingParentId，让 GraphRow 画断点标记。 */
-  parentIds: string[];
-}
-
-/**
- * 把一棵会话树展平成 git log 的拓扑序：每个节点排在其父之前
- * （新分叉在上、首次会话在最后），与 layoutGraph 要求的输入序一致。
- */
-export function sessionTreeLogRows(root: SessionTreeNode): SessionLogRow[] {
-  const rows: SessionLogRow[] = [];
-  const walk = (node: SessionTreeNode, parentIds: string[]) => {
-    node.children.forEach((child) => walk(child, [node.session.id]));
-    rows.push({ node, parentIds });
-  };
-  walk(root, root.missingParentId ? [root.missingParentId] : []);
-  return rows;
-}
-
 export interface SessionTreeEntry {
   root: SessionTreeNode;
   /** 树内最近活跃的节点：左栏一行代表整棵树时显示它、点击进入它。 */

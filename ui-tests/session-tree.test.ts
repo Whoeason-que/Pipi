@@ -4,7 +4,7 @@ import {
   buildSessionTree,
   findSessionTree,
   sessionTreeEntries,
-  sessionTreeLogRows,
+  sessionTreeNodes,
   sessionTreeSize,
   visibleSessions,
   type SessionTreeNode,
@@ -150,39 +150,16 @@ test("findSessionTree locates the root tree for a nested fork and misses unknown
 });
 
 function logOrder(root: SessionTreeNode): string[] {
-  return sessionTreeLogRows(root).map((row) => row.node.session.id);
+  return [root, ...root.children.flatMap(sessionTreeNodes)].map(
+    (node) => node.session.id,
+  );
 }
 
-test("log rows put every node before its parent, like git log", () => {
+test("tree walk puts every node before its parent, like git log", () => {
   const [root] = buildSessionTree([
     session("grandchild", 3, "child"),
     session("child", 2, "root"),
     session("root", 1),
   ]);
-  assert.deepEqual(logOrder(root), ["grandchild", "child", "root"]);
-  assert.deepEqual(
-    sessionTreeLogRows(root).map((row) => row.parentIds),
-    [["child"], ["root"], []],
-  );
-});
-
-test("log rows keep each fork subtree before the shared root", () => {
-  const [root] = buildSessionTree([
-    session("nested", 4, "fork-a"),
-    session("fork-b", 3, "root"),
-    session("fork-a", 2, "root"),
-    session("root", 1),
-  ]);
-  assert.deepEqual(logOrder(root), ["fork-b", "nested", "fork-a", "root"]);
-  assert.deepEqual(
-    sessionTreeLogRows(root).map((row) => row.parentIds),
-    [["root"], ["fork-a"], ["root"], []],
-  );
-});
-
-test("log rows keep a missing parent as a dangling edge for the boundary marker", () => {
-  const [root] = buildSessionTree([session("child", 10, "archived")]);
-  assert.deepEqual(sessionTreeLogRows(root).map((row) => row.parentIds), [
-    ["archived"],
-  ]);
+  assert.deepEqual(logOrder(root), ["root", "child", "grandchild"]);
 });

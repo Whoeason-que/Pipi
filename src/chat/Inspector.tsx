@@ -20,7 +20,6 @@ import {
 import { RailWorkspacePanel } from "../files/RailWorkspacePanel";
 import { NotebookPanel } from "./NotebookPanel";
 import SessionHistoryPanel from "./SessionHistoryPanel";
-import SessionTreePanel from "./SessionTreePanel";
 import SubagentPanel from "./SubagentPanel";
 import { useNotebook } from "./notebook";
 import { useI18n } from "../i18n";
@@ -612,13 +611,7 @@ export default function Inspector({
           role="tabpanel"
           aria-labelledby="itab-history"
         >
-          <SessionTreePanel
-            sessionList={context.sessionList}
-            sessionId={sessionId}
-            onOpenSession={context.onOpenSession}
-            active={tab === "history"}
-          />
-          {/* Subagent runs 与分叉树分开：child session 不属于会话树。 */}
+          {/* Subagent runs 单独列出：child session 不属于会话分叉树。 */}
           <SubagentPanel
             agent={agent}
             sessionId={sessionId}
@@ -630,7 +623,9 @@ export default function Inspector({
           <SessionHistoryPanel
             key={JSON.stringify([agent.name, sessionId])}
             agent={agent}
+            sessionList={context.sessionList}
             sessionId={sessionId}
+            onOpenSession={context.onOpenSession}
             running={running}
             active={tab === "history"}
           />

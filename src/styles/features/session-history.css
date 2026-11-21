@@ -1,23 +1,11 @@
-/* 右栏的会话 git 视图（会话树 + Commits）：section header 与行骨架直接复用
-   Source Control（file git）的 .workbench-section-* / .scm-history-*，
+/* 右栏的会话 git 视图（整棵分叉树的统一 git log）：section header 与行骨架
+   直接复用 Source Control（file git）的 .workbench-section-* / .scm-history-*，
    这里只补右栏自己的容器、列表间距与展开行细节。 */
-.session-history,
-.session-tree {
+.session-history {
   display: flex;
   flex-direction: column;
   /* 泳道标记用右栏底色打孔，与 Git 页的 .scm-history 一致。 */
   --graph-background: var(--nav-bg);
-}
-
-.session-tree {
-  margin-bottom: 12px;
-}
-
-.session-tree-hint {
-  margin: 6px 4px 8px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: 1.55;
 }
 
 .session-git-list {
@@ -27,6 +15,13 @@
   margin: 0;
   padding: 0 4px 8px;
   list-style: none;
+}
+
+/* 会话名牌：会话标题可能很长，单行截断（file git 的分支名短，不需要这条）。 */
+.session-history .scm-history-ref {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 会话提交展开的条目与 commit 文件行同高：kind 徽标代替文件字形，序号靠右。 */
