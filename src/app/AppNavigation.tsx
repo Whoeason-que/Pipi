@@ -3,6 +3,7 @@ import { useI18n } from "../i18n";
 import {
   IconAgent,
   IconChart,
+  IconClock,
   IconForum,
   IconFolder,
   IconGit,
@@ -11,7 +12,6 @@ import {
   IconServer,
   IconSkill,
   IconTerminal,
-  IconWorkflow,
 } from "../icons";
 import { LayoutContext } from "./layout-context";
 import type { NavSection } from "./navigation";
@@ -44,7 +44,7 @@ export default function AppNavigation({
             ["files", t("app.filesNav"), IconFolder],
             ["git", t("app.gitNav"), IconGit],
             ["terminal", t("nav.terminal"), IconTerminal],
-            ["automations", t("nav.automations"), IconWorkflow],
+            ["automations", t("nav.automations"), IconClock],
             ["mcp", t("nav.mcp"), IconServer],
             ["skills", t("nav.skills"), IconSkill],
             ["forum", t("app.forum"), IconForum],

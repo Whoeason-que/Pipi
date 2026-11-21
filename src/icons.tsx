@@ -222,18 +222,6 @@ export function IconSubagent() {
   );
 }
 
-export function IconWorkflow() {
-  return (
-    <IconBase>
-      <rect x="2.8" y="9" width="5" height="6" rx="1.4" />
-      <rect x="9.5" y="4" width="5" height="6" rx="1.4" />
-      <rect x="9.5" y="14" width="5" height="6" rx="1.4" />
-      <rect x="16.2" y="9" width="5" height="6" rx="1.4" />
-      <path d="M7.8 12h1.7M14.5 7l1.7 3.2M14.5 17l1.7-3.2" />
-    </IconBase>
-  );
-}
-
 export function IconPlay({ size = 14 }: { size?: number } = {}) {
   return (
     <IconBase size={size}>
