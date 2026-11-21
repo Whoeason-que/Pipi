@@ -23,12 +23,8 @@
    工具栏
    ========================================================================== */
 
-/* 页头几何来自 .screen-header；自动化只换底色与底边线。 */
-.automation-toolbar {
-  background: var(--panel);
-  border-bottom-color: var(--line);
-}
-
+/* 页头完全走 .screen-header 模板（背景 --bg、底边 --line-soft），
+   与聊天 / 文件 / 终端等页面同色；类名保留给 JSX 与窄屏钩子。 */
 .automation-title-row {
   display: flex;
   min-width: 0;
@@ -437,12 +433,8 @@
   background: var(--panel);
 }
 
-/* 拖拽条与右栏同色：静止时看不出接缝，只有悬停/聚焦才浮出强调线。
-   选择器带上 .resize-handle，压过 panels.css 里通用的透明底。 */
-.resize-handle.automation-rail-resize {
-  z-index: 4;
-  background: var(--panel);
-}
+/* 拖拽条走 panels.css 的透明底：画布（--bg）透过 6px 缝隙显示，右栏
+   border-left 落在栏体上，与工作区右栏的接缝形态一致；悬停才浮出强调线。 */
 
 /* 右栏列头由 .right-rail-head 提供；这里只保留标签自身的宽度与密度。 */
 .automation-rail-tabs {
