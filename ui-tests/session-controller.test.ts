@@ -504,18 +504,18 @@ test("navigation remembers a background draft's creation and accepted compaction
   const { host, runtime } = await fixture();
   const memory = new NavigationMemory();
   const draft = runtime.get(agent, null);
-  memory.remember({ kind: "chat", agentName: agent.name, sessionId: null }, [agent]);
+  memory.remember({ kind: "chat", agentName: agent.name, sessionId: null });
   memory.bindController(agent.name, null, draft);
   const unsubscribe = runtime.subscribeRekeys((controller, previous, next, temporary) => {
     if (!temporary) memory.rekey(controller.agentName, previous, next, controller);
   });
   await draft.hydrate();
   await draft.send("start");
-  assert.deepEqual(memory.restore("agents", [agent]), { kind: "chat", agentName: agent.name, sessionId: "created" });
+  assert.deepEqual(memory.restore([agent]), { kind: "chat", agentName: agent.name, sessionId: "created" });
   host.emit("session-switched", { agentName: agent.name, sessionId: "created", runId: 3, toSessionId: "compact" });
-  assert.deepEqual(memory.restore("agents", [agent]), { kind: "chat", agentName: agent.name, sessionId: "compact" });
+  assert.deepEqual(memory.restore([agent]), { kind: "chat", agentName: agent.name, sessionId: "compact" });
   host.emit("session-switched", { agentName: agent.name, sessionId: "created", runId: 2, toSessionId: "stale" });
-  assert.deepEqual(memory.restore("agents", [agent]), { kind: "chat", agentName: agent.name, sessionId: "compact" });
+  assert.deepEqual(memory.restore([agent]), { kind: "chat", agentName: agent.name, sessionId: "compact" });
   assert.equal(memory.controllerFor(agent.name, "compact"), draft);
   unsubscribe();
   runtime.disconnect();

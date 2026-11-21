@@ -7,7 +7,7 @@ export const nav = {
   terminal: "Terminal",
   settings: "Settings",
   agents: "Agents",
-  subagents: "Subagents",
+  subagent: "Subagent",
   archivedAgents: "Archived Agents",
   quickSearch: "Search & Quick Actions",
   newAgent: "New Agent",

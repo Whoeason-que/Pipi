@@ -1,19 +1,10 @@
 import { getTranslation } from "../i18n/core.ts";
 import type { AgentDefinition, SessionSummaryView, SkillLibrary, ThreadSummaryView } from "../types.ts";
 
-export type AgentSection = "agents" | "subagents";
-export type NavSection = AgentSection | "skills" | "forum" | "files" | "git" | "stats" | "terminal" | "automations" | "mcp";
-
-export function agentSection(agent: Pick<AgentDefinition, "subagent"> | undefined): AgentSection {
-  return agent?.subagent ? "subagents" : "agents";
-}
-
-export function agentsInSection(agents: AgentDefinition[], section: AgentSection): AgentDefinition[] {
-  return agents.filter(agent => agentSection(agent) === section);
-}
+export type NavSection = "agents" | "skills" | "forum" | "files" | "git" | "stats" | "terminal" | "automations" | "mcp";
 
 export type AppView =
-  | { kind: "home"; section?: AgentSection }
+  | { kind: "home" }
   | { kind: "create" | "skills" | "settings" | "forum" | "automations" | "mcp" }
   | { kind: "agent" | "workbench"; agentName: string }
   | { kind: "files" | "git"; agentName: string | null }

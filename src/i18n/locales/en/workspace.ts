@@ -1,7 +1,4 @@
 export const workspace = {
-  subagentsTitle: "A space for your Subagents",
-  subagentsEmptyTitle: "No Subagents yet",
-  subagentsEmpty: "Collaborators created by an Agent appear here. You can also change an Agent’s group in its configuration.",
   title: "Pick up where you left off",
   firstTitle: "Start with an Agent",
   continue: "Continue last session",
@@ -46,7 +43,6 @@ export const workspace = {
   attentionClearTitle: "All clear",
   attentionClearBody: "No running, suspended, failed or unread sessions. Completed work stays in the sidebar.",
   attentionClearAgents: "No Agents need attention. Normal Agents stay in the sidebar.",
-  attentionClearSubagents: "No Subagents need attention. They stay in the sidebar.",
   attentionFootnote: "Completed and read sessions stay in the sidebar.",
   railQueue: "Session queue",
   railQueueEmpty: "No sessions need attention.",

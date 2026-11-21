@@ -10,12 +10,11 @@ import {
   IconPanel,
   IconServer,
   IconSkill,
-  IconSubagent,
   IconTerminal,
   IconWorkflow,
 } from "../icons";
 import { LayoutContext } from "./layout-context";
-import type { AgentSection, NavSection } from "./navigation";
+import type { NavSection } from "./navigation";
 
 export default function AppNavigation({
   navSection,
@@ -29,7 +28,7 @@ export default function AppNavigation({
   settingsOpen: boolean;
   onOpenSection: (section: NavSection) => void;
   onToggleSettings: () => void;
-  running: Record<AgentSection, boolean>;
+  running: { agents: boolean };
   activeWorkspace?: string;
 }) {
   const { t } = useI18n();
@@ -41,7 +40,6 @@ export default function AppNavigation({
         {(
           [
             ["agents", t("nav.agents"), IconAgent],
-            ["subagents", t("nav.subagents"), IconSubagent],
             ["stats", t("nav.stats"), IconChart],
             ["files", t("app.filesNav"), IconFolder],
             ["git", t("app.gitNav"), IconGit],
@@ -70,8 +68,8 @@ export default function AppNavigation({
                   aria-label={t("app.workspaceFiltering")}
                 />
               )}
-            {(section === "agents" || section === "subagents") &&
-              running[section] && (
+            {section === "agents" &&
+              running.agents && (
                 <span
                   className="rail-running"
                   aria-label={t("common.running")}

@@ -103,7 +103,7 @@ export const zh: DeepPartial<I18nSchema> = {
     stats: "统计",
     settings: "设置",
     agents: "Agent",
-    subagents: "Subagent",
+    subagent: "Subagent",
     archivedAgents: "已归档 Agent",
     quickSearch: "搜索与快捷操作",
     newAgent: "新建 Agent",
@@ -234,9 +234,6 @@ export const zh: DeepPartial<I18nSchema> = {
     closeWindow: "关闭",
   },
   workspace: {
-    subagentsTitle: "独立协作的 Subagent",
-    subagentsEmptyTitle: "还没有 Subagent",
-    subagentsEmpty: "其他 Agent 创建的协作助手会出现在这里，也可以在 Agent 配置中调整分组。",
     title: "继续你的工作",
     firstTitle: "从一个 Agent 开始",
     continue: "继续最近会话",

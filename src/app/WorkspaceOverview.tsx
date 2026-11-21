@@ -13,7 +13,6 @@ import {
   IconPlus,
 } from "../icons";
 import type { AgentDefinition, SessionSummaryView } from "../types";
-import type { AgentSection } from "./navigation";
 import { useRegisterRightPanel, useRightRail } from "./right-rail";
 import { OverviewRail } from "./OverviewRail";
 import SessionAttention from "./SessionAttention";
@@ -29,7 +28,6 @@ import type { SessionRunStatus } from "./session-status";
 import type { WorkspaceGroupInfo } from "./workspaces";
 
 interface WorkspaceOverviewProps {
-  section: AgentSection;
   agents: AgentDefinition[];
   agent?: AgentDefinition;
   sessions: Record<string, SessionSummaryView[]>;
@@ -38,7 +36,7 @@ interface WorkspaceOverviewProps {
   onMarkRead: (agentName: string, sessionId: string) => void;
   onStopSession: (agentName: string, sessionId: string) => void;
   onResumeSession: (agentName: string, sessionId: string) => void;
-  /** 主 Agent 按工作区分组；subagents 分区或单 Agent 视图传 null（维持平铺）。 */
+  /** 主 Agent 按工作区分组；单 Agent 视图传 null（维持平铺）。 */
   groups: WorkspaceGroupInfo[] | null;
   groupActions: {
     onOpenFiles: (path: string) => void;
@@ -124,44 +122,30 @@ function AgentCard({
 }
 
 /** 有 Agent 但没有一个需要介入时的总览空态。 */
-function AttentionEmpty({ subagents }: { subagents: boolean }) {
+function AttentionEmpty() {
   const { t } = useI18n();
   return (
     <div className="empty-state attention-clear">
       <span className="icon-tile ok" aria-hidden="true"><IconCheck /></span>
       <h2>{t("workspace.attentionClearTitle")}</h2>
-      <p>{t(subagents ? "workspace.attentionClearSubagents" : "workspace.attentionClearAgents")}</p>
+      <p>{t("workspace.attentionClearAgents")}</p>
     </div>
   );
 }
 
 /** 零 Agent 的首创引导：平铺模式与分组模式的空仓兜底共用。 */
-function EmptyAgentsCard({
-  subagents,
-  onCreate,
-}: {
-  subagents: boolean;
-  onCreate: WorkspaceOverviewProps["onCreate"];
-}) {
+function EmptyAgentsCard({ onCreate }: { onCreate: WorkspaceOverviewProps["onCreate"] }) {
   const { t } = useI18n();
   return (
     <div className="empty-card">
       <span className="icon-tile">
         <IconPlus />
       </span>
-      <h3>
-        {t(
-          subagents ? "workspace.subagentsEmptyTitle" : "workspace.createFirst",
-        )}
-      </h3>
-      <p>
-        {t(subagents ? "workspace.subagentsEmpty" : "workspace.createHint")}
-      </p>
-      {!subagents && (
-        <button type="button" className="btn primary" onClick={onCreate}>
-          {t("nav.newAgent")}
-        </button>
-      )}
+      <h3>{t("workspace.createFirst")}</h3>
+      <p>{t("workspace.createHint")}</p>
+      <button type="button" className="btn primary" onClick={onCreate}>
+        {t("nav.newAgent")}
+      </button>
     </div>
   );
 }
@@ -273,7 +257,6 @@ function AgentGroup({
 }
 
 export default function WorkspaceOverview({
-  section,
   agents,
   agent,
   sessions,
@@ -298,7 +281,6 @@ export default function WorkspaceOverview({
     rail,
     agent ? t("workspace.railAgentTitle") : t("workspace.railTitle"),
   );
-  const subagents = section === "subagents";
   // 折叠状态存 group.path；默认全展开，path 不在集合里即展开。
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
     () => new Set(),
@@ -356,14 +338,12 @@ export default function WorkspaceOverview({
           title={
             agent?.name ??
             t(
-              subagents
-                ? "workspace.subagentsTitle"
-                : agents.length
-                  ? "workspace.title"
-                  : "workspace.firstTitle",
+              agents.length
+                ? "workspace.title"
+                : "workspace.firstTitle",
             )
           }
-          actions={(agent || !subagents) ? (
+          actions={(
             agent ? (
               <>
                 <button
@@ -390,7 +370,7 @@ export default function WorkspaceOverview({
                 {t("nav.newAgent")}
               </button>
             )
-          ) : undefined}
+          )}
         />
         <div className="page-scroll">
           <div className="overview-body">
@@ -429,12 +409,12 @@ export default function WorkspaceOverview({
           </>
         )}
 
-        {/* 平铺模式：Subagents 页只列有状态的 Agent，不再列会话。 */}
+        {/* 平铺模式：只列有状态的 Agent，不再列会话。 */}
         {!agent && groups === null && (
           <section className="page-section">
             <div className="section-heading section-heading-ruled">
               <h2>
-                {t(subagents ? "nav.subagents" : "workspace.yourAgents")}
+                {t("workspace.yourAgents")}
                 <span className="section-count">{statusAgents.length}</span>
               </h2>
             </div>
@@ -450,9 +430,9 @@ export default function WorkspaceOverview({
                 ))}
               </div>
             ) : agents.length ? (
-              <AttentionEmpty subagents={subagents} />
+              <AttentionEmpty />
             ) : (
-              <EmptyAgentsCard subagents={subagents} onCreate={onCreate} />
+              <EmptyAgentsCard onCreate={onCreate} />
             )}
           </section>
         )}
@@ -475,11 +455,11 @@ export default function WorkspaceOverview({
             </div>
           ) : agents.length ? (
             <section className="page-section">
-              <AttentionEmpty subagents={false} />
+              <AttentionEmpty />
             </section>
           ) : (
             <section className="page-section">
-              <EmptyAgentsCard subagents={false} onCreate={onCreate} />
+              <EmptyAgentsCard onCreate={onCreate} />
             </section>
           )
         )}

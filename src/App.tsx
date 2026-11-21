@@ -3,7 +3,7 @@ import AgentWorkbench from "./agents/AgentWorkbench";
 import CreateAgentForm from "./agents/CreateAgentForm";
 import CommandPalette from "./app/CommandPalette";
 import { LayoutContext, type RightPanelControl } from "./app/layout-context";
-import { agentSection, agentsInSection, quickItems, type AgentSection, type AppView, type NavSection, type QuickTarget } from "./app/navigation";
+import { quickItems, type AppView, type NavSection, type QuickTarget } from "./app/navigation";
 import { NavigationMemory } from "./app/navigation-memory";
 import WorkspaceOverview from "./app/WorkspaceOverview";
 import AppNavigation from "./app/AppNavigation";
@@ -80,7 +80,6 @@ export default function App() {
   const { t } = useI18n();
   const [sessionRuntime] = useState(() => new SessionRuntime({ invoke, listen }));
   const [navigationMemory] = useState(() => new NavigationMemory());
-  const agentsRef = useRef<AgentDefinition[]>([]);
   const [view, setView] = useState<AppView>({ kind: "home" });
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("appearance");
   const viewRef = useRef(view);
@@ -123,7 +122,7 @@ export default function App() {
   const commitView = useCallback((next: AppView, remember = true, options?: { keepSidebar?: boolean }) => {
     viewRef.current = next;
     selectedRef.current = "agentName" in next ? next.agentName : null;
-    if (remember) navigationMemory.remember(next, agentsRef.current);
+    if (remember) navigationMemory.remember(next);
     setView(next);
     if (!options?.keepSidebar) setSidebarOpen(false);
   }, [navigationMemory]);
@@ -135,7 +134,6 @@ export default function App() {
   }, [t]);
   const { agents, archivedAgents, sessionsByAgent, archivedSessionsByAgent, refresh, refreshSessions, refreshArchived,
     removeAgentSessions, sessionsFor } = useSessionList(safeSetError);
-  agentsRef.current = agents;
   const mcp = useMcpStatuses(agents, view.kind === "mcp", safeSetError);
 
   useEffect(() => {
@@ -184,11 +182,9 @@ export default function App() {
     [filteredAgents],
   );
   const current = filteredAgents.find(agent => agent.name === selected);
-  const collection: AgentSection = view.kind === "home" ? view.section ?? "agents"
-    : current ? agentSection(current) : navSection === "subagents" ? "subagents" : "agents";
   const { settings, setSettings, updateSettings } = useSettings(setError);
   const onOpenChat = useCallback((agentName: string, sessionId: string | null, temporary = false) => {
-    setNavSection(agentSection(agents.find(agent => agent.name === agentName)));
+    setNavSection("agents");
     if (!temporary && sessionId === null) navigationMemory.unbindDraft(agentName);
     commitView(temporary ? { kind: "workbench", agentName } : { kind: "chat", agentName, sessionId });
   }, [commitView, agents, navigationMemory]);
@@ -233,7 +229,6 @@ export default function App() {
   }, [viewedAgent, viewedSessionId, markSessionRead]);
 
   const navigate = (next: AppView, remember = true, options?: { keepSidebar?: boolean }) => {
-    if (next.kind === "home" && !next.section) next = { ...next, section: collection };
     if (next.kind === "settings" && viewRef.current.kind !== "settings") {
       previousView.current = viewRef.current;
       setSidebarCollapsed(false);
@@ -252,10 +247,10 @@ export default function App() {
     else if (next.kind === "mcp") setNavSection("mcp");
     else if (next.kind === "forum") setNavSection("forum");
     else if (next.kind === "automations") setNavSection("automations");
-    else if (next.kind === "home") setNavSection(next.section ?? "agents");
+    else if (next.kind === "home") setNavSection("agents");
     else if (next.kind === "create") setNavSection("agents");
     else if (next.kind === "stats") setNavSection("stats");
-    else if ("agentName" in next) setNavSection(agentSection(agents.find(agent => agent.name === next.agentName)));
+    else if ("agentName" in next) setNavSection("agents");
     commitView(next, remember, options);
   };
 
@@ -282,7 +277,7 @@ export default function App() {
       const fallback = nextFiltered[0]?.name ?? null;
       if (view.kind === "chat" || view.kind === "workbench" || view.kind === "agent") {
         // 工作区过滤暂时隐藏 Agent，不抹掉返回原工作区时要恢复的页面。
-        navigate({ kind: "home", section: collection }, false);
+        navigate({ kind: "home" }, false);
       } else if (view.kind === "files" || view.kind === "git") {
         navigate({ kind: view.kind, agentName: fallback });
       } else if (view.kind === "stats") {
@@ -439,11 +434,11 @@ export default function App() {
     else if (target.action === "files" || target.action === "git" || target.action === "stats" || target.action === "terminal" || target.action === "automations") openSection(target.action);
     else navigate({ kind: target.action });
   };
-  const visibleAgents = agentsInSection(filteredAgents, collection);
-  const visibleArchivedAgents = agentsInSection(filteredArchivedAgents, collection);
+  const visibleAgents = filteredAgents;
+  const visibleArchivedAgents = filteredArchivedAgents;
   useEffect(() => {
-    if (current && (view.kind === "agent" || view.kind === "chat" || view.kind === "workbench")) setNavSection(agentSection(current));
-  }, [current?.name, current?.subagent, view.kind]);
+    if (current && (view.kind === "agent" || view.kind === "chat" || view.kind === "workbench")) setNavSection("agents");
+  }, [current?.name, view.kind]);
 
   const openSection = (section: NavSection, options?: { keepSidebar?: boolean }) => {
     // 窄屏抽屉打开时，切换顶栏分区不收起抽屉：分区的列表就在抽屉里（技能、论坛、
@@ -455,8 +450,8 @@ export default function App() {
     const keepSidebar = options?.keepSidebar || tabSwitch
       || (mobile && sidebarOpen && section !== "terminal");
     const navOptions = { keepSidebar };
-    if (section === "agents" || section === "subagents") {
-      const target = navigationMemory.restore(section, filteredAgents);
+    if (section === "agents") {
+      const target = navigationMemory.restore(filteredAgents);
       const currentView = viewRef.current;
       if (target.kind === "chat" && target.sessionId !== null && !(currentView.kind === "chat"
         && currentView.agentName === target.agentName && currentView.sessionId === target.sessionId)) {
@@ -493,7 +488,7 @@ export default function App() {
     }
   }, [navigationMemory]);
   const workspaceDisplayName = activeWorkspace === "all" ? null : (workspaces.find(w => w.path === activeWorkspace)?.name || getWorkspaceBasename(activeWorkspace));
-  const baseTitle = view.kind === "home" ? t(collection === "subagents" ? "nav.subagents" : "nav.workspace") : view.kind === "settings" ? t("nav.settings") : view.kind === "create" ? t("nav.newAgent")
+  const baseTitle = view.kind === "home" ? t("nav.workspace") : view.kind === "settings" ? t("nav.settings") : view.kind === "create" ? t("nav.newAgent")
     : view.kind === "skills" ? t("nav.skills") : view.kind === "mcp" ? t("nav.mcp") : view.kind === "stats" ? t("nav.stats") : view.kind === "forum" ? t("app.forum") : view.kind === "automations" ? t("nav.automations") : current?.name ?? "Pipi";
   const title = workspaceDisplayName && view.kind === "home" ? `${baseTitle} · ${workspaceDisplayName}` : baseTitle;
   const sessionTitle = view.kind === "chat" ? (sessionsByAgent[view.agentName] ?? []).find(session => session.id === view.sessionId)?.title : undefined;
@@ -501,12 +496,12 @@ export default function App() {
     ? `${current?.name ?? "Agent"}${sessionTitle ? ` · ${sessionTitle}` : ""}`
     : title;
   // 工作区已降级为概览页的分组维度：只有主 Agent 总览按组渲染，subagents 与单 Agent 视图保持平铺。
-  const overviewGroups = view.kind === "home" && collection === "agents" ? workspaceGroups : null;
+  const overviewGroups = view.kind === "home" ? workspaceGroups : null;
   const openWorkspaceSection = (section: "files" | "git", path: string) => {
     setPreviewWorkspacePaths(previous => ({ ...previous, [section]: path }));
     openSection(section);
   };
-  const overviewProps = { section: collection, agents: visibleAgents, sessions: filteredSessionsByAgent, onAgent: selectAgent, onSession: openSession,
+  const overviewProps = { agents: visibleAgents, sessions: filteredSessionsByAgent, onAgent: selectAgent, onSession: openSession,
     sessionStatus, sessionUnread,
     onMarkRead: markSessionRead,
     onStopSession: (agentName: string, sessionId: string) => { void stopSession(agentName, sessionId); },
@@ -545,8 +540,7 @@ export default function App() {
     <div className="app-body">
       <AppNavigation navSection={navSection} settingsOpen={view.kind === "settings"} onToggleSettings={toggleSettings}
         activeWorkspace={activeWorkspace}
-        running={{ agents: agentsInSection(filteredAgents, "agents").some(agent => agentHasRunning(agent.name)),
-          subagents: agentsInSection(filteredAgents, "subagents").some(agent => agentHasRunning(agent.name)) }}
+        running={{ agents: filteredAgents.some(agent => agentHasRunning(agent.name)) }}
         onOpenSection={openSection} />
       <aside ref={sidebarRef} inert={mobile && !sidebarOpen} className="sidebar" id="primary-navigation" aria-label={view.kind === "settings" ? t("settings.title") : navSection === "stats" ? t("stats.title") : navSection === "files" || navSection === "git" ? t("app.sidebarFilesGit") : navSection === "terminal" ? t("nav.terminal") : navSection === "automations" ? t("nav.automations") : navSection === "mcp" ? t("nav.mcp") : t("app.sidebarAgents")}>
         {view.kind === "settings" ? settings && <SettingsSidebar settings={settings} section={settingsSection}
@@ -570,7 +564,7 @@ export default function App() {
             sessionsByAgent={filteredSessionsByAgent}
             onSelect={name => navigate({ kind: "stats", agentName: name })} />
           : <>
-            <AgentSidebar key={collection} section={collection} agents={visibleAgents} archivedAgents={visibleArchivedAgents} selected={selected} chatOpen={view.kind === "chat"}
+            <AgentSidebar agents={visibleAgents} archivedAgents={visibleArchivedAgents} selected={selected} chatOpen={view.kind === "chat"}
             viewSessionId={view.kind === "chat" ? view.sessionId : null}
             archivedOpen={archivedOpen}
             archivedSessionsByAgent={archivedSessionsByAgent}

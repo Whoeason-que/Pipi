@@ -133,7 +133,7 @@ export default function AddMcpServerModal({
                   choices={agents.map((candidate) => ({
                     value: candidate.name,
                     label: candidate.subagent
-                      ? `${candidate.name} (${t("nav.subagents")})`
+                      ? `${candidate.name} (${t("nav.subagent")})`
                       : candidate.name,
                   }))}
                   onChange={switchAgent}

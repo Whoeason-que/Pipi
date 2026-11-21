@@ -13,14 +13,12 @@ import {
   type SessionTreeEntry,
 } from "../chat/session-tree";
 import { compactAge } from "../chat/session-age";
-import type { AgentSection } from "./navigation";
 import {
   sessionStatusLabel,
   type SessionRunStatus,
 } from "./session-status";
 
 export interface AgentSidebarProps {
-  section: AgentSection;
   agents: AgentDefinition[];
   archivedAgents: AgentDefinition[];
   selected: string | null;
@@ -69,8 +67,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
       return next;
     });
   };
-  const subagents = props.section === "subagents";
-  const group = t(subagents ? "nav.subagents" : "nav.agents");
+  const group = t("nav.agents");
   const renderAgent = (agent: AgentDefinition) => {
     const activeSessions = props.sessionsFor(agent);
     const archivedSessions = props.archivedSessionsByAgent[agent.name] ?? [];
@@ -267,11 +264,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
         {props.agents.map(renderAgent)}
         {!props.agents.length && (
           <div className="caption sidebar-note">
-            {t(
-              subagents
-                ? "workspace.subagentsEmpty"
-                : "workspace.createFirst",
-            )}
+            {t("workspace.createFirst")}
           </div>
         )}
       </section>
