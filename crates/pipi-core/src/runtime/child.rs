@@ -81,7 +81,7 @@ impl AgentRunner for RuntimeAgentRunner {
 
 /// 把 child 运行能力注入后台任务管理器（依赖倒置：`background` 不依赖
 /// `runtime`，由这里实现它声明的端口）。
-pub(crate) struct RuntimeChildRunner;
+pub struct RuntimeChildRunner;
 
 #[async_trait::async_trait]
 impl crate::background::ChildAgentRunner for RuntimeChildRunner {
@@ -96,6 +96,23 @@ impl crate::background::ChildAgentRunner for RuntimeChildRunner {
         run_agent_once_with_sink(
             target_agent,
             prompt,
+            abort,
+            std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
+            progress,
+            session_sink,
+        )
+        .await
+    }
+
+    async fn run_ephemeral_child(
+        &self,
+        request: crate::tools::agent::EphemeralRunRequest,
+        abort: AbortSignal,
+        progress: Option<ChildProgressTx>,
+        session_sink: Option<BackgroundAgentSessionSink>,
+    ) -> Result<AgentRunResult, String> {
+        super::ephemeral::run_ephemeral_with_sink(
+            request,
             abort,
             std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
             progress,

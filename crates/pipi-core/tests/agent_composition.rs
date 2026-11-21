@@ -12,11 +12,20 @@ use std::sync::{Arc, Mutex};
 use pipi_core::events::RuntimeEvent;
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
-use pipi_core::tools::agent::{AgentRunStatus, ReadAgentTool};
+use pipi_core::background::BackgroundTaskManager;
+use pipi_core::runtime::RuntimeChildRunner;
+use pipi_core::tools::agent::{
+    AgentRunner, AgentRunResult, AgentRunStatus, ChildProgressTx, ReadAgentTool, RunAgentTool,
+};
+use pipi_core::tools::background::{
+    BackgroundTaskOwner, BackgroundTaskQuery, BackgroundTaskService,
+};
 use pipi_protocol::permissions::{PermissionsConfig, SandboxMode};
 use pipi_protocol::session::SessionRepo;
 use pipi_protocol::tools::{AgentTool, ToolContext};
-use pipi_protocol::{AbortSignal, Api, Message, Model, ToolResultContent};
+use pipi_protocol::{
+    AbortSignal, Api, BackgroundTaskStatus, Message, Model, ToolResultContent,
+};
 use serde_json::json;
 
 /// 该 Agent 当前打开的会话 id（测试里一般只有一条）。
@@ -773,6 +782,221 @@ async fn parent_run_agent_resumes_a_known_session_through_the_tool() {
         .map(|message| message.role())
         .collect();
     assert_eq!(roles, vec!["user", "assistant", "user", "assistant"]);
+
+    let _ = std::fs::remove_dir_all(home);
+}
+
+// ============ inline 后台：工具提交 → ephemeral runner → 终态与落库 ============
+//
+// 剧本只有一条响应：background:true 的 inline child 自己向 mock 发一轮请求
+// （父轮不经模型——直接调工具），因此请求序是确定的。
+
+struct UnusedAgentRunner;
+
+#[async_trait::async_trait]
+impl AgentRunner for UnusedAgentRunner {
+    async fn run_once(
+        &self,
+        _: &str,
+        _: &str,
+        _: AbortSignal,
+        _: Option<ChildProgressTx>,
+    ) -> Result<AgentRunResult, String> {
+        Err("foreground runner must not be used by the background path".into())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn inline_background_run_is_managed_and_persisted_in_callers_library() {
+    use pipi_protocol::session::{EntryKind, SessionRepo};
+
+    let _home_guard = pipi_test_support::HOME_LOCK
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = std::env::temp_dir().join(format!(
+        "pipi-inline-bg-{}-{}",
+        std::process::id(),
+        pipi_protocol::new_id()
+    ));
+    let workspace = home.join("workspace");
+    std::fs::create_dir_all(&workspace).unwrap();
+    pipi_test_support::set_env_var("HOME", &home);
+
+    let (addr, counter) =
+        spawn_scripted_mock(vec![http_response(&sse_text("bg child done"))]);
+    let base_url = format!("http://{addr}/v1");
+    let model = Model {
+        id: "inline-bg-model".into(),
+        name: "Inline Bg Model".into(),
+        api: Api::OpenAICompletions,
+        base_url: base_url.clone(),
+        max_tokens: 512,
+        context_window: 0,
+        reasoning_effort: None,
+    };
+    save_settings(&Settings {
+        notifications: Default::default(),
+        theme: Theme::Dark,
+        providers: vec![ProviderConfig {
+            id: "inline-bg-mock".into(),
+            name: "Inline Bg Mock".into(),
+            api: Api::OpenAICompletions,
+            api_mode: ApiMode::Auto,
+            base_url: base_url.clone(),
+            env_key: None,
+            api_key: Some("test-key".into()),
+        }],
+        default_provider_id: None,
+        compaction: Default::default(),
+        retry: Default::default(),
+    })
+    .unwrap();
+
+    pipi_venv::agents::create_agent(
+        "bg-parent",
+        "Inline background parent",
+        Some(workspace.to_str().unwrap()),
+        Some(PermissionsConfig {
+            tools: vec![
+                "read".into(),
+                "run_agent".into(),
+                "submit_background_task".into(),
+                "query_background_tasks".into(),
+                "manage_background_task".into(),
+            ],
+            sandbox: SandboxMode::WorkspaceWrite,
+        }),
+        Some("inline-bg-model"),
+        Some(model.clone()),
+    )
+    .unwrap();
+
+    let background = Arc::new(BackgroundTaskManager::new(
+        tokio::runtime::Handle::current(),
+        Arc::new(RuntimeChildRunner),
+    ));
+    let owner = BackgroundTaskOwner::new("bg-parent", "parent-session", 1);
+    let sink_seen: Arc<Mutex<Vec<(String, String, usize)>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink_for_cb = sink_seen.clone();
+    let tool = RunAgentTool::new_managed(
+        "bg-parent".into(),
+        owner.clone(),
+        Arc::new(UnusedAgentRunner),
+        background.clone(),
+        false,
+    )
+    .with_caller_model(model)
+    .with_session_sink(Arc::new(move |agent, session, run_id| {
+        sink_for_cb.lock().unwrap().push((agent, session, run_id));
+    }));
+
+    let context = ToolContext {
+        workspace: std::fs::canonicalize(&workspace).unwrap(),
+        memory_dir: None,
+        notebook_path: None,
+        read_roots: Vec::new(),
+        permissions: Arc::new(PermissionsConfig {
+            tools: vec![
+                "read".into(),
+                "run_agent".into(),
+                "submit_background_task".into(),
+                "query_background_tasks".into(),
+                "manage_background_task".into(),
+            ],
+            sandbox: SandboxMode::WorkspaceWrite,
+        }),
+        sandbox: SandboxMode::WorkspaceWrite,
+        sandbox_policy_override: None,
+        resolved_env: Arc::new(BTreeMap::new()),
+        abort: AbortSignal::new(),
+    };
+
+    let output = tool
+        .execute(
+            &context,
+            &json!({
+                "instructions": "You are a scout.",
+                "prompt": "go",
+                "background": true
+            }),
+            &|_| {},
+        )
+        .await
+        .unwrap();
+    let ack = match &output.content[0] {
+        ToolResultContent::Text { text } => text.clone(),
+        _ => panic!("expected text ack"),
+    };
+    assert!(
+        ack.contains("Agent one-off subagent submitted background task"),
+        "{ack}"
+    );
+    let job_id = ack
+        .split("background task ")
+        .nth(1)
+        .and_then(|rest| rest.split(',').next())
+        .map(str::trim)
+        .expect("ack 应带 job id")
+        .to_string();
+
+    let mut terminal = None;
+    for _ in 0..20 {
+        let current = background
+            .as_ref()
+            .query(
+                &owner,
+                BackgroundTaskQuery {
+                    job_id: Some(job_id.clone()),
+                    wait_ms: 100,
+                    include_completed: true,
+                    limit: 20,
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap()
+            .pop()
+            .unwrap();
+        if !current.task.status.is_active() {
+            terminal = Some(current);
+            break;
+        }
+    }
+    let terminal = terminal.expect("后台 inline 子运行应在测试窗口内完成");
+    assert_eq!(terminal.task.status, BackgroundTaskStatus::Completed);
+    assert_eq!(
+        terminal.task.result.as_deref(),
+        Some("bg child done"),
+        "终态应带回 child 的最终回复"
+    );
+    let child_session_id = terminal
+        .task
+        .child_session_id
+        .clone()
+        .expect("child session id");
+
+    // child session 落在调用者自己的库里，首条是 SubagentRun 标记
+    let definition = pipi_venv::agents::load_agent("bg-parent").unwrap();
+    let agent_dir = definition
+        .sessions_dir()
+        .expect("caller sessions dir")
+        .parent()
+        .expect("agent dir")
+        .to_path_buf();
+    let repo = pipi_session::GitSessionRepo::new(agent_dir.join("sessions.git"));
+    let entries = repo.entries(&child_session_id).unwrap();
+    assert!(matches!(
+        entries.first().map(|entry| &entry.kind),
+        Some(EntryKind::SubagentRun { .. })
+    ));
+
+    // session_sink 已通知宿主（Subagent 面板靠它即时出列）
+    let seen = sink_seen.lock().unwrap().clone();
+    assert!(
+        seen.iter().any(|(agent, session, _)| agent == "bg-parent" && *session == child_session_id),
+        "{seen:?}"
+    );
+    assert!(counter.load(Ordering::SeqCst) >= 1, "child 应向 mock 发起一轮请求");
 
     let _ = std::fs::remove_dir_all(home);
 }

@@ -166,7 +166,8 @@ mod tests {
     use pipi_protocol::permissions::PermissionsConfig;
 
     /// inline 子运行不落 Agent 定义：只在调用者的会话库里开一条带标记的
-    /// child session；模型解析失败也要把终态写进这条会话（可读、可续跑）。
+    /// child session；模型解析失败也要把终态写进这条会话（read_agent 可读；
+    /// 续跑被 runtime 层守卫拒绝——续跑会按完整定义装配工具）。
     #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
     async fn inline_run_marks_a_child_session_and_creates_no_agent() {
         let _guard = pipi_test_support::HOME_LOCK
@@ -227,6 +228,7 @@ mod tests {
         );
 
         let repo = crate::runtime::agent_repo(&caller).unwrap();
+        // child session 在子运行命名空间里按父会话归组，不进顶层列表
         let summaries = repo.list();
         let child = summaries
             .iter()
@@ -242,6 +244,61 @@ mod tests {
             Some(pipi_protocol::session::EntryKind::SubagentRun { parent_agent, parent_session })
                 if parent_agent == "caller" && parent_session == "1730000000000-parent"
         ));
+
+        pipi_test_support::set_env_var("HOME", previous_home);
+        let _ = std::fs::remove_dir_all(home);
+    }
+
+    /// read_agent 的缺省读法（不传 sessionId）取「最近活跃的顶层会话」：
+    /// inline child 也挂在同一个库里且 last_active 可能更新，不过滤会遮蔽
+    /// agent 自己的最新会话。显式 sessionId 读 child 保持合法。
+    #[test]
+    fn read_agent_output_prefers_top_level_over_child_sessions() {
+        let _home_guard = pipi_test_support::HOME_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let home = pipi_test_support::temp_dir("pipi-read-default");
+        let previous_home = std::env::var("HOME").unwrap_or_default();
+        pipi_test_support::set_env_var("HOME", &home);
+
+        let workspace = home.join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let caller = agents::create_agent(
+            "read-default",
+            "缺省读法回归",
+            Some(workspace.to_str().unwrap()),
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        let repo = crate::runtime::agent_repo(&caller).unwrap();
+
+        let mut top = repo.create().unwrap();
+        top.append_message(&Message::user_text("top level"))
+            .unwrap();
+        top.commit_point().unwrap();
+        let top_id = top.session_id().to_string();
+        drop(top);
+        // child 的 last_active 更新：不过滤时它会排在缺省读法的第一位
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let mut child = repo.create().unwrap();
+        child
+            .append_subagent_run("read-default", "1730000000000-parent")
+            .unwrap();
+        child.append_message(&Message::user_text("child task")).unwrap();
+        child.commit_point().unwrap();
+        let child_id = child.session_id().to_string();
+        drop(child);
+
+        let default_read = crate::tools::agent::read_agent_output("read-default", None).unwrap();
+        assert_eq!(
+            default_read.session_id, top_id,
+            "缺省读法应取最近活跃的顶层会话"
+        );
+        let explicit = crate::tools::agent::read_agent_output("read-default", Some(&child_id))
+            .unwrap();
+        assert_eq!(explicit.session_id, child_id, "显式读 child 保持合法");
 
         pipi_test_support::set_env_var("HOME", previous_home);
         let _ = std::fs::remove_dir_all(home);

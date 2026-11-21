@@ -5,7 +5,7 @@ use crate::tools::background::BackgroundAgentSessionSink;
 use pipi_protocol::tools::ToolOutput;
 use pipi_protocol::{AbortSignal, BackgroundTaskStatus, ToolResultContent};
 
-use super::ChildAgentRunner;
+use super::{ChildAgentRunner, ChildRun};
 use super::persist::{PersistedRecord, append_record, record_output};
 use super::state::JobCore;
 
@@ -54,19 +54,26 @@ fn tool_output_text(output: &ToolOutput) -> String {
 pub(super) async fn run_agent_job(
     entry: Arc<AgentJobEntry>,
     child_runner: Arc<dyn ChildAgentRunner>,
-    target_agent: String,
-    prompt: String,
+    run: ChildRun,
     abort: AbortSignal,
     session_sink: Option<BackgroundAgentSessionSink>,
 ) {
     let (progress_tx, mut progress_rx) = tokio::sync::mpsc::unbounded_channel::<ToolOutput>();
-    let child = child_runner.run_child(
-        &target_agent,
-        &prompt,
-        abort,
-        Some(progress_tx),
-        session_sink,
-    );
+    // async move 块持有参数所有权：两个分支的 future 类型不同，统一装箱。
+    let child: std::pin::Pin<
+        Box<dyn std::future::Future<Output = Result<AgentRunResult, String>> + Send>,
+    > = match run {
+        ChildRun::Named { target_agent, prompt } => Box::pin(async move {
+            child_runner
+                .run_child(&target_agent, &prompt, abort, Some(progress_tx), session_sink)
+                .await
+        }),
+        ChildRun::Ephemeral(request) => Box::pin(async move {
+            child_runner
+                .run_ephemeral_child(request, abort, Some(progress_tx), session_sink)
+                .await
+        }),
+    };
     tokio::pin!(child);
     let outcome = loop {
         tokio::select! {

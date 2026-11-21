@@ -221,6 +221,14 @@ impl RuntimeState {
             .map(|(_, session)| session)
             .or_else(|| reuse_key.as_ref().and_then(|key| sessions.get_mut(key)))
             .ok_or("Failed to create session")?;
+        // 一次性子运行的会话只读：续跑会按调用者完整定义装配工具（含组合
+        // 工具），破坏「子运行不递归委派」。open 不拦（右栏预览只读），只拦发轮。
+        if session.is_subagent_child {
+            return Err(
+                "One-off subagent sessions cannot be resumed; call run_agent with instructions for a new run"
+                    .into(),
+            );
+        }
         let question_event = if let Some(answer) = &question_answer {
             let event = pipi_protocol::interaction::QuestionEvent::Delivered {
                 question_id: answer.question_id.clone(),

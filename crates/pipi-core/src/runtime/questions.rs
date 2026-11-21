@@ -213,6 +213,7 @@ mod tests {
                 agent,
                 engine,
                 temporary: true,
+            is_subagent_child: false,
                 queue,
                 questions: vec![],
                 questions_revision: 0,

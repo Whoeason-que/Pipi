@@ -6,8 +6,8 @@ use async_trait::async_trait;
 use tokio::sync::{mpsc, oneshot};
 
 use crate::tools::background::{
-    BackgroundAgentTaskSpec, BackgroundTaskCommand, BackgroundTaskOwner, BackgroundTaskQuery,
-    BackgroundTaskService, BackgroundTaskSpec,
+    BackgroundAgentTaskSpec, BackgroundEphemeralTaskSpec, BackgroundTaskCommand,
+    BackgroundTaskOwner, BackgroundTaskQuery, BackgroundTaskService, BackgroundTaskSpec,
 };
 use pipi_protocol::{
     AbortSignal, BackgroundTaskInfo, BackgroundTaskKind, BackgroundTaskSnapshot,
@@ -16,6 +16,7 @@ use pipi_protocol::{
 use pipi_venv::agents;
 
 use super::agent::{AgentJobEntry, run_agent_job};
+use super::ChildRun;
 use super::persist::{PersistedRecord, append_record, validate_job_id};
 use super::shell::{JobEntry, run_job};
 use super::state::{JobCommand, JobCore, wait_for_state};
@@ -249,8 +250,114 @@ impl BackgroundTaskService for BackgroundTaskManager {
         self.inner.runtime.spawn(run_agent_job(
             entry,
             self.inner.child_runner.clone(),
-            target_agent.to_string(),
-            prompt.to_string(),
+            ChildRun::Named {
+                target_agent: target_agent.to_string(),
+                prompt: prompt.to_string(),
+            },
+            abort,
+            session_sink,
+        ));
+        Ok(info)
+    }
+
+    /// 提交托管的一次性子运行。与 named 的差异：不 load 目标 Agent、不查
+    /// target==owner（调用者就是 owner），workspace 仅作展示用途解析；
+    /// 真正的装配（沙箱 / env / 工具白名单）在 `run_ephemeral_with_sink`
+    /// 内部完成，与前台 inline 同一套口径。
+    async fn submit_ephemeral_agent(
+        &self,
+        spec: BackgroundEphemeralTaskSpec,
+    ) -> Result<BackgroundTaskInfo, String> {
+        let accepting = self.inner.accepting.read().await;
+        if !*accepting {
+            return Err(
+                "Application is shutting down; background tasks cannot be submitted".into(),
+            );
+        }
+        let prompt = spec.request.prompt.trim();
+        if prompt.is_empty() {
+            return Err("Background Agent task prompt cannot be empty".into());
+        }
+        if prompt.len() > 64 * 1024 {
+            return Err("Background Agent task prompt cannot exceed 65536 bytes".into());
+        }
+        if spec.request.instructions.trim().is_empty() {
+            return Err("Background Agent task instructions cannot be empty".into());
+        }
+
+        // cwd 只作任务元数据展示：真正的装配在 ephemeral runner 里。
+        let caller = agents::load_agent(&spec.request.caller_agent)?;
+        let cwd = caller
+            .resolve_workspace()
+            .ok_or_else(|| "Cannot resolve caller Agent working directory".to_string())?;
+        let cwd = std::fs::canonicalize(&cwd)
+            .map_err(|error| format!("Caller Agent working directory is not available: {error}"))?;
+        if !cwd.is_dir() {
+            return Err("Caller Agent working directory is not a directory".into());
+        }
+
+        let jobs_dir = Self::jobs_dir(&spec.owner.agent_name)?;
+        let job_id = format!("job-{}", pipi_protocol::new_id());
+        let metadata_path = jobs_dir.join(format!("{job_id}.jsonl"));
+        let started_at = now_millis();
+        let queued = BackgroundTaskInfo {
+            job_id: job_id.clone(),
+            kind: BackgroundTaskKind::Agent,
+            agent_name: spec.owner.agent_name.clone(),
+            session_id: spec.owner.session_id.clone(),
+            run_id: spec.owner.run_id,
+            command: "run_agent (one-off)".into(),
+            cwd: cwd.display().to_string(),
+            target_agent: None,
+            child_session_id: None,
+            status: BackgroundTaskStatus::Queued,
+            started_at,
+            completed_at: None,
+            exit_code: None,
+            output_cursor: 0,
+            output_truncated: false,
+            subscribe: spec.subscribe,
+            error: None,
+            result: None,
+        };
+        self.persist_start(&metadata_path, &queued).await?;
+
+        let abort = AbortSignal::new();
+        let info = BackgroundTaskInfo {
+            status: BackgroundTaskStatus::Running,
+            ..queued
+        };
+        let session_sink = spec.session_sink.clone();
+        let entry = Arc::new(AgentJobEntry {
+            core: JobCore::new(
+                BackgroundTaskKind::Agent,
+                spec.owner,
+                info.clone(),
+                metadata_path.clone(),
+                Some(self.inner.completion.clone()),
+            ),
+            abort: abort.clone(),
+        });
+        self.insert_job(JobHandle::Agent(entry.clone()))?;
+        append_record(
+            &metadata_path,
+            &PersistedRecord {
+                kind: "running".into(),
+                task: Some(info.clone()),
+                output: None,
+            },
+        )
+        .await
+        .map_err(|error| {
+            eprintln!("pipi: failed to persist background agent task running state: {error}");
+            error
+        })
+        .ok();
+
+        self.inner.runtime.spawn(run_agent_job(
+            entry,
+            self.inner.child_runner.clone(),
+            ChildRun::Ephemeral(spec.request),
             abort,
             session_sink,
         ));
@@ -405,6 +512,188 @@ mod tests {
     use super::*;
     use crate::tools::background::BackgroundAgentSessionSink;
     use std::sync::Mutex;
+
+    /// inline 后台全链路：submit_ephemeral_agent → ephemeral runner → 终态广播；
+    /// child session 落在调用者自己的会话库里（首条 SubagentRun 标记）。
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn submit_ephemeral_agent_runs_a_one_off_child_in_the_callers_library() {
+        use crate::tools::agent::{AgentRunResult, AgentRunStatus, ChildProgressTx, EphemeralRunRequest};
+        use pipi_protocol::session::SessionRepo;
+        use pipi_protocol::{Api, Message, Model};
+
+        struct InlineChildStub;
+
+        #[async_trait::async_trait]
+        impl crate::background::ChildAgentRunner for InlineChildStub {
+            async fn run_child(
+                &self,
+                _: &str,
+                _: &str,
+                _: AbortSignal,
+                _: Option<ChildProgressTx>,
+                _: Option<BackgroundAgentSessionSink>,
+            ) -> Result<AgentRunResult, String> {
+                Err("named runner must not be used by the ephemeral path".into())
+            }
+
+            async fn run_ephemeral_child(
+                &self,
+                request: EphemeralRunRequest,
+                _abort: AbortSignal,
+                _progress: Option<ChildProgressTx>,
+                session_sink: Option<BackgroundAgentSessionSink>,
+            ) -> Result<AgentRunResult, String> {
+                // 与 run_ephemeral_with_sink 同形：caller 库里建 child session + 标记
+                let definition = agents::load_agent(&request.caller_agent)?;
+                let agent_dir = definition
+                    .sessions_dir()
+                    .expect("caller sessions dir")
+                    .parent()
+                    .expect("agent dir")
+                    .to_path_buf();
+                let repo = pipi_session::GitSessionRepo::new(agent_dir.join("sessions.git"));
+                let mut log = repo.create().map_err(|e| e.to_string())?;
+                log.append_subagent_run(&request.caller_agent, &request.parent_session)
+                    .map_err(|e| e.to_string())?;
+                log.append_message(&Message::user_text("scan files"))
+                    .map_err(|e| e.to_string())?;
+                // 载体是缓冲写：不 commit_point 分支 ref 就不存在
+                log.commit_point().map_err(|e| e.to_string())?;
+                let session_id = log.session_id().to_string();
+                drop(log);
+                if let Some(sink) = session_sink {
+                    sink(request.caller_agent.clone(), session_id.clone(), 1);
+                }
+                Ok(AgentRunResult {
+                    agent_name: request.caller_agent,
+                    session_id,
+                    status: AgentRunStatus::Completed,
+                    response: "child done".into(),
+                })
+            }
+        }
+
+        let _home_guard = pipi_test_support::HOME_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let home = std::env::temp_dir().join(format!(
+            "pipi-ephemeral-bg-{}-{}",
+            std::process::id(),
+            pipi_protocol::new_id()
+        ));
+        let workspace = home.join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        pipi_test_support::set_env_var("HOME", &home);
+        let model = Model {
+            id: "inline-bg-model".into(),
+            name: "Inline Bg Model".into(),
+            api: Api::OpenAICompletions,
+            base_url: "http://127.0.0.1:1/v1".into(),
+            max_tokens: 512,
+            context_window: 8192,
+            reasoning_effort: None,
+        };
+        pipi_venv::agents::create_agent(
+            "ephemeral-bg",
+            "inline background test",
+            Some(workspace.to_str().unwrap()),
+            Some(pipi_protocol::permissions::PermissionsConfig {
+                tools: vec!["read".into()],
+                sandbox: pipi_protocol::permissions::SandboxMode::DangerFullAccess,
+            }),
+            Some("inline-bg-model"),
+            Some(model.clone()),
+        )
+        .unwrap();
+
+        let manager = BackgroundTaskManager::new(
+            tokio::runtime::Handle::current(),
+            Arc::new(InlineChildStub),
+        );
+        let owner = BackgroundTaskOwner::new("ephemeral-bg", "session-a", 1);
+        let sink_seen: Arc<std::sync::Mutex<Option<(String, String, usize)>>> =
+            Arc::new(std::sync::Mutex::new(None));
+        let sink_for_cb = sink_seen.clone();
+        let info = manager
+            .submit_ephemeral_agent(BackgroundEphemeralTaskSpec {
+                owner: owner.clone(),
+                request: EphemeralRunRequest {
+                    caller_agent: "ephemeral-bg".into(),
+                    parent_session: "session-a".into(),
+                    instructions: "You are a scout.".into(),
+                    prompt: "go".into(),
+                    tools: vec!["read".into()],
+                    model,
+                },
+                session_sink: Some(Arc::new(move |agent, session, run_id| {
+                    *sink_for_cb.lock().unwrap() = Some((agent, session, run_id));
+                })),
+                subscribe: true,
+            })
+            .await
+            .unwrap();
+
+        assert_eq!(info.command, "run_agent (one-off)");
+        assert_eq!(info.target_agent, None);
+
+        let mut terminal = None;
+        for _ in 0..20 {
+            let current = manager
+                .query(
+                    &owner,
+                    BackgroundTaskQuery {
+                        job_id: Some(info.job_id.clone()),
+                        wait_ms: 100,
+                        include_completed: true,
+                        limit: 20,
+                        ..Default::default()
+                    },
+                )
+                .await
+                .unwrap()
+                .pop()
+                .unwrap();
+            if !current.task.status.is_active() {
+                terminal = Some(current);
+                break;
+            }
+        }
+        let terminal = terminal.expect("后台 inline 子运行应在测试窗口内完成");
+        assert_eq!(terminal.task.status, BackgroundTaskStatus::Completed);
+        let child_session_id = terminal
+            .task
+            .child_session_id
+            .clone()
+            .expect("child session id");
+        assert_eq!(
+            terminal.task.result.as_deref(),
+            Some("child done"),
+            "终态应带回 child 的最终回复"
+        );
+
+        let (sink_agent, _, _) =
+            sink_seen.lock().unwrap().clone().expect("session_sink 应收到 child session");
+        assert_eq!(sink_agent, "ephemeral-bg");
+
+        // child session 落在调用者自己的库里，首条是 SubagentRun 标记
+        let definition = agents::load_agent("ephemeral-bg").unwrap();
+        let agent_dir = definition
+            .sessions_dir()
+            .expect("caller sessions dir")
+            .parent()
+            .expect("agent dir")
+            .to_path_buf();
+        let repo = pipi_session::GitSessionRepo::new(agent_dir.join("sessions.git"));
+        let entries = repo.entries(&child_session_id).unwrap();
+        assert!(matches!(
+            entries.first().map(|entry| &entry.kind),
+            Some(pipi_protocol::session::EntryKind::SubagentRun { .. })
+        ));
+
+        manager.shutdown().await.unwrap();
+        pipi_test_support::set_env_var("HOME", &home);
+        let _ = std::fs::remove_dir_all(&home);
+    }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn shutdown_waits_for_shell_and_child_agent_and_rejects_new_tasks() {

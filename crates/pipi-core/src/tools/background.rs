@@ -75,6 +75,18 @@ pub struct BackgroundAgentTaskSpec {
     pub subscribe: bool,
 }
 
+/// 一次性子运行（`run_agent` inline）的后台任务：所有权同 named 一样归
+/// 提交它的父会话，child session 落在调用者自己的会话库里（不是独立 Agent）。
+#[derive(Clone)]
+pub struct BackgroundEphemeralTaskSpec {
+    pub owner: BackgroundTaskOwner,
+    /// inline 请求全套（caller/parent_session/instructions/prompt/tools/model）。
+    pub request: crate::tools::agent::EphemeralRunRequest,
+    pub session_sink: Option<BackgroundAgentSessionSink>,
+    /// 完成时是否把结果写回会话并唤醒一轮（默认开启）。
+    pub subscribe: bool,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct BackgroundTaskQuery {
     pub job_id: Option<String>,
@@ -116,6 +128,15 @@ pub trait BackgroundTaskService: Send + Sync {
     async fn submit_agent(
         &self,
         _spec: BackgroundAgentTaskSpec,
+    ) -> Result<BackgroundTaskInfo, String> {
+        Err("Current host does not support background Agent tasks".into())
+    }
+
+    /// 提交托管的一次性子运行（inline + background:true）。默认实现让只有
+    /// shell 能力的宿主显式失败；与 `submit_agent` 共用 query/manage/active_count。
+    async fn submit_ephemeral_agent(
+        &self,
+        _spec: BackgroundEphemeralTaskSpec,
     ) -> Result<BackgroundTaskInfo, String> {
         Err("Current host does not support background Agent tasks".into())
     }

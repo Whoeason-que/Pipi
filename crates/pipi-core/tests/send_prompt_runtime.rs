@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use pipi_core::events::{EventEmitter, RuntimeEvent};
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
-use pipi_protocol::{Api, Model};
+use pipi_protocol::{Api, Message, Model};
 use pipi_venv::agents;
 
 #[test]
@@ -126,6 +126,82 @@ fn send_prompt_runs_without_an_ambient_reactor() {
         first_event_session,
         "返回值与第一个带身份的宿主事件必须指向同一条会话"
     );
+
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+/// 一次性子运行（首条 `SubagentRun` 标记）的会话只能被 read_agent 读取：
+/// send_prompt 必须拒绝续跑——续跑会按调用者完整定义装配工具（含组合工具），
+/// 破坏「子运行不递归委派」。只读访问（打开 / 列表）不受影响。
+#[test]
+fn send_prompt_rejects_one_off_subagent_sessions() {
+    use pipi_protocol::session::SessionRepo;
+
+    let _home_guard = pipi_test_support::HOME_LOCK
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = std::env::temp_dir().join(format!("pipi-send-guard-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(&home).expect("创建临时 HOME");
+    pipi_test_support::set_env_var("HOME", &home);
+
+    let workspace = home.join("workspace");
+    std::fs::create_dir_all(&workspace).unwrap();
+    agents::create_agent(
+        "guard-test",
+        "子会话守卫回归",
+        workspace.to_str(),
+        None,
+        None,
+        None,
+    )
+    .expect("播种测试 Agent");
+
+    // 手工造一条一次性子运行：首条 SubagentRun 标记 + 一条用户消息
+    let definition = agents::load_agent("guard-test").unwrap();
+    let agent_dir = definition
+        .sessions_dir()
+        .expect("sessions dir")
+        .parent()
+        .expect("agent dir")
+        .to_path_buf();
+    let repo = pipi_session::GitSessionRepo::new(agent_dir.join("sessions.git"));
+    let mut log = repo.create().expect("创建 child 会话");
+    log
+        .append_subagent_run("guard-test", "parent-session")
+        .expect("写入子运行标记");
+    log
+        .append_message(&Message::user_text("scan files"))
+        .expect("写入子任务消息");
+    // 载体是缓冲写：不 commit_point 分支 ref 就不存在
+    log.commit_point().expect("提交 child 会话");
+    let child_id = log.session_id().to_string();
+    drop(log);
+
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .expect("构建注入运行时");
+    let state = RuntimeState::new(runtime.handle().clone());
+    let sink: EventEmitter = Arc::new(|_| {});
+
+    let error = state
+        .send_prompt("guard-test", Some(&child_id), "continue", None, sink)
+        .expect_err("对一次性子会话发轮必须被拒绝");
+    assert!(
+        error.contains("One-off subagent sessions cannot be resumed"),
+        "{error}"
+    );
+
+    // 只读路径不受守卫影响：会话照常出现在列表里（parentSessionId 指向父会话）
+    let summaries = pipi_core::runtime::list_sessions("guard-test")
+        .expect("只读列表不受守卫影响");
+    let child = summaries
+        .iter()
+        .find(|session| session.id == child_id)
+        .expect("child 会话应仍在列表里");
+    assert_eq!(child.parent_session_id.as_deref(), Some("parent-session"));
 
     let _ = std::fs::remove_dir_all(&home);
 }

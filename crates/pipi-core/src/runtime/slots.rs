@@ -20,6 +20,7 @@ pub fn list_sessions(agent_name: &str) -> Result<Vec<SessionSummary>, String> {
     Ok(session_repo(&def)?.list())
 }
 
+
 impl RuntimeState {
     /// 从会话载体读回并载入一条会话（账本重建）。不插入 map —— 调用方
     /// 在全部前置步骤成功后再插入。
@@ -29,6 +30,11 @@ impl RuntimeState {
         session_id: &str,
     ) -> Result<HostSession, String> {
         let (log, entries) = repo.open_with_entries(session_id)?;
+        // 首条 SubagentRun 标记 = 一次性子运行的会话；发轮入口据此拒绝续跑。
+        let is_subagent_child = matches!(
+            entries.first().map(|entry| &entry.kind),
+            Some(pipi_protocol::session::EntryKind::SubagentRun { .. })
+        );
         let questions = pipi_protocol::interaction::restore_questions(&entries)?;
         let engine = AgentSession::restore(
             SessionStorage {
@@ -43,6 +49,7 @@ impl RuntimeState {
             def.clone(),
             engine,
             false,
+            is_subagent_child,
             super::questions::recovered_queue(&questions),
             questions,
         ))
@@ -84,7 +91,7 @@ impl RuntimeState {
             AbortSignal::new(),
         )?;
         Ok((
-            HostSession::new(def.clone(), engine, false, Default::default(), Vec::new()),
+            HostSession::new(def.clone(), engine, false, false, Default::default(), Vec::new()),
             id,
         ))
     }
@@ -99,7 +106,7 @@ impl RuntimeState {
         )
         .expect("空的临时账本初始化不执行落盘");
         (
-            HostSession::new(def.clone(), engine, true, Default::default(), Vec::new()),
+            HostSession::new(def.clone(), engine, true, false, Default::default(), Vec::new()),
             id,
         )
     }
@@ -263,7 +270,7 @@ impl RuntimeState {
             def.provider.clone(),
             AbortSignal::new(),
         )?;
-        let session = HostSession::new(def, engine, false, Default::default(), questions);
+        let session = HostSession::new(def, engine, false, false, Default::default(), questions);
         let info = self.session_info_of(&session)?;
         sessions.insert(SessionKey::new(agent_name, &new_session_id), session);
         Ok(info)

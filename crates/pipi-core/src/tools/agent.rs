@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::tools::background::{
-    BackgroundAgentSessionSink, BackgroundAgentTaskSpec, BackgroundTaskOwner, BackgroundTaskService,
+    BackgroundAgentSessionSink, BackgroundAgentTaskSpec, BackgroundEphemeralTaskSpec,
+    BackgroundTaskOwner, BackgroundTaskService,
 };
 use pipi_protocol::permissions::{BACKGROUND_TASK_TOOLS, DEFAULT_TOOLS};
 use pipi_protocol::session::{SessionRepo, active_path, rebuild_messages, validate_session_id};
@@ -180,9 +181,6 @@ impl RunAgentTool {
                     .into(),
             );
         }
-        if args.get("background").and_then(Value::as_bool) == Some(true) {
-            return Err("One-off subagent runs are foreground-only; omit background".into());
-        }
         if self.caller_session.is_empty() {
             return Err(
                 "Current host cannot run a one-off subagent (missing caller session)".into(),
@@ -227,10 +225,6 @@ impl RunAgentTool {
             return Err("One-off subagent requires at least one ordinary tool".into());
         }
 
-        on_update(ToolOutput::text("Running one-off subagent…"));
-        let (progress_tx, progress_rx) = tokio::sync::mpsc::unbounded_channel();
-        let runner = self.runner.clone();
-        let abort = ctx.abort.clone();
         let request = EphemeralRunRequest {
             caller_agent: self.caller_agent.clone(),
             parent_session: self.caller_session.clone(),
@@ -239,6 +233,45 @@ impl RunAgentTool {
             tools: selected_tools,
             model,
         };
+        // 后台只在显式 background:true 时启用（省略 = 前台等待，与 named 的
+        // default_background 不同：一次性委派通常要同步拿结果继续推理）。
+        if args.get("background").and_then(Value::as_bool) == Some(true) {
+            if !ctx.permissions.tool_enabled(BACKGROUND_TASK_TOOLS[1])
+                || !ctx.permissions.tool_enabled(BACKGROUND_TASK_TOOLS[2])
+            {
+                return Err(
+                    "Background run_agent requires both query_background_tasks and manage_background_task enabled to observe or terminate the child".into(),
+                );
+            }
+            let owner = self
+                .background_owner
+                .clone()
+                .ok_or("Current host does not configure background Agent service")?;
+            let service = self
+                .background_service
+                .clone()
+                .ok_or("Current host does not configure background Agent service")?;
+            let info = service
+                .submit_ephemeral_agent(BackgroundEphemeralTaskSpec {
+                    owner,
+                    request,
+                    session_sink: self.session_sink.clone(),
+                    subscribe: args
+                        .get("subscribe")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true),
+                })
+                .await?;
+            on_update(ToolOutput::text(format!(
+                "One-off subagent submitted as managed background task {}.",
+                info.job_id
+            )));
+            return background_agent_to_tool_output(&info);
+        }
+        on_update(ToolOutput::text("Running one-off subagent…"));
+        let (progress_tx, progress_rx) = tokio::sync::mpsc::unbounded_channel();
+        let runner = self.runner.clone();
+        let abort = ctx.abort.clone();
         let result = forward_child_run(
             runner.run_ephemeral(request, abort, Some(progress_tx)),
             progress_rx,
@@ -256,7 +289,7 @@ impl AgentTool for RunAgentTool {
     }
 
     fn description(&self) -> String {
-        let inline = "Pass instructions instead of name to run a one-off subagent in a child session of the current Agent: no persistent Agent is created, and it inherits the current workspace, sandbox, and ordinary tools (foreground only). Prefer this for one-off delegation; pass name only to run an Agent the user created (persistent roles live in the sidebar, authored by the user, not by the model).";
+        let inline = "Pass instructions instead of name to run a one-off subagent in a child session of the current Agent: no persistent Agent is created, and it inherits the current workspace, sandbox, and ordinary tools. Prefer this for one-off delegation; pass name only to run an Agent the user created (persistent roles live in the sidebar, authored by the user, not by the model). One-off runs stay in the foreground unless you pass background:true explicitly.";
         if self.default_background {
             format!(
                 "Submit an existing Pipi Agent as a managed background task in a fresh independent session, or resume a specific session in the foreground by passing sessionId. Return immediately with a job ID for background runs. By default the session is woken with the result: end your turn instead of polling. Use query_background_tasks for intermediate progress and manage_background_task to terminate it. Pass background:false only when the final output is needed before continuing. {inline}"
@@ -278,7 +311,7 @@ impl AgentTool for RunAgentTool {
                 },
                 "instructions": {
                     "type": "string",
-                    "description": "One-off subagent only: self-contained operating instructions. The run happens in a child session of the current Agent and leaves no Agent definition behind. Foreground only; cannot be combined with name or sessionId."
+                    "description": "One-off subagent only: self-contained operating instructions. The run happens in a child session of the current Agent and leaves no Agent definition behind. Cannot be combined with name or sessionId."
                 },
                 "prompt": {
                     "type": "string",
@@ -295,7 +328,7 @@ impl AgentTool for RunAgentTool {
                 },
                 "background": {
                     "type": "boolean",
-                    "description": "Submit and return immediately as a managed task. Defaults to the host's configured mode; false waits for the final output. Forced to foreground when sessionId is provided, and never available for a one-off subagent."
+                    "description": "Submit and return immediately as a managed task. Defaults to the host's configured mode; false waits for the final output. Forced to foreground when sessionId is provided; for one-off subagents only an explicit true submits to the background."
                 },
                 "subscribe": {
                     "type": "boolean",
@@ -334,7 +367,7 @@ impl AgentTool for RunAgentTool {
         let name = match (name, instructions) {
             (Some(_), Some(_)) => {
                 return Err(
-                    "Pass either name (existing Agent) or instructions (one-off subagent), not both"
+                    "Pass either name (existing Agent) or instructions (one-off subagent), not both. Named runs follow the target Agent's own role instructions; put this run's requirements in the prompt, or pass instructions for one-off delegation."
                         .into(),
                 );
             }
@@ -466,7 +499,7 @@ where
 fn background_agent_to_tool_output(info: &BackgroundTaskInfo) -> Result<ToolOutput, String> {
     let mut text = format!(
         "Agent {} submitted background task {}, status is {:?}. {}",
-        info.target_agent.as_deref().unwrap_or("(unknown)"),
+        info.target_agent.as_deref().unwrap_or("one-off subagent"),
         info.job_id,
         info.status,
         if info.subscribe {
@@ -494,7 +527,7 @@ impl AgentTool for ReadAgentTool {
     }
 
     fn description(&self) -> String {
-        "Read an Agent's latest persisted output. Pass sessionId to read a specific session; omit it to read the most recently active session."
+        "Read an Agent's latest persisted output. Pass sessionId to read a specific session; omit it to read the most recently active top-level session. One-off subagent runs (run_agent with instructions) leave their session in the calling Agent's own library: pass name=<your own name> plus the child session ID returned by run_agent to re-read that run's output."
             .into()
     }
 
@@ -504,11 +537,11 @@ impl AgentTool for ReadAgentTool {
             "properties": {
                 "name": {
                     "type": "string",
-                    "description": "Name of an existing Agent"
+                    "description": "Name of an existing Agent. For a one-off subagent run, pass your own name together with the child sessionId."
                 },
                 "sessionId": {
                     "type": "string",
-                    "description": "Optional session ID returned by run_agent"
+                    "description": "Optional session ID returned by run_agent (works for both persistent-Agent sessions and one-off subagent runs)"
                 }
             },
             "required": ["name"],
@@ -617,12 +650,15 @@ pub fn read_agent_output(
             validate_session_id(id)?;
             id.to_string()
         }
+        // 缺省读「最近活跃的顶层会话」。子运行在 subagent/ 命名空间里结构性地
+        // 不在此列；过滤兜住的是迁移前的历史 child（仍挂在 session/ 前缀下）。
+        // 显式 sessionId 读 child 仍是合法用法。
         None => repo
             .list()
             .into_iter()
-            .next()
+            .find(|summary| summary.parent_session_id.is_none())
             .map(|summary| summary.id)
-            .ok_or_else(|| format!("Agent \"{agent_name}\" has no sessions yet"))?,
+            .ok_or_else(|| format!("Agent \"{agent_name}\" has no top-level sessions yet"))?,
     };
     if !repo.exists(&session_id)? {
         return Err(format!(
@@ -1091,8 +1127,9 @@ mod tests {
                 "not both",
             ),
             (
+                // 双钥匙未开：inline 后台与 named 一样被权限门拒绝
                 json!({"instructions": "scout", "prompt": "go", "background": true}),
-                "foreground-only",
+                "Background run_agent requires both",
             ),
             (
                 json!({"instructions": "scout", "prompt": "go", "sessionId": "1730000000000-deadbeef"}),
@@ -1107,5 +1144,135 @@ mod tests {
             assert!(error.contains(expected), "{args}: {error}");
         }
         assert!(runner.seen.lock().unwrap().is_none());
+    }
+
+    /// 捕获 `submit_ephemeral_agent` 收到的 spec；其余方法不可达。
+    struct RecordingEphemeralService {
+        captured: Mutex<Option<BackgroundEphemeralTaskSpec>>,
+    }
+
+    impl RecordingEphemeralService {
+        fn new() -> Self {
+            Self {
+                captured: Mutex::new(None),
+            }
+        }
+    }
+
+    #[async_trait]
+    impl BackgroundTaskService for RecordingEphemeralService {
+        async fn submit(
+            &self,
+            _: crate::tools::background::BackgroundTaskSpec,
+        ) -> Result<pipi_protocol::BackgroundTaskInfo, String> {
+            Err("named background must not be used by the inline path".into())
+        }
+
+        async fn submit_ephemeral_agent(
+            &self,
+            spec: BackgroundEphemeralTaskSpec,
+        ) -> Result<pipi_protocol::BackgroundTaskInfo, String> {
+            *self.captured.lock().unwrap() = Some(spec);
+            Ok(pipi_protocol::BackgroundTaskInfo {
+                job_id: "job-test-1".into(),
+                kind: pipi_protocol::BackgroundTaskKind::Agent,
+                agent_name: "parent".into(),
+                session_id: "parent-session".into(),
+                run_id: 1,
+                command: "run_agent (one-off)".into(),
+                cwd: String::new(),
+                target_agent: None,
+                child_session_id: None,
+                status: pipi_protocol::BackgroundTaskStatus::Queued,
+                started_at: 0,
+                completed_at: None,
+                exit_code: None,
+                output_cursor: 0,
+                output_truncated: false,
+                subscribe: true,
+                error: None,
+                result: None,
+            })
+        }
+
+        async fn query(
+            &self,
+            _: &BackgroundTaskOwner,
+            _: crate::tools::background::BackgroundTaskQuery,
+        ) -> Result<Vec<pipi_protocol::BackgroundTaskSnapshot>, String> {
+            Ok(Vec::new())
+        }
+
+        async fn manage(
+            &self,
+            _: &BackgroundTaskOwner,
+            _: &str,
+            _: crate::tools::background::BackgroundTaskCommand,
+        ) -> Result<pipi_protocol::BackgroundTaskSnapshot, String> {
+            Err("not used".into())
+        }
+
+        fn active_count(&self, _: &BackgroundTaskOwner) -> usize {
+            0
+        }
+    }
+
+    #[tokio::test]
+    async fn run_tool_inline_mode_submits_background_when_explicitly_requested() {
+        let context = inline_context(&[
+            "read",
+            "run_agent",
+            "query_background_tasks",
+            "manage_background_task",
+        ]);
+        let runner = Arc::new(EphemeralRunner {
+            seen: Mutex::new(None),
+        });
+        let service = Arc::new(RecordingEphemeralService::new());
+        let tool = RunAgentTool::new_managed(
+            "parent".into(),
+            BackgroundTaskOwner::new("parent", "parent-session", 1),
+            runner.clone(),
+            service.clone(),
+            false,
+        )
+        .with_caller_model(inline_model());
+
+        let output = tool
+            .execute(
+                &context,
+                &json!({
+                    "instructions": "You are a scout.",
+                    "prompt": "find the entry point",
+                    "tools": ["read"],
+                    "background": true
+                }),
+                &|_| {},
+            )
+            .await
+            .unwrap();
+
+        let text = match &output.content[0] {
+            ToolResultContent::Text { text } => text,
+            _ => panic!("expected text output"),
+        };
+        assert!(
+            text.contains("Agent one-off subagent submitted background task job-test-1"),
+            "{text}"
+        );
+        // 前台 runner 不参与后台提交
+        assert!(runner.seen.lock().unwrap().is_none());
+
+        let spec = service.captured.lock().unwrap().clone().expect("spec captured");
+        assert_eq!(spec.owner.agent_name, "parent");
+        assert_eq!(spec.owner.session_id, "parent-session");
+        assert_eq!(spec.request.caller_agent, "parent");
+        assert_eq!(spec.request.parent_session, "parent-session");
+        assert_eq!(spec.request.instructions, "You are a scout.");
+        assert_eq!(spec.request.tools, vec!["read"]);
+        assert_eq!(spec.request.model.id, "caller-model");
+        assert!(spec.subscribe);
+        // target_agent 为 None：inline child 落在调用者自己的库里
+        assert!(spec.request.caller_agent == spec.owner.agent_name);
     }
 }

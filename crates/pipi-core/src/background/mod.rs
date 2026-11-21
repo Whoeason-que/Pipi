@@ -62,6 +62,14 @@ pub(super) const READER_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// 运行 child Agent 的能力。由 runtime 注入（`runtime/execution.rs`），
 /// background 只编排任务状态与输出，不反向依赖 runtime。
+/// 后台 child 运行的两种形态：named 跑持久 Agent / inline 一次性子运行
+/// （child session 落在调用者自己的会话库里）。
+#[derive(Debug)]
+pub(super) enum ChildRun {
+    Named { target_agent: String, prompt: String },
+    Ephemeral(crate::tools::agent::EphemeralRunRequest),
+}
+
 #[async_trait]
 pub trait ChildAgentRunner: Send + Sync {
     async fn run_child(
@@ -72,6 +80,17 @@ pub trait ChildAgentRunner: Send + Sync {
         progress: Option<ChildProgressTx>,
         session_sink: Option<BackgroundAgentSessionSink>,
     ) -> Result<AgentRunResult, String>;
+
+    /// 跑一次 inline 一次性子运行；宿主未实现时显式失败而不是静默换路径。
+    async fn run_ephemeral_child(
+        &self,
+        _request: crate::tools::agent::EphemeralRunRequest,
+        _abort: AbortSignal,
+        _progress: Option<ChildProgressTx>,
+        _session_sink: Option<BackgroundAgentSessionSink>,
+    ) -> Result<AgentRunResult, String> {
+        Err("This host does not support one-off subagent runs".into())
+    }
 }
 
 #[derive(Clone)]

@@ -34,6 +34,9 @@ struct HostSession {
     agent: AgentDefinition,
     engine: AgentSession,
     temporary: bool,
+    /// 首条 entry 是 `SubagentRun` 标记 = 一次性子运行的会话。载入时缓存，
+    /// 发轮入口据此拒绝续跑（防递归委派；marker 不可变，无需更新）。
+    is_subagent_child: bool,
     queue: queue::PromptQueue,
     questions: Vec<pipi_protocol::interaction::QuestionRecord>,
     questions_revision: u64,
@@ -46,6 +49,7 @@ impl HostSession {
         agent: AgentDefinition,
         engine: AgentSession,
         temporary: bool,
+        is_subagent_child: bool,
         queue: queue::PromptQueue,
         questions: Vec<pipi_protocol::interaction::QuestionRecord>,
     ) -> Self {
@@ -53,6 +57,7 @@ impl HostSession {
             agent,
             engine,
             temporary,
+            is_subagent_child,
             queue,
             questions,
             questions_revision: 0,
@@ -197,7 +202,7 @@ mod shutdown;
 mod slots;
 mod store;
 use child::RuntimeAgentRunner;
-pub(crate) use child::RuntimeChildRunner;
+pub use child::RuntimeChildRunner;
 pub use child::run_agent_once;
 use events::{make_rekey, make_session_change_sink, make_session_hooks};
 use model::{ResolvedModel, append_declared_env, resolve_model, run_stream_options};
