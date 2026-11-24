@@ -799,6 +799,9 @@ Agent 运行时环境的声明式契约，实现在 [`crates/pipi-venv/src/av`](
 - **env 与权限分离**：env 只影响子进程看到什么，不影响它能做什么
   （能做什么由 OS 沙箱的能力集合决定）。
 
+命名提醒：`agent.toml` 这个文件名在生态里被多个互不兼容的清单格式占用；
+这里的契约是 **av 私有标准**，与其它同名文件不互通。
+
 ```toml
 schema = 1                            # 契约版本
 
@@ -864,6 +867,13 @@ exclude = ["experimental-*"]          # 黑名单（优先于 only）
   新修订；`av skill remove <名称> [--purge]` 移除声明（`--purge` 才动 store）。
 - **供应链约束**：拒绝符号链接与路径逃逸，单技能限额（≤500 文件 /
   ≤5 MiB）；`sync` 先打印将安装的来源清单，非交互环境需要 `--yes`。
+- **生态互通**：SKILL.md frontmatter 实现的是 agentskills.io 规范的
+  **平铺子集** —— 顶层 `name` / `description`（命名规则一致）外加
+  Claude Code 的 `disable-model-invocation` 扩展字段；嵌套 `metadata:`、
+  列表等块级字段原样略过，不引入完整 YAML。其它工具按 `.agents/skills` /
+  `.claude/skills` 约定装下的技能（如 `npx skills add`）可直接
+  `av skill install <目录>` 收编进 store；git 来源内的技能发现也覆盖
+  这两个约定目录。
 
 与 pi / codex 的既有约定对齐：项目层文件与 AGENTS.md 同属"随仓库走的
 指令"，但**项目层文件不得声明身份与权限段**（`[model]`、`[permissions]`、

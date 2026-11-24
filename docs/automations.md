@@ -92,6 +92,7 @@
 | `steps[].command` | 仅 `shell`；1..16 KiB |
 | `steps[].timeoutSeconds` | 1..86400，缺省 600 |
 | `steps[].continueOnError` | 缺省 `false`；`true` 时失败后继续下一步 |
+| `steps[].maxSubagents` | 仅 `agent`，可选 `0..20`；硬限制本步 `run_agent` 调用次数，`0` 表示禁派子 Agent |
 | `notifyOn` | `never` / `failure` / `always`，缺省 `failure` |
 
 限制：最多 20 步；定义文件最多 64 KiB；单步输出最多 32 KiB 落进运行记录；
@@ -164,9 +165,14 @@ Agent 步骤：
 - 没有 `create_agent`、后台任务、浏览器：避免无人值守时产生不可观察的副作用。
 - 保留 `run_agent`（一次性子 Agent）与 `read_agent`，因为「主 Agent 每轮派一个
   实施 Agent」是自动化的核心用法；子 Agent 在前台运行，受同一个 run 的
-  AbortSignal 约束。自动化派生的子 Agent 单次上限 1 小时（交互 `run_agent`
-  仍是 10 分钟），工具面同样只拿基础工具。
-- 保留基础工具、记忆、笔记本、论坛、MCP 与技能。MCP 的启用仍然等价于授权。
+  AbortSignal 约束，且受可选 `steps[].maxSubagents` 硬上限守卫。自动化派生的子 Agent
+  单次上限 1 小时（交互 `run_agent` 仍是 10 分钟），继承基础工具与已启用的 MCP
+  服务器（仍不继承组合与后台托管工具，避免递归委派）。
+- 保留基础工具、记忆、笔记本、论坛、MCP 与技能。MCP 的启用仍然等价于授权；
+  Agent 步骤启动前会先预热已启用的 MCP 服务器（等待冷启动握手完成），避免无人
+  值守第一轮缺失 MCP 工具。
+- 会话创建后立即把 `sessionId` 写入运行记录，运行期间通过节流写回 `steps[].progress`
+  里程碑，前端右栏可在运行中或结束后直接跳转到对应会话。
 - 不发送通用的「回复完成」通知；自动化只用 `notifyOn` 决定终态通知，避免双重提醒。
 - 系统提示追加一段无人值守说明：不要等待用户、不要发起交互式确认、把假设与
   未完成项写清楚；Shell 步骤输出被标记为不可信数据（模板展开不做转义，命令由
@@ -270,16 +276,29 @@ P2（已实施）：
 - 测试：`pipi-automation` 44 个；`pipi-core` 的自动化 Shell 链与停止回归；
   前端契约测试 191 个。
 
-已知边界（P2 范围外）：
+设计闭环补齐（2026-11-23）：
 
-- Agent 步骤复用现有会话运行链路，尚未在自动化回归里用真实模型跑端到端；
-  目前回归覆盖 Shell 步骤与停止路径。
-- 自动化通知点击只唤起 Pipi，不深链到具体自动化；普通会话通知仍按 sessionId 深链。
-- 归档 / 删除 Agent 会先 abort 它在跑的自动化，但不会等待终态落盘；目录移动后该次运行记录可能丢失。
+- 调度与恢复：修复 `daily` / `weekly` 在存在陈旧历史记录时的 `nextRunAtMs` 锚点；
+  调度器启动时自动回收崩溃/强杀遗留的 `running` 记录（标为 `failed`，进行中步骤标
+  `cancelled`、未开始步骤标 `skipped`）；删除自动化与归档/删除 Agent 时短暂等待
+  中止落盘；桌面壳在存在已启用定时自动化时关闭窗口自动收进托盘保活。
+- MCP 与多 Agent 协同：Agent 步骤启动前预热已启用 MCP 服务器（冷启动不再漏工具）；
+  子 Agent（含一次性 inline 子运行）继承已启用 MCP 服务器并复用宿主串行调用锁；
+  新增可选 `steps[].maxSubagents`（0..20）运行时硬上限；修复 `continueOnError` 失败
+  步空输出时下游模板变量报错。
+- 可观测与前端闭环：会话创建后立即落盘 `sessionId` 并节流上报 `steps[].progress`；
+  Run 详情支持运行中与结束后一键「打开会话」；桌面与 Web Push 自动化通知点击深链
+  直达对应自动化与运行记录；新建弹窗支持选 Agent、自定义 ID 与初始模板；画布与右栏
+  补齐显式保存按钮（含 Cmd/Ctrl+S）、自动化设置入口、复制/放弃改动、双类型添加节点、
+  可编辑步骤 ID 与可点击模板变量芯片。
+- 端到端回归：新增 Shell → Agent → Agent（共享会话 + `continueOnError` 空输出）、
+  `maxSubagents` 硬上限、启动遗留运行回收与通知深链回归测试。
+
+已知边界（P3 范围）：
+
 - `automation_list` 每 2 秒汇总所有活跃 Agent；Agent 很多时仍是 N 次目录读取，
   且列表携带完整定义（大 prompt 的轮询成本待优化）。
 - 调度器的 `last_checked` 只在内存，重启后 `daily` / `weekly` 从下一未来时刻开始。
-- 宿主在运行中被杀时，遗留的运行记录仍是 `running`；重启后不会自动改成终态。
 - 自动化创建的会话会出现在普通会话列表里（每轮一条），目前没有专门的过滤/分组。
 
 P3（以后）：
