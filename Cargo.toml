@@ -73,7 +73,9 @@ portable-pty = "0.9"
 # 所以这里显式写 default-features = false，provider 再覆盖回 true。
 reqwest = { version = "0.13", default-features = false }
 rustix = { version = "1", features = ["fs"] }
-rig = "0.43.0"
+# 只用到 rig-core 的 wire/协议类型与 rig-reqwest 传输；rig 默认特性会额外拉入
+# 没用到的 rig-agent（完整 agent 运行时）与 rig-derive（proc-macro），裁掉。
+rig = { version = "0.43.0", default-features = false, features = ["reqwest", "rustls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 seccompiler = "0.5.0"
