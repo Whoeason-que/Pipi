@@ -9,7 +9,7 @@
 //! - [`import_legacy_sessions`] / [`load_session`]：旧 `sessions/*.jsonl` 的显式
 //!   导入与逐行读取（逃生通道，供未迁移的机器使用）。
 
-use pipi_protocol::session::{EntryKind, SessionEntry, active_path, kept_start};
+use pipi_protocol::session::{EntryKind, SessionEntry, active_path, advance_message_ids};
 use pipi_protocol::text::truncate_chars;
 use pipi_protocol::{Message, new_id};
 
@@ -63,7 +63,7 @@ struct LedgerState {
     /// 环境记账每会话至多一条；打开旧会话时从已有条目恢复。
     env_recorded: bool,
     /// 与内存消息序列一一对应的条目 id
-    /// （规则见 [`pipi_protocol::session::kept_start`]）。
+    /// （规则见 [`pipi_protocol::session::advance_message_ids`]）。
     message_ids: Vec<String>,
 }
 
@@ -90,7 +90,7 @@ impl LedgerState {
         // 保证「内存第 i 条消息」的条目 id 可查。只算 id，不重建消息。
         let mut message_ids = Vec::new();
         for entry in active_path(entries) {
-            track_message_ids(&mut message_ids, entry);
+            advance_message_ids(&mut message_ids, entry);
         }
         Self {
             tip_id,
@@ -115,36 +115,7 @@ impl LedgerState {
     fn advance(&mut self, entry: &SessionEntry) {
         self.tip_id = Some(entry.id.clone());
         self.seq = entry.seq + 1;
-        track_message_ids(&mut self.message_ids, entry);
-    }
-}
-
-/// 压缩条目对 id 序列的作用：摘要消息占用条目自身的 id 槽位，其后跟上
-/// 保留区间的 id（规则与 `pipi_protocol::session::replay` 必须一致）。
-fn track_message_ids(ids: &mut Vec<String>, entry: &SessionEntry) {
-    match &entry.kind {
-        EntryKind::Message { .. } | EntryKind::BackgroundResult { .. } => {
-            ids.push(entry.id.clone())
-        }
-        EntryKind::Question {
-            event:
-                pipi_protocol::interaction::QuestionEvent::Delivered {
-                    answer: Some(_), ..
-                },
-        } => ids.push(entry.id.clone()),
-        EntryKind::Compaction {
-            keep_from_entry, ..
-        } => {
-            let kept = ids.split_off(kept_start(ids, keep_from_entry));
-            ids.clear();
-            ids.push(entry.id.clone());
-            ids.extend(kept);
-        }
-        // 上下文编辑只有整条删除会改变 id 序列；清理内容/剥 thinking 不改变条目身份。
-        EntryKind::ContextEdit { removed, .. } => {
-            ids.retain(|id| !removed.contains(id));
-        }
-        _ => {}
+        advance_message_ids(&mut self.message_ids, entry);
     }
 }
 
