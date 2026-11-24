@@ -1324,6 +1324,7 @@ pub struct ArchiveAgentArgs {
 
 pub fn archive_agent(runtime: &RuntimeState, args: ArchiveAgentArgs) -> Result<(), String> {
     runtime.abort_automations_for_agent(&args.name);
+    runtime.wait_automation_idle_blocking(&args.name, None, std::time::Duration::from_secs(2));
     runtime.archive_agent(&args.name)?;
     // 归档后这个 Agent 不该再持有长驻的 MCP 子进程。
     runtime.shutdown_agent_mcp(&args.name);
@@ -1352,6 +1353,7 @@ pub fn delete_agent(runtime: &RuntimeState, args: DeleteAgentArgs) -> Result<(),
         agents::delete_archived_agent(&args.name)
     } else {
         runtime.abort_automations_for_agent(&args.name);
+        runtime.wait_automation_idle_blocking(&args.name, None, std::time::Duration::from_secs(2));
         runtime.delete_agent(&args.name)?;
         runtime.shutdown_agent_mcp(&args.name);
         Ok(())
@@ -1747,8 +1749,13 @@ pub struct AutomationDeleteArgs {
 }
 
 pub fn automation_delete(runtime: &RuntimeState, args: AutomationDeleteArgs) -> Result<(), String> {
-    // 先中止在跑的 run；执行器会尽力把终态写回，随后目录一起删除。
+    // 先中止在跑的 run 并短暂等待终态收尾，再删目录，避免写记录与删除竞态。
     runtime.stop_automation(&args.agent_name, &args.id, None)?;
+    runtime.wait_automation_idle_blocking(
+        &args.agent_name,
+        Some(&args.id),
+        std::time::Duration::from_secs(2),
+    );
     let store = store_for_agent(&args.agent_name)?;
     store.delete(&args.id)
 }

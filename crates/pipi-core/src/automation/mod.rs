@@ -345,6 +345,55 @@ impl RuntimeState {
             tokio::time::sleep(std::time::Duration::from_millis(20)).await;
         }
     }
+
+    /// 同步命令（删除自动化、归档 / 删除 Agent）等待被中止的运行落盘终态，
+    /// 避免目录移动或删除与写运行记录竞态。超时不报错，避免阻塞交互。
+    pub(crate) fn wait_automation_idle_blocking(
+        &self,
+        agent_name: &str,
+        automation_id: Option<&str>,
+        timeout: std::time::Duration,
+    ) -> bool {
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            let still_active = self.automation.active_values().iter().any(|(key, _)| {
+                key.agent_name == agent_name
+                    && automation_id.is_none_or(|target| key.automation_id == target)
+            });
+            if !still_active {
+                return true;
+            }
+            if std::time::Instant::now() >= deadline {
+                return false;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+
+    /// 是否存在已启用的定时自动化（桌面壳关闭窗口时据此保留托盘常驻）。
+    pub fn has_enabled_scheduled_automations(&self) -> bool {
+        let Ok(agents) = agents::list_agents() else {
+            return false;
+        };
+        for agent in agents {
+            let Ok(store) = store_for_agent(&agent.name) else {
+                continue;
+            };
+            let Ok(entries) = store.list() else {
+                continue;
+            };
+            if entries.into_iter().any(|entry| {
+                matches!(
+                    entry,
+                    AutomationListEntry::Valid(summary)
+                        if summary.definition.enabled && summary.definition.trigger.is_scheduled()
+                )
+            }) {
+                return true;
+            }
+        }
+        false
+    }
 }
 
 /// 下一次触发时间（界面展示）。手动或停用为 `None`。
@@ -355,8 +404,68 @@ fn next_run_for(
     if !definition.enabled || !definition.trigger.is_scheduled() {
         return None;
     }
-    let anchor = last_run
-        .map(|run| run.started_at_ms)
-        .unwrap_or_else(now_millis);
+    let anchor = match definition.trigger.preset {
+        Some(pipi_protocol::automation::SchedulePreset::Interval) => last_run
+            .map(|run| run.started_at_ms)
+            .unwrap_or_else(now_millis),
+        // daily / weekly 按当前墙上时间算下一次触发，避免停机数日后长期显示「即将运行」。
+        _ => now_millis(),
+    };
     next_run_at_ms(&definition.trigger, anchor).ok().flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pipi_protocol::automation::{
+        AUTOMATION_VERSION, AutomationRunStatus, AutomationRunTrigger, AutomationStep,
+        AutomationTrigger, NotifyOn, StepKind,
+    };
+
+    fn scheduled(trigger: AutomationTrigger) -> AutomationDefinition {
+        AutomationDefinition {
+            version: AUTOMATION_VERSION,
+            id: "scheduled".into(),
+            name: "Scheduled".into(),
+            enabled: true,
+            trigger,
+            steps: vec![AutomationStep {
+                id: "s1".into(),
+                kind: StepKind::Shell,
+                name: "s1".into(),
+                prompt: None,
+                command: Some("true".into()),
+                timeout_seconds: 30,
+                continue_on_error: false,
+                max_subagents: None,
+            }],
+            notify_on: NotifyOn::Failure,
+        }
+    }
+
+    #[test]
+    fn daily_next_run_stays_in_the_future_even_with_a_stale_last_run() {
+        let now = now_millis();
+        let stale_run = AutomationRun {
+            id: "1700000000000-00000001".into(),
+            automation_id: "scheduled".into(),
+            trigger: AutomationRunTrigger::Schedule,
+            status: AutomationRunStatus::Succeeded,
+            started_at_ms: now.saturating_sub(72 * 60 * 60 * 1000),
+            finished_at_ms: None,
+            duration_ms: None,
+            session_id: None,
+            steps: Vec::new(),
+            error: None,
+        };
+        let next = next_run_for(
+            &scheduled(AutomationTrigger::daily("05:00")),
+            Some(&stale_run),
+        )
+        .expect("daily schedule must produce a next run");
+        assert!(
+            next > now,
+            "daily next_run must be strictly in the future (next={next}, now={now})"
+        );
+    }
 }

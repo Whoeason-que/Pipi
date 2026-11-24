@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use pipi_automation::{
     AutomationStore, TemplateContext, local_rfc3339, render_template, truncate_error,
@@ -17,7 +17,7 @@ use pipi_protocol::automation::{
     AutomationDefinition, AutomationRun, AutomationRunStatus, AutomationRunStep,
     AutomationRunTrigger, AutomationStep, AutomationStepStatus, MAX_PROMPT_BYTES, StepKind,
 };
-use pipi_protocol::{AbortSignal, now_millis};
+use pipi_protocol::{AbortSignal, ToolResultContent, now_millis};
 use pipi_venv::agents::{self, AgentDefinition};
 use tokio::io::AsyncReadExt;
 
@@ -28,6 +28,10 @@ use crate::tools::agent::AgentRunStatus;
 
 /// Shell 步骤在内存里保留的输出尾部；最终再按 32 KiB 落运行记录。
 const SHELL_OUTPUT_TAIL_BYTES: usize = 128 * 1024;
+/// 实时进度落盘的最小间隔，避免高频工具调用反复重写 run 记录。
+const PROGRESS_FLUSH_INTERVAL: Duration = Duration::from_secs(1);
+/// 单步实时进度文案上限。
+const MAX_PROGRESS_BYTES: usize = 240;
 
 /// 运行收尾守卫：无论正常结束、提前 return 还是任务被丢弃，都要释放单飞状态。
 struct ActiveGuard {
@@ -89,6 +93,7 @@ impl RuntimeState {
                     started_at_ms: None,
                     duration_ms: None,
                     output: None,
+                    progress: None,
                     error: None,
                 })
                 .collect(),
@@ -199,8 +204,18 @@ impl RuntimeState {
 
             let outcome = match step.kind {
                 StepKind::Agent => {
-                    self.run_agent_step(&key.agent_name, &step, &rendered, &abort, &session_slot)
-                        .await
+                    self.run_agent_step(
+                        &key.agent_name,
+                        &agent,
+                        &step,
+                        &rendered,
+                        &abort,
+                        &session_slot,
+                        &store,
+                        &mut run,
+                        index,
+                    )
+                    .await
                 }
                 StepKind::Shell => {
                     self.run_shell_step(
@@ -240,9 +255,9 @@ impl RuntimeState {
                         step_started,
                         step_finished,
                     );
-                    if !output.is_empty() {
-                        outputs.insert(step.id.clone(), output.clone());
-                    }
+                    // continueOnError: true 时后续步骤可能引用 {{steps.<id>.output}}；
+                    // 即使失败输出为空也要注册键，避免模板展开报 UnknownVariable。
+                    outputs.insert(step.id.clone(), output.clone());
                     prev = output;
                     first_error.get_or_insert(error);
                     had_failure = true;
@@ -297,19 +312,46 @@ impl RuntimeState {
         notify_if_needed(self, &key.agent_name, &definition, &run);
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn run_agent_step(
         &self,
         agent_name: &str,
+        agent: &AgentDefinition,
         step: &AutomationStep,
         prompt: &str,
         abort: &AbortSignal,
         session_slot: &Arc<Mutex<Option<String>>>,
+        store: &AutomationStore,
+        run: &mut AutomationRun,
+        step_index: usize,
     ) -> StepOutcome {
+        // 预热启用的 MCP 服务器：冷启动（mcp-cache 为空）时等首次握手完成，
+        // 避免无人值守第一轮看不到 MCP 工具。
+        if agent.mcp_servers.iter().any(|server| server.enabled)
+            && let Ok(prepared) = agents::prepare_agent(agent)
+            && let Ok((_, resolved_env)) =
+                agents::build_tool_context(agent, &prepared, None, abort.clone())
+        {
+            run.steps[step_index].progress = Some("Connecting MCP servers…".into());
+            let _ = store.write_run(&run.automation_id, run);
+            self.mcp()
+                .ensure_ready(agent, &resolved_env.vars, abort)
+                .await;
+            if abort.is_aborted() {
+                return StepOutcome::Cancelled {
+                    output: String::new(),
+                };
+            }
+            run.steps[step_index].progress = None;
+        }
         let current = match automation_session(session_slot) {
             Some(session_id) => session_id,
             None => match self.create_session(agent_name) {
                 Ok(info) => {
                     set_session_slot(session_slot, Some(info.session_id.clone()));
+                    // 立即落盘 session_id，运行中即可从自动化右栏跳转查看实时会话。
+                    run.session_id = Some(info.session_id.clone());
+                    let _ = store.write_run(&run.automation_id, run);
                     info.session_id
                 }
                 Err(error) => {
@@ -320,20 +362,49 @@ impl RuntimeState {
                 }
             },
         };
-        let result = self
-            .run_agent_in_session_for_automation(
-                agent_name,
-                &current,
-                prompt,
-                abort.clone(),
-                Duration::from_secs(step.timeout_seconds),
-                None,
-            )
-            .await;
+        let (progress_tx, progress_rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut progress_rx = Some(progress_rx);
+        let agent_fut = self.run_agent_in_session_for_automation(
+            agent_name,
+            &current,
+            prompt,
+            abort.clone(),
+            Duration::from_secs(step.timeout_seconds),
+            Some(progress_tx),
+            step.max_subagents,
+        );
+        tokio::pin!(agent_fut);
+        let mut last_flush = Instant::now()
+            .checked_sub(PROGRESS_FLUSH_INTERVAL)
+            .unwrap_or_else(Instant::now);
+        let result = loop {
+            tokio::select! {
+                outcome = &mut agent_fut => break outcome,
+                update = async {
+                    match progress_rx.as_mut() {
+                        Some(rx) => rx.recv().await,
+                        None => std::future::pending().await,
+                    }
+                } => {
+                    let Some(update) = update else {
+                        progress_rx = None;
+                        continue;
+                    };
+                    if let Some(summary) = format_progress_line(&update.content) {
+                        run.steps[step_index].progress = Some(summary);
+                        if last_flush.elapsed() >= PROGRESS_FLUSH_INTERVAL {
+                            let _ = store.write_run(&run.automation_id, run);
+                            last_flush = Instant::now();
+                        }
+                    }
+                }
+            }
+        };
         match result {
             Ok(result) => {
                 if result.session_id != current {
                     set_session_slot(session_slot, Some(result.session_id.clone()));
+                    run.session_id = Some(result.session_id.clone());
                 }
                 match result.status {
                     AgentRunStatus::Completed => StepOutcome::Completed {
@@ -495,6 +566,7 @@ fn finish_run_step(
     finished_at_ms: u64,
 ) {
     step.duration_ms = Some(finished_at_ms.saturating_sub(started_at_ms));
+    step.progress = None;
     if !output.is_empty() {
         step.output = Some(output.to_string());
     }
@@ -512,7 +584,33 @@ fn fail_step(
     run.steps[index].status = AutomationStepStatus::Failed;
     run.steps[index].duration_ms = Some(now.saturating_sub(started_at_ms));
     run.steps[index].output = output;
+    run.steps[index].progress = None;
     run.steps[index].error = Some(error);
+}
+
+fn format_progress_line(content: &[ToolResultContent]) -> Option<String> {
+    let raw = content.iter().find_map(|block| match block {
+        ToolResultContent::Text { text } => {
+            let trimmed = text.trim();
+            (!trimmed.is_empty()).then_some(trimmed)
+        }
+        _ => None,
+    })?;
+    let line = raw.lines().next().unwrap_or(raw).trim();
+    if line.is_empty() {
+        return None;
+    }
+    let normalized = line
+        .strip_prefix("Subagent is ")
+        .map(|rest| format!("Agent is {rest}"))
+        .or_else(|| {
+            line.strip_prefix("Subagent ")
+                .map(|rest| format!("Agent {rest}"))
+        })
+        .unwrap_or_else(|| line.to_string());
+    Some(
+        pipi_protocol::text::truncate_at_char_boundary(&normalized, MAX_PROGRESS_BYTES).to_string(),
+    )
 }
 
 fn mark_remaining(run: &mut AutomationRun, from: usize, status: AutomationStepStatus) {

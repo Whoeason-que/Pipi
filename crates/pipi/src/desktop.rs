@@ -123,6 +123,9 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         let app = window.app_handle();
         if app.tray_by_id("pipi").is_some()
             && (app.state::<Arc<RemoteAccess>>().keep_alive()
+                || app
+                    .state::<Arc<RuntimeState>>()
+                    .has_enabled_scheduled_automations()
                 || pipi_core::settings::load_settings()
                     .notifications
                     .desktop_enabled)

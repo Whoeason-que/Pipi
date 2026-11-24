@@ -21,12 +21,22 @@ const TICK: Duration = Duration::from_secs(30);
 
 impl RuntimeState {
     /// 启动自动化调度器。宿主拿到 `Arc<RuntimeState>` 后调用一次。
+    /// 启动时先回收上次宿主异常退出遗留的 `running` 记录，避免前端一直轮询僵尸运行。
     pub fn start_automation_scheduler(self: &Arc<Self>) {
         if !self.automation_manager().begin_scheduler() {
             return;
         }
         let weak = Arc::downgrade(self);
         self.spawn_background(async move {
+            if let Some(runtime) = weak.upgrade() {
+                let manager = runtime.automation_manager().clone();
+                if let Ok(reconciled) =
+                    tokio::task::spawn_blocking(move || reconcile_stale_runs(&manager)).await
+                    && reconciled > 0
+                {
+                    eprintln!("pipi: reconciled {reconciled} stale automation run(s) on startup");
+                }
+            }
             let mut ticker = tokio::time::interval(TICK);
             ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
@@ -41,6 +51,36 @@ impl RuntimeState {
             }
         });
     }
+
+    /// 扫描所有活跃 Agent 的自动化存储，把不属于当前进程活动运行的 `running`
+    /// 记录收尾成 `failed`。供启动与回归测试复用。
+    pub fn reconcile_stale_automations(&self) -> usize {
+        reconcile_stale_runs(self.automation_manager())
+    }
+}
+
+fn reconcile_stale_runs(manager: &super::AutomationManager) -> usize {
+    let Ok(agents) = agents::list_agents() else {
+        return 0;
+    };
+    let mut total = 0;
+    for agent in agents {
+        let Ok(store) = store_for_agent(&agent.name) else {
+            continue;
+        };
+        let agent_name = agent.name.as_str();
+        match store.reconcile_stale_runs(|automation_id, run_id| {
+            manager
+                .active(agent_name, automation_id)
+                .is_some_and(|active| active.run_id == run_id)
+        }) {
+            Ok(count) => total += count,
+            Err(error) => eprintln!(
+                "pipi: failed to reconcile stale automation runs for {agent_name}: {error}"
+            ),
+        }
+    }
+    total
 }
 
 async fn tick(runtime: &Arc<RuntimeState>) {
@@ -179,6 +219,7 @@ mod tests {
                         command: Some("true".into()),
                         timeout_seconds: 30,
                         continue_on_error: false,
+                        max_subagents: None,
                     }],
                     notify_on: NotifyOn::Never,
                 },
