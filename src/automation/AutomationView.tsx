@@ -16,6 +16,7 @@ import { useI18n } from "../i18n";
 import {
   IconAgent,
   IconAlertTriangle,
+  IconArrowUpRight,
   IconCheck,
   IconClock,
   IconClose,
@@ -30,6 +31,7 @@ import { useResizableWidth } from "../resizable";
 import { RightRailHead, useRegisterRightPanel } from "../app/right-rail";
 import { useAutomations } from "./automation-state";
 import { AutomationInspector, type InspectorTarget } from "./AutomationInspector";
+import { CreateAutomationModal } from "./CreateAutomationModal";
 import {
   formatDateTime,
   formatDuration,
@@ -57,10 +59,27 @@ interface Wire {
   y: number;
 }
 
-export default function AutomationView() {
+export default function AutomationView({
+  onOpenSession,
+}: {
+  onOpenSession?: (agentName: string, sessionId: string) => void;
+}) {
   const { t } = useI18n();
-  const { agents, selected, selectedKey, save, setEnabled, remove, run, stop } =
-    useAutomations();
+  const {
+    agents,
+    views,
+    selected,
+    selectedKey,
+    requestedRunId,
+    consumeRequestedRunId,
+    createDefinition,
+    duplicate,
+    save,
+    setEnabled,
+    remove,
+    run,
+    stop,
+  } = useAutomations();
   const [draftState, setDraft] = useState<AutomationDefinition | null>(null);
   const [baseRevision, setBaseRevision] = useState<string | null>(null);
   const [inspector, setInspector] = useState<InspectorTarget>(null);
@@ -73,6 +92,7 @@ export default function AutomationView() {
   const [busy, setBusy] = useState<"save" | "run" | "stop" | "enable" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [runInput, setRunInput] = useState("");
   const [wires, setWires] = useState<Wire[]>([]);
   const [flowSize, setFlowSize] = useState({ width: 0, height: 0 });
@@ -183,6 +203,17 @@ export default function AutomationView() {
     setRailOpen(true);
   }, [selected?.running, selectedKey]);
 
+  // 通知深链带了 runId 时，运行列表就绪后定位到对应运行记录。
+  useEffect(() => {
+    if (!requestedRunId || runs.length === 0) return;
+    if (runs.some(item => item.id === requestedRunId)) {
+      setSelectedRunId(requestedRunId);
+      setRailTab("runs");
+      setRailOpen(true);
+    }
+    consumeRequestedRunId();
+  }, [requestedRunId, runs, consumeRequestedRunId]);
+
   const liveRun = useMemo(
     () =>
       runs.find(item => item.status === "running") ??
@@ -243,11 +274,12 @@ export default function AutomationView() {
 
   const workspace = agents.find(agent => agent.name === selected?.agentName)?.workspace;
 
-  const saveDraft = async (): Promise<boolean> => {
-    if (!draft || !selected) return false;
+  const saveDraft = useCallback(async (): Promise<boolean> => {
+    const currentDraft = draftRef.current;
+    if (!currentDraft || !selected) return false;
     setBusy("save");
     try {
-      const result = await save(selected.agentName, draft, baseRevision);
+      const result = await save(selected.agentName, currentDraft, baseRevision);
       setBaseRevision(result.revision);
       setActionError(null);
       return true;
@@ -257,7 +289,19 @@ export default function AutomationView() {
     } finally {
       setBusy(null);
     }
-  };
+  }, [baseRevision, save, selected]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (busy === null) void saveDraft();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dirty, busy, saveDraft]);
 
   const handleRun = async () => {
     if (!selected) return;
@@ -342,6 +386,20 @@ export default function AutomationView() {
     setInspector(null);
   };
 
+  const renameStepId = (oldId: string, nextId: string) => {
+    if (!draft) return;
+    changeDraft({
+      ...draft,
+      steps: draft.steps.map(step => (step.id === oldId ? { ...step, id: nextId } : step)),
+    });
+    setInspector({ stepId: nextId });
+  };
+
+  const existingKeys = useMemo(
+    () => new Set(views.map(view => `${view.agentName}/${view.id}`)),
+    [views],
+  );
+
   const moveStep = (id: string, delta: -1 | 1) => {
     if (!draft) return;
     const index = draft.steps.findIndex(step => step.id === id);
@@ -358,7 +416,20 @@ export default function AutomationView() {
         <div className="empty-state fill">
           <strong>{t("automation.emptyTitle")}</strong>
           <p>{t("automation.emptyHint")}</p>
+          {agents.length > 0 && (
+            <button type="button" className="btn primary small" onClick={() => setCreateOpen(true)}>
+              <IconPlus /> {t("automation.newAutomation")}
+            </button>
+          )}
         </div>
+        {createOpen && (
+          <CreateAutomationModal
+            agents={agents}
+            existingKeys={existingKeys}
+            onCreate={createDefinition}
+            onCancel={() => setCreateOpen(false)}
+          />
+        )}
       </div>
     );
   }
@@ -437,6 +508,16 @@ export default function AutomationView() {
         }
         subtitle={<>{selected.agentName}{workspace ? ` · ${workspace}` : ""}</>}
         actions={<div className="automation-actions">
+          {dirty && (
+            <button
+              type="button"
+              className="btn ghost small"
+              disabled={busy !== null}
+              onClick={() => void saveDraft()}
+            >
+              {busy === "save" ? t("automation.saving") : t("automation.save")}
+            </button>
+          )}
           <Switch
             checked={draft.enabled}
             onCheckedChange={() => void handleToggleEnabled()}
@@ -444,15 +525,41 @@ export default function AutomationView() {
             ariaLabel={t("automation.enabled")}
             title={draft.enabled ? t("automation.enabled") : t("automation.paused")}
           />
+          <button
+            type="button"
+            className={`icon-btn${railOpen && railTab === "settings" && inspector === "automation" ? " active" : ""}`}
+            title={t("automation.automationSettings")}
+            aria-label={t("automation.automationSettings")}
+            onClick={() => openInspector("automation")}
+          >
+            <IconGear />
+          </button>
           <ActionMenu
             label={t("automation.moreActions")}
             actions={[
               ...(dirty || busy === "save"
-                ? [{
-                    label: busy === "save" ? t("automation.saving") : t("automation.save"),
-                    run: () => void saveDraft(),
-                  }]
+                ? [
+                    {
+                      label: busy === "save" ? t("automation.saving") : t("automation.save"),
+                      run: () => void saveDraft(),
+                    },
+                    {
+                      label: t("automation.discardChanges"),
+                      run: () => {
+                        if (selected.definition) {
+                          setDraft(selected.definition);
+                          setActionError(null);
+                        }
+                      },
+                    },
+                  ]
                 : []),
+              {
+                label: t("automation.duplicate"),
+                run: () => {
+                  void duplicate(selected).catch(cause => setActionError(formatRuntimeError(cause)));
+                },
+              },
               {
                 label: t("automation.delete"),
                 run: () => setDeleteOpen(true),
@@ -550,12 +657,22 @@ export default function AutomationView() {
                 </span>
                 <strong>{step.name || step.id}</strong>
                 <span className={`automation-node-body${step.type === "shell" ? " mono" : ""}`}>
-                  {stepSummary(step)}
+                  {isRunning && runtime?.progress ? runtime.progress : stepSummary(step)}
                 </span>
                 <span className="automation-node-foot">
-                  <span>#{index + 1}</span>
+                  <span className="mono">#{index + 1}</span>
                   <span className="automation-dot-sep" />
                   <span>{step.timeoutSeconds}s</span>
+                  {step.type === "agent" && step.maxSubagents !== undefined && (
+                    <>
+                      <span className="automation-dot-sep" />
+                      <span>
+                        {step.maxSubagents === 0
+                          ? t("automation.noSubagentsBadge")
+                          : t("automation.maxSubagentsBadge", { count: step.maxSubagents })}
+                      </span>
+                    </>
+                  )}
                   <span className="spacer" />
                   <span>{stepStatusLabel(status)}</span>
                 </span>
@@ -563,17 +680,32 @@ export default function AutomationView() {
             );
           })}
 
-          <button
-            type="button"
+          <div
             data-flow-node
             data-flow-add
             className="automation-add"
-            onClick={() => addStep("agent")}
+            role="group"
             aria-label={t("automation.addStep")}
           >
-            <IconPlus />
-            <small>{t("automation.addStep")}</small>
-          </button>
+            <button
+              type="button"
+              className="automation-add-option"
+              onClick={() => addStep("agent")}
+              title={t("automation.agentStep")}
+            >
+              <IconAgent />
+              <small>{t("automation.addAgentStep")}</small>
+            </button>
+            <button
+              type="button"
+              className="automation-add-option"
+              onClick={() => addStep("shell")}
+              title={t("automation.shellStep")}
+            >
+              <IconTerminal />
+              <small>{t("automation.addShellStep")}</small>
+            </button>
+          </div>
         </div>
       </div>
       </div>
@@ -656,7 +788,16 @@ export default function AutomationView() {
                       </button>
                     ))}
                   </div>
-                  {currentRun && <RunDetail run={currentRun} />}
+                  {currentRun && (
+                    <RunDetail
+                      run={currentRun}
+                      onOpenSession={
+                        currentRun.sessionId && onOpenSession
+                          ? () => onOpenSession(selected.agentName, currentRun.sessionId!)
+                          : undefined
+                      }
+                    />
+                  )}
                 </>
               )}
             </div>
@@ -665,6 +806,7 @@ export default function AutomationView() {
               draft={draft}
               target={inspector}
               onChange={changeDraft}
+              onRenameStepId={renameStepId}
               onClose={() => setInspector(null)}
               onDeleteStep={deleteStep}
               onMoveStep={moveStep}
@@ -727,7 +869,13 @@ function StatusIcon({ status }: { status: AutomationStepStatus | AutomationRunSt
   }
 }
 
-function RunDetail({ run }: { run: AutomationRun }) {
+function RunDetail({
+  run,
+  onOpenSession,
+}: {
+  run: AutomationRun;
+  onOpenSession?: () => void;
+}) {
   const { t } = useI18n();
   return (
     <div className="automation-run-detail">
@@ -740,6 +888,13 @@ function RunDetail({ run }: { run: AutomationRun }) {
           {run.durationMs !== undefined ? ` · ${formatDuration(run.durationMs)}` : ""}
         </span>
       </header>
+      {onOpenSession && (
+        <div className="automation-run-links">
+          <button type="button" className="btn ghost small" onClick={onOpenSession}>
+            {t("automation.openSession")} <IconArrowUpRight />
+          </button>
+        </div>
+      )}
       {run.error && <p className="automation-run-error">{run.error}</p>}
       <ol className="automation-run-steps">
         {run.steps.map(step => (
@@ -753,6 +908,9 @@ function RunDetail({ run }: { run: AutomationRun }) {
                   {step.durationMs !== undefined ? ` · ${formatDuration(step.durationMs)}` : ""}
                 </span>
               </div>
+              {step.status === "running" && step.progress && (
+                <p className="automation-step-progress">{step.progress}</p>
+              )}
               {step.error && <p className="automation-run-error">{step.error}</p>}
               {step.output && <pre className="automation-output">{step.output}</pre>}
             </div>

@@ -18,7 +18,7 @@ import { useSessionNavigation } from "./app/use-session-navigation";
 import { useSettings } from "./app/use-settings";
 import ChatView from "./chat/ChatView";
 import { visibleSessions } from "./chat/session-tree";
-import { AutomationProvider } from "./automation/automation-state";
+import { AutomationProvider, type AutomationFocusRequest } from "./automation/automation-state";
 import { AutomationSidebar } from "./automation/AutomationSidebar";
 import AutomationView from "./automation/AutomationView";
 import { WorkspaceSidebar } from "./files/WorkspaceSidebar";
@@ -188,12 +188,27 @@ export default function App() {
     if (!temporary && sessionId === null) navigationMemory.unbindDraft(agentName);
     commitView(temporary ? { kind: "workbench", agentName } : { kind: "chat", agentName, sessionId });
   }, [commitView, agents, navigationMemory]);
+  const [automationFocus, setAutomationFocus] = useState<AutomationFocusRequest | null>(null);
   const navigation = useSessionNavigation({ setError, activeSessionRef, onOpenChat,
     setSidebarOpen, setActiveSession, setChatKey });
-  useNotificationNavigation(!authStatus.checking && authStatus.authenticated && agents.length > 0, async (agent, session) => {
-    selectWorkspacePath("all");
-    await navigation.openSession(agent, session);
-  });
+  useNotificationNavigation(
+    !authStatus.checking && authStatus.authenticated && agents.length > 0,
+    async (agent, session) => {
+      selectWorkspacePath("all");
+      await navigation.openSession(agent, session);
+    },
+    (agent, automationId, runId) => {
+      selectWorkspacePath("all");
+      setAutomationFocus(previous => ({
+        agentName: agent,
+        automationId,
+        runId,
+        nonce: (previous?.nonce ?? 0) + 1,
+      }));
+      setNavSection("automations");
+      commitView({ kind: "automations" }, true);
+    },
+  );
   const { runningSessions, handleRunningChange, agentHasRunning,
     sessionStatus, sessionUnread, markSessionRead, markSessionSuspended,
     forgetRunningSession, forgetRunningAgent } = useHostEvents({ sessionRuntime, refreshSessions,
@@ -524,6 +539,7 @@ export default function App() {
       <AutomationProvider
         active={navSection === "automations" || view.kind === "automations"}
         agents={filteredAgents}
+        focusRequest={automationFocus}
       >
       <div className={`app${sidebarOpen ? " sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}
         style={{ "--sidebar-width": `${sidebarResize.width}px` } as React.CSSProperties}>
@@ -607,7 +623,7 @@ export default function App() {
             onError={safeSetError} addFor={mcpAddFor} onAddFor={setMcpAddFor} />
           : view.kind === "skills" ? <SkillsView library={skillLibrary} loadError={skillLoadError} selected={skillSelected}
             onSelect={setSkillSelected} onRefresh={loadSkillLibrary} onError={safeSetError} />
-          : view.kind === "automations" ? <AutomationView />
+          : view.kind === "automations" ? <AutomationView onOpenSession={openSession} />
           : view.kind === "forum" ? null
           : (view.kind === "files" || view.kind === "git") ? <WorkspaceView key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace}
             sessions={files.workspaceSessions} canReference={files.workspaceAgents.length > 0} defaultSession={files.workspaceSessions[0]?.id ?? null}

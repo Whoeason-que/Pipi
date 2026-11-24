@@ -362,26 +362,47 @@
 
 .automation-add {
   display: flex;
-  width: 64px;
-  height: 120px;
+  width: 84px;
+  min-height: 120px;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
+  padding: 8px;
   border: 1px dashed var(--line-2);
   border-radius: var(--r);
   background: transparent;
   color: var(--faint);
+}
+
+.automation-add-option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
   transition:
     border-color var(--motion-fast),
     background var(--motion-fast),
     color var(--motion-fast);
 }
 
-.automation-add:hover {
+.automation-add-option:hover {
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent-text);
+}
+
+.automation-add-option svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .automation-add small {
@@ -592,6 +613,113 @@
   font-size: var(--text-xs);
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.automation-run-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.automation-run-links .btn {
+  gap: 4px;
+}
+
+.automation-run-links .btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.automation-step-progress {
+  margin: 4px 0 0;
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.automation-field-error {
+  color: var(--danger);
+}
+
+.automation-vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.automation-var-chip {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--chat-surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.automation-var-chip:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.automation-create-modal {
+  width: min(480px, calc(100vw - 32px));
+}
+
+.automation-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.automation-template-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.automation-template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast);
+}
+
+.automation-template-card:hover {
+  border-color: var(--line-2);
+}
+
+.automation-template-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.automation-template-card strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.automation-template-card span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
 }
 
 .automation-output {

@@ -23,6 +23,7 @@ export interface AutomationStep {
   command?: string;
   timeoutSeconds: number;
   continueOnError: boolean;
+  maxSubagents?: number;
 }
 
 export type AutomationNotifyOn = "never" | "failure" | "always";
@@ -54,6 +55,7 @@ export interface AutomationRunStep {
   startedAtMs?: number;
   durationMs?: number;
   output?: string;
+  progress?: string;
   error?: string;
 }
 

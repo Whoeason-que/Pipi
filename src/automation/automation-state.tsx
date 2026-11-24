@@ -21,17 +21,28 @@ import type {
 
 const POLL_MS = 2_000;
 
+export interface AutomationFocusRequest {
+  agentName: string;
+  automationId: string;
+  runId?: string;
+  nonce: number;
+}
+
 interface AutomationContextValue {
   agents: AgentDefinition[];
   views: AutomationView[];
   selected: AutomationView | null;
   selectedKey: string | null;
+  requestedRunId: string | null;
+  consumeRequestedRunId: () => void;
   loading: boolean;
   error: string | null;
   select: (view: AutomationView) => void;
   clearSelection: () => void;
   refresh: () => Promise<void>;
   create: (agentName?: string) => Promise<void>;
+  createDefinition: (agentName: string, definition: AutomationDefinition) => Promise<void>;
+  duplicate: (view: AutomationView) => Promise<void>;
   save: (
     agentName: string,
     definition: AutomationDefinition,
@@ -59,23 +70,38 @@ export function keyOf(agentName: string, id: string): string {
 export function AutomationProvider({
   active,
   agents,
+  focusRequest,
   children,
 }: {
   active: boolean;
   agents: AgentDefinition[];
+  focusRequest?: AutomationFocusRequest | null;
   children: ReactNode;
 }) {
   const { t } = useI18n();
   const [views, setViews] = useState<AutomationView[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [requestedRunId, setRequestedRunId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const agentsRef = useRef(agents);
   const generationRef = useRef(0);
+  const pendingFocusKeyRef = useRef<string | null>(null);
   agentsRef.current = agents;
   const agentNames = useMemo(() => new Set(agents.map(agent => agent.name)), [agents]);
   const agentNamesRef = useRef(agentNames);
   agentNamesRef.current = agentNames;
+
+  // 通知深链进入时锁定目标自动化与运行记录，避免首次刷新尚未返回时被默认首项覆盖。
+  useEffect(() => {
+    if (!focusRequest) return;
+    const key = keyOf(focusRequest.agentName, focusRequest.automationId);
+    pendingFocusKeyRef.current = key;
+    setSelectedKey(key);
+    setRequestedRunId(focusRequest.runId ?? null);
+  }, [focusRequest]);
+
+  const consumeRequestedRunId = useCallback(() => setRequestedRunId(null), []);
 
   const refresh = useCallback(async () => {
     const generation = ++generationRef.current;
@@ -105,10 +131,15 @@ export function AutomationProvider({
   useEffect(() => {
     if (!active) return;
     if (selectedKey && views.some(view => keyOf(view.agentName, view.id) === selectedKey)) {
+      if (pendingFocusKeyRef.current === selectedKey) pendingFocusKeyRef.current = null;
       return;
     }
+    if (pendingFocusKeyRef.current && selectedKey === pendingFocusKeyRef.current && loading) {
+      return;
+    }
+    pendingFocusKeyRef.current = null;
     setSelectedKey(views[0] ? keyOf(views[0].agentName, views[0].id) : null);
-  }, [active, views, selectedKey]);
+  }, [active, views, selectedKey, loading]);
 
   const selected = useMemo(
     () =>
@@ -123,6 +154,19 @@ export function AutomationProvider({
   }, []);
 
   const clearSelection = useCallback(() => setSelectedKey(null), []);
+
+  const createDefinition = useCallback(
+    async (agentName: string, definition: AutomationDefinition) => {
+      await invoke("automation_save", {
+        agentName,
+        definition,
+        expectedRevision: null,
+      });
+      await refresh();
+      setSelectedKey(keyOf(agentName, definition.id));
+    },
+    [refresh],
+  );
 
   const create = useCallback(async (agentName?: string) => {
     const target =
@@ -154,14 +198,29 @@ export function AutomationProvider({
       ],
       notifyOn: "failure",
     };
-    await invoke("automation_save", {
-      agentName: target,
-      definition,
-      expectedRevision: null,
-    });
-    await refresh();
-    setSelectedKey(keyOf(target, id));
-  }, [refresh, t, views]);
+    await createDefinition(target, definition);
+  }, [createDefinition, t, views]);
+
+  const duplicate = useCallback(
+    async (view: AutomationView) => {
+      if (!view.definition) return;
+      const existing = new Set(views.map(item => `${item.agentName}/${item.id}`));
+      const base = `${view.id}-copy`.slice(0, 56);
+      let id = base;
+      let suffix = 2;
+      while (existing.has(`${view.agentName}/${id}`)) {
+        id = `${base}-${suffix++}`.slice(0, 64);
+      }
+      const copyName = `${view.definition.name} (${t("automation.duplicateSuffix")})`.slice(0, 80);
+      await createDefinition(view.agentName, {
+        ...view.definition,
+        id,
+        name: copyName,
+        enabled: false,
+      });
+    },
+    [createDefinition, t, views],
+  );
 
   const save = useCallback(
     async (
@@ -233,12 +292,16 @@ export function AutomationProvider({
     views,
     selected,
     selectedKey,
+    requestedRunId,
+    consumeRequestedRunId,
     loading,
     error,
     select,
     clearSelection,
     refresh,
     create,
+    createDefinition,
+    duplicate,
     save,
     setEnabled,
     remove,

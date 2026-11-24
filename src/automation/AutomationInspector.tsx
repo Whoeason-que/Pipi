@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Segmented as SharedSegmented } from "../components/Segmented";
 import { useI18n } from "../i18n";
 import { scheduleSummary } from "./format";
@@ -12,12 +12,15 @@ import type {
   SchedulePreset,
 } from "./types";
 
+const STEP_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
 export type InspectorTarget = "automation" | "trigger" | { stepId: string } | null;
 
 export function AutomationInspector({
   draft,
   target,
   onChange,
+  onRenameStepId,
   onClose,
   onDeleteStep,
   onMoveStep,
@@ -27,6 +30,7 @@ export function AutomationInspector({
   draft: AutomationDefinition;
   target: InspectorTarget;
   onChange: (next: AutomationDefinition) => void;
+  onRenameStepId: (oldId: string, nextId: string) => void;
   onClose: () => void;
   onDeleteStep: (id: string) => void;
   onMoveStep: (id: string, delta: -1 | 1) => void;
@@ -74,6 +78,7 @@ export function AutomationInspector({
             draft={draft}
             step={step}
             onChange={onChange}
+            onRenameId={nextId => onRenameStepId(step.id, nextId)}
             onDelete={() => onDeleteStep(step.id)}
             onMove={delta => onMoveStep(step.id, delta)}
           />
@@ -275,17 +280,23 @@ function StepSettings({
   draft,
   step,
   onChange,
+  onRenameId,
   onDelete,
   onMove,
 }: {
   draft: AutomationDefinition;
   step: AutomationStep;
   onChange: (next: AutomationDefinition) => void;
+  onRenameId: (nextId: string) => void;
   onDelete: () => void;
   onMove: (delta: -1 | 1) => void;
 }) {
   const { t } = useI18n();
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const index = draft.steps.findIndex(item => item.id === step.id);
+  const preceding = index > 0 ? draft.steps.slice(0, index) : [];
+  const idValid = STEP_ID_RE.test(step.id);
+  const idDuplicate = draft.steps.filter(item => item.id === step.id).length > 1;
   const update = (patch: Partial<AutomationStep>) =>
     onChange({
       ...draft,
@@ -296,15 +307,55 @@ function StepSettings({
     update(
       kind === "agent"
         ? { type: kind, prompt: step.prompt ?? t("automation.defaultPrompt"), command: undefined }
-        : { type: kind, command: step.command ?? "echo hello", prompt: undefined },
+        : { type: kind, command: step.command ?? "echo hello", prompt: undefined, maxSubagents: undefined },
     );
   };
+
+  const insertVariable = (token: string) => {
+    const field = step.type === "agent" ? "prompt" : "command";
+    const current = (step.type === "agent" ? step.prompt : step.command) ?? "";
+    const element = bodyRef.current;
+    const start = element?.selectionStart ?? current.length;
+    const end = element?.selectionEnd ?? current.length;
+    const next = `${current.slice(0, start)}${token}${current.slice(end)}`;
+    update(field === "prompt" ? { prompt: next } : { command: next });
+    window.requestAnimationFrame(() => {
+      if (!element) return;
+      element.focus();
+      const cursor = start + token.length;
+      element.setSelectionRange(cursor, cursor);
+    });
+  };
+
+  const variableTokens = [
+    "{{prev}}",
+    "{{input}}",
+    "{{workspace}}",
+    "{{run.startedAt}}",
+    ...preceding
+      .filter(item => STEP_ID_RE.test(item.id))
+      .map(item => `{{steps.${item.id}.output}}`),
+  ];
 
   return (
     <>
       <Field label={t("automation.name")}>
         <input value={step.name} onChange={event => update({ name: event.target.value })} />
       </Field>
+      <Field label={t("automation.stepId")}>
+        <input
+          className="mono"
+          value={step.id}
+          onChange={event => onRenameId(event.target.value)}
+        />
+      </Field>
+      <p className={`hint${!idValid || idDuplicate ? " automation-field-error" : ""}`}>
+        {!idValid
+          ? t("automation.stepIdInvalid")
+          : idDuplicate
+            ? t("automation.stepIdDuplicate")
+            : t("automation.stepIdHint")}
+      </p>
       <div className="automation-field">
         <span className="automation-field-label">{t("automation.type")}</span>
         <Segmented
@@ -319,6 +370,7 @@ function StepSettings({
       {step.type === "agent" ? (
         <Field label={t("automation.prompt")}>
           <textarea
+            ref={bodyRef}
             value={step.prompt ?? ""}
             onChange={event => update({ prompt: event.target.value })}
           />
@@ -326,15 +378,56 @@ function StepSettings({
       ) : (
         <Field label={t("automation.command")}>
           <textarea
+            ref={bodyRef}
             className="mono"
             value={step.command ?? ""}
             onChange={event => update({ command: event.target.value })}
           />
         </Field>
       )}
+      <div className="automation-field">
+        <span className="automation-field-label">{t("automation.variables")}</span>
+        <div className="automation-vars">
+          {variableTokens.map(token => (
+            <button
+              key={token}
+              type="button"
+              className="automation-var-chip"
+              onClick={() => insertVariable(token)}
+            >
+              {token}
+            </button>
+          ))}
+        </div>
+      </div>
       <p className="hint">
         {step.type === "agent" ? t("automation.promptHint") : t("automation.commandHint")}
       </p>
+      {step.type === "agent" && (
+        <>
+          <Field label={t("automation.maxSubagents")}>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              placeholder={t("automation.maxSubagentsPlaceholder")}
+              value={step.maxSubagents ?? ""}
+              onChange={event => {
+                const raw = event.target.value.trim();
+                if (raw === "") {
+                  update({ maxSubagents: undefined });
+                  return;
+                }
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed)) {
+                  update({ maxSubagents: Math.max(0, Math.min(20, Math.trunc(parsed))) });
+                }
+              }}
+            />
+          </Field>
+          <p className="hint">{t("automation.maxSubagentsHint")}</p>
+        </>
+      )}
       <Field label={t("automation.timeoutSeconds")}>
         <input
           type="number"

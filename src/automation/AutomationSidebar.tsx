@@ -1,17 +1,17 @@
 import { useContext, useMemo, useState } from "react";
 import { LayoutContext } from "../app/layout-context";
-import { formatRuntimeError } from "../chat-runtime";
 import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { IconPlus } from "../icons";
 import { keyOf, useAutomations } from "./automation-state";
+import { CreateAutomationModal } from "./CreateAutomationModal";
 import { scheduleSummary } from "./format";
 
 export function AutomationSidebar() {
   const { t } = useI18n();
   const { closeNavigation } = useContext(LayoutContext);
-  const { agents, views, selectedKey, loading, error, select, create } = useAutomations();
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { agents, views, selected, selectedKey, loading, error, select, createDefinition } = useAutomations();
+  const [createOpen, setCreateOpen] = useState(false);
 
   const groups = useMemo(() => {
     const byAgent = new Map<string, typeof views>();
@@ -25,10 +25,10 @@ export function AutomationSidebar() {
       .sort((left, right) => left.agentName.localeCompare(right.agentName));
   }, [views]);
 
-  const createAutomation = () => {
-    setActionError(null);
-    void create().then(closeNavigation).catch(cause => setActionError(formatRuntimeError(cause)));
-  };
+  const existingKeys = useMemo(
+    () => new Set(views.map(view => `${view.agentName}/${view.id}`)),
+    [views],
+  );
 
   return (
     <SidebarPane
@@ -41,15 +41,15 @@ export function AutomationSidebar() {
           title={agents.length ? t("automation.newAutomation") : t("automation.noAgents")}
           aria-label={t("automation.newAutomation")}
           disabled={agents.length === 0}
-          onClick={createAutomation}
+          onClick={() => setCreateOpen(true)}
         >
           <IconPlus />
         </button>
       }
     >
-      {(actionError || error) && (
+      {error && (
         <div className="automation-side-error" role="alert">
-          {actionError ?? error}
+          {error}
         </div>
       )}
 
@@ -98,6 +98,19 @@ export function AutomationSidebar() {
           </div>
         ))}
       </nav>
+
+      {createOpen && (
+        <CreateAutomationModal
+          agents={agents}
+          existingKeys={existingKeys}
+          defaultAgent={selected?.agentName}
+          onCreate={async (agentName, definition) => {
+            await createDefinition(agentName, definition);
+            closeNavigation();
+          }}
+          onCancel={() => setCreateOpen(false)}
+        />
+      )}
     </SidebarPane>
   );
 }
