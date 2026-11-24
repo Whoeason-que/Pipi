@@ -177,9 +177,10 @@ pub fn validate_skill_name(name: &str) -> Result<(), String> {
     }
 }
 
-/// 解析 frontmatter：开头 `---` 块内的简单 `key: value` 行。
+/// 解析 frontmatter：开头 `---` 块内的顶层 `key: value` 行。
 /// 返回 (键值对, 正文)。不引入 YAML 依赖 —— pi 的技能 frontmatter
-/// 实际只用平铺的字符串字段。
+/// 实际只用平铺的字符串字段；缩进行的嵌套块（`metadata:`、折叠体、
+/// 列表项）不算顶层字段，原样略过。
 pub fn parse_frontmatter(content: &str) -> (Vec<(String, String)>, String) {
     let normalized = content.replace("\r\n", "\n").replace('\r', "\n");
     if !normalized.starts_with("---") {
@@ -192,6 +193,9 @@ pub fn parse_frontmatter(content: &str) -> (Vec<(String, String)>, String) {
     let body = normalized[end + 4..].trim().to_string();
     let mut pairs = Vec::new();
     for line in yaml.lines().skip(1) {
+        if line.starts_with(' ') || line.starts_with('\t') {
+            continue;
+        }
         let line = line.trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
@@ -324,6 +328,19 @@ mod tests {
         // 未闭合
         let (fm, _) = parse_frontmatter("---\nname: x\n");
         assert!(fm.is_empty());
+        // 缩进行的嵌套块与列表项不拍平成顶层字段
+        let (fm, _) = parse_frontmatter(
+            "---\nname: x\ndescription: d\nmetadata:\n  version: 1.0\n  author: me\ntags:\n  - a\n---\n",
+        );
+        assert_eq!(
+            fm,
+            vec![
+                ("name".to_string(), "x".to_string()),
+                ("description".to_string(), "d".to_string()),
+                ("metadata".to_string(), String::new()),
+                ("tags".to_string(), String::new()),
+            ]
+        );
     }
 
     #[test]
