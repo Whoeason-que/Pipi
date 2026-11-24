@@ -35,6 +35,7 @@ import AgentAvatar from "../components/AgentAvatar";
 import ChatToolbar from "./ChatToolbar";
 import ChatComposer from "./ChatComposer";
 import { useResizableWidth } from "../resizable";
+import { useChatTail } from "./use-chat-tail";
 import { readStored, writeStored } from "../storage";
 import type { SessionRuntime } from "../session-runtime";
 import type { SessionController } from "../session-controller";
@@ -146,7 +147,6 @@ export default function ChatView({
   const sessionModel = snapshot.model;
   const isCustomModel = snapshot.isCustomModel;
   const connecting = snapshot.operation !== "uncertain" && ready && !stopping && isAwaitingResponse(snapshot.chat);
-  const [atTail, setAtTail] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedFindKey, setPinnedFindKey] = useState<string | null>(null);
   const [previewFindKey, setPreviewFindKey] = useState<string | null>(null);
@@ -271,19 +271,15 @@ export default function ChatView({
       setActiveInspectorTab(previousTabRef.current);
     }
   }, [activeChipId]);
-  const followTailRef = useRef(true);
-  // 首次贴底前忽略顶部 scroll 事件：它可能来自挂载/测量的程序化滚动，
-  // 不能把「跟随底部」误判成用户主动阅读历史。
-  const pinnedOnceRef = useRef(false);
   const composingRef = useRef(false);
   const lastErrorRef = useRef(0);
   const lastChangeRef = useRef(snapshot.change?.revision ?? 0);
 
-  useEffect(() => {
-    pinnedOnceRef.current = false;
-    followTailRef.current = true;
-    setAtTail(true);
-  }, [sessionId]);
+  const { atTail, followTailRef, handleScroll, scrollToLatest, stopFollowing, startFollowing } = useChatTail({
+    entries,
+    sessionId,
+    listRef,
+  });
 
   // 输入区覆盖在消息上方；按实际高度预留滚动空间，包含多行草稿与安全提示。
   useLayoutEffect(() => {
@@ -389,8 +385,7 @@ export default function ChatView({
   useEffect(() => {
     if (!inspectorOpen || activeInspectorTab !== "search" || !activeFindKey)
       return;
-    followTailRef.current = false;
-    setAtTail(false);
+    stopFollowing();
   }, [inspectorOpen, activeInspectorTab, activeFindKey]);
 
   // 流式贴底由 ChatTimeline 在虚拟行测量完成后处理（见其 pinnedToBottom effect）。
@@ -398,24 +393,6 @@ export default function ChatView({
     onRunningChange();
   }, [onRunningChange, running]);
 
-  const handleScroll = () => {
-    const list = listRef.current;
-    if (!list) return;
-    // 空会话（欢迎页/水合前）的 scrollHeight == clientHeight，不能据此把
-    // 「首次贴底」标记成已完成；等条目到达后再让 ChatTimeline 贴底。
-    if (entries.length === 0) return;
-    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 48;
-    if (!pinnedOnceRef.current && !atBottom) return;
-    if (atBottom) pinnedOnceRef.current = true;
-    followTailRef.current = atBottom;
-    setAtTail(atBottom);
-  };
-  const scrollToLatest = () => {
-    followTailRef.current = true;
-    setAtTail(true);
-    const list = listRef.current;
-    if (list) list.scrollTo({ top: list.scrollHeight, behavior: "auto" });
-  };
   const clearPreviewDetail = () => setPreviewChip(null);
   const togglePinnedDetail = (id: string) => {
     setPinnedChip((current) => (current === id ? null : id));
@@ -623,10 +600,7 @@ export default function ChatView({
             onPermissionMode={(mode, confirmed) => controller.setPermissionMode(mode, confirmed)}
             onCancelQueued={(id) => controller.cancelQueued(id)}
             onPauseQueue={(paused) => controller.pauseQueue(paused)}
-            onBeforeSend={() => {
-              followTailRef.current = true;
-              setAtTail(true);
-            }}
+            onBeforeSend={startFollowing}
             onStop={stop}
             onOpenModel={() => setModelModalOpen(true)}
             onReasoningChange={(effort) => controller.setReasoningEffort(effort)}
@@ -678,13 +652,11 @@ export default function ChatView({
             pinnedFindKey={pinnedFindKey}
             previewFindKey={previewFindKey}
             onPreviewFind={(key) => {
-              followTailRef.current = false;
-              setAtTail(false);
+              stopFollowing();
               setPreviewFindKey(key);
             }}
             onPinFind={(key) => {
-              followTailRef.current = false;
-              setAtTail(false);
+              stopFollowing();
               setPinnedFindKey(key);
               setPreviewFindKey(null);
             }}
