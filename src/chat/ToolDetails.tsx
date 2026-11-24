@@ -10,12 +10,6 @@ import { useI18n } from "../i18n";
 import { parseToolName } from "./tool-identity";
 
 
-export function formatClock(timestamp: number): string {
-  const date = new Date(timestamp);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-}
-
 /** 消息操作：复制正文（hover 出现的操作行里，成功后短暂显示对勾） */
 export function CopyButton({ text }: { text: string }) {
   const { t } = useI18n();

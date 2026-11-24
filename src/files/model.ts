@@ -6,6 +6,15 @@ export function codeFence(text: string, language = ""): string {
   return `${fence}${language}\n${text}\n${fence}`;
 }
 
+/** 文件大小的紧凑展示（B/KiB/MiB），预览标题与右栏共用。 */
+export function formatSize(bytes: number): string {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} MiB`
+    : bytes >= 1024
+      ? `${(bytes / 1024).toFixed(1)} KiB`
+      : `${bytes} B`;
+}
+
 export function makeReference(file: WorkspaceFile, lines: [number, number] | null, comment: string): FileReference {
   const reference: FileReference = { workspace: file.workspace, path: file.path, version: file.version, comment: comment.trim() || undefined };
   if (lines && file.content !== null && !file.truncated) {

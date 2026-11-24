@@ -55,12 +55,9 @@ export const BASE_DARK_TOKENS: ThemeTokens = {
 
   track: "rgba(255, 255, 255, 0.09)",
   bar: "rgba(255, 255, 255, 0.34)",
-  glowOk: "rgba(127, 210, 184, 0.35)",
-  glowWarn: "rgba(229, 192, 127, 0.35)",
   shadow: "0 16px 48px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.24)",
   cardShadow: "0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 16px rgba(0, 0, 0, 0.12)",
   composerShadow: "0 12px 32px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.18)",
-  bgFade: "rgba(15, 20, 27, 0)",
 };
 
 export const BASE_LIGHT_TOKENS: ThemeTokens = {
@@ -116,10 +113,7 @@ export const BASE_LIGHT_TOKENS: ThemeTokens = {
 
   track: "rgba(20, 22, 26, 0.1)",
   bar: "rgba(20, 22, 26, 0.32)",
-  glowOk: "rgba(31, 122, 92, 0.3)",
-  glowWarn: "rgba(138, 97, 24, 0.3)",
   shadow: "0 16px 48px rgba(20, 22, 26, 0.1), 0 2px 8px rgba(20, 22, 26, 0.05)",
   cardShadow: "0 1px 2px rgba(20, 22, 26, 0.05), 0 6px 16px rgba(20, 22, 26, 0.04)",
   composerShadow: "0 12px 32px rgba(20, 22, 26, 0.08), 0 2px 6px rgba(20, 22, 26, 0.04)",
-  bgFade: "rgba(251, 251, 252, 0)",
 };

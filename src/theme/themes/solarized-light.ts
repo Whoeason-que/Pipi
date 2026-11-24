@@ -67,6 +67,5 @@ export const solarizedLightTheme: ThemeDefinition = {
     shadow: "0 20px 70px rgba(75, 62, 45, 0.12), 0 2px 8px rgba(75, 62, 45, 0.05)",
     cardShadow: "0 3px 14px rgba(75, 62, 45, 0.03)",
     composerShadow: "0 6px 28px rgba(75, 62, 45, 0.06)",
-    bgFade: "rgba(250, 246, 237, 0)",
   },
 };

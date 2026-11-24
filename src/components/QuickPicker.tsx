@@ -87,5 +87,5 @@ export function useQuickPickerList({
     onMouseEnter: () => setSelected(index),
   }), [optionId, current]);
 
-  return { inputProps, listProps, optionProps, selected: current, setSelected };
+  return { inputProps, listProps, optionProps, setSelected };
 }

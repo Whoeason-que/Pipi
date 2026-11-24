@@ -11,7 +11,6 @@ export const app = {
   restoreAgent: "Restore Agent",
   sessionForkCount: "{count} forks",
   sessionForkCountOne: "{count} fork",
-  archived: "Archived",
   sessionMenu: "Actions for session {title}",
   archiveSession: "Archive session",
   deleteSession: "Delete session permanently",

@@ -75,7 +75,6 @@ dev-may-depend-on = ["pipi-test-support"]
 may-depend-on = []
 forbid = ["reqwest", "rig"]
 
-# 模型面：rig 的 HTTP/SSE 适配与错误分类（不做重发）+ models.dev 模型目录。
 # 用户终端：PTY 生命周期、输出环形缓冲与进程组收尾。
 # 只做终端域，不认识 Agent / 权限 / 沙箱 / 工作区布局；装配（shell、cwd、env）
 # 与工作区解析在宿主。用户终端是 user-controlled spawn，不经过沙箱。
@@ -83,6 +82,7 @@ forbid = ["reqwest", "rig"]
 may-depend-on = []
 forbid = ["reqwest", "rig"]
 
+# 模型面：rig 的 HTTP/SSE 适配与错误分类（不做重发）+ models.dev 模型目录。
 [crates.pipi-provider]
 may-depend-on = ["pipi-protocol"]
 
@@ -119,7 +119,8 @@ dev-may-depend-on = ["pipi-test-support"]
 forbid = ["rig"]
 
 # Agent 环境域：清单与注册表、agent.toml 契约（含 av CLI）、技能中心、提示词层。
-# 只依赖契约层与内置工具助手；不直连网络（search 特性默认关闭）之外无运行时。
+# 只依赖契约层与内置工具助手；联网只发生在 av CLI 的 search 特性里，
+# 宿主以 default-features = false 依赖，不把 HTTP 栈链进桌面应用。
 [crates.pipi-venv]
 may-depend-on = ["pipi-protocol", "pipi-tools"]
 dev-may-depend-on = ["pipi-test-support"]

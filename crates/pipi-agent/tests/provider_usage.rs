@@ -94,7 +94,6 @@ async fn run_once(addr: std::net::SocketAddr) -> (Usage, Message) {
     let options = StreamOptions {
         auto_protocol: true,
         api_key: Some("test-key".into()),
-        temperature: None,
         max_tokens: Some(16),
         timeout_secs: 5,
         session_id: None,

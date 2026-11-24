@@ -59,15 +59,12 @@ export interface ThemeTokens {
   avatarRose?: string;
   avatarRoseFg?: string;
 
-  // 6. 轨道、辉光与阴影
+  // 6. 轨道与阴影
   track?: string;
   bar?: string;
-  glowOk?: string;
-  glowWarn?: string;
   shadow?: string;
   cardShadow?: string;
   composerShadow?: string;
-  bgFade?: string;
 }
 
 /**

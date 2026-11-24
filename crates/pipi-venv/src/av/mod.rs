@@ -15,7 +15,7 @@
 //! - [`install`]：安装、同步与更新的管线；
 //! - [`store`]：全局技能 store（`~/.av/skills`）——安装、锁文件与解析；
 //! - [`paths`]：av 家目录与 Pipi 数据根的路径布局（唯一拼装点）；
-//! - `net`：skills.sh 搜索客户端（`search` feature，默认开启）。
+//! - `net`：skills.sh 搜索客户端（`search` feature，默认开启；只供 av CLI 使用）。
 
 mod cli;
 
@@ -24,7 +24,7 @@ pub mod discovery;
 pub mod install;
 pub mod merge;
 #[cfg(feature = "search")]
-pub mod net;
+pub(crate) mod net;
 pub mod paths;
 pub mod requires;
 pub mod resolve;

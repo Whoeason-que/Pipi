@@ -660,9 +660,7 @@ fn build_completion_request(
     let Some(prompt) = msgs.pop() else {
         return Err(StreamError::terminal("Empty message history"));
     };
-    let mut request = CompletionRequest::new(prompt)
-        .messages(msgs)
-        .temperature(options.temperature.map(f64::from));
+    let mut request = CompletionRequest::new(prompt).messages(msgs);
     if let Some(parameters) = reasoning::parameters(model, options)? {
         request = request.additional_params(parameters);
     }

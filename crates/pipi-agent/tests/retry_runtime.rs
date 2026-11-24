@@ -148,7 +148,6 @@ fn test_config(addr: std::net::SocketAddr, retry: RetryPolicy) -> AgentLoopConfi
         options: StreamOptions {
             auto_protocol: false,
             api_key: Some("test-key".into()),
-            temperature: None,
             max_tokens: Some(64),
             timeout_secs: 5,
             session_id: None,

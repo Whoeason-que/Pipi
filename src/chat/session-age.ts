@@ -1,4 +1,9 @@
-import { formatClock } from "./ToolDetails";
+/** 24 小时时钟（HH:MM:SS），消息时间戳与提交时间共用。 */
+export function formatClock(timestamp: number): string {
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
 
 /** 同一天只显示时分秒；跨天补上「月/日」，避免旧提交只剩一个时间。 */
 export function formatCommitTime(timestamp: number): string {

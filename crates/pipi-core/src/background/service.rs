@@ -1,3 +1,4 @@
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicU32;
 use std::time::Duration;
@@ -22,15 +23,88 @@ use super::shell::{JobEntry, run_job};
 use super::state::{JobCommand, JobCore, wait_for_state};
 use super::{BackgroundTaskManager, CONTROL_TIMEOUT, JobHandle};
 
-#[async_trait]
-impl BackgroundTaskService for BackgroundTaskManager {
-    async fn submit(&self, spec: BackgroundTaskSpec) -> Result<BackgroundTaskInfo, String> {
+struct JobPaths {
+    job_id: String,
+    metadata_path: PathBuf,
+    log_path: PathBuf,
+}
+
+/// 三种提交共用的排队信息：只有 kind / command / targetAgent 不同。
+fn queued_info(
+    job_id: String,
+    kind: BackgroundTaskKind,
+    owner: &BackgroundTaskOwner,
+    command: String,
+    cwd: &Path,
+    target_agent: Option<String>,
+    subscribe: bool,
+) -> BackgroundTaskInfo {
+    BackgroundTaskInfo {
+        job_id,
+        kind,
+        agent_name: owner.agent_name.clone(),
+        session_id: owner.session_id.clone(),
+        run_id: owner.run_id,
+        command,
+        cwd: cwd.display().to_string(),
+        target_agent,
+        child_session_id: None,
+        status: BackgroundTaskStatus::Queued,
+        started_at: now_millis(),
+        completed_at: None,
+        exit_code: None,
+        output_cursor: 0,
+        output_truncated: false,
+        subscribe,
+        error: None,
+        result: None,
+    }
+}
+
+async fn persist_running(metadata_path: &Path, info: &BackgroundTaskInfo, label: &str) {
+    append_record(
+        metadata_path,
+        &PersistedRecord {
+            kind: "running".into(),
+            task: Some(info.clone()),
+            output: None,
+        },
+    )
+    .await
+    .map_err(|error| eprintln!("pipi: failed to persist {label} running state: {error}"))
+    .ok();
+}
+
+impl BackgroundTaskManager {
+    /// 提交前的关停检查。读锁必须由调用方持有到登记完成 ——
+    /// 否则 shutdown 会卡在「检查通过」与「任务入表」之间。
+    async fn accept_submission(&self) -> Result<tokio::sync::RwLockReadGuard<'_, bool>, String> {
         let accepting = self.inner.accepting.read().await;
         if !*accepting {
             return Err(
                 "Application is shutting down; background tasks cannot be submitted".into(),
             );
         }
+        Ok(accepting)
+    }
+
+    fn new_job_paths(&self, agent_name: &str) -> Result<JobPaths, String> {
+        let jobs_dir = Self::jobs_dir(agent_name)?;
+        let job_id = format!("job-{}", pipi_protocol::new_id());
+        let metadata_path = jobs_dir.join(format!("{job_id}.jsonl"));
+        let log_path = jobs_dir.join(format!("{job_id}.log"));
+        Ok(JobPaths {
+            job_id,
+            metadata_path,
+            log_path,
+        })
+    }
+}
+
+#[async_trait]
+impl BackgroundTaskService for BackgroundTaskManager {
+    async fn submit(&self, spec: BackgroundTaskSpec) -> Result<BackgroundTaskInfo, String> {
+        let _accepting = self.accept_submission().await?;
         let command = spec.command.trim();
         if command.is_empty() {
             return Err("Background task command cannot be empty".into());
@@ -49,36 +123,21 @@ impl BackgroundTaskService for BackgroundTaskManager {
             );
         }
 
-        let jobs_dir = Self::jobs_dir(&spec.owner.agent_name)?;
-        let job_id = format!("job-{}", pipi_protocol::new_id());
-        let metadata_path = jobs_dir.join(format!("{job_id}.jsonl"));
-        let log_path = jobs_dir.join(format!("{job_id}.log"));
-        let started_at = now_millis();
-        let queued = BackgroundTaskInfo {
-            job_id: job_id.clone(),
-            kind: BackgroundTaskKind::Shell,
-            agent_name: spec.owner.agent_name.clone(),
-            session_id: spec.owner.session_id.clone(),
-            run_id: spec.owner.run_id,
-            command: command.to_string(),
-            cwd: cwd.display().to_string(),
-            target_agent: None,
-            child_session_id: None,
-            status: BackgroundTaskStatus::Queued,
-            started_at,
-            completed_at: None,
-            exit_code: None,
-            output_cursor: 0,
-            output_truncated: false,
-            subscribe: spec.subscribe,
-            error: None,
-            result: None,
-        };
+        let paths = self.new_job_paths(&spec.owner.agent_name)?;
+        let queued = queued_info(
+            paths.job_id.clone(),
+            BackgroundTaskKind::Shell,
+            &spec.owner,
+            command.to_string(),
+            &cwd,
+            None,
+            spec.subscribe,
+        );
         // 在落盘任务之前先确认沙箱 helper 可用：构造失败就不留一个永远
         // Queued 的孤儿任务。
         let mut command_builder =
             pipi_sandbox::tokio_agent_command(&spec.sandbox, "bash", ["-c", command], &spec.env)?;
-        self.persist_start(&metadata_path, &queued).await?;
+        self.persist_start(&paths.metadata_path, &queued).await?;
 
         command_builder
             .current_dir(&cwd)
@@ -99,7 +158,7 @@ impl BackgroundTaskService for BackgroundTaskManager {
                 failed.completed_at = Some(now_millis());
                 failed.error = Some(format!("Failed to start background task: {error}"));
                 append_record(
-                    &metadata_path,
+                    &paths.metadata_path,
                     &PersistedRecord {
                         kind: "failed".into(),
                         task: Some(failed),
@@ -125,28 +184,15 @@ impl BackgroundTaskService for BackgroundTaskManager {
                 BackgroundTaskKind::Shell,
                 spec.owner,
                 info.clone(),
-                metadata_path.clone(),
+                paths.metadata_path.clone(),
                 Some(self.inner.completion.clone()),
             ),
             pid: AtomicU32::new(pid),
             control,
-            log_path,
+            log_path: paths.log_path,
         });
         self.insert_job(JobHandle::Shell(entry.clone()))?;
-        append_record(
-            &metadata_path,
-            &PersistedRecord {
-                kind: "running".into(),
-                task: Some(info.clone()),
-                output: None,
-            },
-        )
-        .await
-        .map_err(|error| {
-            eprintln!("pipi: failed to persist background task running state: {error}");
-            error
-        })
-        .ok();
+        persist_running(&paths.metadata_path, &info, "background task").await;
 
         self.inner
             .runtime
@@ -158,12 +204,7 @@ impl BackgroundTaskService for BackgroundTaskManager {
         &self,
         spec: BackgroundAgentTaskSpec,
     ) -> Result<BackgroundTaskInfo, String> {
-        let accepting = self.inner.accepting.read().await;
-        if !*accepting {
-            return Err(
-                "Application is shutting down; background tasks cannot be submitted".into(),
-            );
-        }
+        let _accepting = self.accept_submission().await?;
         let target_agent = spec.target_agent.trim();
         let prompt = spec.prompt.trim();
         if target_agent.is_empty() {
@@ -189,31 +230,17 @@ impl BackgroundTaskService for BackgroundTaskManager {
             return Err("Target Agent working directory is not a directory".into());
         }
 
-        let jobs_dir = Self::jobs_dir(&spec.owner.agent_name)?;
-        let job_id = format!("job-{}", pipi_protocol::new_id());
-        let metadata_path = jobs_dir.join(format!("{job_id}.jsonl"));
-        let started_at = now_millis();
-        let queued = BackgroundTaskInfo {
-            job_id: job_id.clone(),
-            kind: BackgroundTaskKind::Agent,
-            agent_name: spec.owner.agent_name.clone(),
-            session_id: spec.owner.session_id.clone(),
-            run_id: spec.owner.run_id,
-            command: format!("run_agent {target_agent}"),
-            cwd: cwd.display().to_string(),
-            target_agent: Some(target_agent.to_string()),
-            child_session_id: None,
-            status: BackgroundTaskStatus::Queued,
-            started_at,
-            completed_at: None,
-            exit_code: None,
-            output_cursor: 0,
-            output_truncated: false,
-            subscribe: spec.subscribe,
-            error: None,
-            result: None,
-        };
-        self.persist_start(&metadata_path, &queued).await?;
+        let paths = self.new_job_paths(&spec.owner.agent_name)?;
+        let queued = queued_info(
+            paths.job_id.clone(),
+            BackgroundTaskKind::Agent,
+            &spec.owner,
+            format!("run_agent {target_agent}"),
+            &cwd,
+            Some(target_agent.to_string()),
+            spec.subscribe,
+        );
+        self.persist_start(&paths.metadata_path, &queued).await?;
 
         let abort = AbortSignal::new();
         let info = BackgroundTaskInfo {
@@ -226,26 +253,13 @@ impl BackgroundTaskService for BackgroundTaskManager {
                 BackgroundTaskKind::Agent,
                 spec.owner,
                 info.clone(),
-                metadata_path.clone(),
+                paths.metadata_path.clone(),
                 Some(self.inner.completion.clone()),
             ),
             abort: abort.clone(),
         });
         self.insert_job(JobHandle::Agent(entry.clone()))?;
-        append_record(
-            &metadata_path,
-            &PersistedRecord {
-                kind: "running".into(),
-                task: Some(info.clone()),
-                output: None,
-            },
-        )
-        .await
-        .map_err(|error| {
-            eprintln!("pipi: failed to persist background agent task running state: {error}");
-            error
-        })
-        .ok();
+        persist_running(&paths.metadata_path, &info, "background agent task").await;
 
         self.inner.runtime.spawn(run_agent_job(
             entry,
@@ -268,12 +282,7 @@ impl BackgroundTaskService for BackgroundTaskManager {
         &self,
         spec: BackgroundEphemeralTaskSpec,
     ) -> Result<BackgroundTaskInfo, String> {
-        let accepting = self.inner.accepting.read().await;
-        if !*accepting {
-            return Err(
-                "Application is shutting down; background tasks cannot be submitted".into(),
-            );
-        }
+        let _accepting = self.accept_submission().await?;
         let prompt = spec.request.prompt.trim();
         if prompt.is_empty() {
             return Err("Background Agent task prompt cannot be empty".into());
@@ -296,31 +305,17 @@ impl BackgroundTaskService for BackgroundTaskManager {
             return Err("Caller Agent working directory is not a directory".into());
         }
 
-        let jobs_dir = Self::jobs_dir(&spec.owner.agent_name)?;
-        let job_id = format!("job-{}", pipi_protocol::new_id());
-        let metadata_path = jobs_dir.join(format!("{job_id}.jsonl"));
-        let started_at = now_millis();
-        let queued = BackgroundTaskInfo {
-            job_id: job_id.clone(),
-            kind: BackgroundTaskKind::Agent,
-            agent_name: spec.owner.agent_name.clone(),
-            session_id: spec.owner.session_id.clone(),
-            run_id: spec.owner.run_id,
-            command: "run_agent (one-off)".into(),
-            cwd: cwd.display().to_string(),
-            target_agent: None,
-            child_session_id: None,
-            status: BackgroundTaskStatus::Queued,
-            started_at,
-            completed_at: None,
-            exit_code: None,
-            output_cursor: 0,
-            output_truncated: false,
-            subscribe: spec.subscribe,
-            error: None,
-            result: None,
-        };
-        self.persist_start(&metadata_path, &queued).await?;
+        let paths = self.new_job_paths(&spec.owner.agent_name)?;
+        let queued = queued_info(
+            paths.job_id.clone(),
+            BackgroundTaskKind::Agent,
+            &spec.owner,
+            "run_agent (one-off)".into(),
+            &cwd,
+            None,
+            spec.subscribe,
+        );
+        self.persist_start(&paths.metadata_path, &queued).await?;
 
         let abort = AbortSignal::new();
         let info = BackgroundTaskInfo {
@@ -333,26 +328,13 @@ impl BackgroundTaskService for BackgroundTaskManager {
                 BackgroundTaskKind::Agent,
                 spec.owner,
                 info.clone(),
-                metadata_path.clone(),
+                paths.metadata_path.clone(),
                 Some(self.inner.completion.clone()),
             ),
             abort: abort.clone(),
         });
         self.insert_job(JobHandle::Agent(entry.clone()))?;
-        append_record(
-            &metadata_path,
-            &PersistedRecord {
-                kind: "running".into(),
-                task: Some(info.clone()),
-                output: None,
-            },
-        )
-        .await
-        .map_err(|error| {
-            eprintln!("pipi: failed to persist background agent task running state: {error}");
-            error
-        })
-        .ok();
+        persist_running(&paths.metadata_path, &info, "background agent task").await;
 
         self.inner.runtime.spawn(run_agent_job(
             entry,

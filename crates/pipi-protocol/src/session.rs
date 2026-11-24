@@ -500,8 +500,8 @@ pub fn summary_text(message: &Message) -> Option<&str> {
 }
 
 /// 后台任务通知的包裹标签（会话文件与请求里都是这一种形状）。
-pub const BACKGROUND_RESULT_OPEN_TAG: &str = "<background task result>";
-pub const BACKGROUND_RESULT_CLOSE_TAG: &str = "</background task result>";
+const BACKGROUND_RESULT_OPEN_TAG: &str = "<background task result>";
+const BACKGROUND_RESULT_CLOSE_TAG: &str = "</background task result>";
 
 /// 通知正文：给模型看的可读文本（前端也从同一份文本里读 status）。
 fn background_result_text(result: &crate::BackgroundTaskResult) -> String {
@@ -578,11 +578,11 @@ pub fn replay(entries: &[&SessionEntry]) -> (Vec<Message>, Vec<String>) {
         match &entry.kind {
             EntryKind::Message { message } => {
                 messages.push(message.clone());
-                ids.push(entry.id.clone());
+                advance_message_ids(&mut ids, entry);
             }
             EntryKind::BackgroundResult { result } => {
                 messages.push(background_result_message(result));
-                ids.push(entry.id.clone());
+                advance_message_ids(&mut ids, entry);
             }
             EntryKind::Question {
                 event:
@@ -593,7 +593,7 @@ pub fn replay(entries: &[&SessionEntry]) -> (Vec<Message>, Vec<String>) {
                     },
             } => {
                 messages.push(question_answer_message(question_id, answer, *timestamp));
-                ids.push(entry.id.clone());
+                advance_message_ids(&mut ids, entry);
             }
             EntryKind::Compaction {
                 summary,
@@ -602,24 +602,64 @@ pub fn replay(entries: &[&SessionEntry]) -> (Vec<Message>, Vec<String>) {
             } => {
                 let at = kept_start(&ids, keep_from_entry);
                 let mut kept_messages = messages.split_off(at);
-                let mut kept_ids = ids.split_off(at);
                 messages.clear();
                 messages.push(summary_message(summary));
                 messages.append(&mut kept_messages);
-                ids.clear();
-                ids.push(entry.id.clone());
-                ids.append(&mut kept_ids);
+                advance_message_ids(&mut ids, entry);
             }
             EntryKind::ContextEdit {
                 cleared,
                 removed,
                 thinking_removed,
                 ..
-            } => apply_context_edit(&mut messages, &mut ids, cleared, removed, thinking_removed),
+            } => {
+                // 整条删除先按 id 位置移除消息，再用共享规则同步 id 序列；
+                // 之后 cleared / thinking 的下标查找才与消息对齐。
+                for entry_id in removed {
+                    if let Some(index) = ids.iter().position(|id| id == entry_id) {
+                        messages.remove(index);
+                    }
+                }
+                advance_message_ids(&mut ids, entry);
+                apply_context_edit(&mut messages, &ids, cleared, thinking_removed);
+            }
             _ => {}
         }
     }
     (messages, ids)
+}
+
+/// 把一条条目对「消息 ↔ 条目 id」序列的作用应用到 `ids` 上。
+///
+/// 写侧（`pipi-session` 的账本）维护 `message_ids` 用它，回放侧 [`replay`]
+/// 也用它 —— 同一条规则只写一次。消息本身的变换由调用方负责：
+/// 这里只回答「这条条目让 id 序列变成什么」。
+pub fn advance_message_ids(ids: &mut Vec<String>, entry: &SessionEntry) {
+    match &entry.kind {
+        EntryKind::Message { .. } | EntryKind::BackgroundResult { .. } => {
+            ids.push(entry.id.clone());
+        }
+        EntryKind::Question {
+            event:
+                crate::interaction::QuestionEvent::Delivered {
+                    answer: Some(_), ..
+                },
+        } => ids.push(entry.id.clone()),
+        EntryKind::Compaction {
+            keep_from_entry, ..
+        } => {
+            let kept = ids.split_off(kept_start(ids, keep_from_entry));
+            ids.clear();
+            ids.push(entry.id.clone());
+            ids.extend(kept);
+        }
+        // 上下文编辑只有整条删除会改变 id 序列；清理内容 / 剥 thinking
+        // 不改变条目身份。消息侧的成对删除由调用方先做。
+        EntryKind::ContextEdit { removed, .. } => {
+            ids.retain(|id| !removed.contains(id));
+        }
+        _ => {}
+    }
 }
 
 /// Model-visible user answer; emitted only when an asynchronous answer is delivered.
@@ -635,25 +675,17 @@ pub fn question_answer_message(
     }
 }
 
-/// 应用一条 Agent 上下文编辑（与 `pipi-session` 的 `track_message_ids` 共用
-/// 同一条规则：只有 `removed` 会改变 id 序列）。
+/// 应用一条 Agent 上下文编辑中的就地变更（`removed` 已由调用方处理）。
 ///
-/// 这是回放侧的防御性实现：`removed` 里的 id 找不到就跳过；`cleared` 目标
-/// 不是 toolResult 就跳过；剥 thinking 后若消息会变空则保留原样（策略在写侧
-/// 已把这种消息放进 `removed`，这里不能擅自改 id 序列）。
+/// 这是回放侧的防御性实现：`cleared` 目标不是 toolResult 就跳过；剥 thinking
+/// 后若消息会变空则保留原样（策略在写侧已把这种消息放进 `removed`，
+/// 这里不能擅自改 id 序列）。
 fn apply_context_edit(
-    messages: &mut Vec<Message>,
-    ids: &mut Vec<String>,
+    messages: &mut [Message],
+    ids: &[String],
     cleared: &[ClearedToolResult],
-    removed: &[String],
     thinking_removed: &[String],
 ) {
-    for entry_id in removed {
-        if let Some(index) = ids.iter().position(|id| id == entry_id) {
-            ids.remove(index);
-            messages.remove(index);
-        }
-    }
     for item in cleared {
         let Some(index) = ids.iter().position(|id| id == &item.entry_id) else {
             continue;
@@ -692,7 +724,7 @@ pub fn rebuild_messages(entries: &[&SessionEntry]) -> Vec<Message> {
 /// （即全部替换，宁可少保留也不猜位置 —— 猜错会让回放出现无主消息）。
 ///
 /// 对载体公开：写侧维护「消息 ↔ 条目 id」映射时用的是同一条规则
-/// （见 `pipi-session` 的 `track_message_ids`），规则只有这一份。
+/// （见 [`advance_message_ids`]），规则只有这一份。
 pub fn kept_start(ids: &[String], keep_from_entry: &str) -> usize {
     if keep_from_entry.is_empty() {
         return ids.len();

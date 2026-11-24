@@ -5,7 +5,7 @@ import { IconCopy, IconFile, IconGit } from "../icons";
 import { DiffView } from "./DiffView";
 import { FileContent } from "./FileContent";
 import { FileGlyph } from "./FileGlyph";
-import { formatReference, makeReference } from "./model";
+import { formatReference, formatSize, makeReference } from "./model";
 import type { WorkspaceDiff, WorkspaceFile } from "./types";
 
 export type PreviewSource = { type: "file"; file: WorkspaceFile }
@@ -26,8 +26,6 @@ interface Props {
   emptyTitle?: string;
   emptyHint?: ReactNode;
   emptyIcon?: ReactNode;
-  emptyExtra?: ReactNode;
-  emptyTone?: "ok";
   /** 只保留正文：隐藏文件标题条、diff 基线说明、文件工具栏与引用区（工作区主区当前使用）。 */
   minimal?: boolean;
   /** file 类型也展示「在文件中打开」：右栏预览用（主区 file 预览自身就是打开态，不传）。 */
@@ -39,7 +37,7 @@ interface Props {
 /** File、Git 和会话操作记录共用渲染；不拥有文件读取、工作区或会话身份。 */
 export function FilePreview({ path, source, loading = false, error = "", onOpenFile, onReference,
   referenceOptions, referenceLabel, referenceDisabled = false, scroll = 0, onScroll,
-  emptyTitle, emptyHint, emptyIcon, emptyExtra, emptyTone, minimal = false, showOpenFile = false, sideBySide = false, hunkAction }: Props) {
+  emptyTitle, emptyHint, emptyIcon, minimal = false, showOpenFile = false, sideBySide = false, hunkAction }: Props) {
   const { t } = useI18n();
   const resolvedReferenceLabel = referenceLabel ?? t("files.addToComposer");
   const resolvedEmptyTitle = emptyTitle ?? t("files.selectFileTitle");
@@ -105,12 +103,9 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
         </div>
       </div>}
     </> : <div className="empty-state">
-      <span className={`icon-tile${emptyTone === "ok" ? " ok" : ""}`}>{emptyIcon ?? <IconFile />}</span>
+      <span className="icon-tile">{emptyIcon ?? <IconFile />}</span>
       <strong>{resolvedEmptyTitle}</strong>
       <p>{resolvedEmptyHint}</p>
-      {emptyExtra}
     </div>}
   </section>;
 }
-
-export function formatSize(bytes: number): string { return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MiB` : bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KiB` : `${bytes} B`; }
