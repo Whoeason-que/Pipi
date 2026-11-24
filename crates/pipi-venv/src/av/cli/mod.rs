@@ -169,11 +169,6 @@ pub fn confirm(assume_yes: bool, prompt: &str) -> Result<(), String> {
     }
 }
 
-/// 与契约同目录的解析锁路径。
-pub fn lock_path_for(contract: &Path) -> PathBuf {
-    crate::av::store::lock_path_for_path(contract)
-}
-
 /// 选定契约文件：显式 `--contract` > cwd 向上发现的最近 `agent.toml`。
 pub fn choose_contract(explicit: Option<&str>) -> Result<PathBuf, String> {
     if let Some(raw) = explicit {

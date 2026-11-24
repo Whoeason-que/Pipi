@@ -611,18 +611,13 @@ pub fn winning_use(layers: &[Layer]) -> Option<DeclaredUse<'_>> {
         Some(DeclaredUse {
             layer,
             names,
-            lock_path: lock_path_for(layer),
+            lock_path: lock_path_for(&layer.path),
         })
     })
 }
 
-/// 与契约层同目录的解析锁路径。
-pub fn lock_path_for(layer: &Layer) -> PathBuf {
-    lock_path_for_path(&layer.path)
-}
-
 /// 与给定契约文件同目录的解析锁路径。
-pub(crate) fn lock_path_for_path(contract: &Path) -> PathBuf {
+pub(crate) fn lock_path_for(contract: &Path) -> PathBuf {
     contract
         .parent()
         .map(|dir| dir.join(SKILL_LOCK_FILENAME))
