@@ -1,0 +1,18 @@
+export const nav = {
+  workspace: "工作区",
+  skills: "技能库",
+  mcp: "MCP",
+  stats: "统计",
+  settings: "设置",
+  agents: "Agent",
+  subagent: "Subagent",
+  archivedAgents: "已归档 Agent",
+  quickSearch: "搜索与快捷操作",
+  newAgent: "新建 Agent",
+  newSession: "新建会话",
+  automations: "自动化",
+  primary: "主导航",
+  toggleNavigation: "切换导航",
+  openSettings: "打开设置",
+  closeSettings: "关闭设置",
+};

@@ -1,0 +1,15 @@
+export const agents = {
+  browserSandboxHint: "浏览器控制仅在完全访问下可用；完全访问也会移除其他工具的操作系统沙箱。",
+  showMcpTools: "可用工具",
+  mcpCount: "{count} 个服务器",
+  openMcpPage: "管理 MCP",
+  mcpHint: "MCP 服务器在「MCP」页面配置（写入 agent.json）。启用服务器即授权其声明的全部工具；服务器进程会收到 Agent 解析后的完整环境（包括密钥），并跟随显示的沙箱。",
+  railTitle: "新建 Agent",
+  railSubtitle: "正在创建的 Agent 草稿",
+  railDraftSection: "草稿",
+  railNameLabel: "名称",
+  railUntitled: "未命名 Agent",
+  railDefaultWorkspace: "Agent 工作区",
+  railModelLabel: "模型",
+  railNote: "创建后会在 ~/.pipi/agents/<name>/ 生成 agent.toml 契约，声明指令、记忆与技能来源；技能稍后在技能页启用。",
+};
