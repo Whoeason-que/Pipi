@@ -16,7 +16,6 @@ import {
   useRailEscape,
   useRailOpen,
 } from "../app/rail-state";
-import { findSearchHits } from "./find";
 import { overlayOpen } from "../components/overlays";
 import { useDialogFocus } from "../components/use-dialog-focus";
 import {
@@ -36,6 +35,7 @@ import ChatComposer from "./ChatComposer";
 import { useResizableWidth } from "../resizable";
 import { useChatTail } from "./use-chat-tail";
 import { useChatChips } from "./use-chat-chips";
+import { useChatFind } from "./use-chat-find";
 import { readStored, writeStored } from "../storage";
 import type { SessionRuntime } from "../session-runtime";
 import type { SessionController } from "../session-controller";
@@ -147,10 +147,6 @@ export default function ChatView({
   const sessionModel = snapshot.model;
   const isCustomModel = snapshot.isCustomModel;
   const connecting = snapshot.operation !== "uncertain" && ready && !stopping && isAwaitingResponse(snapshot.chat);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [pinnedFindKey, setPinnedFindKey] = useState<string | null>(null);
-  const [previewFindKey, setPreviewFindKey] = useState<string | null>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const [clearingTest, setClearingTest] = useState(false);
   // 回合导航通过 portal 挂到 .chat 的覆盖层上（不随 .log 滚动容器移动）。
   const [turnNavHost, setTurnNavHost] = useState<HTMLDivElement | null>(null);
@@ -215,22 +211,6 @@ export default function ChatView({
 
   // 渲染分组：连续的工具调用 / thinking 折叠为一行标签
   const blocks = useMemo(() => groupChatBlocks(entries), [entries]);
-  const searchHits = useMemo(
-    () => findSearchHits(blocks, searchQuery),
-    [blocks, searchQuery],
-  );
-  const findHits = useMemo(() => searchHits.map((h) => h.key), [searchHits]);
-  const activeFindKey = previewFindKey ?? pinnedFindKey ?? null;
-
-  // 搜索词变更导致原选中项不在新结果中时清掉引用
-  useEffect(() => {
-    if (pinnedFindKey && !findHits.includes(pinnedFindKey)) {
-      setPinnedFindKey(null);
-    }
-    if (previewFindKey && !findHits.includes(previewFindKey)) {
-      setPreviewFindKey(null);
-    }
-  }, [findHits, pinnedFindKey, previewFindKey]);
   const {
     activeChip,
     activeChipId,
@@ -338,40 +318,29 @@ export default function ChatView({
     if (layout.navigationOpen && narrow) setInspectorOpen(false);
   }, [layout.navigationOpen, narrow]);
 
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (
-        event.isComposing ||
-        composingRef.current ||
-        overlayOpen()
-      )
-        return;
-      // Keys typed into the user terminal belong to the shell (vim, readline,
-      // Ctrl-F as forward-char, ...), not to the chat's find shortcut.
-      if (
-        event.target instanceof Element &&
-        event.target.closest(".terminal-panel")
-      )
-        return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
-        event.preventDefault();
-        layout.closeNavigation();
-        setActiveInspectorTab("search");
-        setInspectorOpen(true);
-        searchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", keydown);
-    return () => window.removeEventListener("keydown", keydown);
-  }, [layout]);
-
-  // 搜索命中由 ChatTimeline 按块索引滚动（虚拟列表里目标可能还没挂载）；
-  // 这里只负责离开「跟随底部」状态，避免滚动目标与流式贴底互相拉扯。
-  useEffect(() => {
-    if (!inspectorOpen || activeInspectorTab !== "search" || !activeFindKey)
-      return;
-    stopFollowing();
-  }, [inspectorOpen, activeInspectorTab, activeFindKey]);
+  const {
+    searchQuery,
+    setSearchQuery,
+    searchHits,
+    findHits,
+    pinnedFindKey,
+    previewFindKey,
+    setPinnedFindKey,
+    setPreviewFindKey,
+    activeFindKey,
+    searchInputRef,
+  } = useChatFind({
+    blocks,
+    inspectorOpen,
+    activeInspectorTab,
+    composingRef,
+    stopFollowing,
+    onOpenSearch: () => {
+      layout.closeNavigation();
+      setActiveInspectorTab("search");
+      setInspectorOpen(true);
+    },
+  });
 
   // 流式贴底由 ChatTimeline 在虚拟行测量完成后处理（见其 pinnedToBottom effect）。
   useEffect(() => {
