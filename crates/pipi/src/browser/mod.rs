@@ -6,6 +6,7 @@ use native::{browser_ui, evaluate_isolated, layout, navigate, screenshot};
 use pipi_core::tools::browser::{
     BrowserAction, BrowserBackend, BrowserBounds, BrowserLease, BrowserResult, BrowserViewState,
 };
+use pipi_protocol::text::hex;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex, Weak},
@@ -251,10 +252,11 @@ impl DesktopBrowser {
 }
 
 fn prefix(agent: &str, session: &str) -> String {
-    fn hex(s: &str) -> String {
-        s.as_bytes().iter().map(|b| format!("{b:02x}")).collect()
-    }
-    format!("browser-{}--{}--", hex(agent), hex(session))
+    format!(
+        "browser-{}--{}--",
+        hex(agent.as_bytes()),
+        hex(session.as_bytes())
+    )
 }
 
 fn browser_url(url: &str) -> Result<tauri::Url, String> {
