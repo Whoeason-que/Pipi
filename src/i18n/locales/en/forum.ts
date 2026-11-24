@@ -6,7 +6,6 @@ export const forum = {
   statusClosed: "Closed",
   threadInfo: "Thread info",
   toggleInfoPanel: "Toggle thread info panel",
-  refreshThread: "Refresh current thread",
   refreshThreads: "Refresh threads",
   dismissError: "Dismiss error",
   dismiss: "Dismiss",

@@ -20,7 +20,6 @@ export const settings = {
   remoteDesc: "Connect other devices to this Pipi host and share Agents and runtime state.",
   accountDesc: "Web access protection credentials.",
 
-  infoPanel: "Settings info",
   toggleInfoPanel: "Toggle settings info panel",
 
   catalogRefreshed: "Refreshed: {count} providers · source {source}",
