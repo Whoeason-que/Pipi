@@ -10,12 +10,7 @@ import {
 } from "react";
 import { LayoutContext } from "../app/layout-context";
 import { useRegisterRightPanel } from "../app/right-rail";
-import {
-  readRailOpen,
-  useNarrowViewport,
-  useRailEscape,
-  useRailOpen,
-} from "../app/rail-state";
+import { useRailEscape } from "../app/rail-state";
 import { overlayOpen } from "../components/overlays";
 import { useDialogFocus } from "../components/use-dialog-focus";
 import {
@@ -25,18 +20,16 @@ import {
 } from "../chat-runtime";
 import ChatTimeline from "./ChatTimeline";
 import Inspector from "./Inspector";
-import { INSPECTOR_TABS, type InspectorTab } from "./inspector-tabs";
 import { useI18n } from "../i18n";
 import type { ChatInspectorContext } from "./inspector-context";
 import ModelSelectModal from "./ModelSelectModal";
 import AgentAvatar from "../components/AgentAvatar";
 import ChatToolbar from "./ChatToolbar";
 import ChatComposer from "./ChatComposer";
-import { useResizableWidth } from "../resizable";
 import { useChatTail } from "./use-chat-tail";
 import { useChatChips } from "./use-chat-chips";
 import { useChatFind } from "./use-chat-find";
-import { readStored, writeStored } from "../storage";
+import { useChatInspector } from "./use-chat-inspector";
 import type { SessionRuntime } from "../session-runtime";
 import type { SessionController } from "../session-controller";
 import {
@@ -151,43 +144,16 @@ export default function ChatView({
   // 回合导航通过 portal 挂到 .chat 的覆盖层上（不随 .log 滚动容器移动）。
   const [turnNavHost, setTurnNavHost] = useState<HTMLDivElement | null>(null);
   const [modelModalOpen, setModelModalOpen] = useState(false);
-  const [activeInspectorTab, setActiveInspectorTab] =
-    useState<InspectorTab>(() => {
-      if (isTest) return "state";
-      const stored = readStored("pipi-inspector-tab", "state");
-      return INSPECTOR_TABS.some((item) => item.id === stored)
-        ? (stored as InspectorTab)
-        : "state";
-    });
-  const narrow = useNarrowViewport(1100);
-  const inspectorRail = useRailOpen(narrow, {
-    storageKey: "pipi-inspector-open",
-    initial: (narrow) =>
-      isTest
-        ? !narrow
-        : !narrow && readRailOpen("pipi-inspector-open", false, raw => raw === "1"),
-    serialize: (open) => (open ? "1" : "0"),
-    persist: !isTest,
-  });
-  const inspectorOpen = inspectorRail.open;
-  const setInspectorOpen = inspectorRail.setOpen;
+  const {
+    activeInspectorTab,
+    setActiveInspectorTab,
+    narrow,
+    inspectorRail,
+    inspectorOpen,
+    setInspectorOpen,
+    inspectorResize,
+  } = useChatInspector({ isTest, navigationOpen: layout.navigationOpen });
 
-  // 切换会话会重挂 ChatView（App 的 chatKey）；tab 必须跨重挂保留，
-  // 否则从仓库树里点一个分支，检查器就回到默认页。
-  useEffect(() => {
-    // 详情页由 pinned chip 驱动，跨会话没有意义，不持久化。
-    if (!isTest && activeInspectorTab !== "detail") {
-      writeStored("pipi-inspector-tab", activeInspectorTab);
-    }
-  }, [activeInspectorTab, isTest]);
-  // 检查器宽度可拖拽调节（窄屏抽屉模式由 styles/components/panels.css 接管）。
-  const inspectorResize = useResizableWidth({
-    storageKey: isTest ? "agent-settings-width" : "inspector-width",
-    initial: isTest ? 400 : 320,
-    min: isTest ? 340 : 260,
-    max: 620,
-    edge: "left",
-  });
   const listRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
@@ -313,10 +279,6 @@ export default function ChatView({
     // 宽屏沿用用户上次的选择（初始化已从 storage 读取）；只负责收起窄屏抽屉。
     if (narrow) setInspectorOpen(false);
   }, [narrow, isTest, setInspectorOpen]);
-
-  useEffect(() => {
-    if (layout.navigationOpen && narrow) setInspectorOpen(false);
-  }, [layout.navigationOpen, narrow]);
 
   const {
     searchQuery,
