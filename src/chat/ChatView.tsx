@@ -23,7 +23,6 @@ import {
   formatRuntimeError,
   groupChatBlocks,
   isAwaitingResponse,
-  type Chip,
 } from "../chat-runtime";
 import ChatTimeline from "./ChatTimeline";
 import Inspector from "./Inspector";
@@ -36,6 +35,7 @@ import ChatToolbar from "./ChatToolbar";
 import ChatComposer from "./ChatComposer";
 import { useResizableWidth } from "../resizable";
 import { useChatTail } from "./use-chat-tail";
+import { useChatChips } from "./use-chat-chips";
 import { readStored, writeStored } from "../storage";
 import type { SessionRuntime } from "../session-runtime";
 import type { SessionController } from "../session-controller";
@@ -152,8 +152,6 @@ export default function ChatView({
   const [previewFindKey, setPreviewFindKey] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [clearingTest, setClearingTest] = useState(false);
-  const [pinnedChip, setPinnedChip] = useState<string | null>(null);
-  const [previewChip, setPreviewChip] = useState<string | null>(null);
   // 回合导航通过 portal 挂到 .chat 的覆盖层上（不随 .log 滚动容器移动）。
   const [turnNavHost, setTurnNavHost] = useState<HTMLDivElement | null>(null);
   const [modelModalOpen, setModelModalOpen] = useState(false);
@@ -165,11 +163,6 @@ export default function ChatView({
         ? (stored as InspectorTab)
         : "state";
     });
-  // 「调用详情」是临时的：没有 pinned chip 时不能作为恢复目标。
-  const previousTabRef = useRef<InspectorTab>(
-    activeInspectorTab === "detail" ? "state" : activeInspectorTab,
-  );
-
   const narrow = useNarrowViewport(1100);
   const inspectorRail = useRailOpen(narrow, {
     storageKey: "pipi-inspector-open",
@@ -238,16 +231,23 @@ export default function ChatView({
       setPreviewFindKey(null);
     }
   }, [findHits, pinnedFindKey, previewFindKey]);
-  const chipById = useMemo(() => {
-    const map = new Map<string, Chip>();
-    for (const block of blocks) {
-      if (block.kind !== "chips") continue;
-      for (const chip of block.chips) map.set(chip.id, chip);
-    }
-    return map;
-  }, [blocks]);
-  const activeChipId = previewChip ?? pinnedChip;
-  const activeChip = activeChipId ? (chipById.get(activeChipId) ?? null) : null;
+  const {
+    activeChip,
+    activeChipId,
+    pinnedChip,
+    previewChip,
+    clearPreviewDetail,
+    setPreviewChip,
+    unpinChip,
+    togglePinnedDetail,
+  } = useChatChips({
+    blocks,
+    activeInspectorTab,
+    setActiveInspectorTab,
+    onInspectDetail,
+    closeNavigation: layout.closeNavigation,
+    setInspectorOpen,
+  });
 
   // 右栏开关统一由顶栏渲染：当前会话的开合状态与切换动作登记给顶栏。
   useRegisterRightPanel(
@@ -256,21 +256,6 @@ export default function ChatView({
     isTest ? t("chat.agentSettings") : t("inspector.ariaLabel"),
     !isTest && Boolean(activeChip) && !inspectorOpen,
   );
-  // 条目被整体替换（切会话 / 水合）后固定项可能已不存在：清掉悬空引用
-  useEffect(() => {
-    if (pinnedChip && !chipById.has(pinnedChip)) setPinnedChip(null);
-    if (previewChip && !chipById.has(previewChip)) setPreviewChip(null);
-  }, [chipById, pinnedChip, previewChip]);
-  useEffect(() => {
-    if (activeChipId) {
-      if (activeInspectorTab !== "detail") {
-        previousTabRef.current = activeInspectorTab;
-        setActiveInspectorTab("detail");
-      }
-    } else if (activeInspectorTab === "detail") {
-      setActiveInspectorTab(previousTabRef.current);
-    }
-  }, [activeChipId]);
   const composingRef = useRef(false);
   const lastErrorRef = useRef(0);
   const lastChangeRef = useRef(snapshot.change?.revision ?? 0);
@@ -393,15 +378,6 @@ export default function ChatView({
     onRunningChange();
   }, [onRunningChange, running]);
 
-  const clearPreviewDetail = () => setPreviewChip(null);
-  const togglePinnedDetail = (id: string) => {
-    setPinnedChip((current) => (current === id ? null : id));
-    setPreviewChip(null);
-    setActiveInspectorTab("detail");
-    onInspectDetail?.();
-    layout.closeNavigation();
-    setInspectorOpen(true);
-  };
   const stop = () => {
     void controller.stop()
       .then(() => {
@@ -455,7 +431,7 @@ export default function ChatView({
     blockedCount: blockedSessionIds.length,
     chipDetail: activeChip,
     chipDetailMode: previewChip ? "preview" : "pinned",
-    onUnpinChip: () => setPinnedChip(null),
+    onUnpinChip: unpinChip,
     runtime: sessions,
     sessionList: sessionList ?? [],
     onOpenSession: onOpenSession ?? (() => {}),
