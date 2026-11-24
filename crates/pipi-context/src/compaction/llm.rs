@@ -213,19 +213,7 @@ pub(super) async fn summarize(
             }
             Err(SummarizeFailure::Retryable { message, hint }) => {
                 failures += 1;
-                match crate::retry::retry_decision(&env.retry, failures, hint) {
-                    crate::retry::RetryDecision::Retry { delay } => {
-                        tokio::select! {
-                            _ = env.abort.wait_aborted() => {
-                                return Err("摘要调用已中止".into());
-                            }
-                            _ = tokio::time::sleep(delay) => {}
-                        }
-                    }
-                    crate::retry::RetryDecision::GiveUp(reason) => {
-                        return Err(summarize_give_up(&message, failures, reason, "摘要"));
-                    }
-                }
+                wait_retry(env, &message, failures, hint, "摘要").await?;
             }
         }
     }
@@ -252,20 +240,31 @@ pub(super) async fn call_plain(
             }
             Err(SummarizeFailure::Retryable { message, hint }) => {
                 failures += 1;
-                match crate::retry::retry_decision(&env.retry, failures, hint) {
-                    crate::retry::RetryDecision::Retry { delay } => {
-                        tokio::select! {
-                            _ = env.abort.wait_aborted() => {
-                                return Err(format!("{label}调用已中止"));
-                            }
-                            _ = tokio::time::sleep(delay) => {}
-                        }
-                    }
-                    crate::retry::RetryDecision::GiveUp(reason) => {
-                        return Err(summarize_give_up(&message, failures, reason, label));
-                    }
-                }
+                wait_retry(env, &message, failures, hint, label).await?;
             }
+        }
+    }
+}
+
+/// 可重试失败的处理：退避等待（用户中止优先）或按策略放弃。
+/// `label` 同时用于中止与放弃文案，摘要与编辑共用。
+async fn wait_retry(
+    env: &StrategyEnv<'_>,
+    message: &str,
+    failures: u32,
+    hint: Option<pipi_protocol::RetryHint>,
+    label: &str,
+) -> Result<(), String> {
+    match crate::retry::retry_decision(&env.retry, failures, hint) {
+        crate::retry::RetryDecision::Retry { delay } => {
+            tokio::select! {
+                _ = env.abort.wait_aborted() => return Err(format!("{label}调用已中止")),
+                _ = tokio::time::sleep(delay) => {}
+            }
+            Ok(())
+        }
+        crate::retry::RetryDecision::GiveUp(reason) => {
+            Err(summarize_give_up(message, failures, reason, label))
         }
     }
 }
