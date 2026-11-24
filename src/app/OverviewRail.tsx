@@ -1,8 +1,10 @@
 import { useI18n } from "../i18n";
 import { IconFile, IconGit } from "../icons";
+import { PROMPT_SCOPE_KEYS } from "../agents/agent-fields";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { RightRail, type RightRailController } from "./right-rail";
 import {
+  ATTENTION_LABEL_KEY,
   ATTENTION_STATUSES,
   agentAttentionItems,
   attentionCounts,
@@ -28,11 +30,6 @@ interface OverviewRailProps {
  * 单 Agent 给配置上下文（提示词来源、压缩阈值、MCP）、完整工具清单与队列计数；
  * 概览给汇总计数与工作区索引（路径 + Files/Git 入口），不再镜像会话列表。
  */
-function promptScopeKey(agent: AgentDefinition): string {
-  const scope = agent.systemPrompt;
-  return `agents.promptScope${scope.charAt(0).toUpperCase()}${scope.slice(1)}`;
-}
-
 const RAIL_DOT: Record<AttentionStatus, string> = {
   running: "ok",
   retrying: "warn",
@@ -65,12 +62,6 @@ export function OverviewRail({
       )
     : [];
   const attentionByStatus = attentionCounts(attention);
-  const statusLabel = (status: AttentionStatus) =>
-    status === "running" ? t("common.running")
-      : status === "retrying" ? t("app.sessionStatus.retrying")
-        : status === "suspended" ? t("app.sessionStatus.suspended")
-          : status === "failed" ? t("workspace.attentionFailed")
-            : t("workspace.attentionUnread");
 
   return (
     <RightRail id="overview-rail" controller={controller} label={label} subtitle={subtitle}>
@@ -80,7 +71,7 @@ export function OverviewRail({
             <h3>{t("workspace.railConfigSection")}</h3>
             <div className="right-rail-kv">
               <span>{t("agents.promptScope")}</span>
-              <span>{t(promptScopeKey(agent))}</span>
+              <span>{t(PROMPT_SCOPE_KEYS[agent.systemPrompt])}</span>
             </div>
             <div className="right-rail-kv">
               <span>{t("agents.compactThreshold")}</span>
@@ -115,7 +106,7 @@ export function OverviewRail({
                   return (
                     <div className="right-rail-item attention-rail-item" key={status}>
                       <span className={`status-dot ${RAIL_DOT[status]}`} aria-hidden="true" />
-                      <span className="truncate right-rail-item-main">{statusLabel(status)}</span>
+                      <span className="truncate right-rail-item-main">{t(ATTENTION_LABEL_KEY[status])}</span>
                       <small>{count}</small>
                     </div>
                   );

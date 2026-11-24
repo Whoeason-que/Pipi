@@ -610,13 +610,6 @@
 
 /* ---- 会话树：当前会话所在的首次会话与它的分叉 ---- */
 
-.session-tree-hint {
-  margin: -6px 0 10px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: 1.55;
-}
-
 /* 行与 section header 直接复用 Source Control 的 .scm-history-row / .workbench-section-*，
    会话树不再加自己的行样式。 */
 

@@ -103,7 +103,6 @@ export interface RightRailProps {
   activeTab?: string;
   onTabChange?: (id: string) => void;
   children?: ReactNode;
-  className?: string;
   actions?: ReactNode;
 }
 
@@ -165,7 +164,6 @@ export function RightRail({
   activeTab,
   onTabChange,
   children,
-  className = "",
   actions,
 }: RightRailProps) {
   const { t } = useI18n();
@@ -189,7 +187,7 @@ export function RightRail({
       id={id}
       inert={!controller.open}
       aria-hidden={!controller.open || undefined}
-      className={`right-rail${controller.open ? " open" : " closed"} ${className}`.trim()}
+      className={`right-rail${controller.open ? " open" : " closed"}`}
       aria-label={label}
     >
       <RightRailHead

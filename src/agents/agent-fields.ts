@@ -1,4 +1,12 @@
-import type { PermissionsConfig, SandboxMode } from "../types";
+import type { PermissionsConfig, PromptScope, SandboxMode } from "../types";
+
+/** systemPrompt 四档在 UI 里的文案键（配置页与概览右栏共用）。 */
+export const PROMPT_SCOPE_KEYS: Record<PromptScope, string> = {
+  both: "agents.promptScopeBoth",
+  agent: "agents.promptScopeAgent",
+  workspace: "agents.promptScopeWorkspace",
+  none: "agents.promptScopeNone",
+};
 
 export const DEFAULT_TOOLS = ["read", "write", "edit", "bash", "memory", "notebook"] as const;
 

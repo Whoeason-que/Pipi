@@ -9,7 +9,7 @@ import { useI18n } from "../i18n";
 import { IconCopy, IconFile, IconGit, IconFolder } from "../icons";
 import type { WorkspaceChanges, WorkspaceDiff, WorkspaceFile } from "./types";
 import { FileGlyph } from "./FileGlyph";
-import { formatSize } from "./FilePreview";
+import { formatSize } from "./model";
 import { gitStatusMeta, normalizePatch, parsePatch, summarizeChanges } from "./diff";
 
 export function WorkspaceRail({

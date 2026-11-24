@@ -44,7 +44,6 @@ export const charcoalTheme: ThemeDefinition = {
     accentBorder: "rgba(236, 236, 236, 0.32)",
     primaryBg: "#ececec",
     primaryFg: "#171717",
-    bgFade: "rgba(26, 26, 26, 0)",
     shadow: "0 20px 60px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12)",
     cardShadow: "0 2px 12px rgba(0, 0, 0, 0.06)",
     composerShadow: "0 4px 20px rgba(0, 0, 0, 0.1)",

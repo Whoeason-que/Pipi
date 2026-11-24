@@ -5,14 +5,7 @@ import {
   type PromptScope,
   type SandboxMode,
 } from "../types";
-import { KNOWN_TOOLS } from "./agent-fields";
-
-const PROMPT_SCOPE_KEYS: Record<PromptScope, string> = {
-  both: "agents.promptScopeBoth",
-  agent: "agents.promptScopeAgent",
-  workspace: "agents.promptScopeWorkspace",
-  none: "agents.promptScopeNone",
-};
+import { KNOWN_TOOLS, PROMPT_SCOPE_KEYS } from "./agent-fields";
 
 export function ToolChoices({
   value,

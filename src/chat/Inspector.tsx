@@ -8,7 +8,8 @@ import { IconClose, IconSearch } from "../icons";
 import { RightRailEmpty } from "../components/RightRailEmpty";
 import { RightRailHead } from "../app/right-rail";
 import type { ChatInspectorContext } from "./inspector-context";
-import { ChipDetailPane, formatClock } from "./ToolDetails";
+import { ChipDetailPane } from "./ToolDetails";
+import { formatClock } from "./session-age";
 import { parseToolName } from "./tool-identity";
 import { extractSnippet, type SearchHit } from "./find";
 import {

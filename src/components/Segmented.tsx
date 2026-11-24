@@ -13,7 +13,7 @@ export function Segmented<T>({
   ariaLabel,
 }: {
   value: T;
-  options: { value: T; label: ReactNode; className?: string }[];
+  options: { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
   className?: string;
   itemClassName?: string;
@@ -35,7 +35,7 @@ export function Segmented<T>({
         <ToggleGroup.Item
           key={keyOf(o.value)}
           value={keyOf(o.value)}
-          className={`segmented-item${itemClassName ? ` ${itemClassName}` : ""}${o.className ? ` ${o.className}` : ""}`}
+          className={`segmented-item${itemClassName ? ` ${itemClassName}` : ""}`}
         >
           {o.label}
         </ToggleGroup.Item>

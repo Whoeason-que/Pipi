@@ -182,15 +182,6 @@ export function IconCaret({ expanded = false }: { expanded?: boolean } = {}) {
   );
 }
 
-export function IconMessage() {
-  return (
-    <IconBase>
-      <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z" />
-      <path d="M8 10h9M8 14h5" />
-    </IconBase>
-  );
-}
-
 export function IconGear() {
   return (
     <IconBase>
