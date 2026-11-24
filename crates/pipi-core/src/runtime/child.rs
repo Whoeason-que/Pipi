@@ -16,7 +16,7 @@ impl RuntimeAgentRunner {
     /// 交互 `run_agent` 保持 10 分钟。父运行的 AbortSignal 仍然随时可停。
     fn timeout(&self) -> std::time::Duration {
         std::time::Duration::from_secs(match self.profile {
-            RunProfile::Automation => AUTOMATION_CHILD_RUN_TIMEOUT_SECS,
+            RunProfile::Automation { .. } => AUTOMATION_CHILD_RUN_TIMEOUT_SECS,
             RunProfile::Interactive => CHILD_RUN_TIMEOUT_SECS,
         })
     }
@@ -38,6 +38,7 @@ impl AgentRunner for RuntimeAgentRunner {
             self.timeout(),
             progress,
             self.session_sink.clone(),
+            Some(&self.runtime.mcp),
         )
         .await
     }
@@ -75,13 +76,15 @@ impl AgentRunner for RuntimeAgentRunner {
             self.timeout(),
             progress,
             self.session_sink.clone(),
+            Some(&self.runtime.mcp),
         )
         .await
     }
 }
 
 /// 把 child 运行能力注入后台任务管理器（依赖倒置：`background` 不依赖
-/// `runtime`，由这里实现它声明的端口）。
+/// `runtime`，由这里实现它声明的端口）。不带 MCP 管理器的精简版本供单元测试用；
+/// 宿主运行时通过 [`ManagedChildRunner`] 注入共享的 [`crate::mcp::McpManager`]。
 pub struct RuntimeChildRunner;
 
 #[async_trait::async_trait]
@@ -101,6 +104,7 @@ impl crate::background::ChildAgentRunner for RuntimeChildRunner {
             std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
             progress,
             session_sink,
+            None,
         )
         .await
     }
@@ -118,6 +122,53 @@ impl crate::background::ChildAgentRunner for RuntimeChildRunner {
             std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
             progress,
             session_sink,
+            None,
+        )
+        .await
+    }
+}
+
+/// 宿主运行时使用的后台子运行器：把共享的 [`crate::mcp::McpManager`] 传给子运行。
+pub(super) struct ManagedChildRunner {
+    pub(super) mcp: crate::mcp::McpManager,
+}
+
+#[async_trait::async_trait]
+impl crate::background::ChildAgentRunner for ManagedChildRunner {
+    async fn run_child(
+        &self,
+        target_agent: &str,
+        prompt: &str,
+        abort: AbortSignal,
+        progress: Option<ChildProgressTx>,
+        session_sink: Option<BackgroundAgentSessionSink>,
+    ) -> Result<AgentRunResult, String> {
+        run_agent_once_with_sink(
+            target_agent,
+            prompt,
+            abort,
+            std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
+            progress,
+            session_sink,
+            Some(&self.mcp),
+        )
+        .await
+    }
+
+    async fn run_ephemeral_child(
+        &self,
+        request: crate::tools::agent::EphemeralRunRequest,
+        abort: AbortSignal,
+        progress: Option<ChildProgressTx>,
+        session_sink: Option<BackgroundAgentSessionSink>,
+    ) -> Result<AgentRunResult, String> {
+        super::ephemeral::run_ephemeral_with_sink(
+            request,
+            abort,
+            std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
+            progress,
+            session_sink,
+            Some(&self.mcp),
         )
         .await
     }
@@ -133,6 +184,7 @@ pub async fn run_agent_once(
         prompt,
         abort,
         std::time::Duration::from_secs(CHILD_RUN_TIMEOUT_SECS),
+        None,
         None,
         None,
     )
@@ -196,6 +248,7 @@ impl RuntimeState {
     }
 
     /// 自动化步骤的 Agent 运行：同一会话、同一等待语义，工具面按无人值守裁剪。
+    #[allow(clippy::too_many_arguments)]
     pub async fn run_agent_in_session_for_automation(
         &self,
         agent_name: &str,
@@ -204,6 +257,7 @@ impl RuntimeState {
         abort: AbortSignal,
         timeout: std::time::Duration,
         progress: Option<ChildProgressTx>,
+        max_subagents: Option<u8>,
     ) -> Result<AgentRunResult, String> {
         self.run_agent_in_session_with_profile(
             agent_name,
@@ -212,7 +266,7 @@ impl RuntimeState {
             abort,
             timeout,
             progress,
-            RunProfile::Automation,
+            RunProfile::Automation { max_subagents },
         )
         .await
     }
@@ -474,6 +528,7 @@ pub(crate) async fn run_agent_once_with_sink(
     timeout: std::time::Duration,
     progress: Option<ChildProgressTx>,
     session_sink: Option<BackgroundAgentSessionSink>,
+    mcp: Option<&crate::mcp::McpManager>,
 ) -> Result<AgentRunResult, String> {
     let prompt = prompt.trim();
     if prompt.is_empty() {
@@ -498,6 +553,7 @@ pub(crate) async fn run_agent_once_with_sink(
         timeout,
         progress,
         session_sink,
+        mcp,
     )
     .await
 }
@@ -578,6 +634,7 @@ mod tests {
             "hang",
             AbortSignal::new(),
             std::time::Duration::from_millis(300),
+            None,
             None,
             None,
         )

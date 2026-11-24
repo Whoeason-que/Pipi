@@ -13,6 +13,7 @@ pub(super) enum FreshChild<'a> {
     OneOff { model: &'a Model, instructions: &'a str },
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) async fn run_fresh_child(
     definition: &AgentDefinition,
     engine: AgentSession,
@@ -21,6 +22,7 @@ pub(super) async fn run_fresh_child(
     timeout: std::time::Duration,
     progress: Option<ChildProgressTx>,
     session_sink: Option<BackgroundAgentSessionSink>,
+    mcp: Option<&crate::mcp::McpManager>,
 ) -> Result<AgentRunResult, String> {
     let reservation = engine.reserve_run(AbortPolicy::Preserve)?;
     let session_id = reservation.session_id()?;
@@ -28,7 +30,7 @@ pub(super) async fn run_fresh_child(
     if let Some(sink) = session_sink {
         sink(definition.name.clone(), session_id.clone(), run_id);
     }
-    let inputs = (|| {
+    let prepared_inputs = (|| {
         // 子运行同样一轮只准备一次：契约解析失败（含素材与 store 技能）与
         // 工具上下文、提示词组装共用同一份结果、同一套 fail-closed 口径。
         let prepared = agents::prepare_agent(definition)?;
@@ -44,27 +46,9 @@ pub(super) async fn run_fresh_child(
             FreshChild::OneOff { model, .. } => Some(*model),
         };
         let resolved = resolve_model(definition, model_override, Some(&resolved_env.vars))?;
-        let tools = Arc::new(pipi_tools::builtin_registry(&tool_context));
-        let system_prompt = match kind {
-            FreshChild::Configured => {
-                agents::build_system_prompt_with_tools(definition, &prepared, &tools.wire_tools())?
-            }
-            FreshChild::OneOff { instructions, .. } => {
-                agents::build_subagent_system_prompt(definition, &tools.wire_tools(), instructions)
-            }
-        };
-        Ok::<_, String>((tool_context, tools, system_prompt, resolved))
+        Ok::<_, String>((prepared, tool_context, resolved_env, resolved))
     })();
-    let (
-        tool_context,
-        tools,
-        system_prompt,
-        ResolvedModel {
-            model,
-            api_key,
-            auto_protocol,
-        },
-    ) = match inputs {
+    let (prepared, tool_context, resolved_env, resolved) = match prepared_inputs {
         Ok(inputs) => inputs,
         Err(error) => {
             let name = configured_model_label(definition);
@@ -76,6 +60,47 @@ pub(super) async fn run_fresh_child(
             ));
         }
     };
+    let mut registry = pipi_tools::builtin_registry(&tool_context);
+    if let Some(mcp) = mcp
+        && definition.mcp_servers.iter().any(|server| server.enabled)
+    {
+        mcp.ensure_ready(definition, &resolved_env.vars, &engine.abort_signal())
+            .await;
+        for spec in mcp.tools_for(&definition.name) {
+            registry.push(Arc::new(crate::mcp::McpTool::new(
+                mcp.clone(),
+                definition.name.clone(),
+                spec,
+            )));
+        }
+    }
+    let tools = Arc::new(registry);
+    let system_prompt = match match kind {
+        FreshChild::Configured => {
+            agents::build_system_prompt_with_tools(definition, &prepared, &tools.wire_tools())
+        }
+        FreshChild::OneOff { instructions, .. } => Ok(agents::build_subagent_system_prompt(
+            definition,
+            &tools.wire_tools(),
+            instructions,
+        )),
+    } {
+        Ok(prompt_text) => prompt_text,
+        Err(error) => {
+            let name = configured_model_label(definition);
+            let result = reservation.fail_start(prompt, &name, error)?;
+            return Ok(result_from_messages(
+                &definition.name,
+                &result.session_id,
+                &result.messages,
+            ));
+        }
+    };
+    let ResolvedModel {
+        model,
+        api_key,
+        auto_protocol,
+    } = resolved;
     let progress_sink: EventEmitter = {
         let turns = Arc::new(AtomicUsize::new(0));
         Arc::new(move |event| {

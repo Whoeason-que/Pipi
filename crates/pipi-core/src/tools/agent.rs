@@ -6,6 +6,7 @@
 
 use std::collections::HashSet;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -109,6 +110,8 @@ pub struct RunAgentTool {
     background_service: Option<Arc<dyn BackgroundTaskService>>,
     session_sink: Option<BackgroundAgentSessionSink>,
     default_background: bool,
+    /// 可选的单轮子 Agent 派发次数上限（自动化步骤的 `maxSubagents` 守卫）。
+    max_calls: Option<(Arc<AtomicUsize>, usize)>,
 }
 
 impl RunAgentTool {
@@ -123,6 +126,7 @@ impl RunAgentTool {
             background_service: None,
             session_sink: None,
             default_background: false,
+            max_calls: None,
         }
     }
 
@@ -144,6 +148,36 @@ impl RunAgentTool {
             background_service: Some(service),
             session_sink: None,
             default_background,
+            max_calls: None,
+        }
+    }
+
+    /// 限制本轮最多可执行的 `run_agent` 调用次数（超出后返回可读错误）。
+    pub fn with_max_calls(mut self, limit: usize) -> Self {
+        self.max_calls = Some((Arc::new(AtomicUsize::new(0)), limit));
+        self
+    }
+
+    fn reserve_call_slot(&self) -> Result<(), String> {
+        let Some((used, limit)) = &self.max_calls else {
+            return Ok(());
+        };
+        let mut current = used.load(Ordering::Acquire);
+        loop {
+            if current >= *limit {
+                return Err(format!(
+                    "Subagent call limit reached ({limit}/{limit}) for this step; complete verification and summarize with existing results"
+                ));
+            }
+            match used.compare_exchange_weak(
+                current,
+                current + 1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => return Ok(()),
+                Err(actual) => current = actual,
+            }
         }
     }
 
@@ -289,7 +323,7 @@ impl AgentTool for RunAgentTool {
     }
 
     fn description(&self) -> String {
-        let inline = "Pass instructions instead of name to run a one-off subagent in a child session of the current Agent: no persistent Agent is created, and it inherits the current workspace, sandbox, and ordinary tools. Prefer this for one-off delegation; pass name only to run an Agent the user created (persistent roles live in the sidebar, authored by the user, not by the model). One-off runs stay in the foreground unless you pass background:true explicitly.";
+        let inline = "Pass instructions instead of name to run a one-off subagent in a child session of the current Agent: no persistent Agent is created, and it inherits the current workspace, sandbox, ordinary tools, and enabled MCP servers. Prefer this for one-off delegation; pass name only to run an Agent the user created (persistent roles live in the sidebar, authored by the user, not by the model). One-off runs stay in the foreground unless you pass background:true explicitly.";
         if self.default_background {
             format!(
                 "Submit an existing Pipi Agent as a managed background task in a fresh independent session, or resume a specific session in the foreground by passing sessionId. Return immediately with a job ID for background runs. By default the session is woken with the result: end your turn instead of polling. Use query_background_tasks for intermediate progress and manage_background_task to terminate it. Pass background:false only when the final output is needed before continuing. {inline}"
@@ -374,6 +408,7 @@ impl AgentTool for RunAgentTool {
             (None, None) => return Err("Missing name or instructions".into()),
             (Some(name), None) => name,
             (None, Some(instructions)) => {
+                self.reserve_call_slot()?;
                 return self
                     .run_inline(ctx, args, prompt, instructions, on_update)
                     .await;
@@ -382,6 +417,7 @@ impl AgentTool for RunAgentTool {
         if name == self.caller_agent {
             return Err("Agent is not allowed to run itself".into());
         }
+        self.reserve_call_slot()?;
 
         let background = args
             .get("background")

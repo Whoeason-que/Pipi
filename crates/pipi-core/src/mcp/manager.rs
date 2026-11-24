@@ -179,6 +179,52 @@ impl McpManager {
         self.prepare_inner(def, env, true);
     }
 
+    /// 预热启用的 MCP 服务器：确保尚未连上且没有本地快照的服务器完成握手并拉取
+    /// 工具清单，避免无人值守自动化或子 Agent 第一轮看不到 MCP 工具。连接失败
+    /// 只记在 slot 状态里，不让整轮失败；受 `abort` 与 `startup_timeout` 约束。
+    pub async fn ensure_ready(
+        &self,
+        def: &AgentDefinition,
+        env: &BTreeMap<String, String>,
+        abort: &pipi_protocol::AbortSignal,
+    ) {
+        if !def.mcp_servers.iter().any(|server| server.enabled) {
+            return;
+        }
+        self.prepare(def, env);
+        let keys: Vec<(ServerKey, Duration)> = {
+            let servers = self.inner.servers();
+            def.mcp_servers
+                .iter()
+                .filter(|server| server.enabled)
+                .filter_map(|server| {
+                    let key = ServerKey::new(&def.name, &server.name);
+                    let slot = servers.get(&key)?;
+                    if !slot.tools.is_empty()
+                        || slot
+                            .client
+                            .as_ref()
+                            .is_some_and(|client| !client.is_closed())
+                        || slot.plan.is_none()
+                    {
+                        return None;
+                    }
+                    Some((key, slot.startup_timeout + Duration::from_secs(5)))
+                })
+                .collect()
+        };
+        for (key, budget) in keys {
+            if abort.is_aborted() {
+                break;
+            }
+            tokio::select! {
+                biased;
+                _ = abort.wait_aborted() => break,
+                _ = tokio::time::timeout(budget, self.ensure_client(&key)) => {}
+            }
+        }
+    }
+
     fn prepare_inner(&self, def: &AgentDefinition, env: &BTreeMap<String, String>, strict: bool) {
         let agent_name = def.name.clone();
         // legacy 清理是一次性迁移：每个 Agent 每进程只扫一次目录，后续 prepare 跳过。

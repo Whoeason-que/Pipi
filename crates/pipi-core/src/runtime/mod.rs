@@ -142,11 +142,24 @@ impl SessionKey {
 
 /// 一轮运行的用途。自动化是**无人值守**：同样的模型与会话内核，但工具面与
 /// 通知策略不同（没有交互提问、没有持久的 Agent 创建、没有后台任务与浏览器；
-/// `run_agent` 仅前台；不发通用完成通知）。
+/// `run_agent` 仅前台且可配上限；不发通用完成通知）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RunProfile {
     Interactive,
-    Automation,
+    Automation { max_subagents: Option<u8> },
+}
+
+impl RunProfile {
+    pub(crate) fn is_automation(self) -> bool {
+        matches!(self, Self::Automation { .. })
+    }
+
+    pub(crate) fn max_subagents(self) -> Option<u8> {
+        match self {
+            Self::Interactive => None,
+            Self::Automation { max_subagents } => max_subagents,
+        }
+    }
 }
 
 /// 压缩分叉把会话换成新 id 之后，把 map 里的条目从旧键搬到新键（同一个 Session

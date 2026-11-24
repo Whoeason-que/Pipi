@@ -21,6 +21,7 @@ pub(super) async fn run_ephemeral_with_sink(
     timeout: std::time::Duration,
     progress: Option<ChildProgressTx>,
     session_sink: Option<BackgroundAgentSessionSink>,
+    mcp: Option<&crate::mcp::McpManager>,
 ) -> Result<AgentRunResult, String> {
     let prompt = request.prompt.trim();
     if prompt.is_empty() {
@@ -78,6 +79,7 @@ pub(super) async fn run_ephemeral_with_sink(
         timeout,
         progress,
         session_sink,
+        mcp,
     )
     .await
 }
@@ -136,6 +138,7 @@ mod tests {
             },
             AbortSignal::new(),
             std::time::Duration::from_secs(5),
+            None,
             None,
             None,
         )

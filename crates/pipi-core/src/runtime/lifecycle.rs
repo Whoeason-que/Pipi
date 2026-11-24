@@ -27,9 +27,11 @@ impl RuntimeState {
 
     /// 用宿主运行时句柄构造。句柄必须指向多线程、IO/time 驱动齐全的运行时。
     pub fn new(runtime: tokio::runtime::Handle) -> Self {
-        let background =
-            BackgroundTaskManager::new(runtime.clone(), Arc::new(super::RuntimeChildRunner));
         let mcp = crate::mcp::McpManager::new(runtime.clone());
+        let background = BackgroundTaskManager::new(
+            runtime.clone(),
+            Arc::new(super::child::ManagedChildRunner { mcp: mcp.clone() }),
+        );
         let events = crate::events::EventHub::default();
         #[cfg(feature = "server")]
         let push = {
@@ -57,6 +59,10 @@ impl RuntimeState {
 
     pub fn events(&self) -> &crate::events::EventHub {
         &self.events
+    }
+
+    pub(crate) fn mcp(&self) -> &crate::mcp::McpManager {
+        &self.mcp
     }
 
     /// 用户终端注册表（按 canonical workspace 分桶）。
