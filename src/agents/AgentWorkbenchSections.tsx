@@ -5,9 +5,9 @@ import { ChoiceSelect } from "../Select";
 import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import type { CatalogModel } from "../catalog";
-import type { PromptScope, ProviderConfig, ReasoningEffort } from "../types";
+import type { PromptScope, ProviderConfig, ReasoningEffort, SandboxMode } from "../types";
 import AgentFileEditor from "./AgentFileEditor";
-import { PromptScopeChoices } from "./PermissionChoices";
+import { PromptScopeChoices, SandboxChoices, ToolChoices } from "./PermissionChoices";
 
 export function BasicSettingsSection({
   agentName,
@@ -274,6 +274,50 @@ export function FilesSettingsSection({
         disabled={!ready || running}
         onSaved={onSaved}
       />
+    </section>
+  );
+}
+
+export function PermissionsSection({
+  tools,
+  sandbox,
+  onToggleTool,
+  onSandboxChange,
+}: {
+  tools: string[];
+  sandbox: SandboxMode;
+  onToggleTool: (tool: string) => void;
+  onSandboxChange: (mode: SandboxMode) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <section className="settings-section">
+      <div className="settings-field">
+        <span className="field-label">{t("agents.availableTools")}</span>
+        <ToolChoices
+          value={tools}
+          className="tool-row settings-choice-grid"
+          onToggle={onToggleTool}
+        />
+        {tools.length === 0 && (
+          <span className="field-error">
+            {t("agents.atLeastOneTool")}
+          </span>
+        )}
+      </div>
+      <div className="settings-field">
+        <span className="field-label">
+          {t("agents.sandboxPermissions")}
+        </span>
+        <SandboxChoices
+          value={sandbox}
+          onChange={onSandboxChange}
+          name="agent-sandbox"
+          className="tool-row vertical-choices"
+        />
+        <span className="hint">{t("agents.sandboxHint")}</span>
+        {tools.includes("browser") && <span className="hint">{t("agents.browserSandboxHint")}</span>}
+      </div>
     </section>
   );
 }

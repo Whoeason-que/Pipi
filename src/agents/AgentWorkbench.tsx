@@ -6,7 +6,7 @@ import { formatRuntimeError } from "../chat-runtime";
 import Inspector from "../chat/Inspector";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
-import { BasicSettingsSection, FilesSettingsSection } from "./AgentWorkbenchSections";
+import { BasicSettingsSection, FilesSettingsSection, PermissionsSection } from "./AgentWorkbenchSections";
 import { IconBack } from "../icons";
 import { invoke } from "../platform";
 import type { SessionRuntime } from "../session-runtime";
@@ -17,10 +17,6 @@ import {
   type SessionInfoView,
 } from "../types";
 import { permissionsFromFields } from "./agent-fields";
-import {
-  SandboxChoices,
-  ToolChoices,
-} from "./PermissionChoices";
 import { useAgentConfigFields } from "./use-agent-config-fields";
 
 import AgentAvatar from "../components/AgentAvatar";
@@ -409,34 +405,12 @@ export default function AgentWorkbench({
             )}
 
             {settingsTab === "permissions" && (
-              <section className="settings-section">
-                <div className="settings-field">
-                  <span className="field-label">{t("agents.availableTools")}</span>
-                  <ToolChoices
-                    value={tools}
-                    className="tool-row settings-choice-grid"
-                    onToggle={toggleTool}
-                  />
-                  {tools.length === 0 && (
-                    <span className="field-error">
-                      {t("agents.atLeastOneTool")}
-                    </span>
-                  )}
-                </div>
-                <div className="settings-field">
-                  <span className="field-label">
-                    {t("agents.sandboxPermissions")}
-                  </span>
-                  <SandboxChoices
-                    value={sandbox}
-                    onChange={setSandbox}
-                    name="agent-sandbox"
-                    className="tool-row vertical-choices"
-                  />
-                  <span className="hint">{t("agents.sandboxHint")}</span>
-                  {tools.includes("browser") && <span className="hint">{t("agents.browserSandboxHint")}</span>}
-                </div>
-              </section>
+              <PermissionsSection
+                tools={tools}
+                sandbox={sandbox}
+                onToggleTool={toggleTool}
+                onSandboxChange={setSandbox}
+              />
             )}
 
             {settingsTab === "skills" && (
