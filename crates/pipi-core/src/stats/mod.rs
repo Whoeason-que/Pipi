@@ -45,6 +45,9 @@ pub struct AgentStats {
     pub totals: StatsTotals,
     /// 活跃日，按时间升序（只含有活动的日期；前端按需补零）。
     pub days: Vec<DayStats>,
+    /// 按天 × 模型的活跃组合（堆叠趋势图的数据源）；
+    /// 按天升序，同一天内按 token 降序。
+    pub model_days: Vec<ModelDayStats>,
     /// 按调用次数倒序。
     pub models: Vec<ModelStats>,
     /// 按调用次数倒序。
@@ -108,6 +111,26 @@ pub struct DayStats {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelStats {
+    pub model: String,
+    pub calls: u64,
+    pub input: u64,
+    pub output: u64,
+    pub cache_read: u64,
+    pub cache_write: u64,
+    pub tokens: u64,
+    pub errors: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost: Option<f64>,
+    pub unpriced_calls: u64,
+}
+
+/// 一天里某个模型的用量：趋势图按模型分色堆叠的最小矩阵，
+/// 累加口径与 [`ModelStats`] 完全一致（同走 usage 宏与估价）。
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelDayStats {
+    /// 当天 UTC 零点（unix 毫秒）。
+    pub day_start: u64,
     pub model: String,
     pub calls: u64,
     pub input: u64,
@@ -215,6 +238,8 @@ struct Aggregator {
     days: BTreeMap<u64, DayStats>,
     day_sessions: BTreeMap<u64, HashSet<String>>,
     models: HashMap<String, ModelStats>,
+    /// (day_start, model) → 当天该模型的用量；与 `models` 维度同口径累加。
+    model_days: HashMap<(u64, String), ModelDayStats>,
     tools: HashMap<String, ToolStats>,
     pricing: Pricing,
 }
@@ -231,6 +256,7 @@ impl Aggregator {
             days: BTreeMap::new(),
             day_sessions: BTreeMap::new(),
             models: HashMap::new(),
+            model_days: HashMap::new(),
             tools: HashMap::new(),
             pricing: Pricing::load(),
         }
@@ -270,6 +296,14 @@ impl Aggregator {
             self.models
                 .entry(model.to_string())
                 .or_insert_with(|| ModelStats {
+                    model: model.to_string(),
+                    ..Default::default()
+                })
+                .add_call(usage, cost);
+            self.model_days
+                .entry((day_start, model.to_string()))
+                .or_insert_with(|| ModelDayStats {
+                    day_start,
                     model: model.to_string(),
                     ..Default::default()
                 })
@@ -345,6 +379,12 @@ impl Aggregator {
                             if let Some(model) = self.models.get_mut(model) {
                                 model.errors += 1;
                             }
+                            // record_call 已为非空模型建好当天的 model_day 条目。
+                            if let Some(day_model) =
+                                self.model_days.get_mut(&(day_start, model.clone()))
+                            {
+                                day_model.errors += 1;
+                            }
                         }
                         if stop_reason == &pipi_protocol::StopReason::Aborted {
                             row.aborted += 1;
@@ -419,6 +459,14 @@ impl Aggregator {
                 .then(b.tokens.cmp(&a.tokens))
                 .then(a.model.cmp(&b.model))
         });
+        let mut model_days: Vec<ModelDayStats> = self.model_days.into_values().collect();
+        model_days.sort_by(|a, b| {
+            a.day_start
+                .cmp(&b.day_start)
+                .then(b.tokens.cmp(&a.tokens))
+                .then(a.model.cmp(&b.model))
+        });
+        self.stats.model_days = model_days;
         let mut tools = self.tools.into_values().collect::<Vec<_>>();
         tools.sort_by(|a, b| b.calls.cmp(&a.calls).then(a.name.cmp(&b.name)));
         let mut sessions = std::mem::take(&mut self.stats.sessions);
@@ -615,6 +663,66 @@ mod tests {
         assert_eq!(stats.tools[0].name, "bash");
         assert_eq!(stats.days.len(), 1);
         assert_eq!(stats.days[0].assistant_calls, 1);
+        // 模型 × 天矩阵：与 totals / days / models 三维同口径。
+        assert_eq!(stats.model_days.len(), 1);
+        assert_eq!(stats.model_days[0].model, "m");
+        assert_eq!(stats.model_days[0].day_start, 0);
+        assert_eq!(stats.model_days[0].calls, 1);
+        assert_eq!(stats.model_days[0].tokens, 3_500_000);
+        assert_eq!(stats.model_days[0].cost, Some(2.2));
+    }
+
+    #[test]
+    fn model_days_split_usage_by_day_and_model() {
+        let mut aggregator = Aggregator::new("a", None, 2_000_000);
+        let usage = |tokens: u64| Usage {
+            input: tokens,
+            output: 0,
+            cache_read: 0,
+            cache_write: 0,
+            total_tokens: tokens,
+        };
+        let day = 86_400_000;
+        // 同一天两个模型（n 的用量更大，排在 m 前）；跨两天，按天升序。
+        let entries = chain(vec![
+            assistant("m", usage(100), StopReason::Stop, 1_000),
+            assistant("n", usage(300), StopReason::Stop, 2_000),
+            assistant("n", usage(50), StopReason::Stop, day + 1_000),
+        ]);
+        aggregator.add_session(&summary("s1", "m"), &entries, None);
+        let stats = aggregator.finish();
+
+        assert_eq!(stats.model_days.len(), 3);
+        assert_eq!(stats.model_days[0].day_start, 0);
+        assert_eq!(stats.model_days[0].model, "n");
+        assert_eq!(stats.model_days[0].tokens, 300);
+        assert_eq!(stats.model_days[1].day_start, 0);
+        assert_eq!(stats.model_days[1].model, "m");
+        assert_eq!(stats.model_days[2].day_start, day);
+        assert_eq!(stats.model_days[2].model, "n");
+        assert_eq!(stats.model_days[2].tokens, 50);
+    }
+
+    #[test]
+    fn model_days_count_errors_against_the_attributed_model() {
+        let mut aggregator = Aggregator::new("a", None, 1_000_000);
+        let entries = chain(vec![assistant(
+            "m",
+            Usage {
+                input: 10,
+                output: 0,
+                cache_read: 0,
+                cache_write: 0,
+                total_tokens: 10,
+            },
+            StopReason::Error,
+            1_000,
+        )]);
+        aggregator.add_session(&summary("s1", "m"), &entries, None);
+        let stats = aggregator.finish();
+        assert_eq!(stats.days[0].assistant_errors, 1);
+        assert_eq!(stats.models[0].errors, 1);
+        assert_eq!(stats.model_days[0].errors, 1);
     }
 
     #[test]

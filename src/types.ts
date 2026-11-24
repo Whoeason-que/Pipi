@@ -242,6 +242,21 @@ export interface StatsModelView {
   unpricedCalls: number;
 }
 
+// 一天里某个模型的用量（趋势图按模型分色堆叠的数据源）。
+export interface StatsModelDayView {
+  dayStart: number;
+  model: string;
+  calls: number;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  tokens: number;
+  errors: number;
+  cost?: number;
+  unpricedCalls: number;
+}
+
 export interface StatsToolView {
   name: string;
   calls: number;
@@ -276,6 +291,7 @@ export interface AgentStatsView {
   rangeDays?: number;
   totals: StatsTotalsView;
   days: StatsDayView[];
+  modelDays: StatsModelDayView[];
   models: StatsModelView[];
   tools: StatsToolView[];
   sessions: StatsSessionRowView[];

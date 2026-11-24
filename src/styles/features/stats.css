@@ -112,6 +112,22 @@
   padding: 14px 16px 10px;
 }
 
+/* 合并后的趋势卡：左侧按模型分色堆叠柱 + 右侧图例（悬停柱看当天明细，
+   悬停图例高亮分段）；没有数据时退回单列。 */
+.stats-trend-split {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.stats-trend-chart {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .stats-trend {
   display: flex;
   align-items: flex-end;
@@ -129,16 +145,29 @@
   align-items: flex-end;
 }
 
-.stats-trend-col i {
+/* 分段在 bar 内自下而上堆叠（DOM 自上而下 = 图例倒序），顶部圆角交给 bar 裁切。 */
+.stats-trend-bar {
+  display: flex;
   width: 100%;
   min-height: 2px;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
   border-radius: var(--r-sm) var(--r-sm) 0 0;
-  background: var(--accent);
-  opacity: .7;
+}
+
+.stats-trend-seg {
+  display: block;
+  width: 100%;
+  opacity: .85;
   transition: opacity var(--motion-fast);
 }
 
-.stats-trend-col:hover i { opacity: 1; }
+.stats-trend-seg.stub { background: var(--track); }
+
+.stats-trend-seg.dim { opacity: .25; }
+
+.stats-trend-col:hover .stats-trend-seg:not(.dim) { opacity: 1; }
 
 .stats-trend-axis {
   display: flex;
@@ -147,10 +176,98 @@
   font-size: var(--text-xs);
 }
 
-.stats-two-col {
+.stats-trend-legend {
+  display: flex;
+  width: 232px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line-soft);
+}
+
+.stats-trend-legend-date {
+  color: var(--faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-trend-legend-rows {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.stats-legend-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  border: 0;
+  padding: 4px 6px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background var(--motion-fast);
+}
+
+.stats-legend-row:hover,
+.stats-legend-row.active,
+.stats-legend-row:focus-visible {
+  outline: none;
+  background: var(--hover);
+}
+
+.stats-legend-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.stats-legend-name {
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-legend-value {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-legend-value b { color: var(--fg); font-weight: 600; }
+
+.stats-legend-value em {
+  color: var(--danger);
+  font-style: normal;
+}
+
+.stats-legend-total {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--fg);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .stats-list {
@@ -339,9 +456,15 @@
 }
 
 @media (max-width: 900px) {
-  .stats-two-col { grid-template-columns: minmax(0, 1fr); }
   .stats-controls { width: 100%; align-items: stretch; }
   .stats-agent-select { width: 100%; }
+  .stats-trend-split { flex-direction: column; gap: 12px; }
+  .stats-trend-legend {
+    width: auto;
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+  }
 }
 
 @media (max-width: 640px) {

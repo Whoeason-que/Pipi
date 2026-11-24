@@ -1374,6 +1374,39 @@ export function installDevMock(): void {
             cost: 0.018 + index * 0.004,
             unpricedCalls: 0,
           }));
+          // 与 days / models 同故事：每天的用量按 ~2:1 拆给两个演示模型。
+          const modelDays = days.flatMap((item) => {
+            const primary = Math.round(item.tokens * 0.66);
+            const primaryCalls = Math.max(1, Math.round(item.assistantCalls * 0.62));
+            return [
+              {
+                dayStart: item.dayStart,
+                model: "claude-sonnet-4-6",
+                calls: primaryCalls,
+                input: Math.round(item.input * 0.66),
+                output: Math.round(item.output * 0.66),
+                cacheRead: Math.round(item.cacheRead * 0.66),
+                cacheWrite: 0,
+                tokens: primary,
+                errors: 0,
+                cost: Number(((item.cost ?? 0) * 0.66).toFixed(4)),
+                unpricedCalls: 0,
+              },
+              {
+                dayStart: item.dayStart,
+                model: "gpt-5.2-codex",
+                calls: item.assistantCalls - primaryCalls,
+                input: item.input - Math.round(item.input * 0.66),
+                output: item.output - Math.round(item.output * 0.66),
+                cacheRead: item.cacheRead - Math.round(item.cacheRead * 0.66),
+                cacheWrite: 0,
+                tokens: item.tokens - primary,
+                errors: 0,
+                cost: Number(((item.cost ?? 0) * 0.34).toFixed(4)),
+                unpricedCalls: 0,
+              },
+            ];
+          });
           return Promise.resolve({
             agentName,
             generatedAt: now,
@@ -1386,6 +1419,7 @@ export function installDevMock(): void {
               cost: 0.174, unpricedCalls: 0,
             },
             days,
+            modelDays,
             models: [
               { model: "claude-sonnet-4-6", calls: 31, input: 12000, output: 1900, cacheRead: 52000, cacheWrite: 0, tokens: 65900, errors: 0, cost: 0.13, unpricedCalls: 0 },
               { model: "gpt-5.2-codex", calls: 18, input: 6400, output: 940, cacheRead: 22200, cacheWrite: 0, tokens: 29540, errors: 0, cost: 0.044, unpricedCalls: 0 },
