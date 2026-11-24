@@ -13,17 +13,30 @@ self.addEventListener("push", event => {
     icon: "/icon-256.png",
     badge: "/icon-128.png",
     tag: typeof notice.id === "string" ? notice.id : "pipi-update",
-    data: { agentName: notice.agentName, sessionId: notice.sessionId, runId: notice.runId },
+    data: {
+      agentName: notice.agentName,
+      sessionId: notice.sessionId,
+      runId: notice.runId,
+      automationId: notice.automationId,
+      automationRunId: notice.automationRunId,
+    },
   }));
 });
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const data = event.notification.data ?? {};
-  const valid = typeof data.agentName === "string" && data.agentName.length > 0 && data.agentName.length <= 200
-    && typeof data.sessionId === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(data.sessionId);
+  const validAgent = typeof data.agentName === "string" && data.agentName.length > 0 && data.agentName.length <= 200;
+  const validAutomation = validAgent && typeof data.automationId === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(data.automationId);
+  const validRun = typeof data.automationRunId === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(data.automationRunId);
+  const validSession = validAgent && typeof data.sessionId === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(data.sessionId);
+  const valid = validAutomation || validSession;
   const url = new URL("/", self.location.origin);
-  if (valid) {
+  if (validAutomation) {
+    url.searchParams.set("notificationAgent", data.agentName);
+    url.searchParams.set("notificationAutomation", data.automationId);
+    if (validRun) url.searchParams.set("notificationRun", data.automationRunId);
+  } else if (validSession) {
     url.searchParams.set("notificationAgent", data.agentName);
     url.searchParams.set("notificationSession", data.sessionId);
   }

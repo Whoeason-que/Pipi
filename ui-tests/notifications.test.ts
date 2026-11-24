@@ -66,3 +66,25 @@ test("notification click focuses an existing client and sends the session identi
   assert.equal(sw.opened.length, 0);
   assert.equal((sw.messages[0] as { type: string }).type, "pipi-notification-open");
 });
+
+test("automation notification targets support deep-linking via payload and URL", async () => {
+  assert.deepEqual(
+    notificationTarget({ agentName: "Vland", sessionId: "", automationId: "daily-map", automationRunId: "1700000000000-abcdef12" }),
+    { agentName: "Vland", automationId: "daily-map", automationRunId: "1700000000000-abcdef12" },
+  );
+  assert.equal(notificationTarget({ agentName: "Vland", automationId: "../evil" }), null);
+
+  const sw = worker();
+  await sw.dispatch("notificationclick", {
+    notification: {
+      data: { agentName: "Vland", sessionId: "", automationId: "daily-map", automationRunId: "1700000000000-abcdef12" },
+      close() {},
+    },
+  });
+  const target = new URL(sw.opened[0]);
+  assert.deepEqual(notificationTargetFromUrl(target), {
+    agentName: "Vland",
+    automationId: "daily-map",
+    automationRunId: "1700000000000-abcdef12",
+  });
+});
