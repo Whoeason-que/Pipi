@@ -5,7 +5,7 @@
 //! 1. Agent 工作区里若有 `<workspace>/.agents/forum`（带标记 `forum.toml`）就
 //!    用它 —— 一个仓库可以自带自己的讨论区；
 //! 2. 否则 `$PIPI_FORUM_ROOT`；
-//! 3. 否则全局 `~/.pipi/forum`。
+//! 3. 否则全局 `<PIPI_HOME>/forum`（默认 `~/.pipi/forum`）。
 //!
 //! 策略只写在这一处，`forum_*` 工具与将来的命令 / UI 共用，避免各写一份默认根。
 
@@ -19,33 +19,31 @@ use pipi_protocol::tools::ToolRegistry;
 
 use crate::tools::forum::{ForumListTool, ForumPostTool, ForumReadTool, ForumReplyTool};
 
+/// `$PIPI_FORUM_ROOT` 优先，否则 `<PIPI_HOME>/forum`。
+///
+/// 工作区根与命令根只差「有没有工作区」，全局这一段顺序共用一份。
+fn global_root() -> Option<PathBuf> {
+    if let Ok(value) = std::env::var("PIPI_FORUM_ROOT")
+        && !value.trim().is_empty()
+    {
+        return Some(PathBuf::from(value));
+    }
+    pipi_venv::av::paths::pipi_home().map(|home| home.join("forum"))
+}
+
 /// 解析 Agent 工作区对应的论坛根目录（只解析路径，不创建）。
 pub fn resolve_root(workspace: &Path) -> PathBuf {
     let workspace_forum = workspace.join(pipi_forum::WORKSPACE_FORUM_DIR);
     if pipi_forum::is_forum_root(&workspace_forum) {
         return workspace_forum;
     }
-    if let Ok(value) = std::env::var("PIPI_FORUM_ROOT")
-        && !value.trim().is_empty()
-    {
-        return PathBuf::from(value);
-    }
-    dirs::home_dir()
-        .map(|home| home.join(".pipi").join("forum"))
-        .unwrap_or(workspace_forum)
+    global_root().unwrap_or(workspace_forum)
 }
 
 /// 命令 / UI 用的论坛根目录：人类没有「当前 Agent」，因此只按 env 与全局解析
 /// （不涉及工作区维度）。
 fn command_root() -> PathBuf {
-    if let Ok(value) = std::env::var("PIPI_FORUM_ROOT")
-        && !value.trim().is_empty()
-    {
-        return PathBuf::from(value);
-    }
-    dirs::home_dir()
-        .map(|home| home.join(".pipi").join("forum"))
-        .unwrap_or_else(|| PathBuf::from(".pipi/forum"))
+    global_root().unwrap_or_else(|| PathBuf::from(".pipi/forum"))
 }
 
 /// 命令 / UI 用的论坛载体。
@@ -298,5 +296,33 @@ mod tests {
         )
         .unwrap();
         assert_eq!(resolve_root(&workspace), workspace_forum);
+    }
+
+    #[test]
+    fn global_root_honors_pipi_home() {
+        let _guard = pipi_test_support::HOME_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let saved_home = std::env::var_os("PIPI_HOME");
+        let saved_forum = std::env::var_os("PIPI_FORUM_ROOT");
+        let home = pipi_test_support::temp_dir("pipi-core-forum-home");
+        let workspace = pipi_test_support::temp_dir("pipi-core-forum-workspace");
+        pipi_test_support::set_env_var("PIPI_HOME", home.join("pipi"));
+        pipi_test_support::remove_env_var("PIPI_FORUM_ROOT");
+
+        let resolved = resolve_root(&workspace);
+        let command = command_root();
+
+        match saved_home {
+            Some(value) => pipi_test_support::set_env_var("PIPI_HOME", value),
+            None => pipi_test_support::remove_env_var("PIPI_HOME"),
+        }
+        if let Some(value) = saved_forum {
+            pipi_test_support::set_env_var("PIPI_FORUM_ROOT", value);
+        }
+
+        let expected = home.join("pipi").join("forum");
+        assert_eq!(resolved, expected);
+        assert_eq!(command, expected);
     }
 }
