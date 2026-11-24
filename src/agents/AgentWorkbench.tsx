@@ -6,11 +6,9 @@ import { formatRuntimeError } from "../chat-runtime";
 import Inspector from "../chat/Inspector";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
+import { BasicSettingsSection, FilesSettingsSection } from "./AgentWorkbenchSections";
 import { IconBack } from "../icons";
-import { ModelPicker } from "../ModelPicker";
-import { ReasoningSelect } from "../ReasoningSelect";
 import { invoke } from "../platform";
-import { ChoiceSelect } from "../Select";
 import type { SessionRuntime } from "../session-runtime";
 import {
   type AgentDefinition,
@@ -20,15 +18,12 @@ import {
 } from "../types";
 import { permissionsFromFields } from "./agent-fields";
 import {
-  PromptScopeChoices,
   SandboxChoices,
   ToolChoices,
 } from "./PermissionChoices";
 import { useAgentConfigFields } from "./use-agent-config-fields";
 
-import AgentFileEditor from "./AgentFileEditor";
 import AgentAvatar from "../components/AgentAvatar";
-import { Switch } from "../components/Switch";
 import { AgentSkillsTab } from "../skills/AgentSkillsTab";
 import { RightRailHead } from "../app/right-rail";
 // ============ Agent 详情 ============
@@ -384,149 +379,33 @@ export default function AgentWorkbench({
 
           <div className={`right-rail-body agent-settings-body${settingsTab === "test" ? " agent-settings-body--test" : ""}`}>
             {settingsTab === "basic" && (
-              <section className="settings-section">
-                <h3>{t("agents.sectionModel")}</h3>
-                <div className="settings-field">
-                  <label htmlFor="agent-provider-select">
-                    {t("agents.modelProvider")}
-                  </label>
-                  <ChoiceSelect
-                    id="agent-provider-select"
-                    value={providerId}
-                    choices={providers.map((provider) => ({
-                      value: provider.id,
-                      label: provider.name,
-                    }))}
-                    placeholder={t("agents.noProvider")}
-                    isClearable
-                    menuInPortal
-                    onChange={(next) => {
-                      changeProvider(next);
-                      setSavedLimits({ maxTokens: 8192, contextWindow: 0 });
-                    }}
-                  />
-                </div>
-                <div className="settings-field">
-                  <label htmlFor="agent-default-model">
-                    {t("workspace.defaultModel")}
-                  </label>
-                  <ModelPicker
-                    id="agent-default-model"
-                    providers={providers}
-                    providerId={providerId}
-                    modelId={modelId}
-                    disabled={saving}
-                    placeholder={t("agents.modelIdPlaceholder")}
-                    onModelChange={changeModel}
-                  />
-                  {draftProvider && (
-                    <span className="hint mono">
-                      {draftProvider.api} · {draftProvider.baseUrl}
-                    </span>
-                  )}
-                </div>
-                <div className="settings-field">
-                  <ReasoningSelect
-                    id="agent-reasoning-effort"
-                    value={reasoningEffort}
-                    onChange={setReasoningEffort}
-                    disabled={saving || !providerId || !modelId.trim()}
-                  />
-                </div>
-                <h3>{t("agents.sectionAgent")}</h3>
-                <div className="settings-field">
-                  <label htmlFor="agent-description">
-                    {t("agents.description")}
-                  </label>
-                  <textarea
-                    id="agent-description"
-                    className="text-input meta-editor"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    placeholder={t("agents.descriptionPlaceholder")}
-                    rows={3}
-                  />
-                </div>
-                <div className="settings-field">
-                  <span className="field-label">{t("agents.group")}</span>
-                  <div className="settings-switch-row">
-                    <Switch
-                      checked={subagent}
-                      onCheckedChange={setSubagent}
-                      disabled={saving}
-                      ariaLabel={t("agents.group")}
-                      label={subagent ? t("agents.groupSubagent") : t("agents.groupAgent")}
-                    />
-                  </div>
-                  <span className="hint">{t("agents.groupHint")}</span>
-                </div>
-                <div className="settings-field">
-                  <label htmlFor="agent-workspace">
-                    {t("workspace.directory")}
-                  </label>
-                  <input
-                    id="agent-workspace"
-                    className="text-input mono"
-                    value={workspace}
-                    onChange={(event) => setWorkspace(event.target.value)}
-                    placeholder={t("agents.workspacePlaceholder", {
-                      name: agent.name,
-                    })}
-                  />
-                </div>
-                <h3>{t("agents.sectionContext")}</h3>
-                <div className="settings-field">
-                  <span className="field-label">{t("agents.promptScope")}</span>
-                  <PromptScopeChoices
-                    value={promptScope}
-                    onChange={setPromptScope}
-                    name="agent-prompt-scope"
-                  />
-                  <span className="hint">{t("agents.promptScopeHint")}</span>
-                </div>
-                <div className="settings-field compact-threshold-field">
-                  <label htmlFor="agent-compact-threshold">
-                    {t("agents.compactThreshold")}
-                  </label>
-                  <div className="inline-value">
-                    <input
-                      id="agent-compact-threshold"
-                      className="text-input mono"
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={compactThreshold}
-                      onChange={(event) =>
-                        setCompactThreshold(Number(event.target.value))
-                      }
-                    />
-                    <span>%</span>
-                  </div>
-                  <span className="hint">
-                    {t("agents.compactThresholdHint")}
-                  </span>
-                </div>
-                <div className="settings-field compact-threshold-field">
-                  <label htmlFor="agent-compact-target">
-                    {t("agents.compactTarget")}
-                  </label>
-                  <div className="inline-value">
-                    <input
-                      id="agent-compact-target"
-                      className="text-input mono"
-                      type="number"
-                      min={1}
-                      max={99}
-                      step={1}
-                      value={compactTarget}
-                      onChange={(event) => setCompactTarget(event.target.value)}
-                      placeholder={t("agents.defaultPlaceholder")}
-                    />
-                    <span>%</span>
-                  </div>
-                  <span className="hint">{t("agents.compactTargetHint")}</span>
-                </div>
-              </section>
+              <BasicSettingsSection
+                agentName={agent.name}
+                providers={providers}
+                providerId={providerId}
+                modelId={modelId}
+                reasoningEffort={reasoningEffort}
+                providerInfo={draftProvider ? { api: draftProvider.api, baseUrl: draftProvider.baseUrl } : null}
+                saving={saving}
+                description={description}
+                subagent={subagent}
+                workspace={workspace}
+                promptScope={promptScope}
+                compactThreshold={compactThreshold}
+                compactTarget={compactTarget}
+                onProviderChange={(next) => {
+                  changeProvider(next);
+                  setSavedLimits({ maxTokens: 8192, contextWindow: 0 });
+                }}
+                onModelChange={changeModel}
+                onReasoningChange={setReasoningEffort}
+                onDescriptionChange={setDescription}
+                onSubagentChange={setSubagent}
+                onWorkspaceChange={setWorkspace}
+                onPromptScopeChange={setPromptScope}
+                onCompactThresholdChange={setCompactThreshold}
+                onCompactTargetChange={setCompactTarget}
+              />
             )}
 
             {settingsTab === "permissions" && (
@@ -569,56 +448,21 @@ export default function AgentWorkbench({
             )}
 
             {settingsTab === "files" && (
-              <section className="settings-section settings-files">
-                <div className="settings-summary-row">
-                  <span className="field-label">
-                    {t("agents.agentDirectory")}
-                  </span>
-                  <span className="mono">~/.pipi/agents/{agent.name}/</span>
-                </div>
-                <div className="settings-summary-row">
-                  <span className="field-label">{t("agents.legacySessions")}</span>
-                  <div className="settings-tags">
-                    <button
-                      type="button"
-                      className="btn"
-                      disabled={importing || context.running}
-                      onClick={() => void importLegacySessions()}
-                    >
-                      {importing
-                        ? t("agents.importing")
-                        : t("agents.importToGit")}
-                    </button>
-                    {importReport && (
-                      <span className="dim">{importReport}</span>
-                    )}
-                  </div>
-                </div>
-                <div className="hint">{t("agents.legacyImportHint")}</div>
-                <div className="settings-summary-row">
-                  <span className="field-label">{t("agents.mcpServers")}</span>
-                  <div className="settings-tags">
-                    <span className="dim">
-                      {agent.mcpServers.length
-                        ? t("agents.mcpCount", { count: agent.mcpServers.length })
-                        : t("agents.notConfigured")}
-                    </span>
-                    <button type="button" className="btn" onClick={onOpenMcp}>
-                      {t("agents.openMcpPage")}
-                    </button>
-                  </div>
-                </div>
-                <div className="hint">{t("agents.mcpHint")}</div>
-                <AgentFileEditor
-                  agentName={agent.name}
-                  onError={onError}
-                  disabled={!context.ready || context.running}
-                  onSaved={async () => {
-                    await onSaved();
-                    await resetTestSession();
-                  }}
-                />
-              </section>
+              <FilesSettingsSection
+                agentName={agent.name}
+                importing={importing}
+                importReport={importReport}
+                running={context.running}
+                ready={context.ready}
+                mcpCount={agent.mcpServers.length}
+                onImport={importLegacySessions}
+                onOpenMcp={onOpenMcp}
+                onError={onError}
+                onSaved={async () => {
+                  await onSaved();
+                  await resetTestSession();
+                }}
+              />
             )}
 
             {settingsTab === "test" && (
