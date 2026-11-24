@@ -3,12 +3,10 @@ import { errorMessage } from "../errors.ts";
 import { LayoutContext } from "../app/layout-context";
 import { overlayOpen } from "../components/overlays";
 import { ScreenHeader } from "../components/ScreenHeader";
-import { Switch } from "../components/Switch";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { catalogSourceLabel, type CatalogProvider } from "../catalog";
 import { loadCatalog, resetCatalog } from "../catalog-client";
-import { IconBack, IconLayers, IconPlus, IconRefresh } from "../icons";
-import IconThemeSettings from "./IconThemeSettings";
+import { IconBack, IconPlus, IconRefresh } from "../icons";
 import RemoteAccessPanel from "./RemoteAccessPanel";
 import NotificationsPanel from "./NotificationsPanel";
 import { SettingsRail } from "./SettingsRail";
@@ -22,8 +20,7 @@ import {
 import { useI18n } from "../i18n";
 
 import { PresetPicker, ProviderForm } from "./ProviderEditor";
-import { LocaleOption, ThemeOption } from "./AppearanceOptions";
-import { BUILTIN_THEMES, resolveTheme } from "../theme";
+import { AppearanceSection, ContextSection, RetrySection } from "./SettingsSections";
 import {
   getSettingsSectionInfo,
   SettingsSectionIcon,
@@ -170,164 +167,26 @@ export default function SettingsView({
           <p className="page-intro">{sectionInfo.description}</p>
           {section === "notifications" && <NotificationsPanel settings={draft.notifications} onChange={notifications => commit(previous => ({ ...previous, notifications }))} />}
           {section === "appearance" && (
-            <>
-              <section className="surface settings-block">
-                <span className="label">{t("settings.language")}</span>
-                <div className="locale-row">
-                  <LocaleOption
-                    active={locale === "zh"}
-                    code="ZH"
-                    label={t("settings.zh")}
-                    onClick={() => setLocale("zh")}
-                  />
-                  <LocaleOption
-                    active={locale === "en"}
-                    code="EN"
-                    label={t("settings.en")}
-                    onClick={() => setLocale("en")}
-                  />
-                </div>
-                <span className="hint settings-block-note">
-                  {t("settings.languageDesc")}
-                </span>
-              </section>
-
-              <IconThemeSettings />
-              <section className="surface settings-block">
-                <span className="label">{t("settings.theme")}</span>
-                <div className="theme-grid">
-                  {BUILTIN_THEMES.map((item) => {
-                    const activeTheme = resolveTheme(draft.theme);
-                    return (
-                      <ThemeOption
-                        key={item.id}
-                        active={activeTheme.id === item.id}
-                        theme={item}
-                        onClick={() =>
-                          commit((previous) => ({ ...previous, theme: item.id }))
-                        }
-                      />
-                    );
-                  })}
-                </div>
-              </section>
-            </>
+            <AppearanceSection
+              theme={draft.theme}
+              locale={locale}
+              onThemeChange={(theme) => commit((previous) => ({ ...previous, theme }))}
+              onLocaleChange={setLocale}
+            />
           )}
 
           {section === "context" && (
-            <section className="surface settings-block">
-              <span className="label">{t("settings.compaction")}</span>
-              <div className="setting-checks">
-                <label className="switch-row settings-row">
-                  <Switch
-                    checked={draft.compaction.forkBeforeCompact}
-                    onCheckedChange={(checked) =>
-                      commit((previous) => ({
-                        ...previous,
-                        compaction: {
-                          ...previous.compaction,
-                          forkBeforeCompact: checked,
-                        },
-                      }))
-                    }
-                  />
-                  <span className="toggle-label">
-                    <strong>{t("settings.forkBeforeCompact")}</strong>
-                    <span>{t("settings.forkBeforeCompactDesc")}</span>
-                  </span>
-                </label>
-                <div className="settings-info-note">
-                  <IconLayers />
-                  <span>
-                    {t("settings.inPlaceNote")}
-                  </span>
-                </div>
-              </div>
-            </section>
+            <ContextSection
+              compaction={draft.compaction}
+              onChange={(compaction) => commit((previous) => ({ ...previous, compaction }))}
+            />
           )}
 
           {section === "retry" && (
-            <section className="surface settings-block retry-settings">
-              <span className="label">{t("settings.retry")}</span>
-              <div className="settings-field compact-threshold-field">
-                <label htmlFor="retry-max-attempts">{t("settings.maxAttempts")}</label>
-                <div className="inline-value">
-                  <input
-                    id="retry-max-attempts"
-                    className="text-input mono"
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={draft.retry.maxAttempts}
-                    onChange={(event) =>
-                      commit((previous) => ({
-                        ...previous,
-                        retry: {
-                          ...previous.retry,
-                          maxAttempts: Number(event.target.value) || 1,
-                        },
-                      }))
-                    }
-                  />
-                  <span className="unit">{t("settings.attemptsUnit")}</span>
-                </div>
-                <span className="hint">{t("settings.maxAttemptsHint")}</span>
-              </div>
-
-              <div className="settings-field compact-threshold-field">
-                <label htmlFor="retry-base-delay">{t("settings.baseDelay")}</label>
-                <div className="inline-value">
-                  <input
-                    id="retry-base-delay"
-                    className="text-input mono"
-                    type="number"
-                    min={100}
-                    step={100}
-                    value={draft.retry.baseDelayMs}
-                    onChange={(event) =>
-                      commit((previous) => ({
-                        ...previous,
-                        retry: {
-                          ...previous.retry,
-                          baseDelayMs: Number(event.target.value) || 100,
-                        },
-                      }))
-                    }
-                  />
-                  <span className="unit">{t("settings.milliseconds")}</span>
-                </div>
-                <span className="hint">
-                  {t("settings.baseDelayHint")}
-                </span>
-              </div>
-
-              <div className="settings-field compact-threshold-field">
-                <label htmlFor="retry-max-delay">{t("settings.maxDelay")}</label>
-                <div className="inline-value">
-                  <input
-                    id="retry-max-delay"
-                    className="text-input mono"
-                    type="number"
-                    min={1000}
-                    step={1000}
-                    value={draft.retry.maxDelayMs}
-                    onChange={(event) =>
-                      commit((previous) => ({
-                        ...previous,
-                        retry: {
-                          ...previous.retry,
-                          maxDelayMs: Number(event.target.value) || 1000,
-                        },
-                      }))
-                    }
-                  />
-                  <span className="unit">{t("settings.milliseconds")}</span>
-                </div>
-                <span className="hint">
-                  {t("settings.maxDelayHint")}
-                </span>
-              </div>
-            </section>
+            <RetrySection
+              retry={draft.retry}
+              onChange={(retry) => commit((previous) => ({ ...previous, retry }))}
+            />
           )}
 
           {section === "providers" && (
