@@ -29,7 +29,6 @@ pub(super) fn run_stream_options(
     StreamOptions {
         auto_protocol,
         api_key: Some(api_key),
-        temperature: None,
         max_tokens: Some(model.max_tokens),
         timeout_secs: 300,
         session_id: Some(session_id.to_string()),

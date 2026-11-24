@@ -536,7 +536,6 @@ pub struct StreamOptions {
     /// 自动模式允许采用运行期协议记忆与一次协议协商；false 时严格使用 Model.api。
     pub auto_protocol: bool,
     pub api_key: Option<String>,
-    pub temperature: Option<f32>,
     pub max_tokens: Option<u32>,
     /// 无进展超时秒数。0 表示 provider 默认值。
     pub timeout_secs: u64,
@@ -549,7 +548,6 @@ impl Default for StreamOptions {
         Self {
             auto_protocol: true,
             api_key: None,
-            temperature: None,
             max_tokens: None,
             timeout_secs: 300,
             session_id: None,

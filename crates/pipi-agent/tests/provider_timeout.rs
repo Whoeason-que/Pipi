@@ -90,7 +90,6 @@ async fn drain_stream(addr: std::net::SocketAddr, timeout_secs: u64) -> (bool, O
     let options = StreamOptions {
         auto_protocol: true,
         api_key: Some("test-key".into()),
-        temperature: None,
         max_tokens: Some(16),
         timeout_secs,
         session_id: None,
