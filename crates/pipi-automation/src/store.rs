@@ -22,10 +22,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use pipi_protocol::automation::{
-    AutomationDefinition, AutomationRun, MAX_DEFINITION_BYTES, MAX_RUN_BYTES,
-    MAX_RUNS_PER_AUTOMATION, MAX_STEP_OUTPUT_BYTES,
+    AutomationDefinition, AutomationRun, AutomationRunStatus, AutomationStepStatus,
+    MAX_DEFINITION_BYTES, MAX_RUN_BYTES, MAX_RUNS_PER_AUTOMATION, MAX_STEP_OUTPUT_BYTES,
 };
 use pipi_protocol::fs::{ensure_real_directory, ensure_real_file, write_atomic};
+use pipi_protocol::now_millis;
 use sha2::{Digest, Sha256};
 
 use crate::validate::{ValidationError, is_valid_id, validate};
@@ -294,6 +295,90 @@ impl AutomationStore {
         Ok(run)
     }
 
+    /// 回收崩溃或异常退出遗留的 `running` 记录：只有不在 `is_active` 里的运行会被
+    /// 收尾成 `failed`，正在进行的步骤标为 `cancelled`、未开始的步骤标为 `skipped`。
+    /// 返回本次改写的记录数。
+    pub fn reconcile_stale_runs(
+        &self,
+        is_active: impl Fn(&str, &str) -> bool,
+    ) -> Result<usize, String> {
+        let _guard = self.lock()?;
+        if !self.ensure_root(false)? {
+            return Ok(0);
+        }
+        let entries = fs::read_dir(&self.root).map_err(|error| {
+            format!(
+                "Cannot read automation root {}: {error}",
+                self.root.display()
+            )
+        })?;
+        let now = now_millis();
+        let mut reconciled = 0;
+        for entry in entries {
+            let Ok(entry) = entry else { continue };
+            if !entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false) {
+                continue;
+            }
+            let automation_id = entry.file_name().to_string_lossy().into_owned();
+            if !is_valid_id(&automation_id) {
+                continue;
+            }
+            let Ok(Some(runs_dir)) = self.existing_runs_dir(&automation_id) else {
+                continue;
+            };
+            let Ok(files) = run_files(&runs_dir) else {
+                continue;
+            };
+            for (_, path) in files {
+                let Ok(bytes) = read_limited(&path, MAX_RUN_BYTES, "automation run") else {
+                    continue;
+                };
+                let Ok(mut run) = serde_json::from_slice::<AutomationRun>(&bytes) else {
+                    continue;
+                };
+                if run.status != AutomationRunStatus::Running
+                    || run.automation_id != automation_id
+                    || is_active(&automation_id, &run.id)
+                {
+                    continue;
+                }
+                for step in &mut run.steps {
+                    step.progress = None;
+                    match step.status {
+                        AutomationStepStatus::Running => {
+                            step.status = AutomationStepStatus::Cancelled;
+                            if let Some(started) = step.started_at_ms {
+                                step.duration_ms = Some(now.saturating_sub(started));
+                            }
+                            step.error.get_or_insert_with(|| {
+                                "Interrupted: host exited before this step completed".into()
+                            });
+                        }
+                        AutomationStepStatus::Pending => {
+                            step.status = AutomationStepStatus::Skipped;
+                        }
+                        _ => {}
+                    }
+                }
+                run.status = AutomationRunStatus::Failed;
+                run.finished_at_ms = Some(now);
+                run.duration_ms = Some(now.saturating_sub(run.started_at_ms));
+                run.error.get_or_insert_with(|| {
+                    "Interrupted: host exited while this run was active".into()
+                });
+                let encoded = serde_json::to_vec_pretty(&run)
+                    .map_err(|error| format!("Cannot serialize automation run: {error}"))?;
+                if encoded.len() <= MAX_RUN_BYTES {
+                    write_atomic(&path, &encoded).map_err(|error| {
+                        format!("Cannot write automation run {}: {error}", path.display())
+                    })?;
+                    reconciled += 1;
+                }
+            }
+        }
+        Ok(reconciled)
+    }
+
     fn save_inner(
         &self,
         definition: &AutomationDefinition,
@@ -548,6 +633,7 @@ mod tests {
                 command: None,
                 timeout_seconds: 600,
                 continue_on_error: false,
+                max_subagents: None,
             }],
             notify_on: NotifyOn::Failure,
         }

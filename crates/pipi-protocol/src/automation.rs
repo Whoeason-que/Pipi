@@ -30,6 +30,8 @@ pub const MAX_STEP_OUTPUT_BYTES: usize = 32 * 1024;
 pub const MAX_RUN_BYTES: usize = 1024 * 1024;
 /// 每个自动化保留的运行记录条数。
 pub const MAX_RUNS_PER_AUTOMATION: usize = 100;
+/// 单个 Agent 步骤允许配置的最大子 Agent 调用上限。
+pub const MAX_SUBAGENTS_LIMIT: u8 = 20;
 
 fn default_enabled() -> bool {
     true
@@ -177,6 +179,10 @@ pub struct AutomationStep {
     /// 失败后是否继续执行下一步。
     #[serde(default)]
     pub continue_on_error: bool,
+    /// 仅 `agent` 步骤：本步最多允许通过 `run_agent` 派发的子 Agent 次数。
+    /// `None` 表示不额外限制；`Some(0)` 表示本步禁用 `run_agent`。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_subagents: Option<u8>,
 }
 
 /// 运行终态通知策略。
@@ -273,6 +279,9 @@ pub struct AutomationRunStep {
     /// 步骤输出（已截断到 [`MAX_STEP_OUTPUT_BYTES`]）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
+    /// 运行中的实时里程碑摘要（例如工具调用或子 Agent 进展）；步骤终态后清空。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
@@ -290,6 +299,7 @@ mod tests {
             command: (kind == StepKind::Shell).then(|| "echo hi".into()),
             timeout_seconds: 600,
             continue_on_error: false,
+            max_subagents: None,
         }
     }
 
@@ -396,6 +406,7 @@ mod tests {
                 started_at_ms: Some(1_700_000_000_000),
                 duration_ms: Some(1_000),
                 output: Some("boom".into()),
+                progress: None,
                 error: Some("exit 1".into()),
             }],
             error: Some("check failed".into()),

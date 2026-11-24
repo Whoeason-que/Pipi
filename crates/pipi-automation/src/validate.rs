@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use pipi_protocol::automation::{
     AUTOMATION_VERSION, AutomationDefinition, AutomationStep, MAX_COMMAND_BYTES, MAX_PROMPT_BYTES,
-    MAX_STEPS, SchedulePreset, StepKind, TriggerKind,
+    MAX_STEPS, MAX_SUBAGENTS_LIMIT, SchedulePreset, StepKind, TriggerKind,
 };
 
 use crate::schedule::{MAX_INTERVAL_MINUTES, parse_wall_time};
@@ -277,6 +277,14 @@ fn validate_step_body(
                     "An agent step cannot define a command",
                 ));
             }
+            if let Some(limit) = step.max_subagents
+                && limit > MAX_SUBAGENTS_LIMIT
+            {
+                errors.push(ValidationError::new(
+                    format!("{path}.maxSubagents"),
+                    format!("maxSubagents cannot exceed {MAX_SUBAGENTS_LIMIT}"),
+                ));
+            }
             match step.prompt.as_deref() {
                 Some(prompt) if prompt.trim().is_empty() => errors.push(ValidationError::new(
                     format!("{path}.prompt"),
@@ -307,6 +315,12 @@ fn validate_step_body(
                 errors.push(ValidationError::new(
                     format!("{path}.prompt"),
                     "A shell step cannot define a prompt",
+                ));
+            }
+            if step.max_subagents.is_some() {
+                errors.push(ValidationError::new(
+                    format!("{path}.maxSubagents"),
+                    "A shell step cannot define maxSubagents",
                 ));
             }
             match step.command.as_deref() {
@@ -351,6 +365,7 @@ mod tests {
             command: (kind == StepKind::Shell).then(|| "echo hi".into()),
             timeout_seconds: 600,
             continue_on_error: false,
+            max_subagents: None,
         }
     }
 
@@ -538,6 +553,23 @@ mod tests {
         definition.name = String::new();
         definition.steps.clear();
         assert_eq!(errors(&definition).len(), 3);
+    }
+
+    #[test]
+    fn max_subagents_is_agent_only_and_bounded() {
+        let mut definition = definition();
+        definition.steps[0].max_subagents = Some(3);
+        assert!(has_path(&errors(&definition), "steps[0].maxSubagents"));
+
+        definition.steps = vec![step("agent", StepKind::Agent)];
+        definition.steps[0].max_subagents = Some(0);
+        validate(&definition).unwrap();
+        definition.steps[0].max_subagents = Some(3);
+        validate(&definition).unwrap();
+        definition.steps[0].max_subagents = Some(MAX_SUBAGENTS_LIMIT);
+        validate(&definition).unwrap();
+        definition.steps[0].max_subagents = Some(MAX_SUBAGENTS_LIMIT + 1);
+        assert!(has_path(&errors(&definition), "steps[0].maxSubagents"));
     }
 
     #[test]

@@ -16,6 +16,7 @@ fn agent_step(id: &str) -> AutomationStep {
         command: None,
         timeout_seconds: 600,
         continue_on_error: false,
+        max_subagents: None,
     }
 }
 
@@ -49,6 +50,7 @@ fn run(automation_id: &str, id: &str, started_at_ms: u64) -> AutomationRun {
             started_at_ms: Some(started_at_ms),
             duration_ms: Some(1_000),
             output: Some("ok".into()),
+            progress: None,
             error: None,
         }],
         error: None,
@@ -218,6 +220,7 @@ fn oversized_definition_and_run_are_rejected() {
             command: None,
             timeout_seconds: 600,
             continue_on_error: false,
+            max_subagents: None,
         })
         .collect();
     let error = store.save(&huge, None).unwrap_err();
@@ -258,6 +261,100 @@ fn symlinked_root_is_rejected() {
     let error = store.list().unwrap_err();
     assert!(error.contains("symbolic link"), "{error}");
     assert!(store.save(&definition("链接"), None).is_err());
+
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn stale_running_runs_are_reconciled_without_touching_live_ones() {
+    let root = pipi_test_support::temp_dir("pipi-automation-reconcile");
+    let store = AutomationStore::new(root.join("automations"));
+    store.save(&definition("崩溃恢复"), None).unwrap();
+
+    let mut orphaned = run("daily-deps", "1700000000001-00000001", 1_000);
+    orphaned.status = AutomationRunStatus::Running;
+    orphaned.finished_at_ms = None;
+    orphaned.duration_ms = None;
+    orphaned.steps = vec![
+        AutomationRunStep {
+            id: "backup".into(),
+            kind: StepKind::Shell,
+            name: "备份".into(),
+            status: AutomationStepStatus::Succeeded,
+            started_at_ms: Some(1_000),
+            duration_ms: Some(100),
+            output: Some("backed up".into()),
+            progress: None,
+            error: None,
+        },
+        AutomationRunStep {
+            id: "build".into(),
+            kind: StepKind::Agent,
+            name: "建造".into(),
+            status: AutomationStepStatus::Running,
+            started_at_ms: Some(1_100),
+            duration_ms: None,
+            output: None,
+            progress: Some("Turn 2".into()),
+            error: None,
+        },
+        AutomationRunStep {
+            id: "verify".into(),
+            kind: StepKind::Shell,
+            name: "验收".into(),
+            status: AutomationStepStatus::Pending,
+            started_at_ms: None,
+            duration_ms: None,
+            output: None,
+            progress: None,
+            error: None,
+        },
+    ];
+    store.write_run("daily-deps", &orphaned).unwrap();
+
+    let mut active = run("daily-deps", "1700000000002-00000002", 2_000);
+    active.status = AutomationRunStatus::Running;
+    active.finished_at_ms = None;
+    active.duration_ms = None;
+    active.steps[0].status = AutomationStepStatus::Running;
+    store.write_run("daily-deps", &active).unwrap();
+
+    let fixed = store
+        .reconcile_stale_runs(|automation, run_id| {
+            automation == "daily-deps" && run_id == "1700000000002-00000002"
+        })
+        .unwrap();
+    assert_eq!(fixed, 1);
+
+    let reloaded_orphan = store
+        .read_run("daily-deps", "1700000000001-00000001")
+        .unwrap();
+    assert_eq!(reloaded_orphan.status, AutomationRunStatus::Failed);
+    assert!(reloaded_orphan.finished_at_ms.is_some());
+    assert!(
+        reloaded_orphan
+            .error
+            .as_deref()
+            .is_some_and(|message| message.contains("Interrupted"))
+    );
+    assert_eq!(
+        reloaded_orphan.steps[0].status,
+        AutomationStepStatus::Succeeded
+    );
+    assert_eq!(
+        reloaded_orphan.steps[1].status,
+        AutomationStepStatus::Cancelled
+    );
+    assert_eq!(reloaded_orphan.steps[1].progress, None);
+    assert_eq!(
+        reloaded_orphan.steps[2].status,
+        AutomationStepStatus::Skipped
+    );
+
+    let reloaded_active = store
+        .read_run("daily-deps", "1700000000002-00000002")
+        .unwrap();
+    assert_eq!(reloaded_active.status, AutomationRunStatus::Running);
 
     std::fs::remove_dir_all(&root).ok();
 }
