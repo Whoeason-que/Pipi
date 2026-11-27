@@ -115,7 +115,7 @@ fn main() {
                     let answer = messages.iter().rev().find_map(|message| match message {
                         Message::Assistant { content, .. } => Some(content), _ => None,
                     });
-                    let state = browser.ui(&agent, &session.session_id, "state", None, None, &browser.lease_session(&agent, &session.session_id)).await;
+                    let state = browser.ui(&agent, &session.session_id, "state", None, None, None, &browser.lease_session(&agent, &session.session_id)).await;
                     let page = if let Ok(state) = state {
                         if let Some(view) = app_handle.get_webview(&state.label) {
                             let (tx, rx) = tokio::sync::oneshot::channel();

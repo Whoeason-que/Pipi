@@ -96,7 +96,7 @@ export interface CommandMap {
   manage_background_task: { args: { agentName: string; sessionId: string; jobId: string; action: string; data?: string | null }; result: BackgroundTaskSnapshot };
   new_session: { args: { agentName: string }; result: void };
   create_session: { args: { agentName: string }; result: SessionInfoView };
-  browser_view: { args: { agentName: string; sessionId: string; action: string; url?: string | null; bounds?: BrowserBounds | null }; result: BrowserViewState };
+  browser_view: { args: { agentName: string; sessionId: string; action: string; url?: string | null; bounds?: BrowserBounds | null; zoom?: number | null }; result: BrowserViewState };
   list_terminals: { args: { agentName: string; workspace?: string | null }; result: TerminalSnapshot[] };
   open_terminal: { args: { agentName: string; workspace?: string | null; cols?: number | null; rows?: number | null }; result: TerminalSnapshot };
   read_terminal: { args: { agentName: string; workspace?: string | null; terminalId: string; afterSeq: number; maxBytes?: number | null; waitMs?: number | null }; result: TerminalRead };

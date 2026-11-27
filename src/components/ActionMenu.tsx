@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { DropdownMenu } from "radix-ui";
 import { IconMore } from "../icons";
 
-export interface MenuAction { label: string; run: () => void; danger?: boolean }
+export interface MenuAction { label: string; run: () => void; danger?: boolean; disabled?: boolean }
 
 /**
  * 行尾「⋯」操作菜单。定位、碰撞翻转、焦点回收与键盘导航交给 Radix，
@@ -45,6 +45,7 @@ export default function ActionMenu({ label, actions }: { label: string; actions:
             <DropdownMenu.Item
               key={action.label}
               className={action.danger ? "action-menu-item danger" : "action-menu-item"}
+              disabled={action.disabled}
               onSelect={() => {
                 pending.current = action.run;
               }}

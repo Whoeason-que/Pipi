@@ -940,6 +940,7 @@ pub struct BrowserViewArgs {
     pub action: String,
     pub url: Option<String>,
     pub bounds: Option<BrowserBounds>,
+    pub zoom: Option<f64>,
 }
 
 pub async fn browser_view(
@@ -955,6 +956,7 @@ pub async fn browser_view(
             &args.action,
             args.url.as_deref(),
             args.bounds,
+            args.zoom,
         )
         .await
 }

@@ -271,6 +271,37 @@ fn browser_url(url: &str) -> Result<tauri::Url, String> {
     Ok(parsed)
 }
 
+/// 用户点击「在默认浏览器打开」是明确的用户动作，不受 Agent 沙箱约束；
+/// 这里只接受已经过 `browser_url` 校验的 HTTP(S) 地址。
+#[cfg(target_os = "linux")]
+fn open_external(url: &str) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    Command::new("xdg-open")
+        .arg(url)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Could not open the default browser: {e}"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn open_external(_url: &str) -> Result<(), String> {
+    Err("Opening the default browser is currently available on Linux only.".into())
+}
+
+#[cfg(debug_assertions)]
+fn open_devtools(view: &tauri::Webview) -> Result<(), String> {
+    view.open_devtools();
+    Ok(())
+}
+
+#[cfg(not(debug_assertions))]
+fn open_devtools(_view: &tauri::Webview) -> Result<(), String> {
+    Err("DevTools are only available in development builds.".into())
+}
+
 #[async_trait]
 impl BrowserBackend for DesktopBrowser {
     fn lease_session(&self, agent: &str, session: &str) -> BrowserLease {
@@ -349,20 +380,48 @@ impl BrowserBackend for DesktopBrowser {
         action: &str,
         url: Option<&str>,
         bounds: Option<BrowserBounds>,
+        zoom: Option<f64>,
         lease: &BrowserLease,
     ) -> Result<BrowserViewState, String> {
-        if action == "navigate" && bounds.is_none() {
+        if action == "navigate" && bounds.is_none() && zoom.is_none() {
             let url = browser_url(url.ok_or("A URL is required.")?)?;
             let view = self.ensure_view(agent, session, lease).await?;
             self.navigate_view(&view, url, lease).await?;
             return browser_ui(&view, "state".into()).await;
         }
         let view = self.view(agent, session, lease)?;
-        if action == "layout" && url.is_none() {
+        if action == "layout" && url.is_none() && zoom.is_none() {
             return layout(&view, bounds.ok_or("Browser bounds are required.")?).await;
+        }
+        if action == "zoom" {
+            if url.is_some() || bounds.is_some() {
+                return Err("Unknown browser control.".into());
+            }
+            let level = zoom.ok_or("A zoom level is required.")?;
+            if !(0.1..=3.0).contains(&level) {
+                return Err("Invalid browser zoom level.".into());
+            }
+            view.set_zoom(level).map_err(|e| e.to_string())?;
+            return browser_ui(&view, "state".into()).await;
+        }
+        if action == "openExternal" {
+            if url.is_none() || bounds.is_some() || zoom.is_some() {
+                return Err("Unknown browser control.".into());
+            }
+            let target = browser_url(url.ok_or("A URL is required.")?)?;
+            open_external(target.as_str())?;
+            return browser_ui(&view, "state".into()).await;
+        }
+        if action == "devtools" {
+            if url.is_some() || bounds.is_some() || zoom.is_some() {
+                return Err("Unknown browser control.".into());
+            }
+            open_devtools(&view)?;
+            return browser_ui(&view, "state".into()).await;
         }
         if url.is_some()
             || bounds.is_some()
+            || zoom.is_some()
             || !matches!(action, "state" | "back" | "forward" | "reload")
         {
             return Err("Unknown browser control.".into());

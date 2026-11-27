@@ -1,82 +1,127 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Webview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi";
 import { useI18n } from "../i18n";
-import {
-  IconAlertTriangle,
-  IconArrowRight,
-  IconBack,
-  IconClose,
-  IconForward,
-  IconGlobe,
-  IconLock,
-  IconRefresh,
-} from "../icons";
+import { IconAlertTriangle, IconGlobe } from "../icons";
 import { invoke } from "../platform";
+import type { BrowserViewState } from "../ipc";
 import { RightRailEmpty } from "../components/RightRailEmpty";
+import BrowserToolbar, { type BrowserNavigationState } from "./browser/BrowserToolbar";
+import BrowserRecentVisits from "./browser/BrowserRecentVisits";
+import {
+  DEFAULT_VIEWPORT,
+  clampViewportSize,
+  viewportLayout,
+  type ViewportSize,
+  type ViewportZoom,
+} from "./browser/viewport";
+import {
+  isTrackableBrowserUrl,
+  readBrowserVisits,
+  recordBrowserVisit,
+  removeBrowserVisit,
+  type BrowserVisit,
+} from "./browser/visits";
 import { browserSession, removeBrowserSession, setBrowserSession, type BrowserSession } from "./browser-sessions";
 
-/** A readable fallback when the page reports no title yet. */
-function hostLabel(url: string): string {
-  try { return new URL(url).host; } catch { return url; }
-}
+const EMPTY_NAVIGATION: BrowserNavigationState = {
+  canGoBack: false,
+  canGoForward: false,
+  loading: false,
+  title: "",
+  url: "",
+};
 
 /** The inspector attaches to a session-owned view; unmount only hides it. */
 export default function BrowserPanel({ active, agentName, sessionId, ensureSession }: {
   active: boolean; agentName: string; sessionId: string | null; ensureSession?: () => Promise<string>;
 }) {
   const { t } = useI18n();
-  const viewport = useRef<HTMLDivElement>(null);
+  const viewportElement = useRef<HTMLDivElement>(null);
   const addressInput = useRef<HTMLInputElement>(null);
   const activeRef = useRef(active);
   const syncRef = useRef<() => void>(() => {});
   const opening = useRef(false);
+  const visited = useRef("");
   activeRef.current = active;
   const [address, setAddress] = useState(() => sessionId ? browserSession(agentName, sessionId)?.address ?? "" : "");
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
-  const [navigation, setNavigation] = useState({ canGoBack: false, canGoForward: false, loading: false, title: "" });
+  const [navigation, setNavigation] = useState<BrowserNavigationState>(EMPTY_NAVIGATION);
+  const [responsive, setResponsive] = useState(false);
+  const responsiveRef = useRef(responsive);
+  responsiveRef.current = responsive;
+  const [viewport, setViewport] = useState<ViewportSize>({ ...DEFAULT_VIEWPORT });
+  const viewportRef = useRef(viewport);
+  viewportRef.current = viewport;
+  const [zoom, setZoom] = useState<ViewportZoom>("fit");
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const [visits, setVisits] = useState<BrowserVisit[]>(() => readBrowserVisits(agentName));
 
-  const open = async (event: FormEvent) => {
-    event.preventDefault();
+  useEffect(() => {
+    setResponsive(false);
+    setViewport({ ...DEFAULT_VIEWPORT });
+    setZoom("fit");
+    setVisits(readBrowserVisits(agentName));
+    visited.current = "";
+  }, [agentName]);
+
+  useEffect(() => {
+    if (active) setVisits(readBrowserVisits(agentName));
+  }, [active, agentName]);
+
+  const rememberVisit = useCallback((url: string, title: string) => {
+    if (!isTrackableBrowserUrl(url)) return;
+    visited.current = `${url}\n${title}`;
+    setVisits(recordBrowserVisit(agentName, url, title));
+  }, [agentName]);
+
+  const applyState = (state: BrowserViewState) => {
+    setNavigation({
+      canGoBack: state.canGoBack,
+      canGoForward: state.canGoForward,
+      loading: state.loading,
+      title: state.title,
+      url: state.url,
+    });
+  };
+
+  const navigate = async (input: string) => {
     if (opening.current) return;
     opening.current = true;
     try {
-      const value = address.trim();
+      const value = input.trim();
       const scheme = /^[a-z][a-z\d+.-]*:\/\//i.test(value);
       const local = /^(localhost|127\.0\.0\.1|\[::1\])(?=[:/]|$)/i.test(value);
       const url = new URL(scheme ? value : `${local ? "http" : "https"}://${value}`);
       if (!value || !["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error(t("inspector.browserInvalid"));
       const id = sessionId ?? await ensureSession?.();
-      if (!id || !viewport.current) throw new Error("Session identity is not ready yet.");
+      if (!id || !viewportElement.current) throw new Error("Session identity is not ready yet.");
+      setError("");
       try {
         const state = await invoke("browser_view", { agentName, sessionId: id, action: "navigate", url: url.href });
         const view = await Webview.getByLabel(state.label);
         if (!view) throw new Error("Browser view closed during navigation.");
         let record = browserSession(agentName, id);
         if (!record) {
-          record = { view, ready: Promise.resolve(), pending: Promise.resolve(), address: state.url, generation: 0 };
+          record = { view, ready: Promise.resolve(), pending: Promise.resolve(), address: state.url, generation: 0, zoom: 1 };
           setBrowserSession(agentName, id, record);
           setRevision(n => n + 1);
         }
         record.address = state.url || url.href;
         setAddress(record.address);
-        setNavigation({
-          canGoBack: state.canGoBack,
-          canGoForward: state.canGoForward,
-          loading: state.loading,
-          title: state.title,
-        });
-        setError("");
+        applyState(state);
+        rememberVisit(state.url || url.href, state.title);
         return;
       } catch (reason) {
         if (!String(reason).includes("Host browser creation is currently available on Linux only")) throw reason;
       }
       const previous = browserSession(agentName, id);
       if (previous) throw new Error("Browser controls are currently available on Linux only.");
-      const hex = (input: string) => Array.from(new TextEncoder().encode(input), b => b.toString(16).padStart(2, "0")).join("");
-      const rect = viewport.current.getBoundingClientRect();
+      const hex = (value: string) => Array.from(new TextEncoder().encode(value), b => b.toString(16).padStart(2, "0")).join("");
+      const rect = viewportElement.current.getBoundingClientRect();
       const view = new Webview(getCurrentWindow(), `browser-${hex(agentName)}--${hex(id)}--${crypto.randomUUID()}`, {
         url: url.href, x: rect.left, y: rect.top, width: Math.max(1, rect.width), height: Math.max(1, rect.height), focus: false,
       });
@@ -84,19 +129,26 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
         void view.once("tauri://created", () => resolve());
         void view.once<string>("tauri://error", event => reject(new Error(String(event.payload))));
       });
-      const record: BrowserSession = { view, ready, address: url.href, generation: 0, pending: Promise.resolve() };
+      const record: BrowserSession = { view, ready, address: url.href, generation: 0, pending: Promise.resolve(), zoom: 1 };
       setBrowserSession(agentName, id, record);
       setAddress(url.href);
+      setNavigation({ ...EMPTY_NAVIGATION, url: url.href });
       setError("");
       setRevision(n => n + 1);
+      rememberVisit(url.href, "");
       try { await ready; }
       catch (reason) { removeBrowserSession(agentName, id, record); setRevision(n => n + 1); throw reason; }
     } catch (reason) { setError(String(reason)); }
     finally { opening.current = false; }
   };
 
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void navigate(address);
+  };
+
   useEffect(() => {
-    const element = viewport.current;
+    const element = viewportElement.current;
     const record = sessionId && browserSession(agentName, sessionId);
     if (!sessionId || !element || !record) return;
     setAddress(record.address);
@@ -119,28 +171,53 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
           try {
             while (needsSync && !disposed && generation === record.generation) {
               needsSync = false;
-              const bounds = element.getBoundingClientRect();
-              const visible = activeRef.current && !modalOpen() && bounds.width >= 1 && bounds.height >= 1;
-              const layout = visible ? `${Math.round(bounds.left)},${Math.round(bounds.top)},${Math.round(bounds.width)},${Math.round(bounds.height)}` : "hidden";
-              if (layout === lastLayout) continue;
+              const panel = element.getBoundingClientRect();
+              const visible = activeRef.current && !modalOpen() && panel.width >= 1 && panel.height >= 1;
+              const layout = responsiveRef.current
+                ? viewportLayout(
+                    { left: panel.left, top: panel.top, width: panel.width, height: panel.height },
+                    viewportRef.current,
+                    zoomRef.current,
+                  )
+                : {
+                    bounds: {
+                      x: Math.round(panel.left),
+                      y: Math.round(panel.top),
+                      width: Math.max(1, Math.round(panel.width)),
+                      height: Math.max(1, Math.round(panel.height)),
+                    },
+                    scale: 1,
+                  };
+              const key = visible
+                ? `${layout.bounds.x},${layout.bounds.y},${layout.bounds.width},${layout.bounds.height}:${layout.scale}`
+                : "hidden";
+              if (key === lastLayout) continue;
               if (!visible) {
                 await record.view.hide();
-                lastLayout = layout;
+                lastLayout = key;
                 continue;
               }
               try {
-                await invoke("browser_view", { agentName, sessionId, action: "layout", bounds: {
-                  x: Math.round(bounds.left), y: Math.round(bounds.top),
-                  width: Math.max(1, Math.round(bounds.width)), height: Math.max(1, Math.round(bounds.height)),
-                } });
+                await invoke("browser_view", { agentName, sessionId, action: "layout", bounds: layout.bounds });
               } catch (reason) {
                 if (!String(reason).includes("Native browser layout is not required")) throw reason;
-                await record.view.setPosition(new LogicalPosition(bounds.left, bounds.top));
-                await record.view.setSize(new LogicalSize(bounds.width, bounds.height));
+                await record.view.setPosition(new LogicalPosition(layout.bounds.x, layout.bounds.y));
+                await record.view.setSize(new LogicalSize(layout.bounds.width, layout.bounds.height));
+              }
+              if (Math.abs(layout.scale - record.zoom) > 0.0001) {
+                // 正常模式首次挂载时 record.zoom 就是 1，不会额外调用原生
+                // zoom（也避免非 Linux 宿主在普通浏览时弹错误）；从响应式
+                // 退出、或面板重挂载时，这里负责把原生 zoom 恢复成目标值。
+                try {
+                  await invoke("browser_view", { agentName, sessionId, action: "zoom", zoom: layout.scale });
+                  record.zoom = layout.scale;
+                } catch (reason) {
+                  if (!disposed) setError(String(reason));
+                }
               }
               if (!disposed && generation === record.generation && activeRef.current && !modalOpen()) {
                 await record.view.show();
-                lastLayout = layout;
+                lastLayout = key;
               }
             }
           } finally { syncQueued = false; }
@@ -167,7 +244,7 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
     };
   }, [agentName, sessionId, revision]);
 
-  useEffect(() => { syncRef.current(); }, [active]);
+  useEffect(() => { syncRef.current(); }, [active, responsive, viewport, zoom]);
   const hasBrowser = !!sessionId && !!browserSession(agentName, sessionId);
   useEffect(() => {
     if (!sessionId || hasBrowser || !active) return;
@@ -180,9 +257,9 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
         const state = await invoke("browser_view", { agentName, sessionId, action: "state" });
         const view = await Webview.getByLabel(state.label);
         if (disposed || !view || browserSession(agentName, sessionId)) return;
-        setBrowserSession(agentName, sessionId, { view, ready: Promise.resolve(), pending: Promise.resolve(), address: state.url, generation: 0 });
+        setBrowserSession(agentName, sessionId, { view, ready: Promise.resolve(), pending: Promise.resolve(), address: state.url, generation: 0, zoom: 1 });
         setRevision(n => n + 1);
-      } catch { /* A session without a browser is normal. */ }
+      } catch { /* A session that has no browser yet is normal. */ }
       finally { pending = false; }
     };
     void attach();
@@ -204,21 +281,49 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
         if (record && state.url) record.address = state.url;
         if (state.url && document.activeElement !== addressInput.current) setAddress(state.url);
         setNavigation(previous => previous.canGoBack === state.canGoBack && previous.canGoForward === state.canGoForward
-          && previous.loading === state.loading && previous.title === state.title
+          && previous.loading === state.loading && previous.title === state.title && previous.url === state.url
           ? previous
-          : { canGoBack: state.canGoBack, canGoForward: state.canGoForward, loading: state.loading, title: state.title });
+          : { canGoBack: state.canGoBack, canGoForward: state.canGoForward, loading: state.loading, title: state.title, url: state.url });
+        if (!state.loading && isTrackableBrowserUrl(state.url)) {
+          const key = `${state.url}\n${state.title}`;
+          if (key !== visited.current) rememberVisit(state.url, state.title);
+        }
       } catch { /* The view can be closing or the host can lack native controls. */ }
       finally { pending = false; }
     };
     void update();
     const timer = window.setInterval(() => void update(), 1000);
     return () => { disposed = true; clearInterval(timer); };
-  }, [active, agentName, sessionId, hasBrowser, revision]);
+  }, [active, agentName, sessionId, hasBrowser, revision, rememberVisit]);
+
+  const currentUrl = navigation.url
+    || (sessionId ? browserSession(agentName, sessionId)?.address ?? "" : "")
+    || address;
+
   const control = async (action: string) => {
     if (!sessionId) return;
-    try { await invoke("browser_view", { agentName, sessionId, action }); }
-    catch (reason) { setError(String(reason)); }
+    try {
+      const state = await invoke("browser_view", { agentName, sessionId, action });
+      applyState(state);
+      setError("");
+      if (action === "reload") rememberVisit(state.url, state.title);
+    } catch (reason) { setError(String(reason)); }
   };
+  const openExternal = async () => {
+    if (!sessionId) return;
+    const target = currentUrl.trim();
+    if (!isTrackableBrowserUrl(target)) { setError(t("inspector.browserInvalid")); return; }
+    try {
+      await invoke("browser_view", { agentName, sessionId, action: "openExternal", url: target });
+      setError("");
+    } catch (reason) { setError(String(reason)); }
+  };
+  const devTools = () => void control("devtools");
+  const openVisit = (url: string) => {
+    setAddress(url);
+    void navigate(url);
+  };
+  const removeVisit = (url: string) => setVisits(removeBrowserVisit(agentName, url));
   const close = async () => {
     if (!sessionId) return;
     const record = browserSession(agentName, sessionId);
@@ -227,47 +332,56 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
     try {
       await record.ready; await record.pending; await record.view.close();
       removeBrowserSession(agentName, sessionId, record);
-      setNavigation({ canGoBack: false, canGoForward: false, loading: false, title: "" });
+      setNavigation(EMPTY_NAVIGATION);
+      setError("");
       setRevision(n => n + 1);
     } catch (reason) { setError(String(reason)); }
   };
-  const secure = /^https:/i.test(address);
-  return <div className="browser-panel">
-    <form className="browser-toolbar" aria-busy={navigation.loading} onSubmit={event => void open(event)}>
-      <div className="browser-nav" role="group" aria-label={t("inspector.browserNavigation")}>
-        <button type="button" className="icon-btn" aria-label={t("inspector.browserBack")} title={t("inspector.browserBack")}
-          disabled={!hasBrowser || !navigation.canGoBack} onClick={() => void control("back")}><IconBack /></button>
-        <button type="button" className="icon-btn" aria-label={t("inspector.browserForward")} title={t("inspector.browserForward")}
-          disabled={!hasBrowser || !navigation.canGoForward} onClick={() => void control("forward")}><IconForward /></button>
-        <button type="button" className="icon-btn" aria-label={t("inspector.browserRefresh")} title={t("inspector.browserRefresh")}
-          disabled={!hasBrowser} onClick={() => void control("reload")}><IconRefresh /></button>
+  return <div className={`browser-panel${responsive ? " responsive" : ""}`}>
+    <BrowserToolbar
+      address={address}
+      addressRef={addressInput}
+      currentUrl={currentUrl}
+      hasBrowser={hasBrowser}
+      navigation={navigation}
+      responsive={responsive}
+      viewport={viewport}
+      zoom={zoom}
+      showDevTools={import.meta.env.DEV}
+      onAddress={setAddress}
+      onSubmit={submit}
+      onBack={() => void control("back")}
+      onForward={() => void control("forward")}
+      onReload={() => void control("reload")}
+      onClose={() => void close()}
+      onToggleResponsive={() => setResponsive(value => !value)}
+      onViewportChange={size => setViewport(clampViewportSize(size))}
+      onZoomChange={setZoom}
+      onOpenExternal={() => void openExternal()}
+      onDevTools={devTools}
+    />
+    {error && (
+      <div className="notice compact browser-error" role="alert">
+        <IconAlertTriangle size={13} />
+        <span>{error}</span>
+        {!!address.trim() && (
+          <button type="button" className="btn small ghost" onClick={() => void navigate(address)}>
+            {t("inspector.browserRetry")}
+          </button>
+        )}
       </div>
-      <div className="browser-address">
-        <span className="browser-address-icon" aria-hidden="true">
-          {navigation.loading ? <span className="browser-spinner" /> : secure ? <IconLock size={13} /> : <IconGlobe />}
-        </span>
-        <input ref={addressInput} aria-label={t("inspector.browserAddress")} placeholder={t("inspector.browserPlaceholder")}
-          value={address} onChange={event => setAddress(event.target.value)}
-          spellCheck={false} autoCapitalize="off" autoCorrect="off" />
-        <button type="submit" className="browser-go" aria-label={t("inspector.browserOpen")} title={t("inspector.browserOpen")}
-          disabled={!address.trim()}><IconArrowRight /></button>
-      </div>
-      <span className="browser-page-title" title={navigation.title || undefined}>
-        {hasBrowser ? (navigation.loading ? t("inspector.browserLoading") : navigation.title || hostLabel(address)) : ""}
-      </span>
-      <button type="button" className="icon-btn browser-close" aria-label={t("inspector.browserClose")} title={t("inspector.browserClose")}
-        disabled={!hasBrowser} onClick={() => void close()}><IconClose /></button>
-    </form>
-    {error && <p className="notice compact browser-error" role="alert"><IconAlertTriangle size={13} /><span>{error}</span></p>}
-    <div className="browser-viewport" ref={viewport}>
-      {!hasBrowser && (
-        <RightRailEmpty
-          className="browser-empty"
-          icon={<IconGlobe />}
-          title={t("inspector.browserEmptyTitle")}
-          description={t("inspector.browserEmpty")}
-        />
-      )}
+    )}
+    <div className="browser-viewport" ref={viewportElement}>
+      {!hasBrowser && (visits.length > 0
+        ? <BrowserRecentVisits visits={visits} onOpen={openVisit} onRemove={removeVisit} />
+        : (
+          <RightRailEmpty
+            className="browser-empty"
+            icon={<IconGlobe />}
+            title={t("inspector.browserEmptyTitle")}
+            description={t("inspector.browserEmpty")}
+          />
+        ))}
     </div>
   </div>;
 }

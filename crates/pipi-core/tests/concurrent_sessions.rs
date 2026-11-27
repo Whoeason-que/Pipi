@@ -1172,6 +1172,7 @@ fn browser_leases_are_revoked_with_session_and_agent_lifecycle() {
             action: &str,
             _url: Option<&str>,
             _bounds: Option<BrowserBounds>,
+            _zoom: Option<f64>,
             _lease: &BrowserLease,
         ) -> Result<BrowserViewState, String> {
             if action == "wait" {
@@ -1215,21 +1216,21 @@ fn browser_leases_are_revoked_with_session_and_agent_lifecycle() {
         let waiting_id = archived.clone();
         let waiting = tokio::spawn(async move {
             waiting_state
-                .browser_view("browser-owner", &waiting_id, "wait", None, None)
+                .browser_view("browser-owner", &waiting_id, "wait", None, None, None)
                 .await
         });
         browser.started.acquire().await.unwrap().forget();
         state.archive_session("browser-owner", &archived).unwrap();
         assert!(
             state
-                .browser_view("browser-owner", &archived, "state", None, None)
+                .browser_view("browser-owner", &archived, "state", None, None, None)
                 .await
                 .is_err()
         );
         state.restore_session("browser-owner", &archived).unwrap();
         assert!(
             state
-                .browser_view("browser-owner", &archived, "state", None, None)
+                .browser_view("browser-owner", &archived, "state", None, None, None)
                 .await
                 .is_ok()
         );
@@ -1240,11 +1241,11 @@ fn browser_leases_are_revoked_with_session_and_agent_lifecycle() {
         );
 
         state
-            .browser_view("browser-owner", &deleted, "state", None, None)
+            .browser_view("browser-owner", &deleted, "state", None, None, None)
             .await
             .unwrap();
         state
-            .browser_view("browser-other", &other, "state", None, None)
+            .browser_view("browser-other", &other, "state", None, None, None)
             .await
             .unwrap();
         let deleted_lease = browser.lease_session("browser-owner", &deleted);
@@ -1257,7 +1258,7 @@ fn browser_leases_are_revoked_with_session_and_agent_lifecycle() {
             .unwrap()
             .session_id;
         state
-            .browser_view("browser-owner", &temporary, "state", None, None)
+            .browser_view("browser-owner", &temporary, "state", None, None, None)
             .await
             .unwrap();
         let temporary_lease = browser.lease_session("browser-owner", &temporary);
@@ -1267,7 +1268,7 @@ fn browser_leases_are_revoked_with_session_and_agent_lifecycle() {
             .session_id;
         assert!(!temporary_lease.is_valid());
         state
-            .browser_view("browser-owner", &replacement, "state", None, None)
+            .browser_view("browser-owner", &replacement, "state", None, None, None)
             .await
             .unwrap();
         let replacement_lease = browser.lease_session("browser-owner", &replacement);
@@ -1281,7 +1282,7 @@ fn browser_leases_are_revoked_with_session_and_agent_lifecycle() {
         assert!(other_lease.is_valid());
         assert!(
             state
-                .browser_view("browser-owner", &archived, "state", None, None)
+                .browser_view("browser-owner", &archived, "state", None, None, None)
                 .await
                 .is_err()
         );

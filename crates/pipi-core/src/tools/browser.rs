@@ -87,6 +87,10 @@ pub trait BrowserBackend: Send + Sync {
     fn close_session(&self, _agent_name: &str, _session_id: &str) {}
     fn close_agent(&self, _agent_name: &str) {}
 
+    // Identity, action, URL, bounds, zoom and lease all belong to one UI request;
+    // they stay explicit so the desktop adapter cannot confuse a layout with a
+    // navigation or apply a zoom to the wrong session.
+    #[allow(clippy::too_many_arguments)]
     async fn ui(
         &self,
         _agent_name: &str,
@@ -94,6 +98,7 @@ pub trait BrowserBackend: Send + Sync {
         _action: &str,
         _url: Option<&str>,
         _bounds: Option<BrowserBounds>,
+        _zoom: Option<f64>,
         _lease: &BrowserLease,
     ) -> Result<BrowserViewState, String> {
         Err("Browser controls are unavailable on this platform.".into())

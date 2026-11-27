@@ -138,6 +138,16 @@ export function IconPanelRight() {
   );
 }
 
+export function IconViewport() {
+  return (
+    <IconBase>
+      <rect x="2.5" y="4.5" width="13" height="10" rx="1.5" />
+      <path d="M7 18.5h4M9 14.5v4" />
+      <rect x="16.5" y="9.5" width="5" height="9" rx="1" />
+    </IconBase>
+  );
+}
+
 export function IconArrowUpRight() {
   return (
     <IconBase>

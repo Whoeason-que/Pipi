@@ -86,6 +86,7 @@ impl RuntimeState {
         action: &str,
         url: Option<&str>,
         bounds: Option<crate::tools::browser::BrowserBounds>,
+        zoom: Option<f64>,
     ) -> Result<crate::tools::browser::BrowserViewState, String> {
         validate_session_id(session)?;
         let browser = self
@@ -103,7 +104,7 @@ impl RuntimeState {
             browser.lease_session(agent, session)
         };
         let state = browser
-            .ui(agent, session, action, url, bounds, &lease)
+            .ui(agent, session, action, url, bounds, zoom, &lease)
             .await?;
         if !lease.is_valid() {
             return Err("Browser session is no longer active; an already dispatched action may still complete.".into());

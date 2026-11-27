@@ -8,6 +8,8 @@ export interface BrowserSession {
   address: string;
   generation: number;
   pending: Promise<void>;
+  /** 原生 webview 当前的 page zoom；remount 后用它决定是否需要恢复 100%。 */
+  zoom: number;
 }
 
 const browsers = new Map<string, BrowserSession>();
