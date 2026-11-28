@@ -38,6 +38,8 @@ export interface InspectorProps {
   /** Agent 主导的编辑式压缩；嵌入式工作台不传。 */
   onAgentCompact?: () => void;
   onOpenFile?: (path: string) => void;
+  /** Append browser element context to the chat composer. */
+  onInsertComposerText?: (text: string) => void;
   embedded?: boolean;
   allowCompact?: boolean;
   temporary?: boolean;
@@ -62,6 +64,7 @@ export default function Inspector({
   onCompact,
   onAgentCompact,
   onOpenFile,
+  onInsertComposerText,
   embedded = false,
   allowCompact = true,
   temporary = false,
@@ -256,7 +259,7 @@ export default function Inspector({
       <div className="ipanels">
         <div className={`ipanel browser-ipanel${tab === "browser" ? " active" : ""}`}
           id="ipanel-browser" role="tabpanel" aria-labelledby="itab-browser">
-          {!embedded && isTauriRuntime() && <BrowserPanel active={tab === "browser" && !hidden} agentName={agent.name} sessionId={sessionId} ensureSession={ensureSession} />}
+          {!embedded && isTauriRuntime() && <BrowserPanel active={tab === "browser" && !hidden} agentName={agent.name} sessionId={sessionId} ensureSession={ensureSession} onInsertContext={onInsertComposerText} />}
         </div>
         <div
           className={`ipanel terminal-ipanel${tab === "terminal" ? " active" : ""}`}

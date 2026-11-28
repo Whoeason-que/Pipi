@@ -27,8 +27,15 @@ export interface BackgroundTaskSnapshot {
   nextSeq: number;
 }
 
+export interface BrowserViewport { width: number; height: number }
+export interface BrowserPickedElement {
+  selector: string; tag: string; role?: string | null; name: string; text: string; url: string;
+}
 export interface BrowserViewState {
   label: string; url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean;
+  viewport?: BrowserViewport | null;
+  picked?: BrowserPickedElement | null;
+  pick?: "picking" | "cancelled" | null;
 }
 export interface BrowserBounds { x: number; y: number; width: number; height: number }
 

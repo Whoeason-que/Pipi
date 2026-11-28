@@ -127,6 +127,9 @@ pub(super) async fn browser_ui(
             loading: view.is_loading(),
             can_go_back: view.can_go_back(),
             can_go_forward: view.can_go_forward(),
+            viewport: None,
+            picked: None,
+            pick: None,
         };
         let _ = tx.send(state);
     })

@@ -929,9 +929,17 @@
   margin-left: auto;
 }
 
-.browser-responsive-toggle.active {
+.browser-responsive-toggle.active,
+.browser-pick-toggle.active {
   background: var(--accent-soft);
   color: var(--accent-text);
+}
+
+.browser-pick-hint {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--faint);
+  font-size: var(--text-xs);
 }
 
 .browser-close:hover:not(:disabled) {

@@ -148,6 +148,15 @@ export function IconViewport() {
   );
 }
 
+export function IconPick() {
+  return (
+    <IconBase>
+      <path d="M5 3l5.6 16 2.1-6.3L19 10.6 5 3z" />
+      <path d="M18 3.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6.6-1.6z" />
+    </IconBase>
+  );
+}
+
 export function IconArrowUpRight() {
   return (
     <IconBase>

@@ -9,6 +9,7 @@ import {
   IconForward,
   IconGlobe,
   IconLock,
+  IconPick,
   IconRefresh,
   IconViewport,
 } from "../../icons";
@@ -56,6 +57,9 @@ export default function BrowserToolbar({
   onZoomChange,
   onOpenExternal,
   onDevTools,
+  picking,
+  canPick,
+  onTogglePick,
 }: {
   address: string;
   currentUrl: string;
@@ -65,6 +69,8 @@ export default function BrowserToolbar({
   viewport: ViewportSize;
   zoom: ViewportZoom;
   showDevTools: boolean;
+  picking: boolean;
+  canPick: boolean;
   addressRef: RefObject<HTMLInputElement | null>;
   onAddress: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -77,6 +83,7 @@ export default function BrowserToolbar({
   onZoomChange: (zoom: ViewportZoom) => void;
   onOpenExternal: () => void;
   onDevTools: () => void;
+  onTogglePick: () => void;
 }) {
   const { t } = useI18n();
   const copy = useCopyFeedback();
@@ -256,6 +263,19 @@ export default function BrowserToolbar({
         </button>
       </div>
       <div className="browser-toolbar-actions">
+        {canPick && (
+          <button
+            type="button"
+            className={`icon-btn browser-pick-toggle${picking ? " active" : ""}`}
+            aria-label={picking ? t("inspector.browserPickCancel") : t("inspector.browserPick")}
+            title={picking ? t("inspector.browserPickCancel") : t("inspector.browserPick")}
+            aria-pressed={picking}
+            disabled={!hasBrowser}
+            onClick={onTogglePick}
+          >
+            <IconPick />
+          </button>
+        )}
         <button
           type="button"
           className={`icon-btn browser-responsive-toggle${responsive ? " active" : ""}`}

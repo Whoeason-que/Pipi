@@ -5,6 +5,7 @@ use async_trait::async_trait;
 use native::{browser_ui, evaluate_isolated, layout, navigate, screenshot};
 use pipi_core::tools::browser::{
     BrowserAction, BrowserBackend, BrowserBounds, BrowserLease, BrowserResult, BrowserViewState,
+    BrowserViewport, PickedElement,
 };
 use pipi_protocol::text::hex;
 use std::{
@@ -24,6 +25,8 @@ pub struct DesktopBrowser(
 struct BrowserOwner {
     lease: BrowserLease,
     label: Option<String>,
+    /// Agent-requested CSS viewport; survives rekey and is cleared with the owner.
+    viewport: Option<BrowserViewport>,
 }
 
 impl DesktopBrowser {
@@ -34,6 +37,90 @@ impl DesktopBrowser {
             Arc::new(Mutex::new(())),
             Arc::new(Mutex::new(HashMap::new())),
         )
+    }
+
+    fn owner_viewport(&self, agent: &str, session: &str) -> Option<BrowserViewport> {
+        self.1.lock().ok().and_then(|owners| {
+            owners
+                .get(&(agent.to_owned(), session.to_owned()))
+                .and_then(|owner| owner.viewport)
+        })
+    }
+
+    fn set_owner_viewport(
+        &self,
+        agent: &str,
+        session: &str,
+        lease: &BrowserLease,
+        viewport: BrowserViewport,
+    ) -> Result<(), String> {
+        let mut owners = self
+            .1
+            .lock()
+            .map_err(|_| "Browser ownership is unavailable.")?;
+        let owner = owners
+            .get_mut(&(agent.to_owned(), session.to_owned()))
+            .filter(|owner| lease.is_valid() && owner.lease.same_as(lease))
+            .ok_or("Browser session is no longer active.")?;
+        owner.viewport = Some(viewport);
+        Ok(())
+    }
+
+    /// Native state builders do not know about Agent viewports; fill it at the
+    /// one point where the session identity and owner map are available.
+    fn with_viewport(
+        &self,
+        agent: &str,
+        session: &str,
+        mut state: BrowserViewState,
+    ) -> BrowserViewState {
+        state.viewport = self.owner_viewport(agent, session);
+        state
+    }
+
+    async fn pick_control(
+        &self,
+        view: &tauri::Webview,
+        agent: &str,
+        session: &str,
+        action: &str,
+    ) -> Result<BrowserViewState, String> {
+        let script = match action {
+            "pickStart" => include_str!("../browser_scripts/pick_start.js"),
+            "pickPoll" => include_str!("../browser_scripts/pick_poll.js"),
+            "pickCancel" => include_str!("../browser_scripts/pick_cancel.js"),
+            _ => return Err("Unknown browser control.".into()),
+        };
+        let raw = evaluate_isolated(view, script.to_string()).await?;
+        let result: serde_json::Value = serde_json::from_str(&raw)
+            .map_err(|_| "Browser returned an invalid element-picker result.".to_string())?;
+        if result.get("ok").and_then(|value| value.as_bool()) != Some(true) {
+            return Err(result
+                .get("error")
+                .and_then(|value| value.as_str())
+                .unwrap_or("Element picker failed.")
+                .to_string());
+        }
+        let mut state = browser_ui(view, "state".into()).await?;
+        match action {
+            "pickStart" => state.pick = Some("picking".into()),
+            "pickCancel" => state.pick = None,
+            _ => match result.get("status").and_then(|value| value.as_str()) {
+                Some("picked") => {
+                    let element: PickedElement = serde_json::from_value(
+                        result
+                            .get("element")
+                            .cloned()
+                            .ok_or("Element picker returned no element.")?,
+                    )
+                    .map_err(|_| "Element picker returned an invalid element.".to_string())?;
+                    state.picked = Some(sanitize_picked(element)?);
+                }
+                Some("cancelled") => state.pick = Some("cancelled".into()),
+                _ => state.pick = Some("picking".into()),
+            },
+        }
+        Ok(self.with_viewport(agent, session, state))
     }
 
     async fn navigate_view(
@@ -271,6 +358,65 @@ fn browser_url(url: &str) -> Result<tauri::Url, String> {
     Ok(parsed)
 }
 
+/// Fill a `__PIPI_ARG__` placeholder with a JSON-encoded string. Keeping the
+/// scripts as files avoids format-string brace escaping and keeps them readable.
+fn js_with_arg(script: &str, value: &str) -> Result<String, String> {
+    let encoded = serde_json::to_string(value).map_err(|e| e.to_string())?;
+    Ok(script.replace("__PIPI_ARG__", &encoded))
+}
+
+/// Best-effort native viewport application so a screenshot taken immediately
+/// after `viewport` already sees the requested CSS size. The panel later
+/// re-centers the same viewport through its own layout.
+fn apply_agent_viewport(view: &tauri::Webview, viewport: BrowserViewport) {
+    let scale = view.window().scale_factor().unwrap_or(1.0);
+    let Ok(size) = view.size() else {
+        return;
+    };
+    let width = size.width as f64 / scale;
+    let height = size.height as f64 / scale;
+    if width < 1.0 || height < 1.0 {
+        return;
+    }
+    let zoom = (width / viewport.width as f64)
+        .min(height / viewport.height as f64)
+        .clamp(0.1, 1.0);
+    let target =
+        tauri::LogicalSize::new(viewport.width as f64 * zoom, viewport.height as f64 * zoom);
+    if view.set_size(target).is_ok() {
+        let _ = view.set_zoom(zoom);
+    }
+}
+
+/// Page content is untrusted: clamp and strip control characters before it
+/// reaches the composer or the session log.
+fn sanitize_picked(mut element: PickedElement) -> Result<PickedElement, String> {
+    let clean = |value: &str, max: usize| -> String {
+        value
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(max)
+            .collect()
+    };
+    if element.url.len() > 8192
+        || !(element.url.starts_with("http://") || element.url.starts_with("https://"))
+    {
+        return Err("Picked element URL is not HTTP(S).".into());
+    }
+    element.selector = clean(&element.selector, 300);
+    element.tag = clean(&element.tag, 64);
+    element.name = clean(&element.name, 160);
+    element.text = clean(&element.text, 500);
+    element.role = element
+        .role
+        .map(|role| clean(&role, 64))
+        .filter(|role| !role.is_empty());
+    if element.tag.is_empty() {
+        return Err("Picked element has no tag.".into());
+    }
+    Ok(element)
+}
+
 /// 用户点击「在默认浏览器打开」是明确的用户动作，不受 Agent 沙箱约束；
 /// 这里只接受已经过 `browser_url` 校验的 HTTP(S) 地址。
 #[cfg(target_os = "linux")]
@@ -315,6 +461,7 @@ impl BrowserBackend for DesktopBrowser {
             .or_insert_with(|| BrowserOwner {
                 lease: BrowserLease::default(),
                 label: None,
+                viewport: None,
             })
             .lease
             .clone()
@@ -328,11 +475,14 @@ impl BrowserBackend for DesktopBrowser {
             return;
         };
         let old_key = (agent.to_owned(), old.to_owned());
-        let label = owners.remove(&old_key).and_then(|owner| {
+        let (label, viewport) = owners.remove(&old_key).map_or((None, None), |owner| {
             owner.lease.revoke();
-            owner
-                .label
-                .filter(|label| self.0.get_webview(label).is_some())
+            (
+                owner
+                    .label
+                    .filter(|label| self.0.get_webview(label).is_some()),
+                owner.viewport,
+            )
         });
         #[cfg(not(target_os = "linux"))]
         let label = label.or_else(|| {
@@ -356,11 +506,15 @@ impl BrowserBackend for DesktopBrowser {
                 .or_insert_with(|| BrowserOwner {
                     lease: BrowserLease::default(),
                     label: None,
+                    viewport: None,
                 });
             if target.label.is_none() {
                 target.label = Some(label);
             } else {
                 self.schedule_close(vec![label]);
+            }
+            if target.viewport.is_none() {
+                target.viewport = viewport;
             }
         }
     }
@@ -387,11 +541,19 @@ impl BrowserBackend for DesktopBrowser {
             let url = browser_url(url.ok_or("A URL is required.")?)?;
             let view = self.ensure_view(agent, session, lease).await?;
             self.navigate_view(&view, url, lease).await?;
-            return browser_ui(&view, "state".into()).await;
+            return Ok(self.with_viewport(
+                agent,
+                session,
+                browser_ui(&view, "state".into()).await?,
+            ));
         }
         let view = self.view(agent, session, lease)?;
         if action == "layout" && url.is_none() && zoom.is_none() {
-            return layout(&view, bounds.ok_or("Browser bounds are required.")?).await;
+            return Ok(self.with_viewport(
+                agent,
+                session,
+                layout(&view, bounds.ok_or("Browser bounds are required.")?).await?,
+            ));
         }
         if action == "zoom" {
             if url.is_some() || bounds.is_some() {
@@ -402,7 +564,11 @@ impl BrowserBackend for DesktopBrowser {
                 return Err("Invalid browser zoom level.".into());
             }
             view.set_zoom(level).map_err(|e| e.to_string())?;
-            return browser_ui(&view, "state".into()).await;
+            return Ok(self.with_viewport(
+                agent,
+                session,
+                browser_ui(&view, "state".into()).await?,
+            ));
         }
         if action == "openExternal" {
             if url.is_none() || bounds.is_some() || zoom.is_some() {
@@ -410,14 +576,28 @@ impl BrowserBackend for DesktopBrowser {
             }
             let target = browser_url(url.ok_or("A URL is required.")?)?;
             open_external(target.as_str())?;
-            return browser_ui(&view, "state".into()).await;
+            return Ok(self.with_viewport(
+                agent,
+                session,
+                browser_ui(&view, "state".into()).await?,
+            ));
         }
         if action == "devtools" {
             if url.is_some() || bounds.is_some() || zoom.is_some() {
                 return Err("Unknown browser control.".into());
             }
             open_devtools(&view)?;
-            return browser_ui(&view, "state".into()).await;
+            return Ok(self.with_viewport(
+                agent,
+                session,
+                browser_ui(&view, "state".into()).await?,
+            ));
+        }
+        if matches!(action, "pickStart" | "pickPoll" | "pickCancel") {
+            if url.is_some() || bounds.is_some() || zoom.is_some() {
+                return Err("Unknown browser control.".into());
+            }
+            return self.pick_control(&view, agent, session, action).await;
         }
         if url.is_some()
             || bounds.is_some()
@@ -426,7 +606,7 @@ impl BrowserBackend for DesktopBrowser {
         {
             return Err("Unknown browser control.".into());
         }
-        browser_ui(&view, action.to_owned()).await
+        Ok(self.with_viewport(agent, session, browser_ui(&view, action.to_owned()).await?))
     }
 
     async fn execute(
@@ -461,12 +641,41 @@ impl BrowserBackend for DesktopBrowser {
                 Err(error) => return Err(error),
             }
         };
+        if let BrowserAction::Viewport { width, height } = &action {
+            let viewport = BrowserViewport {
+                width: *width,
+                height: *height,
+            };
+            self.set_owner_viewport(agent, session, lease, viewport)?;
+            apply_agent_viewport(&view, viewport);
+            return Ok(BrowserResult::Text(format!(
+                "Viewport set to {width}x{height} CSS px; take a snapshot to verify."
+            )));
+        }
         match &action {
             BrowserAction::Screenshot => return screenshot(&view).await,
+            BrowserAction::Back | BrowserAction::Forward | BrowserAction::Reload => {
+                let name = match &action {
+                    BrowserAction::Back => "back",
+                    BrowserAction::Forward => "forward",
+                    _ => "reload",
+                };
+                let state = browser_ui(&view, name.to_owned()).await?;
+                return Ok(BrowserResult::Text(format!(
+                    "{name} dispatched. Current page: {} ({})",
+                    state.url, state.title
+                )));
+            }
             _ => {}
         }
         let script = match action {
             BrowserAction::Snapshot => include_str!("../browser_scripts/snapshot.js").to_string(),
+            BrowserAction::Hover { element } => {
+                js_with_arg(include_str!("../browser_scripts/hover.js"), &element)?
+            }
+            BrowserAction::Press { value } => {
+                js_with_arg(include_str!("../browser_scripts/press.js"), &value)?
+            }
             BrowserAction::Click { element } => {
                 let encoded = serde_json::to_string(&element).map_err(|e| e.to_string())?;
                 format!(
@@ -493,7 +702,12 @@ impl BrowserBackend for DesktopBrowser {
                     r#"(() => {{try {{ const before=window.scrollY; window.scrollBy(0, {delta} * Math.max(100, window.innerHeight * 0.8)); window.__pipiBrowserState?.observers?.forEach(o=>o.disconnect()); window.__pipiBrowserState=null; return JSON.stringify({{ok:true,result:'Scroll dispatched.',before,y:window.scrollY}}); }} catch(e) {{ return JSON.stringify({{ok:false,error:String(e)}}); }} }})()"#
                 )
             }
-            BrowserAction::Navigate { .. } | BrowserAction::Screenshot => unreachable!(),
+            BrowserAction::Navigate { .. }
+            | BrowserAction::Back
+            | BrowserAction::Forward
+            | BrowserAction::Reload
+            | BrowserAction::Viewport { .. }
+            | BrowserAction::Screenshot => unreachable!(),
         };
         let inner = evaluate_isolated(&view, script).await?;
         let result: serde_json::Value = serde_json::from_str(&inner)

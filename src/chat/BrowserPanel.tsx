@@ -9,6 +9,7 @@ import type { BrowserViewState } from "../ipc";
 import { RightRailEmpty } from "../components/RightRailEmpty";
 import BrowserToolbar, { type BrowserNavigationState } from "./browser/BrowserToolbar";
 import BrowserRecentVisits from "./browser/BrowserRecentVisits";
+import { formatPickedElement } from "./browser/pick";
 import {
   DEFAULT_VIEWPORT,
   clampViewportSize,
@@ -34,8 +35,9 @@ const EMPTY_NAVIGATION: BrowserNavigationState = {
 };
 
 /** The inspector attaches to a session-owned view; unmount only hides it. */
-export default function BrowserPanel({ active, agentName, sessionId, ensureSession }: {
+export default function BrowserPanel({ active, agentName, sessionId, ensureSession, onInsertContext }: {
   active: boolean; agentName: string; sessionId: string | null; ensureSession?: () => Promise<string>;
+  onInsertContext?: (text: string) => void;
 }) {
   const { t } = useI18n();
   const viewportElement = useRef<HTMLDivElement>(null);
@@ -44,6 +46,9 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
   const syncRef = useRef<() => void>(() => {});
   const opening = useRef(false);
   const visited = useRef("");
+  const mounted = useRef(true);
+  const sessionIdRef = useRef(sessionId);
+  sessionIdRef.current = sessionId;
   activeRef.current = active;
   const [address, setAddress] = useState(() => sessionId ? browserSession(agentName, sessionId)?.address ?? "" : "");
   const [revision, setRevision] = useState(0);
@@ -59,6 +64,38 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const [visits, setVisits] = useState<BrowserVisit[]>(() => readBrowserVisits(agentName));
+  const [picking, setPicking] = useState(false);
+  const pickingRef = useRef(false);
+  const pickInterval = useRef<number | null>(null);
+  const pickTimeout = useRef<number | null>(null);
+  const pickPending = useRef(false);
+  const lastAgentViewport = useRef<{ width: number; height: number } | null>(null);
+
+  const clearPickTimers = () => {
+    if (pickInterval.current !== null) {
+      window.clearInterval(pickInterval.current);
+      pickInterval.current = null;
+    }
+    if (pickTimeout.current !== null) {
+      window.clearTimeout(pickTimeout.current);
+      pickTimeout.current = null;
+    }
+  };
+
+  const stopPicking = useCallback((notify: boolean) => {
+    clearPickTimers();
+    pickPending.current = false;
+    pickingRef.current = false;
+    setPicking(false);
+    if (notify && sessionId) {
+      void invoke("browser_view", { agentName, sessionId, action: "pickCancel" }).catch(() => {});
+    }
+  }, [agentName, sessionId]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   useEffect(() => {
     setResponsive(false);
@@ -66,17 +103,53 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
     setZoom("fit");
     setVisits(readBrowserVisits(agentName));
     visited.current = "";
+    lastAgentViewport.current = null;
   }, [agentName]);
 
   useEffect(() => {
     if (active) setVisits(readBrowserVisits(agentName));
   }, [active, agentName]);
 
+  useEffect(() => {
+    if (pickingRef.current) {
+      pickingRef.current = false;
+      setPicking(false);
+    }
+    lastAgentViewport.current = null;
+  }, [agentName, sessionId]);
+
+  useEffect(() => {
+    if (!active && pickingRef.current) stopPicking(true);
+  }, [active, stopPicking]);
+
+  useEffect(() => {
+    return () => {
+      if (pickingRef.current) {
+        pickingRef.current = false;
+        if (sessionId) {
+          void invoke("browser_view", { agentName, sessionId, action: "pickCancel" }).catch(() => {});
+        }
+      }
+      clearPickTimers();
+    };
+  }, [agentName, sessionId]);
+
   const rememberVisit = useCallback((url: string, title: string) => {
     if (!isTrackableBrowserUrl(url)) return;
     visited.current = `${url}\n${title}`;
     setVisits(recordBrowserVisit(agentName, url, title));
   }, [agentName]);
+
+  const applyAgentViewport = (state: BrowserViewState) => {
+    const viewport = state.viewport;
+    if (!viewport || viewport.width < 320 || viewport.height < 320) return;
+    const last = lastAgentViewport.current;
+    if (last && last.width === viewport.width && last.height === viewport.height) return;
+    lastAgentViewport.current = { width: viewport.width, height: viewport.height };
+    setResponsive(true);
+    setViewport(clampViewportSize(viewport));
+    setZoom("fit");
+  };
 
   const applyState = (state: BrowserViewState) => {
     setNavigation({
@@ -86,11 +159,74 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
       title: state.title,
       url: state.url,
     });
+    applyAgentViewport(state);
+  };
+
+  const pollPick = useCallback(async () => {
+    if (!sessionId || !pickingRef.current || pickPending.current) return;
+    pickPending.current = true;
+    try {
+      const state = await invoke("browser_view", { agentName, sessionId, action: "pickPoll" });
+      if (!pickingRef.current) return;
+      setNavigation({
+        canGoBack: state.canGoBack,
+        canGoForward: state.canGoForward,
+        loading: state.loading,
+        title: state.title,
+        url: state.url,
+      });
+      applyAgentViewport(state);
+      if (state.picked) {
+        clearPickTimers();
+        pickingRef.current = false;
+        setPicking(false);
+        onInsertContext?.(formatPickedElement(state.picked));
+      } else if (state.pick === "cancelled") {
+        clearPickTimers();
+        pickingRef.current = false;
+        setPicking(false);
+      }
+    } catch (reason) {
+      if (pickingRef.current) {
+        clearPickTimers();
+        pickingRef.current = false;
+        setPicking(false);
+        setError(String(reason));
+      }
+    } finally {
+      pickPending.current = false;
+    }
+  }, [agentName, sessionId, onInsertContext]);
+
+  const togglePick = async () => {
+    if (!sessionId) return;
+    if (pickingRef.current) {
+      stopPicking(true);
+      return;
+    }
+    setError("");
+    try {
+      await invoke("browser_view", { agentName, sessionId, action: "pickStart" });
+      if (!mounted.current || sessionIdRef.current !== sessionId) {
+        void invoke("browser_view", { agentName, sessionId, action: "pickCancel" }).catch(() => {});
+        return;
+      }
+      pickingRef.current = true;
+      pickPending.current = false;
+      setPicking(true);
+      pickInterval.current = window.setInterval(() => void pollPick(), 200);
+      pickTimeout.current = window.setTimeout(() => {
+        if (pickingRef.current) stopPicking(true);
+      }, 60_000);
+    } catch (reason) {
+      setError(String(reason));
+    }
   };
 
   const navigate = async (input: string) => {
     if (opening.current) return;
     opening.current = true;
+    if (pickingRef.current) stopPicking(true);
     try {
       const value = input.trim();
       const scheme = /^[a-z][a-z\d+.-]*:\/\//i.test(value);
@@ -284,6 +420,7 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
           && previous.loading === state.loading && previous.title === state.title && previous.url === state.url
           ? previous
           : { canGoBack: state.canGoBack, canGoForward: state.canGoForward, loading: state.loading, title: state.title, url: state.url });
+        applyAgentViewport(state);
         if (!state.loading && isTrackableBrowserUrl(state.url)) {
           const key = `${state.url}\n${state.title}`;
           if (key !== visited.current) rememberVisit(state.url, state.title);
@@ -302,6 +439,7 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
 
   const control = async (action: string) => {
     if (!sessionId) return;
+    if (pickingRef.current) stopPicking(true);
     try {
       const state = await invoke("browser_view", { agentName, sessionId, action });
       applyState(state);
@@ -326,6 +464,7 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
   const removeVisit = (url: string) => setVisits(removeBrowserVisit(agentName, url));
   const close = async () => {
     if (!sessionId) return;
+    if (pickingRef.current) stopPicking(false);
     const record = browserSession(agentName, sessionId);
     if (!record) return;
     record.generation++;
@@ -359,7 +498,11 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
       onZoomChange={setZoom}
       onOpenExternal={() => void openExternal()}
       onDevTools={devTools}
+      picking={picking}
+      canPick={!!onInsertContext}
+      onTogglePick={() => void togglePick()}
     />
+    {picking && <p className="browser-pick-hint" role="status">{t("inspector.browserPickHint")}</p>}
     {error && (
       <div className="notice compact browser-error" role="alert">
         <IconAlertTriangle size={13} />

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -122,6 +123,17 @@ export default function ChatView({
       ),
     [sessions, controller, agent.name, isTest],
   );
+  const insertComposerText = useCallback((text: string) => {
+    const current = draft.getSnapshot().text;
+    const separator = current && !current.endsWith("\n") ? "\n\n" : "";
+    draft.write(`${current}${separator}${text}`);
+    window.requestAnimationFrame(() => {
+      const input = document.querySelector<HTMLTextAreaElement>(".composer textarea");
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+  }, [draft]);
   const snapshot = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
@@ -547,6 +559,7 @@ export default function ChatView({
             onCompact={compactNow}
             onAgentCompact={agentCompactNow}
             onOpenFile={onOpenFile}
+            onInsertComposerText={insertComposerText}
             hidden={!inspectorOpen}
             rootRef={inspectorRef}
             activeTab={activeInspectorTab}

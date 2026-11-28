@@ -1186,6 +1186,9 @@ fn browser_leases_are_revoked_with_session_and_agent_lifecycle() {
                 loading: false,
                 can_go_back: false,
                 can_go_forward: false,
+                viewport: None,
+                picked: None,
+                pick: None,
             })
         }
         async fn execute(

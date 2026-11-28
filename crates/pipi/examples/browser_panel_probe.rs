@@ -157,6 +157,35 @@ fn main() {
                 let restored: Vec<f64> = serde_json::from_str(&rx.recv_timeout(Duration::from_secs(5)).unwrap()).unwrap();
                 assert!((restored[0] - normal[0]).abs() <= 2.0 && (restored[1] - normal[1]).abs() <= 2.0, "restored viewport {restored:?}, panel {normal:?}");
                 println!("RESPONSIVE_EXIT_OK {restored:?}");
+                // 元素拾取：工具栏进入拾取模式，页面内点击应写回输入框上下文。
+                main.eval("document.querySelector('.browser-pick-toggle').click()").unwrap();
+                std::thread::sleep(Duration::from_secs(1));
+                child.eval(r#"(()=>{const el=document.querySelector('#toggle');const r=el.getBoundingClientRect();el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))})()"#).unwrap();
+                std::thread::sleep(Duration::from_secs(2));
+                let (tx, rx) = std::sync::mpsc::channel();
+                main.eval_with_callback("window.__pipiInserted || ''", move |value| { let _ = tx.send(value); }).unwrap();
+                let inserted: String = serde_json::from_str(&rx.recv_timeout(Duration::from_secs(5)).unwrap()).unwrap();
+                assert!(inserted.contains("<selected-browser-element"), "picked context: {inserted}");
+                assert!(inserted.contains("selector=\"#toggle\""), "picked context: {inserted}");
+                assert!(inserted.contains("Visible text: Toggle"), "picked context: {inserted}");
+                println!("ELEMENT_PICK_OK");
+                // Agent viewport：面板进入响应式尺寸；用户退出后同一尺寸不再被反复强加。
+                tauri::async_runtime::block_on(async {
+                    tool.execute(&context, &serde_json::json!({"action":"viewport","width":834,"height":1112}), &|_| {}).await.expect("agent viewport");
+                });
+                std::thread::sleep(Duration::from_secs(2));
+                let (tx, rx) = std::sync::mpsc::channel();
+                child.eval_with_callback("[window.innerWidth,window.innerHeight]", move |value| { let _ = tx.send(value); }).unwrap();
+                let agent_viewport: Vec<f64> = serde_json::from_str(&rx.recv_timeout(Duration::from_secs(5)).unwrap()).unwrap();
+                assert!((agent_viewport[0] - 834.0).abs() <= 2.0 && (agent_viewport[1] - 1112.0).abs() <= 2.0, "agent viewport {agent_viewport:?}");
+                println!("AGENT_VIEWPORT_OK {agent_viewport:?}");
+                main.eval("document.querySelector('.browser-responsive-toggle').click()").unwrap();
+                std::thread::sleep(Duration::from_secs(2));
+                let (tx, rx) = std::sync::mpsc::channel();
+                child.eval_with_callback("[window.innerWidth,window.innerHeight]", move |value| { let _ = tx.send(value); }).unwrap();
+                let dismissed: Vec<f64> = serde_json::from_str(&rx.recv_timeout(Duration::from_secs(5)).unwrap()).unwrap();
+                assert!((dismissed[0] - normal[0]).abs() <= 2.0 && (dismissed[1] - normal[1]).abs() <= 2.0, "dismissed viewport {dismissed:?}");
+                println!("AGENT_VIEWPORT_DISMISSED {dismissed:?}");
                 let probe = "(()=>{window.__probe={command:'pending',plugin:'pending'};if(!window.__TAURI_INTERNALS__){window.__probe={command:'absent',plugin:'absent'};return}window.__TAURI_INTERNALS__.invoke('probe_sensitive').then(()=>window.__probe.command='allowed',()=>window.__probe.command='denied');window.__TAURI_INTERNALS__.invoke('plugin:app|name').then(()=>window.__probe.plugin='allowed',()=>window.__probe.plugin='denied')})()";
                 main.eval(probe).unwrap();
                 child.eval(probe).unwrap();
