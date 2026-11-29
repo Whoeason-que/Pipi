@@ -76,6 +76,12 @@ rustix = { version = "1", features = ["fs"] }
 # 只用到 rig-core 的 wire/协议类型与 rig-reqwest 传输；rig 默认特性会额外拉入
 # 没用到的 rig-agent（完整 agent 运行时）与 rig-derive（proc-macro），裁掉。
 rig = { version = "0.43.0", default-features = false, features = ["reqwest", "rustls"] }
+# 官方 MCP Rust SDK：只取 stdio 客户端与子进程 transport，不启用 reqwest/HTTP
+# 特性（pipi-mcp 的 forbid 口径仍然是 reqwest）。
+rmcp = { version = "3.12", default-features = false, features = ["client", "transport-child-process"] }
+# rmcp 的 stdio transport 用 process-wrap 管子进程；ProcessGroup 让它的
+# signal/kill 落到整个进程组（npx / uvx 的孙进程）。
+process-wrap = { version = "10.0", default-features = false, features = ["process-group", "tokio1"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 seccompiler = "0.5.0"

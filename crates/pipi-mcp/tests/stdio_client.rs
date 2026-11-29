@@ -128,7 +128,10 @@ async fn server_exit_closes_pending_requests() {
         .tools()
         .await
         .expect_err("server is gone, request should fail as closed");
-    assert!(matches!(error, McpError::Closed));
+    assert!(
+        matches!(error, McpError::Closed),
+        "unexpected error: {error:?}"
+    );
     assert!(client.is_closed());
     client.shutdown().await;
 }
@@ -198,4 +201,93 @@ async fn tools_changed_notification_bumps_the_watch_version() {
     let tools = client.tools().await.expect("relist");
     assert!(tools.iter().any(|tool| tool.name == "echo2"));
     client.shutdown().await;
+}
+
+#[tokio::test]
+async fn oversized_tool_list_is_rejected() {
+    let client = connect("--too-many-tools").await;
+    let error = client
+        .tools()
+        .await
+        .expect_err("a tool list over the count limit must be rejected");
+    assert!(
+        matches!(&error, McpError::Protocol(message) if message.contains("tool count limit")),
+        "unexpected error: {error:?}"
+    );
+    client.shutdown().await;
+}
+
+#[tokio::test]
+async fn slow_tool_list_times_out_without_killing_the_connection() {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mock_mcp_server"));
+    command.arg("--slow-tools");
+    let client = McpClient::connect(
+        command,
+        ConnectOptions {
+            request_timeout: Duration::from_millis(100),
+            ..options()
+        },
+    )
+    .await
+    .expect("mock server should connect");
+    let error = client
+        .tools()
+        .await
+        .expect_err("slow tools/list should time out");
+    assert!(
+        matches!(error, McpError::Timeout { .. }),
+        "unexpected error: {error:?}"
+    );
+    // 服务器还在睡；睡完后连接照常可用（这次调用显式给足超时）。
+    let echo = client
+        .call_tool(
+            "echo",
+            serde_json::json!({ "message": "after" }),
+            Some(Duration::from_secs(5)),
+            None,
+        )
+        .await
+        .expect("connection should survive a tools/list timeout");
+    assert!(matches!(&echo.content[0], ContentPart::Text(text) if text == "echo: after"));
+    client.shutdown().await;
+}
+
+/// 整组收尾：`npx` / `uvx` 的孙进程（这里故意忽略 SIGTERM）也必须被 KILL。
+#[cfg(unix)]
+#[tokio::test]
+async fn shutdown_kills_the_whole_process_group() {
+    use nix::sys::signal::{Signal, kill};
+    use nix::unistd::Pid;
+
+    let client = connect("--spawn-grandchild").await;
+    let pid = tokio::time::timeout(Duration::from_secs(2), async {
+        loop {
+            if let Some(pid) = client
+                .stderr_tail()
+                .lines()
+                .find_map(|line| line.strip_prefix("grandchild-pid="))
+                .and_then(|pid| pid.trim().parse::<i32>().ok())
+            {
+                return pid;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("mock server should report the grandchild pid");
+    assert!(
+        kill(Pid::from_raw(pid), None::<Signal>).is_ok(),
+        "grandchild should be alive before shutdown"
+    );
+
+    client.shutdown().await;
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+    while tokio::time::Instant::now() < deadline {
+        if kill(Pid::from_raw(pid), None::<Signal>) == Err(nix::errno::Errno::ESRCH) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("grandchild {pid} survived client shutdown");
 }

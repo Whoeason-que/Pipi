@@ -1,38 +1,50 @@
-//! 连接、握手与请求多路复用。
+//! rmcp 适配层：连接、工具子集与进程组收尾。
 //!
-//! 结构是「一个读任务 + 一把写锁 + 一张 pending 表」：读任务独占 stdout，
-//! 响应按 id 唤醒等待者，服务器发来的请求（`ping` / `roots/list`）就地应答，
-//! 通知推进工具版本号。调用方从不直接碰管道，所以并发调用安全。
+//! 请求多路复用、stdio 分帧、超时/取消都交给 rmcp；这里只做四件事：
+//! 1. 把宿主装配好的 `Command` 交给 rmcp，并用 `process-wrap` 的
+//!    `ProcessGroup` 保证整组收尾；
+//! 2. 收紧 `tools/list`（页数 / 总字节 / 条数）并映射成宿主 DTO；
+//! 3. 把 `tools/call` 的取消令牌接上 MCP 的 `notifications/cancelled`；
+//! 4. 保留 stderr 尾，握手失败时带出来。
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::process::Stdio;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use serde_json::{Value, json};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::process::{Child, Command};
-use tokio::sync::{Mutex as AsyncMutex, oneshot, watch};
+use process_wrap::tokio::CommandWrap;
+#[cfg(unix)]
+use process_wrap::tokio::ProcessGroup;
+use rmcp::model::{
+    CallToolRequest, CallToolRequestParams, CancelledNotification, CancelledNotificationParam,
+    ClientCapabilities, ClientConfig, ClientNotification, ClientRequest, Implementation,
+    PaginatedRequestParams, ProtocolVersion, ServerResult,
+};
+use rmcp::service::{
+    ClientInitializeError, MaybeSendFuture, NotificationContext, Peer, PeerRequestOptions,
+    RunningService,
+};
+use rmcp::transport::TokioChildProcess;
+use rmcp::{ClientHandler, ClientLifecycleMode, ClientServiceExt, RoleClient, ServiceError};
+use serde_json::Value;
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, BufReader};
+use tokio::process::Command;
+use tokio::sync::{Mutex as AsyncMutex, watch};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::McpError;
-use crate::protocol::{self, CallToolResult, Inbound, McpToolDef, ServerInfo};
+use crate::protocol::{self, CallToolResult, McpToolDef, ServerInfo};
 
 /// 保留的 stderr 尾部行数（服务器崩溃时用于诊断）。
 const STDERR_TAIL_LINES: usize = 32;
-/// Bound each inbound frame before allocating/parsing untrusted server data.
-const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
 const MAX_STDERR_LINE_BYTES: usize = 8 * 1024;
 /// `tools/list` 翻页上限，防止服务器给出循环 cursor。
 const MAX_TOOL_PAGES: usize = 32;
 const MAX_LIST_BYTES: usize = 16 * 1024 * 1024;
 const MAX_LIST_TOOLS: usize = 2048;
-/// 关闭时等服务器自己退出的宽限（先关 stdin，再 TERM，最后 KILL）。
+/// 关闭时等服务器自己退出的宽限（先 TERM，再 KILL）。
 const SHUTDOWN_GRACE: Duration = Duration::from_millis(1500);
-
-type Writer = Box<dyn AsyncWrite + Unpin + Send>;
-type Reader = Box<dyn AsyncRead + Unpin + Send>;
 
 /// 连接参数。`request_timeout` 是所有请求的默认超时（单次调用可覆盖）。
 #[derive(Debug, Clone)]
@@ -54,22 +66,52 @@ impl Default for ConnectOptions {
     }
 }
 
+/// `initialize` 时声明的客户端身份与能力。
+///
+/// 能力显式留空：Pipi 只消费 tools，不声明 sampling / elicitation / roots。
+struct Handler {
+    changed: watch::Sender<u64>,
+    client_name: String,
+    client_version: String,
+}
+
+impl ClientHandler for Handler {
+    fn get_info(&self) -> ClientConfig {
+        ClientConfig::new(
+            ClientCapabilities::default(),
+            Implementation::new(self.client_name.clone(), self.client_version.clone()),
+        )
+        .with_protocol_version(ProtocolVersion::V_2025_06_18)
+    }
+
+    fn on_tool_list_changed(
+        &self,
+        _context: NotificationContext<RoleClient>,
+    ) -> impl std::future::Future<Output = ()> + MaybeSendFuture + '_ {
+        let changed = self.changed.clone();
+        async move {
+            let version = *changed.borrow();
+            let _ = changed.send(version.wrapping_add(1));
+        }
+    }
+}
+
 struct Inner {
-    /// 写入侧：一次一整行，避免两条消息交错。`None` = stdin 已关闭。
-    writer: AsyncMutex<Option<Writer>>,
-    /// 只有 `connect` 起的连接才有子进程；进程组收尾用它。
-    child: AsyncMutex<Option<Child>>,
-    pending: Mutex<HashMap<u64, oneshot::Sender<Result<Value, McpError>>>>,
-    next_id: AtomicU64,
+    peer: Peer<RoleClient>,
+    /// 只有 `connect` 起的连接才有 service；关闭时用它走 rmcp 的 close。
+    service: AsyncMutex<Option<RunningService<RoleClient, Handler>>>,
+    /// 进程组 id（`ProcessGroup::leader()` 下等于子进程 pid）。
+    #[cfg_attr(not(unix), allow(dead_code))]
+    pgid: Option<u32>,
     closed: AtomicBool,
-    stderr: Mutex<VecDeque<String>>,
-    info: RwLock<ServerInfo>,
+    stderr: Arc<Mutex<VecDeque<String>>>,
+    info: ServerInfo,
     /// `notifications/tools/list_changed` 的版本号。
     changed: watch::Sender<u64>,
     request_timeout: Duration,
 }
 
-/// 一个 MCP 服务器连接。可克隆：底层共享同一张 pending 表与同一条管道。
+/// 一个 MCP 服务器连接。可克隆：底层共享同一个 rmcp peer 与同一把关闭锁。
 #[derive(Clone)]
 pub struct McpClient {
     inner: Arc<Inner>,
@@ -79,127 +121,81 @@ impl McpClient {
     /// spawn 服务器并完成 `initialize` 握手。
     ///
     /// `command` 由调用方装配（沙箱、env、工作目录都在这里之前决定）；本函数
-    /// 只补 stdin/stdout/stderr 与进程组。握手失败时会把刚起的进程收干净。
-    pub async fn connect(
-        mut command: Command,
-        options: ConnectOptions,
-    ) -> Result<McpClient, McpError> {
-        command
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true);
+    /// 只补 stdio、进程组与 rmcp 的握手。握手失败时会把刚起的进程收干净。
+    pub async fn connect(command: Command, options: ConnectOptions) -> Result<McpClient, McpError> {
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut command_wrap = CommandWrap::from(command);
         #[cfg(unix)]
-        command.process_group(0);
-        let mut child = command
+        command_wrap.wrap(ProcessGroup::leader());
+        let (transport, stderr) = TokioChildProcess::builder(command_wrap)
+            .stderr(Stdio::piped())
             .spawn()
             .map_err(|error| McpError::Spawn(error.to_string()))?;
-        let stdin = child
-            .stdin
-            .take()
-            .ok_or_else(|| McpError::Spawn("server stdin was not piped".into()))?;
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| McpError::Spawn("server stdout was not piped".into()))?;
-        let stderr = child
-            .stderr
-            .take()
-            .ok_or_else(|| McpError::Spawn("server stderr was not piped".into()))?;
-        let client = Self::from_parts(
-            Box::new(stdin),
-            Box::new(stdout),
-            Some(Box::new(stderr)),
-            Some(child),
-            options.request_timeout,
-        );
-        if let Err(error) = client.initialize(&options).await {
-            let stderr = client.stderr_tail();
-            client.shutdown().await;
-            return Err(if stderr.trim().is_empty() {
-                error
-            } else {
-                McpError::Initialize {
-                    error: Box::new(error),
-                    stderr,
-                }
-            });
-        }
-        Ok(client)
-    }
-
-    fn from_parts(
-        stdin: Writer,
-        stdout: Reader,
-        stderr: Option<Reader>,
-        child: Option<Child>,
-        request_timeout: Duration,
-    ) -> Self {
-        let (changed, _) = watch::channel(0u64);
-        let inner = Arc::new(Inner {
-            writer: AsyncMutex::new(Some(stdin)),
-            child: AsyncMutex::new(child),
-            pending: Mutex::new(HashMap::new()),
-            next_id: AtomicU64::new(1),
-            closed: AtomicBool::new(false),
-            stderr: Mutex::new(VecDeque::new()),
-            info: RwLock::new(ServerInfo::default()),
-            changed,
-            request_timeout,
-        });
-        spawn_reader(inner.clone(), stdout);
+        let pgid = transport.id();
+        let stderr_tail = Arc::new(Mutex::new(VecDeque::new()));
         if let Some(stderr) = stderr {
-            spawn_stderr(inner.clone(), stderr);
+            spawn_stderr(stderr_tail.clone(), stderr);
         }
-        McpClient { inner }
-    }
 
-    async fn initialize(&self, options: &ConnectOptions) -> Result<(), McpError> {
-        let params = json!({
-            "protocolVersion": protocol::PROTOCOL_VERSION,
-            // 只用工具：不声明 sampling / elicitation / roots 能力。
-            "capabilities": {},
-            "clientInfo": {
-                "name": options.client_name,
-                "version": options.client_version,
-            },
-        });
-        let result = self
-            .request_with("initialize", params, options.initialize_timeout)
-            .await?;
-        let version = result
-            .get("protocolVersion")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string();
-        if version.is_empty() {
-            return Err(McpError::Protocol(
-                "initialize response is missing protocolVersion".into(),
-            ));
+        let (changed, _) = watch::channel(0u64);
+        let handler = Handler {
+            changed: changed.clone(),
+            client_name: options.client_name.clone(),
+            client_version: options.client_version.clone(),
+        };
+        let served = tokio::time::timeout(
+            options.initialize_timeout,
+            handler.serve_with_lifecycle(transport, ClientLifecycleMode::Initialize),
+        )
+        .await;
+        let service = match served {
+            Ok(Ok(service)) => service,
+            Ok(Err(error)) => {
+                let error = map_initialize_error(error);
+                return Err(finish_initialize_error(error, &stderr_tail, pgid).await);
+            }
+            Err(_) => {
+                let error = McpError::Timeout {
+                    method: "initialize".into(),
+                    after: options.initialize_timeout,
+                };
+                return Err(finish_initialize_error(error, &stderr_tail, pgid).await);
+            }
+        };
+
+        let info = service
+            .peer_info()
+            .as_deref()
+            .map(protocol::map_server_info)
+            .unwrap_or_default();
+        if info.protocol_version.is_empty() {
+            drop(service);
+            let error = McpError::Protocol("initialize response is missing protocolVersion".into());
+            return Err(finish_initialize_error(error, &stderr_tail, pgid).await);
         }
         // 日期串按字典序就是时间序。
-        if version.as_str() < protocol::MIN_PROTOCOL_VERSION {
-            return Err(McpError::Protocol(format!(
+        if info.protocol_version.as_str() < protocol::MIN_PROTOCOL_VERSION {
+            let version = info.protocol_version.clone();
+            drop(service);
+            let error = McpError::Protocol(format!(
                 "server speaks MCP {version}, older than the supported {}",
                 protocol::MIN_PROTOCOL_VERSION
-            )));
+            ));
+            return Err(finish_initialize_error(error, &stderr_tail, pgid).await);
         }
-        let server = result.get("serverInfo").cloned().unwrap_or(Value::Null);
-        {
-            let mut info = lock_info_mut(&self.inner);
-            *info = ServerInfo {
-                name: server
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-                version: server
-                    .get("version")
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-                protocol_version: version,
-            };
-        }
-        self.notify("notifications/initialized", json!({})).await
+
+        let peer = service.peer().clone();
+        let inner = Arc::new(Inner {
+            peer,
+            service: AsyncMutex::new(Some(service)),
+            pgid,
+            closed: AtomicBool::new(false),
+            stderr: stderr_tail,
+            info,
+            changed,
+            request_timeout: options.request_timeout,
+        });
+        Ok(McpClient { inner })
     }
 
     /// 服务器声明支持的全部工具（自动翻页）。
@@ -208,33 +204,39 @@ impl McpClient {
         let mut cursor: Option<String> = None;
         let mut total_bytes = 0usize;
         for _ in 0..MAX_TOOL_PAGES {
-            let params = match cursor.as_deref() {
-                Some(cursor) if !cursor.is_empty() => json!({ "cursor": cursor }),
-                _ => json!({}),
-            };
-            let result = self.request("tools/list", params).await?;
+            let params = cursor
+                .clone()
+                .map(|cursor| PaginatedRequestParams::default().with_cursor(Some(cursor)));
+            // `list_tools` 内部用 `send_request_cancel_on_drop`：超时丢弃 future
+            // 会顺带发 `notifications/cancelled`，连接仍可继续用。
+            let page = tokio::time::timeout(
+                self.inner.request_timeout,
+                self.inner.peer.list_tools(params),
+            )
+            .await
+            .map_err(|_| McpError::Timeout {
+                method: "tools/list".into(),
+                after: self.inner.request_timeout,
+            })?
+            .map_err(|error| {
+                self.note_transport(&error);
+                map_service_error("tools/list", error)
+            })?;
             total_bytes = total_bytes.saturating_add(
-                serde_json::to_vec(&result).map_or(MAX_LIST_BYTES + 1, |value| value.len()),
+                serde_json::to_vec(&page).map_or(MAX_LIST_BYTES + 1, |value| value.len()),
             );
             if total_bytes > MAX_LIST_BYTES {
                 return Err(McpError::Protocol(
                     "tools/list exceeds total size limit".into(),
                 ));
             }
-            let page = result.get("tools").cloned().unwrap_or_else(|| json!([]));
-            let page: Vec<McpToolDef> = serde_json::from_value(page).map_err(|error| {
-                McpError::Protocol(format!("invalid tools/list response: {error}"))
-            })?;
-            if tools.len() + page.len() > MAX_LIST_TOOLS {
+            if tools.len() + page.tools.len() > MAX_LIST_TOOLS {
                 return Err(McpError::Protocol(
                     "tools/list exceeds tool count limit".into(),
                 ));
             }
-            tools.extend(page);
-            cursor = result
-                .get("nextCursor")
-                .and_then(Value::as_str)
-                .map(str::to_string);
+            cursor = page.next_cursor;
+            tools.extend(page.tools.into_iter().map(protocol::map_tool));
             if cursor.as_deref().is_none_or(str::is_empty) {
                 break;
             }
@@ -243,8 +245,8 @@ impl McpClient {
     }
 
     /// 调用工具。`timeout = None` 用客户端默认请求超时；`cancel = None` 表示
-    /// 不绑定取消令牌。取消时移除等待者并发 `notifications/cancelled`
-    /// （MCP 的取消是建议性的：服务器可能仍然执行完，只是我们不再等结果）。
+    /// 不绑定取消令牌。取消时发 `notifications/cancelled`（MCP 的取消是建议性
+    /// 的：服务器可能仍然执行完，只是我们不再等结果）。
     pub async fn call_tool(
         &self,
         name: &str,
@@ -253,34 +255,80 @@ impl McpClient {
         cancel: Option<&CancellationToken>,
     ) -> Result<CallToolResult, McpError> {
         let timeout = timeout.unwrap_or(self.inner.request_timeout);
-        let arguments = if arguments.is_object() {
-            arguments
-        } else {
-            json!({})
+        let arguments = match arguments {
+            Value::Object(arguments) => arguments,
+            _ => serde_json::Map::new(),
         };
-        let result = self
-            .request_cancellable(
-                "tools/call",
-                json!({ "name": name, "arguments": arguments }),
-                timeout,
-                cancel,
-            )
-            .await?;
-        Ok(protocol::parse_call_result(&result))
+        let params = CallToolRequestParams::new(name.to_string()).with_arguments(arguments);
+        let request = ClientRequest::CallToolRequest(CallToolRequest::new(params));
+        let handle = self
+            .inner
+            .peer
+            .send_cancellable_request(request, PeerRequestOptions::with_timeout(timeout))
+            .await
+            .map_err(|error| {
+                self.note_transport(&error);
+                map_service_error("tools/call", error)
+            })?;
+
+        // `await_response` 会消费 handle；先取出发取消通知所需的两样东西。
+        let id = handle.id.clone();
+        let peer = handle.peer.clone();
+        let cancelled = async move {
+            match cancel {
+                Some(token) => token.cancelled().await,
+                None => std::future::pending::<()>().await,
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = cancelled => {
+                let params = CancelledNotificationParam::new(
+                    Some(id),
+                    Some(format!("tools/call \"{name}\" cancelled by the client")),
+                );
+                let notification =
+                    ClientNotification::CancelledNotification(CancelledNotification::new(params));
+                // 取消不能反过来卡在写通道上：尽最大努力在 250ms 内发出通知，
+                // 发不出去也只影响服务器的提前中止，不影响调用方立刻返回。
+                tokio::spawn(async move {
+                    let _ = tokio::time::timeout(
+                        Duration::from_millis(250),
+                        peer.send_notification(notification),
+                    )
+                    .await;
+                });
+                Err(McpError::Cancelled)
+            }
+            result = handle.await_response() => {
+                match result {
+                    Ok(ServerResult::CallToolResult(result)) => {
+                        Ok(protocol::map_call_result(result))
+                    }
+                    Ok(_) => Err(McpError::Protocol(
+                        "unexpected tools/call response".into(),
+                    )),
+                    Err(error) => {
+                        self.note_transport(&error);
+                        Err(map_service_error("tools/call", error))
+                    }
+                }
+            }
+        }
     }
 
     pub fn server_info(&self) -> ServerInfo {
-        lock_info(&self.inner).clone()
+        self.inner.info.clone()
     }
 
     /// 服务器 stderr 的尾部（最近 [`STDERR_TAIL_LINES`] 行），用于失败诊断。
     pub fn stderr_tail(&self) -> String {
-        let tail = lock_stderr(&self.inner);
+        let tail = lock_stderr(&self.inner.stderr);
         tail.iter().cloned().collect::<Vec<_>>().join("\n")
     }
 
     pub fn is_closed(&self) -> bool {
-        self.inner.closed.load(Ordering::SeqCst)
+        self.inner.closed.load(Ordering::SeqCst) || self.inner.peer.is_transport_closed()
     }
 
     /// 工具列表版本号的观察者；`changed()` 返回后重新 [`tools`](Self::tools)。
@@ -288,183 +336,120 @@ impl McpClient {
         self.inner.changed.subscribe()
     }
 
-    async fn notify(&self, method: &str, params: Value) -> Result<(), McpError> {
-        write_message(
-            &self.inner,
-            &json!({ "jsonrpc": "2.0", "method": method, "params": params }),
-        )
-        .await
-    }
-
-    async fn request(&self, method: &str, params: Value) -> Result<Value, McpError> {
-        self.request_with(method, params, self.inner.request_timeout)
-            .await
-    }
-
-    async fn request_with(
-        &self,
-        method: &str,
-        params: Value,
-        timeout: Duration,
-    ) -> Result<Value, McpError> {
-        self.request_cancellable(method, params, timeout, None)
-            .await
-    }
-
-    async fn request_cancellable(
-        &self,
-        method: &str,
-        params: Value,
-        timeout: Duration,
-        cancel: Option<&CancellationToken>,
-    ) -> Result<Value, McpError> {
-        if self.inner.closed.load(Ordering::SeqCst) {
-            return Err(McpError::Closed);
-        }
-        let id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
-        let (sender, receiver) = oneshot::channel();
-        lock_pending(&self.inner).insert(id, sender);
-        let message = json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "method": method,
-            "params": params,
-        });
-        let deadline = tokio::time::Instant::now() + timeout;
-        let write = write_message(&self.inner, &message);
-        let sent = match cancel {
-            Some(token) => tokio::select! {
-                biased;
-                _ = token.cancelled() => None,
-                result = tokio::time::timeout_at(deadline, write) => Some(result),
-            },
-            None => Some(tokio::time::timeout_at(deadline, write).await),
-        };
-        match sent {
-            Some(Ok(Ok(()))) => {}
-            Some(Ok(Err(error))) => {
-                lock_pending(&self.inner).remove(&id);
-                return Err(error);
-            }
-            interrupted => {
-                lock_pending(&self.inner).remove(&id);
-                // A partial JSON frame cannot safely be reused. Terminate the
-                // connection asynchronously; do not block cancellation on I/O.
-                self.inner.closed.store(true, Ordering::SeqCst);
-                let client = self.clone();
-                tokio::spawn(async move { client.shutdown().await });
-                return Err(if interrupted.is_none() {
-                    McpError::Cancelled
-                } else {
-                    McpError::Timeout {
-                        method: method.into(),
-                        after: timeout,
-                    }
-                });
-            }
-        }
-        let outcome = match cancel {
-            Some(token) => tokio::select! {
-                biased;
-                _ = token.cancelled() => {
-                    self.abandon_request(id, method);
-                    return Err(McpError::Cancelled);
-                }
-                result = tokio::time::timeout_at(deadline, receiver) => result,
-            },
-            None => tokio::time::timeout_at(deadline, receiver).await,
-        };
-        match outcome {
-            Ok(Ok(Ok(value))) => Ok(value),
-            Ok(Ok(Err(error))) => Err(error),
-            Ok(Err(_)) => Err(McpError::Closed),
-            Err(_) => {
-                self.abandon_request(id, method);
-                Err(McpError::Timeout {
-                    method: method.to_string(),
-                    after: timeout,
-                })
-            }
-        }
-    }
-
-    /// 放弃一次已发出的请求：移除等待者，并告知服务器（尽最大努力）。
-    fn abandon_request(&self, id: u64, method: &str) {
-        lock_pending(&self.inner).remove(&id);
-        let inner = self.inner.clone();
-        let method = method.to_string();
-        tokio::spawn(async move {
-            let _ = tokio::time::timeout(Duration::from_millis(250), write_message(&inner, &json!({
-                "jsonrpc": "2.0", "method": "notifications/cancelled",
-                "params": { "requestId": id, "reason": format!("{method} cancelled by the client") }
-            }))).await;
-        });
-    }
-
-    /// 关闭连接：关 stdin（正常退出约定）→ 整组 TERM → 整组 KILL。
+    /// 关闭连接：先整组 TERM，再让 rmcp 关 stdin 并等待，最后整组 KILL。
     ///
     /// 只杀直接子进程会留下 `npx` / `uvx` 的孙进程继续持有管道。
     pub async fn shutdown(&self) {
-        let writer = self.inner.writer.lock().await.take();
-        drop(writer);
-        let child = self.inner.child.lock().await.take();
-        let Some(mut child) = child else {
+        self.inner.closed.store(true, Ordering::SeqCst);
+        let Some(mut service) = self.inner.service.lock().await.take() else {
             return;
         };
-        let Some(pid) = child.id() else {
-            let _ = child.wait().await;
-            return;
-        };
-        if tokio::time::timeout(SHUTDOWN_GRACE, child.wait())
-            .await
-            .is_ok()
-        {
-            return;
+        #[cfg(unix)]
+        if let Some(pgid) = self.inner.pgid {
+            // 先给服务器（和它的子孙）一个优雅退出的窗口；rmcp 的 close 也会
+            // 关 stdin / 取消读循环，但取消可能直接 drop transport 触发 SIGKILL。
+            let _ = signal_group(pgid, GroupSignal::Term);
         }
-        let _ = signal_group(pid, GroupSignal::Term);
-        if tokio::time::timeout(SHUTDOWN_GRACE, child.wait())
-            .await
-            .is_ok()
-        {
-            return;
+        let _ = service.close_with_timeout(SHUTDOWN_GRACE).await;
+        #[cfg(unix)]
+        if let Some(pgid) = self.inner.pgid {
+            let _ = wait_group_gone(pgid, SHUTDOWN_GRACE).await;
+            let _ = signal_group(pgid, GroupSignal::Kill);
         }
-        let _ = signal_group(pid, GroupSignal::Kill);
-        let _ = child.start_kill();
-        let _ = child.wait().await;
+        drop(service);
+    }
+
+    /// 连接断开时让 `is_closed` 立刻反映出来（`peer.is_transport_closed` 要等
+    /// service 任务收尾，可能晚一拍）。
+    fn note_transport(&self, error: &ServiceError) {
+        if matches!(
+            error,
+            ServiceError::TransportClosed | ServiceError::TransportSend(_)
+        ) {
+            self.inner.closed.store(true, Ordering::SeqCst);
+        }
     }
 }
 
-/// 写一条消息（一行 JSON，MCP stdio 的分帧方式）。
-async fn write_message(inner: &Inner, message: &Value) -> Result<(), McpError> {
-    let mut guard = inner.writer.lock().await;
-    let Some(writer) = guard.as_mut() else {
-        return Err(McpError::Closed);
-    };
-    let mut line = serde_json::to_vec(message)
-        .map_err(|error| McpError::Protocol(format!("failed to encode request: {error}")))?;
-    line.push(b'\n');
-    writer
-        .write_all(&line)
-        .await
-        .map_err(|error| transport_error("write to", error))?;
-    writer
-        .flush()
-        .await
-        .map_err(|error| transport_error("flush to", error))
+fn map_service_error(method: &str, error: ServiceError) -> McpError {
+    match error {
+        ServiceError::McpError(error) => McpError::Rpc {
+            code: error.code.0 as i64,
+            message: error.message.into_owned(),
+        },
+        ServiceError::TransportClosed => McpError::Closed,
+        // 写 stdio 失败与读端 EOF 是同一件事的两面：服务器已经走了，调用方
+        // 应当按「连接关闭、可重连」处理，而不是把它当成可诊断的 I/O 故障。
+        ServiceError::TransportSend(_) => McpError::Closed,
+        ServiceError::Timeout { timeout } => McpError::Timeout {
+            method: method.to_string(),
+            after: timeout,
+        },
+        ServiceError::Cancelled { .. } => McpError::Cancelled,
+        ServiceError::UnexpectedResponse => McpError::Protocol("unexpected MCP response".into()),
+        other => McpError::Protocol(other.to_string()),
+    }
 }
 
-/// 管道已断（服务器先退出）与真正的传输故障要分开：前者对调用方就是
-/// [`McpError::Closed`]（可以重连），后者是诊断信息。
-fn transport_error(action: &str, error: std::io::Error) -> McpError {
-    if error.kind() == std::io::ErrorKind::BrokenPipe {
-        McpError::Closed
+fn map_initialize_error(error: ClientInitializeError) -> McpError {
+    match error {
+        ClientInitializeError::ConnectionClosed(_) => McpError::Closed,
+        ClientInitializeError::TransportError { error, context } => {
+            McpError::Io(format!("{context}: {error}"))
+        }
+        ClientInitializeError::JsonRpcError(error) => McpError::Rpc {
+            code: error.code.0 as i64,
+            message: error.message.into_owned(),
+        },
+        ClientInitializeError::Cancelled => McpError::Cancelled,
+        other => McpError::Protocol(other.to_string()),
+    }
+}
+
+/// 握手失败：收干净进程组，并把 stderr 尾附进错误。
+async fn finish_initialize_error(
+    error: McpError,
+    stderr: &Arc<Mutex<VecDeque<String>>>,
+    pgid: Option<u32>,
+) -> McpError {
+    #[cfg(not(unix))]
+    let _ = pgid;
+    #[cfg(unix)]
+    if let Some(pgid) = pgid {
+        let _ = signal_group(pgid, GroupSignal::Term);
+        let _ = wait_group_gone(pgid, SHUTDOWN_GRACE).await;
+        let _ = signal_group(pgid, GroupSignal::Kill);
+    }
+    let stderr = lock_stderr(stderr)
+        .iter()
+        .cloned()
+        .collect::<Vec<_>>()
+        .join("\n");
+    if stderr.trim().is_empty() {
+        error
     } else {
-        McpError::Io(format!("failed to {action} server: {error}"))
+        McpError::Initialize {
+            error: Box::new(error),
+            stderr,
+        }
     }
+}
+
+fn spawn_stderr(stderr: Arc<Mutex<VecDeque<String>>>, stream: tokio::process::ChildStderr) {
+    tokio::spawn(async move {
+        let mut reader = BufReader::new(stream);
+        while let Ok(Some(line)) = bounded_line(&mut reader, MAX_STDERR_LINE_BYTES).await {
+            let mut tail = lock_stderr(&stderr);
+            if tail.len() == STDERR_TAIL_LINES {
+                tail.pop_front();
+            }
+            tail.push_back(line.trim_end().to_string());
+        }
+    });
 }
 
 /// Read bounded lines without allowing `read_line` to allocate an arbitrary frame.
-async fn bounded_line<R: tokio::io::AsyncBufRead + Unpin>(
+async fn bounded_line<R: AsyncBufRead + Unpin>(
     reader: &mut R,
     max: usize,
 ) -> std::io::Result<Option<String>> {
@@ -499,149 +484,13 @@ async fn bounded_line<R: tokio::io::AsyncBufRead + Unpin>(
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-fn spawn_reader(inner: Arc<Inner>, stdout: Reader) {
-    tokio::spawn(async move {
-        let mut reader = BufReader::new(stdout);
-        let error = loop {
-            match bounded_line(&mut reader, MAX_FRAME_BYTES).await {
-                Ok(Some(line)) => handle_line(&inner, &line).await,
-                Ok(None) => break McpError::Closed,
-                Err(error) => break McpError::Protocol(error.to_string()),
-            }
-        };
-        inner.closed.store(true, Ordering::SeqCst);
-        let pending = std::mem::take(&mut *lock_pending(&inner));
-        let message = error.to_string();
-        for (_, sender) in pending {
-            let _ = sender.send(Err(if matches!(error, McpError::Closed) {
-                McpError::Closed
-            } else {
-                McpError::Protocol(message.clone())
-            }));
-        }
-    });
-}
-
-fn spawn_stderr(inner: Arc<Inner>, stderr: Reader) {
-    tokio::spawn(async move {
-        let mut reader = BufReader::new(stderr);
-        while let Ok(Some(line)) = bounded_line(&mut reader, MAX_STDERR_LINE_BYTES).await {
-            let mut tail = lock_stderr(&inner);
-            if tail.len() == STDERR_TAIL_LINES {
-                tail.pop_front();
-            }
-            tail.push_back(line.trim_end().to_string());
-        }
-    });
-}
-
-async fn handle_line(inner: &Arc<Inner>, line: &str) {
-    let line = line.trim();
-    if line.is_empty() {
-        return;
-    }
-    let value: Value = match serde_json::from_str(line) {
-        Ok(value) => value,
-        // 半行或非 JSON 输出：跳过而不是拖垮整个连接（服务器日志常混进 stdout）。
-        Err(_) => return,
-    };
-    match value {
-        Value::Array(messages) => {
-            for message in messages {
-                handle_message(inner, message).await;
-            }
-        }
-        message => handle_message(inner, message).await,
-    }
-}
-
-async fn handle_message(inner: &Arc<Inner>, value: Value) {
-    let Ok(Inbound {
-        id,
-        method,
-        result,
-        error,
-    }) = serde_json::from_value::<Inbound>(value)
-    else {
-        return;
-    };
-    match (id, method) {
-        // 服务器发来的请求：我们只支持 ping 与 roots/list，其余按 JSON-RPC 拒绝。
-        (Some(id), Some(method)) => respond_to_request(inner, id, &method).await,
-        // 我们发出的请求的响应。
-        (Some(id), None) => {
-            let Some(id) = id.as_u64() else {
-                return;
-            };
-            let Some(sender) = lock_pending(inner).remove(&id) else {
-                return;
-            };
-            let outcome = match error {
-                Some(error) => Err(McpError::Rpc {
-                    code: error.code,
-                    message: error.message,
-                }),
-                None => Ok(result.unwrap_or(Value::Null)),
-            };
-            let _ = sender.send(outcome);
-        }
-        (None, Some(method)) => {
-            if method == "notifications/tools/list_changed" {
-                let version = *inner.changed.borrow();
-                let _ = inner.changed.send(version.wrapping_add(1));
-            }
-        }
-        (None, None) => {}
-    }
-}
-
-async fn respond_to_request(inner: &Arc<Inner>, id: Value, method: &str) {
-    let response = match method {
-        "ping" => json!({ "jsonrpc": "2.0", "id": id, "result": {} }),
-        "roots/list" => json!({ "jsonrpc": "2.0", "id": id, "result": { "roots": [] } }),
-        _ => json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "error": {
-                "code": -32601,
-                "message": format!("Method not supported by Pipi: {method}"),
-            },
-        }),
-    };
-    // 写失败说明连接已经坏了；读任务随后会收到 EOF 并收尾。
-    let _ = write_message(inner, &response).await;
-}
-
-fn lock_pending(
-    inner: &Inner,
-) -> MutexGuard<'_, HashMap<u64, oneshot::Sender<Result<Value, McpError>>>> {
-    inner
-        .pending
+fn lock_stderr(stderr: &Mutex<VecDeque<String>>) -> MutexGuard<'_, VecDeque<String>> {
+    stderr
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn lock_stderr(inner: &Inner) -> MutexGuard<'_, VecDeque<String>> {
-    inner
-        .stderr
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-fn lock_info(inner: &Inner) -> std::sync::RwLockReadGuard<'_, ServerInfo> {
-    inner
-        .info
-        .read()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-fn lock_info_mut(inner: &Inner) -> std::sync::RwLockWriteGuard<'_, ServerInfo> {
-    inner
-        .info
-        .write()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
+#[cfg(unix)]
 #[derive(Clone, Copy)]
 enum GroupSignal {
     Term,
@@ -649,7 +498,7 @@ enum GroupSignal {
 }
 
 #[cfg(unix)]
-fn signal_group(pid: u32, signal: GroupSignal) -> Result<(), McpError> {
+fn signal_group(pgid: u32, signal: GroupSignal) -> Result<(), McpError> {
     use nix::sys::signal::{Signal, killpg};
     use nix::unistd::Pid;
 
@@ -657,22 +506,45 @@ fn signal_group(pid: u32, signal: GroupSignal) -> Result<(), McpError> {
         GroupSignal::Term => Signal::SIGTERM,
         GroupSignal::Kill => Signal::SIGKILL,
     };
-    match killpg(Pid::from_raw(pid as i32), signal) {
+    match killpg(Pid::from_raw(pgid as i32), signal) {
         Ok(()) | Err(nix::errno::Errno::ESRCH) => Ok(()),
         Err(error) => Err(McpError::Io(format!(
-            "failed to signal server process group {pid}: {error}"
+            "failed to signal server process group {pgid}: {error}"
         ))),
     }
 }
 
-#[cfg(not(unix))]
-fn signal_group(_pid: u32, _signal: GroupSignal) -> Result<(), McpError> {
-    Ok(())
+#[cfg(unix)]
+fn group_exists(pgid: u32) -> bool {
+    use nix::sys::signal::{Signal, kill};
+    use nix::unistd::Pid;
+
+    match kill(Pid::from_raw(-(pgid as i32)), None::<Signal>) {
+        Ok(()) => true,
+        Err(nix::errno::Errno::ESRCH) => false,
+        Err(_) => true,
+    }
+}
+
+#[cfg(unix)]
+async fn wait_group_gone(pgid: u32, grace: Duration) -> bool {
+    let deadline = tokio::time::Instant::now() + grace;
+    loop {
+        if !group_exists(pgid) {
+            return true;
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::AsyncWriteExt;
+
     #[tokio::test]
     async fn inbound_frames_are_bounded_before_json_decoding() {
         let (mut writer, reader) = tokio::io::duplex(128);

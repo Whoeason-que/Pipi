@@ -209,9 +209,10 @@ src/                 React + TypeScript 前端
   统一走 `pipi_tools::truncate`（2000 行 / 50 KiB），`structuredContent` 超过
   64 KiB 不落盘；`list_changed` 由宿主的 watcher 重列并更新快照。加 HTTP/OAuth
   传输前先改 `architecture.toml` 里 `pipi-mcp` 的 `forbid` 口径，别顺手把
-  reqwest 链进去；届时也重评是否整体换官方 `rmcp`——客户端自研而非用 rmcp
-  的决策（spawn 处挂沙箱 + 整组 killpg 收尾的进程所有权）见
-  `crates/pipi-mcp/src/lib.rs` 模块文档。
+  reqwest 链进去。`pipi-mcp` 是官方 `rmcp` 的薄适配（只启用 `client` +
+  `transport-child-process`；子进程经 `process-wrap` 的 `ProcessGroup::leader()`
+  整组收尾，spawn 处仍挂 `pipi-sandbox`），工具子集、`tools/list` 三重限额、
+  stderr 尾与超时语义留在适配层；模块文档见 `crates/pipi-mcp/src/lib.rs`。
 - 错误处理：Tauri command 返回 `Result<T, String>`，消息一律用可读的英文（English）。
 - 前端样式遵守 `src/styles/README.md` 的尺度：六档字号（11/12/14/16/18/22）、
   三档字重（400/500/600）、四档圆角（4/8/12/16）与 2px 间距网格；颜色只走
