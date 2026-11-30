@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { QuickPickerFrame, useQuickPickerList } from "../components/QuickPicker";
 import { useI18n } from "../i18n";
 import { IconSearch } from "../icons";
@@ -15,7 +15,6 @@ export function WorkspaceQuickOpen({ state, open, onOpenChange, onOpenFile }: {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ query: string; files: string[]; error?: string } | null>(null);
-  const input = useRef<HTMLInputElement>(null);
   const recent = state.mode === "files" ? state.view.tabs.slice().reverse() : [];
   const value = query.trim();
   const isResultCurrent = result?.query === value;
@@ -52,7 +51,7 @@ export function WorkspaceQuickOpen({ state, open, onOpenChange, onOpenFile }: {
   }, [open, value, state.lookupTarget]);
   return <QuickPickerFrame open={open} onClose={() => onOpenChange(false)} title={t("files.quickOpenFile")}>
     <div className="quick-picker-input"><IconSearch />
-      <input ref={input} aria-label={t("files.quickOpenFile")}
+      <input aria-label={t("files.quickOpenFile")}
         {...list.inputProps}
         placeholder={t("files.quickOpenPlaceholder")} value={query}
         onChange={event => { setQuery(event.target.value); list.setSelected(0); }} />

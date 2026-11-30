@@ -10,7 +10,7 @@ import { IconAlertTriangle, IconRefresh } from "../icons";
  * - `PaneErrorBoundary`：分区级，包住高风险区域；正常渲染时边界不产生 DOM，
  *   不改变现有布局，失败时回退面板以 `flex: 1` 填满该分区。
  */
-export type ErrorBoundaryVariant = "app" | "pane";
+type ErrorBoundaryVariant = "app" | "pane";
 
 interface BoundaryCopy {
   title: string;
@@ -71,7 +71,7 @@ function readableMessage(error: unknown, locale: "en" | "zh"): string {
   return UNKNOWN_ERROR[locale];
 }
 
-export function ErrorFallback({
+function ErrorFallback({
   error,
   resetErrorBoundary,
   variant = "app",

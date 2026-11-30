@@ -146,10 +146,11 @@ export function createQuickFilter(items: QuickItem[]): (value: string, search: s
   };
 }
 
-/** 与 cmdk filter 同一套语义的纯函数结果（测试与无 cmdk 的调用方使用）。 */
+/**
+ * 测试用的纯函数适配器：直接跑 `createQuickFilter` 的同一套语义，避免测试与
+ * 运行时的过滤结果各写一套。返回顺序仍是 items 原序。
+ */
 export function filterQuickItems(items: QuickItem[], query: string): QuickItem[] {
-  const terms = quickTerms(query);
-  return items
-    .filter(item => !terms.length || matchesQuickText(quickHaystack(item), terms))
-    .slice(0, QUICK_PICKER_LIMIT);
+  const filter = createQuickFilter(items);
+  return items.filter(item => filter(item.id, query) > 0);
 }
