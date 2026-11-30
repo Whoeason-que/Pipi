@@ -4,7 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { assistantFooter, type ChatBlock } from "../chat-runtime";
 import { Markdown } from "../Markdown";
 import { ChipRow, CopyButton } from "./ToolDetails";
-import { formatClock } from "./session-age";
+import { formatClock } from "../time";
 import { IconFork } from "../icons";
 import CompactionCard from "./CompactionCard";
 import BackgroundResultCard from "./BackgroundResultCard";

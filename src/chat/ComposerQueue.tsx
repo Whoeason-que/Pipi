@@ -3,6 +3,7 @@ import type { PromptQueueSnapshot } from "../types";
 import { formatRuntimeError } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { IconAlertTriangle, IconClock, IconClose } from "../icons";
+import { formatScheduledAt } from "../time";
 
 interface Props {
   queue: PromptQueueSnapshot;
@@ -44,7 +45,7 @@ export default function ComposerQueue({ queue, onCancel, onPause, onError }: Pro
           {!!message.imageCount && <span>{t("chat.imageCount", { count: message.imageCount })}</span>}
           <span>{message.sendAt > now
             ? t("chat.sendAfter", {
-                time: new Date(message.sendAt).toLocaleString(en ? "en-US" : "zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+                time: formatScheduledAt(message.sendAt, en ? "en-US" : "zh-CN"),
               })
             : t(message.backgroundResult ? (queue.paused ? "chat.backgroundPaused" : "chat.backgroundWaiting") : "chat.waitingForIdle")}</span>
         </small>

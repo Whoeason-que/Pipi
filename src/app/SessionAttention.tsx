@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { compactAge } from "../chat/session-age";
+import { compactAge, formatFullDateTime } from "../time";
 import { Segmented } from "../components/Segmented";
 import { useI18n } from "../i18n";
 import { IconCheck, IconPlay, IconStop } from "../icons";
@@ -164,7 +164,7 @@ export default function SessionAttention({
                   <time
                     className="attention-time mono"
                     dateTime={session.lastActive ? new Date(session.lastActive).toISOString() : undefined}
-                    title={session.lastActive ? new Date(session.lastActive).toLocaleString() : undefined}
+                    title={session.lastActive ? formatFullDateTime(session.lastActive) : undefined}
                   >
                     {age}
                   </time>

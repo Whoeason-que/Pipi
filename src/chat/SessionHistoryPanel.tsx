@@ -6,7 +6,7 @@ import { invoke } from "../platform";
 import { GraphRow } from "../components/GraphRow";
 import { graphLaneCount, layoutGraph } from "../components/graph-layout";
 import { IconCaret, IconRefresh } from "../icons";
-import { formatCommitTime } from "./session-age";
+import { formatCommitTime } from "../time";
 import { buildSessionTree, findSessionTree, sessionTreeNodes } from "./session-tree";
 
 /** 合并视图里的一条提交：fork 分支共享历史，同一个 commit 可能同时是多条会话的 tip。 */

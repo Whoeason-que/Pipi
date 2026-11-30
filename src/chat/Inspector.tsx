@@ -9,7 +9,7 @@ import { RightRailHead } from "../app/right-rail";
 import type { ChatInspectorContext } from "./inspector-context";
 import { InspectorStatePane } from "./InspectorStatePane";
 import { ChipDetailPane } from "./ToolDetails";
-import { formatClock } from "./session-age";
+import { formatClock } from "../time";
 import { extractSnippet, type SearchHit } from "./find";
 import {
   INSPECTOR_TABS,

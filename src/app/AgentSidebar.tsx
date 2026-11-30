@@ -12,7 +12,7 @@ import {
   visibleSessions,
   type SessionTreeEntry,
 } from "../chat/session-tree";
-import { compactAge } from "../chat/session-age";
+import { compactAge, formatFullDateTime } from "../time";
 import {
   sessionStatusLabel,
   type SessionRunStatus,
@@ -148,7 +148,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
               {age && (
                 <span
                   className="session-when mono"
-                  title={new Date(tip.lastActive).toLocaleString()}
+                  title={formatFullDateTime(tip.lastActive)}
                 >
                   {age}
                 </span>

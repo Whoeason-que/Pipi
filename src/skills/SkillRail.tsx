@@ -9,6 +9,7 @@ import { IconRefresh, IconSkill } from "../icons";
 import { Markdown } from "../Markdown";
 import { invoke } from "../platform";
 import type { SkillUsage, SkillVerify, StoreSkill } from "../types";
+import { formatFullDateTime } from "../time";
 import { RightRail, type RightRailController } from "../app/right-rail";
 import {
   AGENT_SKILL_STATUS_HINTS,
@@ -253,5 +254,5 @@ function Content({
 function formatInstalledAt(value: string | null): string {
   if (!value) return "—";
   const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleString() : value;
+  return Number.isFinite(timestamp) ? formatFullDateTime(timestamp) : value;
 }

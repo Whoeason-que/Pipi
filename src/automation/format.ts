@@ -1,4 +1,5 @@
 import type { Translate } from "../app/navigation";
+import { formatShortDateTime, formatTimeOfDay } from "../time";
 import type { AutomationDefinition, AutomationStep, AutomationView } from "./types";
 
 export function scheduleSummary(
@@ -31,17 +32,13 @@ export function nextRunText(view: AutomationView, t: Translate): string {
   return t("automation.nextRun", { time: formatDateTime(view.nextRunAtMs) });
 }
 
+/** 日期时间原语见 `src/time.ts`；这里保留业务名字，调用方不感知实现。 */
 export function formatDateTime(ms: number): string {
-  return new Date(ms).toLocaleString([], {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatShortDateTime(ms);
 }
 
 export function formatTime(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return formatTimeOfDay(ms);
 }
 
 export function formatDuration(ms: number | undefined): string {

@@ -7,7 +7,7 @@ import { RightRailEmpty } from "../components/RightRailEmpty";
 import { IconSubagent } from "../icons";
 import { Markdown } from "../Markdown";
 import type { AgentDefinition, SessionSummaryView } from "../types";
-import { formatClock } from "./session-age";
+import { formatClock } from "../time";
 
 /** 输出块只渲染最近 20 条 assistant 文本（更早的在会话分支里，工具调用由运行行表达）。 */
 const OUTPUT_MAX_ROWS = 20;
