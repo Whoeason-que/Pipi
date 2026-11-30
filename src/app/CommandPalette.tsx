@@ -1,20 +1,22 @@
 import { useMemo, useState } from "react";
-import { QuickPickerFrame, useQuickPickerList } from "../components/QuickPicker";
+import { Command } from "cmdk";
+import { QuickPickerFrame } from "../components/QuickPicker";
 import { useI18n } from "../i18n";
 import { IconClose, IconSearch } from "../icons";
-import { filterQuickItems, type QuickItem, type QuickTarget } from "./navigation";
+import { createQuickFilter, QUICK_PICKER_LIMIT, type QuickItem, type QuickTarget } from "./navigation";
 
 export default function CommandPalette({ items, onChoose, onClose }: {
   items: QuickItem[]; onChoose: (target: QuickTarget) => void; onClose: () => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const results = useMemo(() => filterQuickItems(items, query), [items, query]);
+  // cmdk 在空搜索下会渲染全部已挂载条目，旧实现空查询只展示前 60 条。
+  const candidates = useMemo(
+    () => (query.trim() ? items : items.slice(0, QUICK_PICKER_LIMIT)),
+    [items, query],
+  );
+  const filter = useMemo(() => createQuickFilter(candidates), [candidates]);
   const choose = (item: QuickItem) => { onClose(); onChoose(item.target); };
-  const list = useQuickPickerList({
-    count: results.length,
-    onEnter: (index) => { if (index !== null) choose(results[index]); },
-  });
   const kindLabel = (target: QuickTarget) => {
     if (target.kind === "agent") return "Agent";
     if (target.kind === "chat") return t("app.kindSession");
@@ -24,18 +26,25 @@ export default function CommandPalette({ items, onChoose, onClose }: {
     return t("app.kindAction");
   };
   return <QuickPickerFrame onClose={onClose} title={t("app.quickActions")}>
-    <div className="quick-picker-input"><IconSearch /><input value={query} placeholder={t("app.quickSearchPlaceholder")}
-      aria-label={t("app.quickSearchLabel")}
-      {...list.inputProps}
-      onChange={event => { setQuery(event.target.value); list.setSelected(0); }} /><button type="button" className="icon-btn" aria-label={t("app.closeQuickActions")} onClick={onClose}><IconClose /></button></div>
-    <div className="quick-picker-results" {...list.listProps} aria-label={t("app.quickResults")}>
-      {results.map((item, position) => <div key={item.id} {...list.optionProps(position)} className="quick-picker-item palette-item"
-        onClick={() => choose(item)}>
-        <span className="caption palette-kind">{kindLabel(item.target)}</span>
-        <span><b>{item.label}</b><small>{item.detail}</small></span><span className="palette-return">↵</span>
-      </div>)}
-      {!results.length && <div className="list-status">{t("app.noQuickResults")}</div>}
-    </div>
-    <div className="caption palette-footer"><span>{t("app.selectHint")}</span><span>{t("app.openHint")}</span><span>{t("app.closeHint")}</span></div>
+    <Command label={t("app.quickSearchLabel")} filter={filter} loop vimBindings={false}>
+      <div className="quick-picker-input">
+        <IconSearch />
+        <Command.Input value={query} onValueChange={setQuery}
+          placeholder={t("app.quickSearchPlaceholder")}
+          aria-label={t("app.quickSearchLabel")} />
+        <button type="button" className="icon-btn" aria-label={t("app.closeQuickActions")}
+          onClick={onClose}
+          onKeyDown={event => { if (event.key === "Enter") event.stopPropagation(); }}><IconClose /></button>
+      </div>
+      <Command.List className="quick-picker-results" label={t("app.quickResults")}>
+        <Command.Empty className="list-status">{t("app.noQuickResults")}</Command.Empty>
+        {candidates.map(item => <Command.Item key={item.id} value={item.id} keywords={[item.label, item.detail]}
+          className="quick-picker-item palette-item" onSelect={() => choose(item)}>
+          <span className="caption palette-kind">{kindLabel(item.target)}</span>
+          <span><b>{item.label}</b><small>{item.detail}</small></span><span className="palette-return">↵</span>
+        </Command.Item>)}
+      </Command.List>
+      <div className="caption palette-footer"><span>{t("app.selectHint")}</span><span>{t("app.openHint")}</span><span>{t("app.closeHint")}</span></div>
+    </Command>
   </QuickPickerFrame>;
 }

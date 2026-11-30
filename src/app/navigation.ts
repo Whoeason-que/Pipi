@@ -107,8 +107,49 @@ export function quickItems(
   ];
 }
 
+/** 快捷选择器最多展示的匹配条数（旧的手写过滤器同样以此为上限）。 */
+export const QUICK_PICKER_LIMIT = 60;
+
+function quickTerms(query: string): string[] {
+  return query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function matchesQuickText(text: string, terms: string[]): boolean {
+  return terms.every(term => text.includes(term));
+}
+
+function quickHaystack(item: QuickItem): string {
+  return `${item.label} ${item.detail}`.toLocaleLowerCase();
+}
+
+/**
+ * cmdk 的 `filter` 适配：多词 AND 子串匹配 label + detail（把 item 的 label/detail
+ * 作为 `keywords` 传给 Command.Item），并按 `items` 顺序只放行前
+ * `QUICK_PICKER_LIMIT` 条匹配。cmdk 会对每个条目调用一次 filter，这里按 search
+ * 缓存单次扫描结果；返回 1/0 让 cmdk 自己负责隐藏、排序与键盘遍历。
+ */
+export function createQuickFilter(items: QuickItem[]): (value: string, search: string) => number {
+  const haystacks = new Map(items.map(item => [item.id, quickHaystack(item)]));
+  let cachedSearch: string | null = null;
+  let visible = new Set<string>();
+  return (value, search) => {
+    if (search !== cachedSearch) {
+      cachedSearch = search;
+      const terms = quickTerms(search);
+      visible = new Set();
+      for (const item of items) {
+        if (visible.size >= QUICK_PICKER_LIMIT) break;
+        if (!terms.length || matchesQuickText(haystacks.get(item.id) ?? "", terms)) visible.add(item.id);
+      }
+    }
+    return visible.has(value) ? 1 : 0;
+  };
+}
+
+/** 与 cmdk filter 同一套语义的纯函数结果（测试与无 cmdk 的调用方使用）。 */
 export function filterQuickItems(items: QuickItem[], query: string): QuickItem[] {
-  const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return items.filter(item => words.every(word => `${item.label} ${item.detail}`.toLocaleLowerCase().includes(word)))
-    .slice(0, 60);
+  const terms = quickTerms(query);
+  return items
+    .filter(item => !terms.length || matchesQuickText(quickHaystack(item), terms))
+    .slice(0, QUICK_PICKER_LIMIT);
 }
