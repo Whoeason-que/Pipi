@@ -97,6 +97,7 @@ src/                 React + TypeScript 前端
 | `cargo test -p pipi-sandbox` | OS 沙箱内核行为（Landlock/seccomp/helper 参数）回归；改沙箱必跑 |
 | `npm run test:frontend` | 前端状态机、会话控制器、IPC 与 DTO 契约 |
 | `npm run lint:styles` | 样式尺度漂移检查（字号 / 字重 / 字距 / 圆角 / 间距） |
+| `npm run lint` | 前端 lint（oxlint；error/warn 分层见 `.oxlintrc.json`） |
 | `cargo test -p pipi-venv` | 契约 / 技能 / 提示词测试（改 av 或技能必跑；含本地 git 安装端到端） |
 | `cargo run -p pipi-venv --bin av -- skill list` | 调试 av CLI（`check`/`env`/`doctor`/`skill …`；`AV_HOME` 可隔离） |
 | `cargo check --workspace` | 全量编译检查 |
@@ -243,6 +244,16 @@ src/                 React + TypeScript 前端
     生成，v1 不引入 WebGL / 搜索 / 剪贴板 addon。终端输入输出走
     `read_terminal` 游标长轮询与 `write_terminal`，不要另起一套 `scrollHeight`
     跟随或把 PTY 字节塞进宿主事件总线。
+  - lucide-react（全应用线性图标，见 src/icons.tsx）——原图标是 Feather 的手工子集，
+    Feather 已停更；icons.tsx 只做别名层，统一 24 viewBox / stroke 1.6 / 默认 15px，
+    产品语义图标允许保留少量自绘。调用方继续用 `IconXxx` 名称，不直接 import lucide；
+  - cmdk（命令面板的过滤、键盘导航与 combobox/listbox 无障碍原语，见
+    src/components/QuickPicker.tsx 与 src/app/CommandPalette.tsx）——只借行为，
+    外观仍由 `.quick-picker` / `.palette-*` 自有 CSS 拥有；多词 AND 过滤走
+    自定义 `filter`，不要退回手写键盘列表；
+  - react-error-boundary（顶层 `AppErrorBoundary` 与分区 `PaneErrorBoundary`，
+    见 src/components/AppErrorBoundary.tsx）——错误只 `console.error`，不上报；
+    分区边界用 `resetKeys` 跟随 Agent / 会话切换复位。
 - 模型目录（提供商与模型清单）**不再手写或生成**：运行时从 models.dev 拉取并缓存到
   `~/.pipi/cache/models.json`，实现见 `crates/pipi-provider/src/catalog/mod.rs`。上游给的是
   AI SDK 语义的 baseUrl，未经 `CURATION` 表核实不得直接当 Pipi 的 baseUrl 使用。
