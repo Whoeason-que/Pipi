@@ -242,6 +242,8 @@ pub struct SessionInfo {
     pub active_permission_mode: Option<pipi_protocol::permissions::PermissionMode>,
     #[serde(default, skip_serializing_if = "is_zero_revision")]
     pub permission_revision: u64,
+    /// 载入时补写过中断终态（强退/崩溃恢复）：前端据此提供「继续」入口。
+    pub resume_available: bool,
 }
 
 fn is_zero_revision(value: &u64) -> bool {

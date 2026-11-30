@@ -493,6 +493,18 @@ export default function ChatView({
               {t("chat.sendUncertain")}
             </div>
           )}
+          {snapshot.resumeAvailable && ready && !running && (
+            <div className="chat-resume" role="status">
+              <span className="chat-resume-hint">{t("chat.resumeHint")}</span>
+              <button
+                type="button"
+                className="chat-resume-button"
+                onClick={() => { void controller.resume().catch(onError); }}
+              >
+                {t("chat.resume")}
+              </button>
+            </div>
+          )}
           <ChatComposer
             containerRef={composerRef}
             draft={draft}

@@ -31,6 +31,11 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, message: string)
   });
 }
 
+/** 「继续」的固定提示词：必须与宿主 `pipi-core/src/runtime/execution.rs` 的
+ *  `RESUME_PROMPT` 保持一致 —— 前端乐观渲染与后端落盘的是同一条用户消息。 */
+const RESUME_PROMPT =
+  "The previous run was interrupted before it finished. Continue that work from where it stopped; do not repeat completed steps.";
+
 /** Drop only buffered events proven to be included in the authoritative snapshot. */
 function snapshotCoversFrame(frame: SessionFrame, messages: MessageView[], info: SessionInfoView, pending: SessionFrame[]): boolean {
   if (frame.type !== "agent-event" || frame.payload.agentName !== info.agentName
@@ -76,6 +81,8 @@ export interface SessionSnapshot {
   sessionId: string | null;
   model: ModelConfig | null;
   isCustomModel: boolean;
+  /** 载入时补写过中断终态（强退/崩溃恢复）：提供「继续」入口。 */
+  resumeAvailable: boolean;
   change: { revision: number; info: SessionInfoView } | null;
   error: { revision: number; message: string } | null;
 }
@@ -120,7 +127,7 @@ export class SessionController {
     this.identity = sessionId ? { sessionId } : null;
     this.value = {
       queue: EMPTY_PROMPT_QUEUE, questions: [], questionsRevision: 0, approvals: [], permissionMode: null, activePermissionMode: null, permissionRevision: 0, chat: INITIAL_CHAT_STATE, load: "idle", operation: "idle", sessionId,
-      model: agent.provider ?? null, isCustomModel: false, change: null, error: null,
+      model: agent.provider ?? null, isCustomModel: false, resumeAvailable: false, change: null, error: null,
     };
   }
 
@@ -196,6 +203,7 @@ export class SessionController {
     this.rekey(this, previous, info.sessionId);
     this.patch({
       sessionId: info.sessionId,
+      resumeAvailable: Boolean(info.resumeAvailable),
       ...(info.model !== undefined ? { model: info.model ?? this.agent.provider ?? null, isCustomModel: Boolean(info.isCustomModel) } : {}),
       ...(info.permissionRevision !== undefined && info.permissionRevision >= this.value.permissionRevision
         ? { permissionMode: info.permissionMode ?? null, activePermissionMode: info.activePermissionMode ?? null, permissionRevision: info.permissionRevision } : {}),
@@ -389,6 +397,26 @@ export class SessionController {
   }
 
   async send(text: string, images: UserImage[] = []): Promise<boolean> {
+    return this.deliver(text, images, (requestedSession, prompt, model) =>
+      this.transport.invoke("send_prompt", { agentName: this.agent.name,
+        sessionId: requestedSession, prompt, model, ...(images.length ? { images } : {}) }));
+  }
+
+  /** 「继续」被强退中断的会话：固定提示词走 resume_session，后端校验
+   *  resume_available（会话未打开或没有中断终态都会被拒绝）。
+   *  文案必须与宿主 `pipi-core/src/runtime/execution.rs` 的 `RESUME_PROMPT`
+   *  完全一致 —— 前端乐观渲染与后端落盘的是同一条用户消息。 */
+  async resume(): Promise<boolean> {
+    if (!this.identity?.sessionId || this.value.load !== "ready" || this.sending) return false;
+    return this.deliver(RESUME_PROMPT, [], (requestedSession) =>
+      this.transport.invoke("resume_session", { agentName: this.agent.name, sessionId: requestedSession }));
+  }
+
+  private async deliver(
+    text: string,
+    images: UserImage[],
+    request: (requestedSession: string, prompt: string, model: ModelConfig | null) => Promise<SessionInfoView>,
+  ): Promise<boolean> {
     text = text.trim();
     if ((!text && !images.length) || this.value.load !== "ready" || this.sending || this.uncertainSend) return false;
     if (this.value.chat.running || this.value.queue.messages.length) return this.enqueue(text, 0, images);
@@ -407,8 +435,7 @@ export class SessionController {
     this.settledRun = null;
     this.dispatch({ type: "submit_user", key, text, images });
     try {
-      const info = await this.transport.invoke("send_prompt", { agentName: this.agent.name,
-        sessionId: requestedSession, prompt: text, model: this.value.isCustomModel ? this.value.model : null, ...(images.length ? { images } : {}) });
+      const info = await request(requestedSession, text, this.value.isCustomModel ? this.value.model : null);
       if (!info || info.agentName !== this.agent.name || info.sessionId !== requestedSession
         || !Number.isSafeInteger(info.runId)) {
         throw new CommandTransportError("Invalid send response identity");

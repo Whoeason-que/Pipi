@@ -1,7 +1,7 @@
 //! L5 单会话运行内核：宿主注入能力与账本，内核拥有运行、恢复、记账和压缩。
 //! 不读取 Agent 定义、设置或进程环境；不构造具体 provider、工具或会话载体。
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::agent_loop::{

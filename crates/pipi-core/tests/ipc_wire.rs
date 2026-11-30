@@ -65,6 +65,7 @@ fn shared_fixture_preserves_optional_fields_message_roles_and_all_host_event_env
         permission_mode: None,
         active_permission_mode: None,
         permission_revision: 0,
+        resume_available: true,
     };
     assert_eq!(serde_json::to_value(session).unwrap(), wire["session"]);
     let icon_list = pipi_core::icon_themes::IconThemeList {
@@ -204,6 +205,7 @@ fn shared_fixture_preserves_optional_fields_message_roles_and_all_host_event_env
             permission_mode: Some(pipi_protocol::permissions::PermissionMode::Ask),
             active_permission_mode: Some(pipi_protocol::permissions::PermissionMode::Plan),
             permission_revision: 1,
+            resume_available: true,
         }),
         RuntimeEvent::Notification(pipi_core::notifications::NotificationEnvelope {
             agent_name: "fixture".into(),

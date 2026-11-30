@@ -62,6 +62,8 @@ export interface SessionInfoView {
   permissionMode?: PermissionMode | null;
   activePermissionMode?: PermissionMode | null;
   permissionRevision?: number;
+  /** 载入时补写过中断终态（强退/崩溃恢复）：提供「继续」入口。 */
+  resumeAvailable?: boolean;
 }
 export type PermissionMode = "plan" | "ask" | "workspace" | "auto-review" | "full-access";
 

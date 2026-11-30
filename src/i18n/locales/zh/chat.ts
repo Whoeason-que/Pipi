@@ -1,6 +1,8 @@
 export const chat = {
   sendPending: "等待确认发送结果",
   sendUncertain: "暂时无法确认发送结果。草稿已保留，请等待连接恢复后同步，或点击停止；不会自动重发。",
+  resume: "继续",
+  resumeHint: "上次运行被意外中断，已恢复到中断点；可从那里继续。",
   copyFailed: "复制失败，请选中文本手动复制",
   turnNavigatorLabel: "会话回合",
   turnNavigatorJump: "跳到第 {index} 轮提问",

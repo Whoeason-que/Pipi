@@ -30,6 +30,9 @@ struct MemoryLog {
     fail_compaction: bool,
     last_append: Option<(Option<String>, Vec<String>, usize)>,
     trace: Option<Arc<Mutex<Vec<String>>>>,
+    /// 强退恢复模拟：journal 里留有未提交条目 + 流式快照。
+    recovery: bool,
+    partial: Option<Message>,
 }
 
 impl MemoryLog {
@@ -47,6 +50,8 @@ impl MemoryLog {
             fail_compaction: false,
             last_append: None,
             trace: None,
+            recovery: false,
+            partial: None,
         }
     }
     fn append(&mut self, kind: EntryKind) -> std::io::Result<String> {
@@ -154,6 +159,21 @@ impl SessionLog for MemoryLog {
         }
         self.data.commits.fetch_add(1, Ordering::SeqCst);
         self.last_append = None;
+        Ok(())
+    }
+
+    fn has_recovery(&self) -> bool {
+        self.recovery
+    }
+    fn recovered_partial(&self) -> Option<Message> {
+        self.partial.clone()
+    }
+    fn checkpoint_partial(&mut self, message: &Message) -> std::io::Result<()> {
+        self.partial = Some(message.clone());
+        Ok(())
+    }
+    fn clear_partial(&mut self) -> std::io::Result<()> {
+        self.partial = None;
         Ok(())
     }
 
@@ -1414,4 +1434,109 @@ async fn switching_model_identity_still_commits_immediately() {
         creation + 1,
         "模型身份变化必须当场提交"
     );
+}
+
+/// 强退恢复：载入时补写过中断终态的会话必须提供「继续」入口，
+/// 且任何一轮预约（resume / 新 prompt / 手动压缩）都会把它关掉。
+#[test]
+fn restored_interrupted_session_offers_resume_until_a_run_is_reserved() {
+    let data = Arc::new(Ledger::default());
+    let mut log = MemoryLog::new(data.clone());
+    log.append_message(&Message::user_text("half-done work"))
+        .unwrap();
+    log.checkpoint_partial(&Message::assistant_text("partial answer", "mock"))
+        .unwrap();
+    log.recovery = true;
+    let entries = data.entries.lock().unwrap().clone();
+
+    // 恢复标记必须落在传给 restore 的**同一个** log 实例上（真实路径里
+    // GitSessionRepo::open 就是从 journal 恢复出的那个 sink）。
+    let session = AgentSession::restore(
+        SessionStorage {
+            log: Box::new(log),
+            repo: None,
+        },
+        entries,
+        Some(model()),
+        AbortSignal::new(),
+    )
+    .unwrap();
+    assert!(
+        session.snapshot().unwrap().resume_available,
+        "载入恢复出的中断会话应当提供继续入口"
+    );
+
+    // 中断终态保留流式快照的文本，并标记 Aborted。
+    let messages = session.message_history().unwrap();
+    match messages.last() {
+        Some(Message::Assistant {
+            content,
+            stop_reason,
+            error_message,
+            ..
+        }) => {
+            assert!(matches!(stop_reason, StopReason::Aborted));
+            assert!(
+                error_message
+                    .as_deref()
+                    .is_some_and(|text| text.contains("interrupted")),
+                "中断终态应说明发生了什么: {error_message:?}"
+            );
+            assert!(content.iter().any(|block| matches!(
+                block,
+                ContentBlock::Text { text } if text.contains("partial answer")
+            )));
+        }
+        other => panic!("最后一条应是 assistant 中断终态: {other:?}"),
+    }
+
+    // 预约一轮（resume 本身也是普通一轮）后入口关闭。
+    session.reserve_run(AbortPolicy::Preserve).unwrap();
+    assert!(!session.snapshot().unwrap().resume_available);
+}
+
+/// 健康会话（尾部已是完整终态）即使载体带 recovery 标记也不提供继续入口：
+/// 已完成的响应不许被再标一次 interrupted。
+#[test]
+fn healthy_restore_does_not_offer_resume() {
+    let data = Arc::new(Ledger::default());
+    let mut log = MemoryLog::new(data.clone());
+    log.append_message(&Message::user_text("done work"))
+        .unwrap();
+    log.append_message(&Message::assistant_text("answer", "mock"))
+        .unwrap();
+    log.recovery = true;
+    let entries = data.entries.lock().unwrap().clone();
+
+    let session = AgentSession::restore(
+        SessionStorage {
+            log: Box::new(log),
+            repo: None,
+        },
+        entries,
+        Some(model()),
+        AbortSignal::new(),
+    )
+    .unwrap();
+    assert!(!session.snapshot().unwrap().resume_available);
+    match session.message_history().unwrap().last() {
+        Some(Message::Assistant {
+            stop_reason: StopReason::Stop,
+            error_message,
+            ..
+        }) => assert!(
+            error_message.is_none(),
+            "健康终态不得被改写: {error_message:?}"
+        ),
+        other => panic!("最后一条应是完整 assistant 终态: {other:?}"),
+    }
+}
+
+/// 新建会话从第一天起就没有继续入口。
+#[test]
+fn created_session_has_no_resume_entry() {
+    let data = Arc::new(Ledger::default());
+    let session =
+        AgentSession::create(storage(data), Some(model()), None, AbortSignal::new()).unwrap();
+    assert!(!session.snapshot().unwrap().resume_available);
 }

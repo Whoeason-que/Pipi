@@ -21,6 +21,9 @@ pub struct SessionSnapshot {
     pub run_id: usize,
     /// 绑定声明，不能被本轮运行期解析出的协议覆盖。
     pub selected_model: Option<Model>,
+    /// 载入时补写过中断终态（强退/崩溃恢复）：宿主可以提供「继续」入口；
+    /// 任何一轮开始预约（含 resume 本身）即清除。
+    pub resume_available: bool,
 }
 
 #[derive(Debug, Clone)]

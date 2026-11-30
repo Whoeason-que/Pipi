@@ -311,6 +311,7 @@ const AGENT_COMMAND_ARGS: Record<string, { agentName?: "optional"; sessionId?: "
   open_session: { sessionId: "required" },
   fork_session: { sessionId: "required" },
   send_prompt: { sessionId: "optional" },
+  resume_session: { sessionId: "required" },
   new_session: {},
   create_session: {},
   browser_view: { sessionId: "required" },

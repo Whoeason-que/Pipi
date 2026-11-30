@@ -30,7 +30,6 @@ pub fn list_subagent_sessions(
     Ok(session_repo(&def)?.list_subagent_sessions(parent_session_id))
 }
 
-
 impl RuntimeState {
     /// 从会话载体读回并载入一条会话（账本重建）。不插入 map —— 调用方
     /// 在全部前置步骤成功后再插入。
@@ -101,7 +100,14 @@ impl RuntimeState {
             AbortSignal::new(),
         )?;
         Ok((
-            HostSession::new(def.clone(), engine, false, false, Default::default(), Vec::new()),
+            HostSession::new(
+                def.clone(),
+                engine,
+                false,
+                false,
+                Default::default(),
+                Vec::new(),
+            ),
             id,
         ))
     }
@@ -116,7 +122,14 @@ impl RuntimeState {
         )
         .expect("空的临时账本初始化不执行落盘");
         (
-            HostSession::new(def.clone(), engine, true, false, Default::default(), Vec::new()),
+            HostSession::new(
+                def.clone(),
+                engine,
+                true,
+                false,
+                Default::default(),
+                Vec::new(),
+            ),
             id,
         )
     }
@@ -343,6 +356,7 @@ impl RuntimeState {
             model: snapshot
                 .selected_model
                 .or_else(|| session.agent.provider.clone()),
+            resume_available: snapshot.resume_available,
         })
     }
     fn session_has_active_background_tasks(&self, session: &HostSession) -> bool {

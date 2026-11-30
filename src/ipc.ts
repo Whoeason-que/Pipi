@@ -111,6 +111,7 @@ export interface CommandMap {
   resize_terminal: { args: { agentName: string; workspace?: string | null; terminalId: string; cols: number; rows: number }; result: void };
   close_terminal: { args: { agentName: string; workspace?: string | null; terminalId: string }; result: void };
   send_prompt: { args: { agentName: string; sessionId?: string | null; prompt: string; model?: ModelConfig | null; images?: UserImage[] | null }; result: SessionInfoView };
+  resume_session: { args: { agentName: string; sessionId: string }; result: SessionInfoView };
   compact_now: {
     args: { agentName: string; sessionId: string; mode?: string | null };
     result: void;

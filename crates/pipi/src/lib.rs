@@ -68,6 +68,7 @@ pub fn run() {
                 commands::set_remote_access_enabled,
                 commands::remote_access_token,
                 chat::send_prompt,
+                chat::resume_session,
                 chat::compact_now,
                 chat::steer,
                 chat::queue_prompt,

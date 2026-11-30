@@ -13,11 +13,10 @@ use pipi_core::commands::{
     BrowserViewArgs, CancelQueuedPromptArgs, CompactNowArgs, CreateSessionArgs, DeleteAgentArgs,
     DeleteSessionArgs, ForkSessionArgs, ImportSessionsArgs, ListSessionsArgs,
     ListSubagentSessionsArgs, ManageBackgroundTaskArgs, NewSessionArgs, OpenSessionArgs,
-    OpenWorkbenchSessionArgs,
-    QueryBackgroundTasksArgs, QueuePromptArgs, RestoreAgentArgs, RestoreSessionArgs,
-    SendPromptArgs, SessionHistoryArgs, SessionInfoArgs, SessionMessagesArgs, SessionStatsArgs,
-    SetPromptQueuePausedArgs, SetSessionModelArgs, SetSessionPermissionModeArgs, SteerArgs,
-    StopRunArgs,
+    OpenWorkbenchSessionArgs, QueryBackgroundTasksArgs, QueuePromptArgs, RestoreAgentArgs,
+    RestoreSessionArgs, ResumeSessionArgs, SendPromptArgs, SessionHistoryArgs, SessionInfoArgs,
+    SessionMessagesArgs, SessionStatsArgs, SetPromptQueuePausedArgs, SetSessionModelArgs,
+    SetSessionPermissionModeArgs, SteerArgs, StopRunArgs,
 };
 use pipi_core::events::{EventEmitter, PromptQueueEnvelope, RuntimeEvent};
 use pipi_core::runtime::{RuntimeState, SessionInfo, SessionSnapshot};
@@ -166,6 +165,15 @@ pub fn send_prompt(
     args: InvokeArgs<SendPromptArgs>,
 ) -> Result<SessionInfo, String> {
     pipi_core::commands::send_prompt(&state, state.events().emitter(), args.0)
+}
+
+/// 继续被强退/崩溃中断的会话（内核载入时已补写中断终态）。
+#[tauri::command]
+pub fn resume_session(
+    state: State<'_, Arc<RuntimeState>>,
+    args: InvokeArgs<ResumeSessionArgs>,
+) -> Result<SessionInfo, String> {
+    pipi_core::commands::resume_session(&state, state.events().emitter(), args.0)
 }
 
 /// 手动压缩当前会话（跳过阈值预检，走与自动压缩相同的分叉/归档路径）。

@@ -91,6 +91,8 @@ pub(super) struct SessionHandle {
     pub(super) model: Arc<Mutex<Option<Model>>>,
     pub(super) steering: MessageQueue,
     pub(super) control: Arc<Mutex<()>>,
+    /// 载入时补写过中断终态：宿主可提供「继续」入口；运行预约即清除。
+    pub(super) resume_available: Arc<AtomicBool>,
 }
 
 impl SessionHandle {
@@ -147,6 +149,7 @@ impl AgentSession {
             SessionStatsTracker::new(context_max),
             selected_model,
             abort,
+            false,
         ))
     }
 
@@ -219,6 +222,7 @@ impl AgentSession {
                 .map_err(|e| format!("Cannot record interrupted session: {e}"))?;
             messages.push(terminal);
         }
+        let interrupted = recovered && !already_terminal;
         let mut stats = SessionStatsTracker::new(context_max);
         // 替换式压缩只改变上下文投影；累计账本仍包含被摘要替换的请求。
         for entry in active {
@@ -242,6 +246,7 @@ impl AgentSession {
             stats,
             model,
             abort,
+            interrupted,
         ))
     }
 
@@ -251,6 +256,7 @@ impl AgentSession {
         stats: SessionStatsTracker,
         model: Option<Model>,
         abort: AbortSignal,
+        resume_available: bool,
     ) -> Self {
         Self {
             state: SessionHandle {
@@ -263,6 +269,7 @@ impl AgentSession {
                 model: Arc::new(Mutex::new(model)),
                 steering: MessageQueue::new(),
                 control: Arc::new(Mutex::new(())),
+                resume_available: Arc::new(AtomicBool::new(resume_available)),
             },
         }
     }
@@ -279,6 +286,7 @@ impl AgentSession {
             running: self.state.running.is_running(),
             run_id: self.state.running.run_id(),
             selected_model: self.state.model.lock().map_err(|e| e.to_string())?.clone(),
+            resume_available: self.state.resume_available.load(Ordering::SeqCst),
         })
     }
 
@@ -429,6 +437,9 @@ impl AgentSession {
     pub fn reserve_run(&self, policy: AbortPolicy) -> Result<RunReservation, String> {
         let _control = self.state.control.lock().map_err(|e| e.to_string())?;
         let guard = RunningGuard::new(self.state.running.clone())?;
+        // 任何一轮开始预约（resume / 新 prompt / 手动压缩）都视为对中断状态的
+        // 处置：「继续」入口到此为止。
+        self.state.resume_available.store(false, Ordering::SeqCst);
         if matches!(policy, AbortPolicy::Reset) {
             self.state.abort.reset();
         }

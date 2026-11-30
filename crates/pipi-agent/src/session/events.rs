@@ -20,7 +20,10 @@ pub(super) fn make_emitter(
         {
             let due = {
                 let mut last = last_checkpoint.lock().expect("checkpoint timer poisoned");
-                let due = last.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(1));
+                // 250ms：强退后最多丢这个窗口内的流式文本；thinking 增量同样
+                // 走 MessageUpdate，纯思考阶段也有检查点。fsync 一次对这个
+                // 频率无感（SSD 上微秒级），别再放宽。
+                let due = last.is_none_or(|t| t.elapsed() >= std::time::Duration::from_millis(250));
                 if due {
                     *last = Some(std::time::Instant::now());
                 }

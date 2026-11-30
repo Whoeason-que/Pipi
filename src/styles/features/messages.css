@@ -559,6 +559,38 @@
   line-height: 1.6;
 }
 
+/* 强退恢复：中断提示 + 一键继续（内核 resume_available）。 */
+.chat-resume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.chat-resume-hint {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-resume-button {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.chat-resume-button:hover {
+  border-color: var(--accent);
+}
+
 .chat-load-failed {
   display: flex;
   align-items: center;

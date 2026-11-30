@@ -102,6 +102,7 @@ pub const COMMANDS: &[&str] = &[
     "resize_terminal",
     "close_terminal",
     "send_prompt",
+    "resume_session",
     "compact_now",
     "steer",
     "queue_prompt",
@@ -1131,6 +1132,22 @@ pub fn send_prompt(
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ResumeSessionArgs {
+    pub agent_name: String,
+    pub session_id: String,
+}
+
+/// 继续被强退/崩溃中断的会话（载入时内核已补写中断终态）。
+pub fn resume_session(
+    runtime: &RuntimeState,
+    emitter: EventEmitter,
+    args: ResumeSessionArgs,
+) -> Result<SessionInfo, String> {
+    runtime.resume_session(&args.agent_name, &args.session_id, emitter)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CompactNowArgs {
     pub agent_name: String,
     pub session_id: String,
@@ -1883,9 +1900,7 @@ pub async fn dispatch(
             to_value(remote_access_token(runtime, CommandSource::Web, parse(args)?).await?)
         }
         "list_sessions" => to_value(list_sessions(runtime, parse(args)?)?),
-        "list_subagent_sessions" => {
-            to_value(list_subagent_sessions(runtime, parse(args)?)?)
-        }
+        "list_subagent_sessions" => to_value(list_subagent_sessions(runtime, parse(args)?)?),
         "open_session" => to_value(open_session(runtime, parse(args)?)?),
         "session_info" => to_value(session_info(runtime, parse(args)?)?),
         "session_infos" => to_value(session_infos(runtime)?),
@@ -1905,6 +1920,7 @@ pub async fn dispatch(
         "resize_terminal" => to_value(resize_terminal(runtime, parse(args)?)?),
         "close_terminal" => to_value(close_terminal(runtime, parse(args)?)?),
         "send_prompt" => to_value(send_prompt(runtime, emitter, parse(args)?)?),
+        "resume_session" => to_value(resume_session(runtime, emitter, parse(args)?)?),
         "compact_now" => to_value(compact_now(runtime, emitter, parse(args)?)?),
         "steer" => to_value(steer(runtime, parse(args)?)?),
         "queue_prompt" => to_value(queue_prompt(runtime, parse(args)?)?),
@@ -1981,8 +1997,8 @@ mod tests {
         assert_eq!(unique.len(), COMMANDS.len(), "COMMANDS 存在重复命令名");
         assert_eq!(
             COMMANDS.len(),
-            98,
-            "宿主命令数应为 97（前端 CommandMap 同步）"
+            99,
+            "宿主命令数应为 99（前端 CommandMap 同步）"
         );
     }
 

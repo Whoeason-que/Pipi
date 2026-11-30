@@ -1,6 +1,9 @@
 //! 交互运行的产品装配与宿主调度。
 use super::*;
 
+/// 「继续」入口的固定提示词：让模型从中断点接着干，而不是重做已完成的事。
+const RESUME_PROMPT: &str = "The previous run was interrupted before it finished. Continue that work from where it stopped; do not repeat completed steps.";
+
 /// 一轮的用户侧输入：普通消息，或宿主注入的后台任务完成通知。
 ///
 /// 两条路径共用同一套装配（Agent 定义、工具上下文、系统提示、压缩预算），
@@ -127,6 +130,37 @@ impl RuntimeState {
                 model,
                 mode_snapshot: None,
             },
+            event_sink,
+            RunProfile::Interactive,
+        )
+    }
+
+    /// 继续被强退/崩溃中断的会话：以固定的续跑提示词走普通 send 路径。
+    ///
+    /// 只有内核在载入时补写过中断终态的会话（`resume_available`）才允许；
+    /// 会话槽不存在视为不可续（前端只在会话打开后显示入口）。续跑也是
+    /// 普通一轮：按会话守卫排队/拒绝，事件与落盘与手动消息完全一致。
+    pub fn resume_session(
+        &self,
+        agent_name: &str,
+        session_id: &str,
+        event_sink: EventEmitter,
+    ) -> Result<SessionInfo, String> {
+        let resume_available = {
+            let sessions = self.sessions.lock().map_err(|e| e.to_string())?;
+            let session = sessions
+                .get(&SessionKey::new(agent_name, session_id))
+                .ok_or_else(|| "Session is not open".to_string())?;
+            session.engine.snapshot()?.resume_available
+        };
+        if !resume_available {
+            return Err("Nothing to resume: this session has no interrupted run".into());
+        }
+        self.send_prompt_with_profile(
+            agent_name,
+            Some(session_id),
+            RESUME_PROMPT,
+            None,
             event_sink,
             RunProfile::Interactive,
         )

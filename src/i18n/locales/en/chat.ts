@@ -33,6 +33,8 @@ export const chat = {
   permissionFullConfirmButton: "Enable full access",
   sendPending: "Awaiting delivery confirmation",
   sendUncertain: "Unable to confirm delivery. Your draft is kept; wait for reconnection or click Stop. It will not be resent automatically.",
+  resume: "Resume",
+  resumeHint: "The previous run was interrupted; the conversation was recovered to that point. You can continue from there.",
   copyFailed: "Copy failed. Select the text to copy it manually.",
 
   image: "Image",
