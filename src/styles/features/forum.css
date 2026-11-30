@@ -29,10 +29,10 @@
   min-width: 0;
   color: var(--fg);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
-.forum-sidebar-item.active .forum-item-title { color: var(--fg); font-weight: 600; }
+.forum-sidebar-item.active .forum-item-title { color: var(--fg); font-weight: var(--weight-semibold); }
 
 .forum-item-pin { flex-shrink: 0; font-size: var(--text-xs); }
 
@@ -150,7 +150,7 @@
 
 .forum-post-author-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
-.forum-post-author-name { color: var(--fg); font-size: var(--text-sm); font-weight: 600; }
+.forum-post-author-name { color: var(--fg); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 
 .forum-post-actions-group { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
@@ -182,7 +182,7 @@
 .forum-post-markdown {
   color: var(--fg);
   font-size: var(--text-body);
-  line-height: 1.75;
+  line-height: var(--leading-relaxed);
   word-break: break-word;
 }
 
@@ -204,7 +204,7 @@
 .forum-reply-header,
 .forum-editor-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-.forum-reply-title { color: var(--fg); font-size: var(--text-body); font-weight: 600; }
+.forum-reply-title { color: var(--fg); font-size: var(--text-body); font-weight: var(--weight-semibold); }
 
 /* 外观与选中态由 .segmented 拥有。 */
 .forum-tabs { flex-shrink: 0; }
@@ -248,7 +248,7 @@ textarea.forum-textarea,
   padding-top: 2px;
 }
 
-.forum-reply-hint { line-height: 1.6; }
+.forum-reply-hint { line-height: var(--leading-normal); }
 
 .forum-reply-hint code,
 .forum-kbd-hint kbd,
@@ -296,7 +296,7 @@ textarea.forum-textarea,
 
 .forum-field { display: flex; flex-direction: column; gap: 8px; }
 
-.forum-field-label { color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
+.forum-field-label { color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 
 .forum-info-card {
   padding: 12px 16px;
@@ -305,7 +305,7 @@ textarea.forum-textarea,
   background: var(--stripe);
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.65;
+  line-height: var(--leading-relaxed);
 }
 
 .forum-info-card p { margin: 0; }

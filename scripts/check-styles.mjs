@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 样式令牌漂移检查：拦住新代码里手写的字号、字重、圆角与奇数间距。
+ * 样式令牌漂移检查：拦住新代码里手写的字号、行高、字重、字距、圆角与奇数间距。
  *
  * 规则来源：src/styles/foundation/tokens.css 的注释与 src/styles/README.md。
  * 只检查“尺度”，不检查颜色——颜色由主题令牌（src/theme）拥有。
  *
- * 例外只允许三类：图标字形尺寸（.file-glyph / .composer-attach）、
- * 2px 微圆角（预览缩略图、细进度条），以及 fonts.css 里 @font-face 的
- * 可变字重区间（`100 900` 是字体文件的能力声明，不是排版字重）。
+ * 例外：图标字形尺寸（.file-glyph / .composer-attach）、行内 code 的相对字号
+ * （`0.85em` 随正文缩放）、用于图标/控件垂直居中的 px 行高、2px 微圆角，
+ * 以及 fonts.css 里 @font-face 的可变字重区间（`100 900` 是字体文件能力声明）。
  * 新增例外请在这里写明理由。
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -19,9 +19,9 @@ const ELIGIBLE_RAW_FONT_SIZES = new Set([
   "features/composer.css:22px",
   "features/files.css:20px",
   "features/files.css:16px",
+  // 行内 code 随正文缩放，不能钉死某一档
+  "content/markdown.css:0.85em",
 ]);
-const ALLOWED_WEIGHTS = new Set(["400", "500", "600"]);
-const ALLOWED_TRACKING = new Set(["0", "normal", "-0.01em", "0.06em"]);
 const SPACING_PROPS =
   /^(?:padding|margin|gap|row-gap|column-gap)(?:-(?:inline|block|top|right|bottom|left))?$/;
 
@@ -53,25 +53,36 @@ for (const file of walk(STYLES)) {
 
     for (const match of text.matchAll(/font-size:\s*([^;]+);/g)) {
       const value = match[1].trim();
-      if (!/^[\d.]+px$/.test(value)) continue;
+      if (value === "0") continue;
+      if (!/^[\d.]+(?:px|em|rem)$/.test(value)) continue;
       if (!ELIGIBLE_RAW_FONT_SIZES.has(`${rel}:${value}`)) {
         report(file, line, `font-size ${value} — 用 --text-* 阶梯`);
       }
+    }
+
+    for (const match of text.matchAll(/line-height:\s*([^;]+);/g)) {
+      const value = match[1].trim();
+      if (value.startsWith("var(--leading-") || value === "var(--row-line)") continue;
+      // px 行高只用于图标/控件垂直居中，不是排版行高
+      if (/^[\d.]+px$/.test(value)) continue;
+      if (value === "inherit" || value === "normal") continue;
+      if (/^(?:calc|clamp)\(/.test(value)) continue;
+      report(file, line, `line-height ${value} — 用 --leading-* 阶梯`);
     }
 
     for (const match of text.matchAll(/font-weight:\s*([^;]+);/g)) {
       const value = match[1].trim();
       if (value === "normal !important") continue; // 代码高亮里清掉继承的加粗
       if (rel === "foundation/fonts.css" && /^\d{3} \d{3}$/.test(value)) continue;
-      if (!ALLOWED_WEIGHTS.has(value)) {
-        report(file, line, `font-weight ${value} — 只允许 400/500/600`);
+      if (!/^var\(--weight-(?:regular|medium|semibold)\)$/.test(value)) {
+        report(file, line, `font-weight ${value} — 用 --weight-* 令牌`);
       }
     }
 
     for (const match of text.matchAll(/letter-spacing:\s*([^;]+);/g)) {
       const value = match[1].trim();
-      if (!ALLOWED_TRACKING.has(value)) {
-        report(file, line, `letter-spacing ${value} — 只允许 0 / -0.01em / 0.06em`);
+      if (!/^var\(--tracking-(?:none|tight|label)\)$/.test(value)) {
+        report(file, line, `letter-spacing ${value} — 用 --tracking-* 令牌`);
       }
     }
 

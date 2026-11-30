@@ -19,7 +19,7 @@
 .workbench-section-title {
   display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; width: 100%; min-height: var(--row-height);
   padding: 0 4px 0 4px; border: 0; background: transparent; color: var(--fg);
-  text-align: left; text-transform: uppercase; font-size: var(--text-xs); font-weight: 600;
+  text-align: left; text-transform: uppercase; font-size: var(--text-xs); font-weight: var(--weight-semibold);
 }
 .workbench-actions { display: flex; flex-shrink: 0; align-items: center; padding-right: 4px; }
 .workbench-actions .explorer-new-icon { position: relative; display: flex; }
@@ -75,7 +75,7 @@
 .scm-group-header,
 .scm-row { gap: 4px; width: 100%; }
 .scm-group-header { padding: 0 8px 0 4px; }
-.scm-group-header .scm-row-open { font-weight: 600; }
+.scm-group-header .scm-row-open { font-weight: var(--weight-semibold); }
 .scm-row { padding: 0 8px 0 16px; }
 .scm-row-open { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; align-self: stretch; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; }
 .scm-row-actions { display: flex; align-items: center; gap: 0; flex-shrink: 0; }
@@ -87,7 +87,7 @@
   color: var(--faint);
   text-align: center;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 :is(.scm-status-letter, .scm-filename, .file-row-name):is(.added, .untracked) { color: var(--git-added); }

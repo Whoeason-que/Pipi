@@ -39,7 +39,7 @@
 /* 外观由 .segmented 拥有，这里只固定按钮宽度，避免切换范围时列宽跳动。 */
 .stats-range-btn {
   min-width: 42px;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .stats-primary-only {
@@ -91,8 +91,8 @@
   overflow: hidden;
   color: var(--fg);
   font-size: var(--text-2xl);
-  line-height: 1.2;
-  font-weight: 600;
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -250,7 +250,7 @@
   white-space: nowrap;
 }
 
-.stats-legend-value b { color: var(--fg); font-weight: 600; }
+.stats-legend-value b { color: var(--fg); font-weight: var(--weight-semibold); }
 
 .stats-legend-value em {
   color: var(--danger);
@@ -266,7 +266,7 @@
   border-top: 1px solid var(--line-soft);
   color: var(--fg);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -318,7 +318,7 @@
   white-space: nowrap;
 }
 
-.stats-list-value b { color: var(--fg); font-weight: 600; }
+.stats-list-value b { color: var(--fg); font-weight: var(--weight-semibold); }
 
 .stats-list-value em {
   color: var(--danger);
@@ -340,7 +340,7 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--line-soft);
   color: var(--faint);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   text-align: left;
   white-space: nowrap;
 }
@@ -369,7 +369,7 @@
   max-width: 320px;
   overflow: hidden;
   color: var(--fg);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -434,7 +434,7 @@
   min-width: 0;
   color: var(--fg);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .stats-agent-count {
@@ -448,7 +448,7 @@
 .stats-agent-desc {
   color: var(--faint);
   font-size: var(--text-xs);
-  line-height: 1.35;
+  line-height: var(--leading-snug);
 }
 
 @media (max-width: 1100px) {

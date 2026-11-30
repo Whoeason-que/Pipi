@@ -82,7 +82,7 @@
 
 .user-text {
   font-size: var(--text-body);
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
   color: var(--fg);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -159,7 +159,7 @@
 
 .chat-welcome {
   color: var(--muted);
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
   font-size: var(--text-body);
   display: flex;
   flex-direction: column;
@@ -240,7 +240,7 @@
   color: var(--warn);
   background: var(--warn-soft);
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
 
@@ -248,15 +248,15 @@
   color: var(--fg);
   margin: 12px 0 8px;
   font-size: var(--text-display);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
 }
 
 .chat-welcome p {
   max-width: 48ch;
   font-size: var(--text-body);
   color: var(--faint);
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
 }
 
 .copy-btn {
@@ -274,7 +274,7 @@
   color: var(--danger);
   background: var(--panel-2);
   font-size: var(--text-xs);
-  line-height: 1.6;
+  line-height: var(--leading-normal);
 }
 
 .row-meta .copy-btn.copy-failed {
@@ -291,7 +291,7 @@
 
 .welcome-kicker {
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--muted);
 }
 
@@ -390,7 +390,7 @@
   margin-top: 6px;
   padding: 4px 10px;
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: var(--leading-snug);
   color: var(--muted);
   background: var(--stripe);
   border: 1px solid var(--line-soft);
@@ -405,7 +405,7 @@
 }
 
 .chat-abort-text {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 /* 结构化错误卡片：中性表面 + 一个语义色调（图标、徽标、边框）。
@@ -420,7 +420,7 @@
   background: var(--stripe);
   color: var(--fg);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 /* 认证 / 限流 / 额度是可重试或可配置的问题，用警告色调。 */
@@ -455,7 +455,7 @@
 }
 
 .chat-error-title {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-size: var(--text-sm);
   color: var(--fg);
 }
@@ -495,12 +495,12 @@
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--muted);
 }
 
 .chat-error-suggestion .suggestion-prefix {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--fg);
   margin-right: 2px;
 }
@@ -515,7 +515,7 @@
 .chat-error-message {
   margin-top: 8px;
   font-size: var(--text-sm);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -541,7 +541,7 @@
   padding: 8px 10px;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--fg);
   background: var(--panel);
   border: 1px solid var(--line-soft);
@@ -556,7 +556,7 @@
   padding: 8px 16px;
   color: var(--warn);
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: var(--leading-normal);
 }
 
 /* 强退恢复：中断提示 + 一键继续（内核 resume_available）。 */
@@ -567,7 +567,7 @@
   padding: 8px 16px;
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: var(--leading-normal);
 }
 
 .chat-resume-hint {
@@ -583,7 +583,7 @@
   background: var(--accent-soft);
   color: var(--accent-text);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   cursor: pointer;
 }
 
@@ -598,7 +598,7 @@
   padding: 8px 16px;
   color: var(--warn);
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: var(--leading-normal);
 }
 
 .chat-load-failed .btn {
@@ -761,8 +761,8 @@
   -webkit-line-clamp: 2;
   white-space: pre-line;
   font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1.45;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
 }
 
 .turn-nav-card-assistant {
@@ -774,7 +774,7 @@
   white-space: pre-line;
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
 }
 
 .turn-nav-card-assistant.is-muted { color: var(--faint); }

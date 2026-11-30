@@ -28,14 +28,14 @@
 
 .mode-toggle-title {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   margin-bottom: 4px;
 }
 
 .mode-toggle-desc {
   font-size: var(--text-sm);
   color: var(--faint);
-  line-height: 1.6;
+  line-height: var(--leading-normal);
 }
 
 .mode-toggle-hint {
@@ -160,12 +160,12 @@
 
 .composer textarea {
   width: 100%;
-  max-height: 180px;
+  max-height: 200px;
   resize: none;
   border: 0;
   outline: 0;
   background: transparent;
-  line-height: 1.6;
+  line-height: var(--leading-normal);
   color: var(--fg);
   display: block;
   min-height: 56px;
@@ -271,7 +271,7 @@
   flex: 1;
 }
 
-.model-effort { min-width: 0; max-width: min(100%, 420px); }
+.model-effort { min-width: 120px; max-width: min(100%, 420px); }
 /* 外观由 .composer-trigger 拥有；模型选择器要铺满自身宽度并左对齐两行文案。 */
 .model-effort-trigger {
   width: 100%;
@@ -280,7 +280,7 @@
   color: var(--fg);
 }
 /* 模型名在上、推理强度在下：两行叠放，触发器保持 36px 高。 */
-.model-effort-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; line-height: 1.35; }
+.model-effort-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; line-height: var(--leading-snug); }
 .model-effort-name { flex: 0 0 auto; min-width: 0; max-width: 100%; }
 .model-effort-value, .model-effort-chevron { flex-shrink: 0; color: var(--muted); white-space: nowrap; }
 .model-effort-value { flex-shrink: 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-xs); }
@@ -292,7 +292,7 @@
   padding: 12px 16px 10px;
 }
 .model-effort-heading { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; }
-.model-effort-current { color: var(--accent-text); font-size: var(--text-sm); font-weight: 500; }
+.model-effort-current { color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .model-effort-heading .icon-btn { position: absolute; right: -6px; }
 .model-effort-model { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 36px; padding: 0 16px; border: 0; background: transparent; color: var(--muted); font-size: var(--text-sm); transition: color var(--motion-fast); }
 .model-effort-model:hover:not(:disabled) { color: var(--fg); }
@@ -371,7 +371,7 @@
   color: var(--fg);
   font-size: var(--text-xs);
 }
-.delay-panel-title { font-weight: 600; margin-bottom: 10px; }
+.delay-panel-title { font-weight: var(--weight-semibold); margin-bottom: 10px; }
 .delay-presets { display: flex; gap: 6px; }
 .delay-presets button, .delay-clear {
   min-height: 40px;
@@ -456,7 +456,7 @@
 
 .composer-queue-title strong {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -531,8 +531,8 @@
   padding: 0 8px;
   color: var(--faint);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
 }
 
 .composer-queue ol {
@@ -583,7 +583,7 @@
   display: block;
   color: var(--fg);
   font-size: var(--text-sm);
-  line-height: 1.45;
+  line-height: var(--leading-snug);
 }
 
 /* 尺寸由 .icon-btn.compact 拥有。 */
@@ -638,7 +638,7 @@
   .composer-state {
     max-width: 150px;
     font-size: var(--text-xs);
-    line-height: 1.5;
+    line-height: var(--leading-normal);
     position: absolute;
     width: 1px;
     height: 1px;
@@ -711,7 +711,7 @@
   margin-inline: auto;
 }
 .question-card { padding: 12px; margin-bottom: 8px; border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); }
-.question-card-title { font-weight: 600; }
+.question-card-title { font-weight: var(--weight-semibold); }
 .question-card p { margin: 8px 0; white-space: pre-wrap; }
 .question-options { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .question-options button { padding: 4px 10px; border: 1px solid var(--line-soft); border-radius: var(--r); background: transparent; color: inherit; cursor: pointer; }
@@ -726,14 +726,22 @@
 .approval-card pre { max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .approval-actions { display: flex; gap: 8px; }
 /* 会话权限：输入栏右侧的 chip + 说明式下拉（与延迟/发送同一视觉语言）。 */
-.permission-picker { position: relative; flex-shrink: 0; }
+.permission-picker { position: relative; flex-shrink: 1; min-width: 0; }
 
 /* 外观由 .composer-trigger 拥有；权限 chip 是胶囊形状，右侧留出待生效提示点。 */
 .permission-trigger {
   position: relative;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   padding: 0 8px;
   color: var(--muted);
+}
+
+.permission-trigger-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .permission-trigger-icon,
@@ -795,8 +803,8 @@
 .permission-menu-title {
   color: var(--faint);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -833,7 +841,7 @@
 .permission-menu-label {
   color: var(--fg);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .permission-menu-item.tone-danger .permission-menu-label { color: var(--danger); }
@@ -841,7 +849,7 @@
 .permission-menu-desc {
   color: var(--faint);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .permission-menu-check {
@@ -864,7 +872,7 @@
   padding: 4px 6px 6px;
   color: var(--faint);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .permission-menu-default {

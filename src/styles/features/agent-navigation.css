@@ -45,6 +45,11 @@
   padding: 0 4px 16px;
 }
 
+/* 左栏字号比正文大一档，行高单独抬高；触屏仍跟随 --row-height 的 34px 基线。 */
+.agent-sidebar .sidebar-row {
+  min-height: max(30px, var(--row-height));
+}
+
 .session.archived-session .session-link { opacity: .48; cursor: default; }
 
 .agent-sidebar-group + .agent-sidebar-group {
@@ -137,7 +142,7 @@
   align-self: stretch;
   color: inherit;
   font-family: inherit;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .session-link { color: var(--muted); }
@@ -192,7 +197,7 @@
   transform: translateY(-50%);
 }
 
-/* 左栏根会话行沿用侧栏行高；22px 与 git 图的原始行高一致。 */
+/* 左栏根会话行沿用侧栏行高；左栏字号更大，下方单独抬高行高。 */
 .repo-branch {
   min-width: 0;
 }
@@ -203,8 +208,8 @@
 }
 
 .agent-sidebar .repo-branch .session {
-  height: calc(var(--row-height) - 2px);
-  min-height: calc(var(--row-height) - 2px);
+  height: max(28px, calc(var(--row-height) - 2px));
+  min-height: max(28px, calc(var(--row-height) - 2px));
 }
 
 .repo-branch .session-link {
@@ -221,7 +226,7 @@
    悬浮 / 聚焦时换成操作按钮（换位见下方 .session-when 的淡出规则）。 */
 .session-when {
   flex: none;
-  width: var(--compact-icon-button-size);
+  width: max(26px, var(--compact-icon-button-size));
   margin-right: 2px;
   color: var(--faint);
   font-size: var(--text-sm);
@@ -254,11 +259,13 @@
   min-width: 0;
 }
 
-/* 会话操作按钮悬浮在行尾，标题占满整行并在右缘渐隐。 */
+/* 会话操作按钮悬浮在行尾，标题占满整行并在右缘渐隐。
+   与时间槽同宽，悬停替换时不推动标题。 */
 .session > .more-trigger {
   position: absolute;
   top: 50%;
   right: 2px;
+  width: max(26px, var(--compact-icon-button-size));
   transform: translateY(-50%);
   opacity: 0;
   pointer-events: none;
@@ -294,6 +301,11 @@
   transition: color var(--motion-fast);
   font-size: var(--text-sm);
   cursor: pointer;
+}
+
+/* 左栏空态也跟随放大，但比行标题小一档。 */
+.agent-sidebar .sidebar-note {
+  font-size: var(--text-sm);
 }
 
 .archive-toggle-meta {

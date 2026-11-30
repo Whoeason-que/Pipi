@@ -74,16 +74,30 @@
   --composer-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.18);
   --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
   /* 结构尺度不随主题改变；所有页面共用同一字号、间距与控件高度。
-     字号是六档阶梯：11 注释 / 12 标签 / 14 正文 / 16 小节 / 18 标题 / 22 页面。
-     不要在组件里写 9.5、13.5 这类半像素值——层级靠字号与留白，不靠 1px 的抖动。 */
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text-body: 14px;
-  --text-lg: 16px;
-  --text-xl: 18px;
-  --text-2xl: 22px;
+     字号是六档阶梯：12 注释 / 14 标签 / 16 正文 / 18 小节 / 20 标题 / 24 页面。
+     行高、字重、字距同样走令牌；组件里不要再写 1.45、13.5px 这类局部值。
+     层级靠字号与留白，不靠 1px 的抖动。 */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-body: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
   /* 欢迎页/空态的唯一展示字号；页面里不要再出现第三种大标题尺寸。 */
-  --text-display: clamp(26px, 2.6vw, 32px);
+  --text-display: clamp(28px, 2.8vw, 34px);
+  /* 排版辅助令牌：行高六档、字重三档、字距三档。 */
+  --leading-none: 1;
+  --leading-tight: 1.2;
+  --leading-snug: 1.4;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+  --leading-loose: 2;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --tracking-none: normal;
+  --tracking-tight: -0.01em;
+  --tracking-label: 0.06em;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -97,7 +111,7 @@
   --touch-target: 44px;
   /* 侧栏列表行（Agent / 会话 / 文件 / Git / 分组标题）共用同一套密度：对齐 VS Code */
   --row-height: 24px;
-  --row-line: 1.35;
+  --row-line: var(--leading-snug);
   --row-detail-height: 38px;
   --compact-icon-button-size: 22px;
   --icon-sm: 14px;

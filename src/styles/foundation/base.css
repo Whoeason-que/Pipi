@@ -12,7 +12,7 @@ body {
 }
 
 body {
-  line-height: 1.55;
+  line-height: var(--leading-normal);
   background: var(--bg);
   color: var(--fg);
   user-select: none;
@@ -85,7 +85,7 @@ input[type="radio"] { accent-color: var(--accent); }
   font-size: var(--text-xs);
   color: var(--faint);
   font-family: inherit;
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
 }
 
 ::-webkit-scrollbar {

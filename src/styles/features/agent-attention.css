@@ -126,8 +126,8 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--text-body);
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -140,7 +140,7 @@
   min-width: 0;
   color: var(--faint);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .attention-sep {
@@ -177,8 +177,8 @@
   background: transparent;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-none);
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);

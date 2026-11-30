@@ -20,7 +20,7 @@
   border-radius: var(--r-full);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: 1;
+  line-height: var(--leading-none);
   color: var(--muted);
   cursor: pointer;
   transition:
@@ -99,7 +99,7 @@
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
   color: var(--muted);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -136,7 +136,7 @@
 .tool-name {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--fg);
   flex-shrink: 0;
 }
@@ -211,14 +211,14 @@
 .plabel {
   
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   margin-bottom: 6px;
 }
 
 pre.code {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: 1.6;
+  line-height: var(--leading-normal);
   color: var(--fg);
   white-space: pre;
   overflow-x: auto;
@@ -263,7 +263,7 @@ pre.code {
 
 .detail-unpin {
   font-size: var(--text-lg);
-  line-height: 1;
+  line-height: var(--leading-none);
 }
 
 .detail-body {

@@ -36,7 +36,7 @@
   overflow: hidden;
   color: var(--fg);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -283,8 +283,8 @@
 .automation-node-kind {
   color: var(--faint);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -321,8 +321,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
 
@@ -333,7 +333,7 @@
   -webkit-line-clamp: 2;
   color: var(--muted);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
 
@@ -407,7 +407,7 @@
 
 .automation-add small {
   font-size: var(--text-xs);
-  line-height: 1;
+  line-height: var(--leading-none);
   white-space: nowrap;
 }
 
@@ -522,7 +522,7 @@
 
 .automation-run-chip-top strong {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .automation-run-chip-top .tag {
@@ -557,7 +557,7 @@
   color: var(--fg);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -604,14 +604,14 @@
 .automation-run-step-head strong {
   color: var(--fg);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .automation-run-error {
   margin: 4px 0 0;
   color: var(--danger);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
 
@@ -635,7 +635,7 @@
   margin: 4px 0 0;
   color: var(--accent-text);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
 
@@ -713,13 +713,13 @@
 
 .automation-template-card strong {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .automation-template-card span {
   color: var(--muted);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .automation-output {
@@ -733,7 +733,7 @@
   color: var(--code-fg);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  line-height: 1.55;
+  line-height: var(--leading-normal);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -775,7 +775,7 @@
   overflow: hidden;
   color: var(--fg);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -916,8 +916,8 @@
   padding: 6px 8px 4px;
   color: var(--faint);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -946,12 +946,12 @@
 .automation-side-name {
   color: inherit;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .automation-side-item.active .automation-side-name {
   color: var(--fg);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .automation-side-meta {
@@ -973,7 +973,7 @@
   background: var(--danger-soft);
   color: var(--danger);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   overflow-wrap: anywhere;
 }
 

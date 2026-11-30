@@ -26,7 +26,7 @@
 
 .wordmark-lg {
   font-size: var(--text-2xl);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   
 }
 
@@ -34,7 +34,7 @@
   margin-top: 8px;
   font-size: var(--text-sm);
   color: var(--muted);
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
 }
 
 .login-form {
@@ -80,7 +80,7 @@
   font-size: var(--text-sm);
   padding: 4px 6px;
   border-radius: var(--r);
-  line-height: 1;
+  line-height: var(--leading-none);
 }
 
 .login-hint {
@@ -88,7 +88,7 @@
   font-size: var(--text-sm);
   color: var(--faint);
   text-align: center;
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
 }
 
 .login-hint code {

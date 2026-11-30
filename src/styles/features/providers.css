@@ -85,7 +85,7 @@
 
 .preset-banner-name {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--fg);
 }
 
@@ -131,7 +131,7 @@
   background: var(--stripe);
   color: var(--muted);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .provider-row .info {
@@ -149,7 +149,7 @@
 
 .provider-row .p-name {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .provider-row .p-url {
@@ -165,7 +165,7 @@
   padding: 1px 6px;
   font-family: inherit;
   font-size: var(--text-xs);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   overflow-wrap: anywhere;
 }
 

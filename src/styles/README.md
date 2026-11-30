@@ -14,13 +14,14 @@
 所有功能文件共用一套尺度，新增样式不要再引入新值：
 
 - 字体：拉丁字母用自带 Geist / Geist Mono（`src/assets/fonts`，OFL），CJK 走系统字面；组件里不要再声明其他字体族。
-- 字号六档：`--text-xs` 11 / `--text-sm` 12 / `--text-body` 14 / `--text-lg` 16 / `--text-xl` 18 / `--text-2xl` 22；欢迎页大字用 `--text-display`。`.file-glyph`、`.composer-attach` 的 `font-size` 是图标尺寸而非排版字号，不受此限。
-- 字重只有 400/500/600；字距只有 `0`、`-0.01em`（大标题）与 `0.06em`（全大写小标签）。
+- 字号六档：`--text-xs` 12 / `--text-sm` 14 / `--text-body` 16 / `--text-lg` 18 / `--text-xl` 20 / `--text-2xl` 24；欢迎页大字用 `--text-display`。`.file-glyph`、`.composer-attach` 的 `font-size` 是图标尺寸而非排版字号；`.md code` 的 `0.85em` 是随正文缩放的相对值，不受六档限制。
+- 行高六档：`--leading-none` 1 / `--leading-tight` 1.2 / `--leading-snug` 1.4 / `--leading-normal` 1.55 / `--leading-relaxed` 1.7 / `--leading-loose` 2；侧栏行用 `--row-line`（= snug）。px 行高只用于图标/控件垂直居中。
+- 字重只有 `--weight-regular` 400 / `--weight-medium` 500 / `--weight-semibold` 600；字距只有 `--tracking-none`、`--tracking-tight`（大标题）与 `--tracking-label`（全大写小标签）。
 - 圆角只有 `--r-sm` 4 / `--r` 8 / `--r-lg` 12 / `--r-xl` 16 / `--r-full`；2px 只留给预览缩略图之类的微元素。
 - `padding` / `margin` / `gap` 落 2px 网格（0/2/4/6/8/10/12/14/16/18/20/24/32）；1px 只作发丝缝。
 - 颜色只走 `src/theme` 的主题令牌；`foundation/tokens.css` 是主题注入前的兜底，改主题色时两处同步。
 
-`npm run lint:styles` 会拦截手写字号、非法字重/字距、散圆角与奇数间距。
+`npm run lint:styles` 会拦截手写字号、行高、字重、字距、散圆角与奇数间距。
 
 媒体查询与触屏规则放在所属文件中，通常位于该功能的常规规则之后。全局减少动画偏好属于 `foundation/base.css`；导航抽屉属于 `components/navigation.css`；检查器抽屉属于 `components/panels.css`。不另设统一的响应式或页面覆盖文件。
 

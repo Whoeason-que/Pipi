@@ -77,7 +77,7 @@
   background: transparent;
   color: var(--fg);
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: var(--leading-snug);
 }
 
 .search-input-wrap input::placeholder {
@@ -206,7 +206,7 @@
 
 .search-hit-text {
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   color: var(--fg);
   word-break: break-word;
   display: -webkit-box;
@@ -218,7 +218,7 @@
 .search-hit-text mark {
   background: var(--warn-soft);
   color: var(--warn);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   padding: 0 2px;
   border-radius: 2px;
 }
@@ -245,7 +245,7 @@
 
 .palette-item b {
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .palette-item small {

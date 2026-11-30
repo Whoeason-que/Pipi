@@ -21,6 +21,13 @@ function notify(): void {
   for (const listener of listeners) listener();
 }
 
+/** xterm 的字体参数只接受数值；从 CSS 令牌读取，保证终端与界面同一套字号。 */
+function cssNumber(name: string, fallback: number): number {
+  if (typeof document === "undefined") return fallback;
+  const value = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+  return Number.isFinite(value) ? value : fallback;
+}
+
 /** Lets tabs re-render when a title changes or a process exits. */
 export function subscribeTerminalSessions(listener: () => void): () => void {
   listeners.add(listener);
@@ -94,8 +101,8 @@ export class TerminalSession {
     this.terminal = new Terminal({
       cursorBlink: true,
       fontFamily: fontFamily(),
-      fontSize: 12,
-      lineHeight: 1.2,
+      fontSize: cssNumber("--text-sm", 14),
+      lineHeight: cssNumber("--leading-tight", 1.2),
       scrollback: 5000,
       allowTransparency: false,
       macOptionIsMeta: true,

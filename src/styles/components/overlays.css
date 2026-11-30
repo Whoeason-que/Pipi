@@ -44,7 +44,7 @@
 
 .confirm-message {
   font-size: var(--text-sm);
-  line-height: 1.7;
+  line-height: var(--leading-relaxed);
   color: var(--fg);
 }
 
@@ -84,7 +84,7 @@
 
 .modal-header h2 {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   flex: 1;
 }
 
@@ -173,7 +173,7 @@
 
 .scope-menu-title {
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--fg);
 }
 

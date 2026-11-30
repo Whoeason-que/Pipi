@@ -89,9 +89,9 @@
   min-width: 0;
   overflow: hidden;
   font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.5;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-normal);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -100,7 +100,7 @@
   flex: none;
   color: var(--faint);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 /* 状态列与名字同排；窄卡改到名字下方。 */
@@ -138,7 +138,7 @@
   grid-row: 2;
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -202,7 +202,7 @@
 .agent-card-model strong {
   min-width: 0;
   color: var(--muted);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -342,8 +342,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
   transition: color var(--motion-fast);
 }
 
@@ -431,7 +431,7 @@
   }
 
   .overview-footer {
-    line-height: 2;
+    line-height: var(--leading-loose);
   }
 }
 

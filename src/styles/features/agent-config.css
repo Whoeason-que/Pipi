@@ -43,7 +43,7 @@
 
 .drow .v {
   color: var(--fg);
-  line-height: 1.65;
+  line-height: var(--leading-relaxed);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -102,7 +102,7 @@
   gap: 8px;
   max-width: 100%;
   margin: 0 auto 8px;
-  line-height: 1.45;
+  line-height: var(--leading-snug);
 }
 
 .test-safety-note > span {
@@ -159,8 +159,8 @@
   border-top: 1px solid var(--line-soft);
   color: var(--faint);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -171,7 +171,7 @@
 }
 
 .agent-settings-panel .hint {
-  line-height: 1.6;
+  line-height: var(--leading-normal);
 }
 
 .settings-switch-row {
@@ -363,7 +363,7 @@
   width: 100%;
   min-height: 160px;
   resize: vertical;
-  line-height: 1.5;
+  line-height: var(--leading-normal);
 }
 
 .agent-settings-panel .file-editor-row {

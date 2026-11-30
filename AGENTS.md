@@ -215,10 +215,11 @@ src/                 React + TypeScript 前端
   整组收尾，spawn 处仍挂 `pipi-sandbox`），工具子集、`tools/list` 三重限额、
   stderr 尾与超时语义留在适配层；模块文档见 `crates/pipi-mcp/src/lib.rs`。
 - 错误处理：Tauri command 返回 `Result<T, String>`，消息一律用可读的英文（English）。
-- 前端样式遵守 `src/styles/README.md` 的尺度：六档字号（11/12/14/16/18/22）、
-  三档字重（400/500/600）、四档圆角（4/8/12/16）与 2px 间距网格；颜色只走
-  `src/theme` 的主题令牌（`tokens.css` 只是主题注入前的兜底，改色两处都要同步）。
-  `npm run lint:styles` 会拦手写 13.5px 字号、7px gap、10px 圆角这类新漂移。
+- 前端样式遵守 `src/styles/README.md` 的尺度：六档字号（12/14/16/18/20/24）、
+  行高 `--leading-*`、三档字重 `--weight-*`、三档字距 `--tracking-*`、四档圆角
+  （4/8/12/16）与 2px 间距网格；颜色只走 `src/theme` 的主题令牌
+  （`tokens.css` 只是主题注入前的兜底，改色两处都要同步）。
+  `npm run lint:styles` 会拦手写 13.5px 字号、1.45 行高、500 字重、7px gap 这类新漂移。
 - 前端依赖走白名单，样式仍然手写；新增依赖需要充分理由。已批准的依赖：
   - react-markdown + remark-gfm + shiki（agent 输出的 Markdown 渲染，
     见 src/Markdown.tsx；不启用 rehype-raw，模型输出不可信）——代码高亮走
@@ -253,7 +254,10 @@ src/                 React + TypeScript 前端
     自定义 `filter`，不要退回手写键盘列表；
   - react-error-boundary（顶层 `AppErrorBoundary` 与分区 `PaneErrorBoundary`，
     见 src/components/AppErrorBoundary.tsx）——错误只 `console.error`，不上报；
-    分区边界用 `resetKeys` 跟随 Agent / 会话切换复位。
+    分区边界用 `resetKeys` 跟随 Agent / 会话切换复位；
+  - react-textarea-autosize（会话输入框的自动高度，见 src/chat/ChatComposer.tsx）——
+    `minRows` / `maxRows` 与 `.composer textarea` 的 180px 上限对齐；不要回退手写
+    `scrollHeight` + `style.height` 的高度计算。
 - 模型目录（提供商与模型清单）**不再手写或生成**：运行时从 models.dev 拉取并缓存到
   `~/.pipi/cache/models.json`，实现见 `crates/pipi-provider/src/catalog/mod.rs`。上游给的是
   AI SDK 语义的 baseUrl，未经 `CURATION` 表核实不得直接当 Pipi 的 baseUrl 使用。
