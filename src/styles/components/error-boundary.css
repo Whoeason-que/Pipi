@@ -1,0 +1,87 @@
+/* React 错误边界：顶层整页回退与分区回退共用一套卡片，只切换承载尺寸。
+   颜色、字号、圆角与间距全部走主题令牌。 */
+.error-boundary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  overflow: auto;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.error-boundary-app {
+  width: 100%;
+  height: 100dvh;
+}
+
+.error-boundary-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+}
+
+.error-boundary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: min(520px, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.error-boundary-icon {
+  --tile-size: 36px;
+  --tile-icon-size: 20px;
+  border-radius: var(--r-lg);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.error-boundary-title {
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
+.error-boundary-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+}
+
+/* 只展示 error.message，绝不展示 stack；保留换行并允许长单词折行。 */
+.error-boundary-message {
+  width: 100%;
+  max-height: 160px;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* body 全局禁选；错误信息需要让用户能复制出来。 */
+  user-select: text;
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}

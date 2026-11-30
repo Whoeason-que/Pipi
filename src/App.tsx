@@ -36,6 +36,7 @@ import { useWorkspaceFilter } from "./app/use-workspace-filter";
 import { useFilesBridge } from "./app/use-files-bridge";
 import { formatRuntimeError, isAuthSilentError } from "./chat-runtime";
 import ConfirmModal from "./components/ConfirmModal";
+import { PaneErrorBoundary } from "./components/AppErrorBoundary";
 import { overlayOpen } from "./components/overlays";
 import { useDialogFocus } from "./components/use-dialog-focus";
 import { useI18n } from "./i18n";
@@ -630,18 +631,20 @@ export default function App() {
             onOpenFile={path => { files.openWorkspaceFile(files.currentWorkspaceTarget?.workspace ?? "", path); }} onReference={files.referenceToSession} />
           : view.kind === "terminal" ? <TerminalView workspaces={workspaces} activeWorkspace={activeWorkspace}
             current={current ?? null} agents={filteredAgents} />
-          : current && view.kind === "chat" && settings ? <ChatView key={`${current.name}-${chatKey}`} agent={current} providers={settings.providers}
-            initialController={view.sessionId === null ? navigationMemory.controllerFor(current.name, null) : undefined} onControllerReady={bindChatController}
-            onOpenFile={path => files.openWorkspaceFile(current.name, path)}
-            title={sessionTitle || t("chat.newSessionTitle")} sessionId={view.sessionId} sessions={sessionRuntime}
-            sessionList={sessionsByAgent[current.name] ?? []} onOpenSession={sessionId => openSession(current.name, sessionId)}
-            blockedSessionIds={[...navigation.blockedSessionIdsRef.current]} onBack={() => selectAgent(current.name)} onError={safeSetError}
-            onRunningChange={handleRunningChange} onStopRequested={sessionId => markSessionSuspended(current.name, sessionId)} onSessionReset={info => {
-              setActiveSession(info ?? null);
-              const active = viewRef.current;
-              if (info && active.kind === "chat" && active.agentName === current.name) commitView({ ...active, sessionId: info.sessionId });
-              void refreshSessions([current.name]);
-            }} />
+          : current && view.kind === "chat" && settings ? <PaneErrorBoundary resetKeys={[current.name, view.sessionId, chatKey]}>
+            <ChatView key={`${current.name}-${chatKey}`} agent={current} providers={settings.providers}
+              initialController={view.sessionId === null ? navigationMemory.controllerFor(current.name, null) : undefined} onControllerReady={bindChatController}
+              onOpenFile={path => files.openWorkspaceFile(current.name, path)}
+              title={sessionTitle || t("chat.newSessionTitle")} sessionId={view.sessionId} sessions={sessionRuntime}
+              sessionList={sessionsByAgent[current.name] ?? []} onOpenSession={sessionId => openSession(current.name, sessionId)}
+              blockedSessionIds={[...navigation.blockedSessionIdsRef.current]} onBack={() => selectAgent(current.name)} onError={safeSetError}
+              onRunningChange={handleRunningChange} onStopRequested={sessionId => markSessionSuspended(current.name, sessionId)} onSessionReset={info => {
+                setActiveSession(info ?? null);
+                const active = viewRef.current;
+                if (info && active.kind === "chat" && active.agentName === current.name) commitView({ ...active, sessionId: info.sessionId });
+                void refreshSessions([current.name]);
+              }} />
+          </PaneErrorBoundary>
           : current && view.kind === "workbench" && settings ? <AgentWorkbench onOpenFile={path => files.openWorkspaceFile(current.name, path)} key={current.name} agent={current} providers={settings.providers}
             onOpenMcp={() => navigate({ kind: "mcp" })}
             onSaved={async () => { await refresh(); }} onBack={() => selectAgent(current.name)} onError={safeSetError}
