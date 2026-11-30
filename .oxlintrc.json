@@ -1,0 +1,90 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+
+  // 插件必须全量列出：一旦设置 plugins，就会覆盖 oxlint 的默认插件集
+  // （typescript / unicorn / oxc 默认开启，这里显式保留）。react 与 jsx-a11y
+  // 默认关闭，前端仓库必须显式启用。
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+
+  // 规则分层约定：
+  //   error = 必须修：新代码不得引入；存量命中已逐条降级为 warn 并注明原因。
+  //   warn  = 存量待清：先记录、不阻塞提交，清理后逐条升回 error。
+  // 只整体启用 correctness 大类；perf / pedantic / style 等暂不开启，
+  // 避免一次性引入大量噪声、淹没真问题。
+  "categories": {
+    "correctness": "error"
+  },
+
+  // Tauri WebView 前端：ECMAScript 内置全局 + 浏览器 DOM 全局。
+  // ui-tests 用例显式 import node: 前缀模块，无需额外的 node 环境。
+  "env": {
+    "builtin": true,
+    "browser": true
+  },
+
+  // 裸跑 `oxlint` 时排除构建产物与 reference 下的第三方仓库；
+  // 官方入口 `npm run lint` 只传 src 与 ui-tests，不受影响。
+  "ignorePatterns": ["dist/**", "node_modules/**", "reference/**", "target/**"],
+
+  "rules": {
+    // ────────────────────────────────────────────────────────────────
+    // error：React Hooks 与 JSX 硬约束（违反即运行期 bug，新代码不得引入）
+    // 其余 correctness 类的 react 规则由上面的 categories 统一保持 error。
+    // ────────────────────────────────────────────────────────────────
+    "react/rules-of-hooks": "error",
+    "react/jsx-key": "error",
+    "react/jsx-no-duplicate-props": "error",
+    "react/jsx-no-undef": "error",
+    "react/no-children-prop": "error",
+    "react/no-danger-with-children": "error",
+    "react/void-dom-elements-no-children": "error",
+    "react/no-string-refs": "error",
+    "react/no-direct-mutation-state": "error",
+    "react/no-find-dom-node": "error",
+    "react/no-is-mounted": "error",
+    "react/no-render-return-value": "error",
+
+    // ────────────────────────────────────────────────────────────────
+    // warn：React 并发 / Compiler 类规则（对存量代码噪声大，先观测）
+    // 接入基线（2026-11-30）：exhaustive-deps 27、set-state-in-effect 52、
+    // refs 40、preserve-manual-memoization 7、purity 2、immutability 2、
+    // incompatible-library 2。数量随代码演化，只作清理优先级参考。
+    // ────────────────────────────────────────────────────────────────
+    "react/exhaustive-deps": "warn",
+    "react/set-state-in-effect": "warn",
+    "react/refs": "warn",
+    "react/preserve-manual-memoization": "warn",
+    "react/purity": "warn",
+    "react/immutability": "warn",
+    "react/incompatible-library": "warn",
+
+    // ────────────────────────────────────────────────────────────────
+    // warn：JSX a11y 推荐规则中的交互 / 语义类（存量噪声大）
+    // 非交互类的推荐规则仍由 correctness=error 保持 error
+    // （如 alt-text、aria-props、anchor-is-valid）。
+    // 接入基线（2026-11-30）：prefer-tag-over-role 47、no-autofocus 12、
+    // label-has-associated-control 4、no-static-element-interactions 4，
+    // 其余各 1-2 处。
+    // ────────────────────────────────────────────────────────────────
+    "jsx-a11y/click-events-have-key-events": "warn",
+    "jsx-a11y/no-static-element-interactions": "warn",
+    "jsx-a11y/interactive-supports-focus": "warn",
+    "jsx-a11y/no-noninteractive-element-interactions": "warn",
+    "jsx-a11y/label-has-associated-control": "warn",
+    "jsx-a11y/no-autofocus": "warn",
+    "jsx-a11y/prefer-tag-over-role": "warn",
+    "jsx-a11y/media-has-caption": "warn",
+    "jsx-a11y/role-supports-aria-props": "warn",
+
+    // ────────────────────────────────────────────────────────────────
+    // warn：存量代码命中的其余 correctness 规则（先记录，待逐条修）
+    // ────────────────────────────────────────────────────────────────
+    // oxlint 1.95 没有 typescript/ 前缀的 no-unused-vars，eslint 版即可覆盖 TS。
+    "no-unused-vars": "warn",
+    "no-control-regex": "warn",
+    "no-unsafe-optional-chaining": "warn",
+    "no-extra-boolean-cast": "warn",
+    "unicorn/no-useless-spread": "warn",
+    "oxc/bad-comparison-sequence": "warn"
+  }
+}
