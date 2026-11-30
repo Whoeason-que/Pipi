@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { readStored, writeStored } from "./storage.ts";
 
@@ -8,6 +8,7 @@ import { readStored, writeStored } from "./storage.ts";
  * 宽度通过 CSS 自定义属性（`--sidebar-width` / `--inspector-width`）注入，
  * 而不是内联 width —— 窄屏媒体查询里的抽屉宽度才能正常覆盖它。拖拽用
  * pointer capture，键盘左右方向键同样可调（每次 16px），宽度存 localStorage。
+ * 拖拽中只改 React state，pointerup / pointercancel / 丢失 capture 时才写一次存储。
  */
 export interface ResizableOptions {
   /** localStorage 键：宽度跨会话保留。 */
@@ -24,6 +25,8 @@ export interface ResizableHandleProps {
   onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
   onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
   onPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => void;
+  onLostPointerCapture: (event: ReactPointerEvent<HTMLElement>) => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void;
   role: "separator";
   tabIndex: number;
@@ -62,14 +65,45 @@ export function useResizableWidth(options: ResizableOptions): {
     [options.max, options.min],
   );
 
-  const commit = useCallback(
+  /** 只更新内存态：拖拽中的 pointermove 不碰 localStorage。 */
+  const apply = useCallback(
     (next: number) => {
       const clamped = clamp(next);
       widthRef.current = clamped;
       setWidth(clamped);
-      writeStored(STORAGE_PREFIX + options.storageKey, String(clamped));
     },
-    [clamp, options.storageKey],
+    [clamp],
+  );
+
+  /** 持久化当前宽度：拖拽结束（或键盘调整）时调用一次。 */
+  const persist = useCallback(() => {
+    writeStored(STORAGE_PREFIX + options.storageKey, String(widthRef.current));
+  }, [options.storageKey]);
+
+  /** 键盘调整不是连续拖拽，每按一次即可直接落盘。 */
+  const commit = useCallback(
+    (next: number) => {
+      apply(next);
+      persist();
+    },
+    [apply, persist],
+  );
+
+  /** pointerup / pointercancel / 丢失 capture 共用：清理拖拽态并保留最终宽度。 */
+  const endDrag = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      dragRef.current = null;
+      setResizing(false);
+      persist();
+      // 先落盘再释放 capture：pointercancel 之后指针可能已失效，
+      // releasePointerCapture 抛错也不该吞掉宽度。
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    },
+    [persist],
   );
 
   const onPointerDown = useCallback(
@@ -94,20 +128,26 @@ export function useResizableWidth(options: ResizableOptions): {
       const delta = event.clientX - drag.startX;
       // 面板在左：右拖变宽；面板在右：左拖变宽
       const next = options.edge === "right" ? drag.startWidth + delta : drag.startWidth - delta;
-      commit(next);
+      apply(next);
     },
-    [commit, options.edge],
+    [apply, options.edge],
   );
 
-  const onPointerUp = useCallback((event: ReactPointerEvent<HTMLElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    setResizing(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  }, []);
+  const onPointerUp = endDrag;
+
+  const onPointerCancel = endDrag;
+
+  // capture 被浏览器/其他元素抢走时不会再收到 pointerup：同样收尾，避免 body 卡在 resizing。
+  const onLostPointerCapture = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      dragRef.current = null;
+      setResizing(false);
+      persist();
+    },
+    [persist],
+  );
 
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
@@ -120,12 +160,25 @@ export function useResizableWidth(options: ResizableOptions): {
     [commit, options.edge],
   );
 
+  // 拖拽中面板被关掉（元素卸载）时，lostpointercapture 可能落在已脱离文档的
+  // 节点上、到不了 React 根监听：兜底收掉 body 类，并保留最后应用的宽度。
+  useEffect(() => {
+    return () => {
+      if (!dragRef.current) return;
+      dragRef.current = null;
+      setResizing(false);
+      persist();
+    };
+  }, [persist]);
+
   return {
     width,
     handleProps: {
       onPointerDown,
       onPointerMove,
       onPointerUp,
+      onPointerCancel,
+      onLostPointerCapture,
       onKeyDown,
       role: "separator",
       tabIndex: 0,
