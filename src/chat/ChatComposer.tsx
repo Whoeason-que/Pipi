@@ -1,11 +1,11 @@
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type RefObject,
 } from "react";
+import TextareaAutosize from "react-textarea-autosize";
 import { formatRuntimeError } from "../chat-runtime";
 import type { DraftBuffer } from "../drafts";
 import { prepareAttachments } from "./attachments";
@@ -100,7 +100,6 @@ export default function ChatComposer({
   const updatingReasoningRef = useRef(false);
   const mountedRef = useRef(true);
   const compositionEndedAt = useRef(0);
-  const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setDelayMinutes("0"); }, [draft]);
@@ -112,11 +111,6 @@ export default function ChatComposer({
       composingRef.current = false;
     };
   }, [composingRef]);
-  useLayoutEffect(() => {
-    if (!input.current) return;
-    input.current.style.height = "auto";
-    input.current.style.height = `${Math.min(input.current.scrollHeight, 180)}px`;
-  }, [text]);
 
   const send = async (steering = false) => {
     if (!ready || uncertain || stopping || (!text.trim() && !files.length) || sendingRef.current || updatingReasoningRef.current || (!steering && !validDelay)) return;
@@ -186,8 +180,10 @@ export default function ChatComposer({
       )}
       <div className={`composer-box${running ? " is-running" : ""}`}>
         {!!files.length && <div className="composer-attachments">{files.map((file, index) => <span className="composer-attachment" key={`${file.name}-${index}`} title={file.name}><span className="truncate">{file.name}</span><button type="button" aria-label={t("chat.removeAttachment", { name: file.name })} onClick={() => draft.setFiles(files.filter((_, i) => i !== index))}>×</button></span>)}</div>}
-        <textarea
-          ref={input}
+        {/* maxRows 与 .composer textarea 的 max-height 对齐；超出后内部滚动。 */}
+        <TextareaAutosize
+          minRows={1}
+          maxRows={7}
           value={text}
           aria-label={temporary ? t("chat.testMessageAria") : t("chat.messageAria")}
           onChange={(event) => draft.write(event.target.value)}
