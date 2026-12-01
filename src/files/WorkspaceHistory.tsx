@@ -11,11 +11,13 @@ import { useFileResource, type WorkspaceFilesState } from "./use-workspace-files
 
 export type OpenCommitDiff = (repository: string, commit: string, path: string) => void;
 
-export function WorkspaceHistory({ state, repository, onOpenDiff, path }: {
+export function WorkspaceHistory({ state, repository, onOpenDiff, path, fill = false }: {
   state: WorkspaceFilesState;
   repository: string;
   onOpenDiff: OpenCommitDiff;
   path?: string;
+  /** 独立的 History 视图：占满父容器高度，列表自己滚动。 */
+  fill?: boolean;
 }) {
   const { t } = useI18n();
   const [expanded, setExpanded] = useState(path === undefined);
@@ -34,7 +36,7 @@ export function WorkspaceHistory({ state, repository, onOpenDiff, path }: {
     : [], [history.value, path]);
   const lanes = Math.min(8, Math.max(1, ...graph.map(graphLaneCount)));
 
-  return <section className="scm-history">
+  return <section className={`scm-history${fill ? " scm-history-fill" : ""}`}>
     <div className="workbench-section-header">
       <button type="button" className="workbench-section-title" aria-expanded={expanded} aria-controls={contentId}
         onClick={() => setExpanded(value => !value)}>

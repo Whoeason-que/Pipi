@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type ReactNode } from "react";
+import { useContext, useId, useRef, useState, type ReactNode } from "react";
 import { ContextMenu, Dialog, DropdownMenu } from "radix-ui";
 import { LayoutContext } from "../app/layout-context";
 import { ScopeRadioMenu } from "../app/WorkspaceScopeBar";
@@ -23,6 +23,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
   const { changes, store, view } = state;
   const [repoPath, setRepoPath] = useState<string | null>(null);
   const [tree, setTree] = useState(false);
+  const [pane, setPane] = useState<"changes" | "history">("changes");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -100,18 +101,13 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
   const collapseGroups = () => setCollapsed(new Set(groups.map(group => group.key)));
   const changeView = tree ? t("files.viewAsList") : t("files.viewAsTree");
   const notRepo = changes.value?.isRepo === false;
+  const paneId = useId();
+  const changesTabId = `${paneId}-tab-changes`;
+  const historyTabId = `${paneId}-tab-history`;
+  const changesPaneId = `${paneId}-pane-changes`;
+  const historyPaneId = `${paneId}-pane-history`;
   const content = <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
     {!state.target ? <p className="file-notice">{t("files.noWorkspaceHintSidebar")}</p> : <>
-      <div className="workbench-section-header">
-        <div className="workbench-section-title"><IconCaret expanded />{t("files.changes")}</div>
-        <div className="workbench-actions">
-          <button type="button" className="icon-btn compact" aria-label={t("common.refresh")} title={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
-          <ActionMenu label={t("files.changeActions")} actions={[
-            { label: changeView, run: toggleTree },
-            { label: t("files.collapseAll"), run: collapseGroups },
-          ]} />
-        </div>
-      </div>
       {changes.loading && <p className="file-notice" role="status">{t("files.readingGitStatus")}</p>}
       {changes.error && <p className="file-error" role="alert">{changes.error}</p>}
       {error && <p className="file-error" role="alert">{error}</p>}
@@ -120,65 +116,97 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
         <button type="button" className="btn primary small" disabled={busy} onClick={() => void run({ kind: "init" })}>{t("files.initializeRepository")}</button>
       </div>}
       {changes.value?.isRepo && <>
-        {repos.length > 1 && <DropdownMenu.Root>
-          <DropdownMenu.Trigger className="scm-repo-trigger" aria-label={t("files.selectRepository")}>
-            <IconGitBranch /><span className="truncate">{repo?.name}</span><IconChevronDown />
-          </DropdownMenu.Trigger>
-          <ScopeRadioMenu options={repos.map(entry => ({ value: entry.path, label: entry.name, description: entry.branch || entry.path }))}
-            value={repo?.path ?? ""} onSelect={path => { setRepoPath(path); setError(""); }} ariaLabel={t("files.selectRepository")} />
-        </DropdownMenu.Root>}
-        <form className="scm-commit" onSubmit={event => { event.preventDefault(); commit(); }}>
-          <textarea className="text-input" rows={2} aria-label={t("files.commitMessage")} value={message}
-            placeholder={t("files.commitMessagePlaceholder", { key: /mac/i.test(navigator.platform) ? "⌘" : "Ctrl" })}
-            onChange={event => setMessage(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                commit();
-              }
-            }} />
-          <button type="submit" className="btn primary small" disabled={commitDisabled}><IconCheck />{t("files.commit")}</button>
-        </form>
-        <div className="workspace-file-list scm-resource-list" aria-label={t("files.gitChangesList")}>
-          {groups.filter(group => group.files.length > 0).map(group => {
-            const closed = collapsed.has(group.key);
-            const operation = group.key === "staged" ? "unstage" : "stage";
-            return <section key={group.key} className="scm-group">
-              <div className="sidebar-row scm-group-header">
-                <button type="button" className="scm-row-open" aria-expanded={!closed} onClick={() => toggle(group.key)}>
-                  <IconCaret expanded={!closed} /><span className="truncate">{group.label}</span>
-                </button>
-                {group.key !== "conflicts" && <button type="button" className="icon-btn compact scm-row-action"
-                  title={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
-                  aria-label={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
-                  disabled={busy} onClick={() => void run({ kind: operation, paths: group.files.map(file => file.path) })}>
-                  {operation === "stage" ? <IconPlus /> : <span className="scm-minus" />}
-                </button>}
-                <span className="count-badge">{group.files.length}</span>
-              </div>
-              {!closed && (tree
-                ? <ChangeTree files={group.files} render={(file, depth) => renderRow(file, group.key, depth)} />
-                : group.files.map(file => renderRow(file, group.key)))}
-            </section>;
-          })}
-          {files.length === 0 && <p className="file-notice">{t("files.noUncommittedChanges")}</p>}
+        <div className="scm-tabs" role="tablist" aria-label={t("files.sourceControl")}>
+          <button type="button" role="tab" id={changesTabId} aria-selected={pane === "changes"}
+            aria-controls={changesPaneId} className={`scm-tab${pane === "changes" ? " active" : ""}`}
+            onClick={() => setPane("changes")}>
+            {t("files.changes")}
+            <span className="count-badge">{files.length}</span>
+          </button>
+          <button type="button" role="tab" id={historyTabId} aria-selected={pane === "history"}
+            aria-controls={historyPaneId} className={`scm-tab${pane === "history" ? " active" : ""}`}
+            onClick={() => setPane("history")}>
+            {t("files.historyTab")}
+          </button>
         </div>
-        {repo && <WorkspaceHistory key={repo.path} state={state} repository={repo.path} onOpenDiff={(repository, commit, path) => {
-          store?.open(commitTab(path, repository, commit), true);
-          closeNavigation();
-        }} />}
-        {repo?.branch && <DropdownMenu.Root>
-          <DropdownMenu.Trigger className="scm-branch" disabled={busy} title={t("files.switchBranch")}>
-            <IconGitBranch /><span className="truncate">{repo.branch}</span>
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal><DropdownMenu.Content className="action-menu scm-branches" side="top" align="start">
-            <DropdownMenu.Item className="action-menu-item" onSelect={() => setTimeout(() => { setBranchName(""); setBranchDialog(true); }, 0)}>
-              {t("files.createBranch")}
-            </DropdownMenu.Item>
-            {repo.branches?.map(name => <DropdownMenu.Item key={name} className="action-menu-item" disabled={name === repo.branch}
-              onSelect={() => void run({ kind: "switchBranch", name })}>{name}</DropdownMenu.Item>)}
-          </DropdownMenu.Content></DropdownMenu.Portal>
-        </DropdownMenu.Root>}
+        {pane === "changes" ? (
+          <div className="scm-pane" id={changesPaneId} role="tabpanel" aria-labelledby={changesTabId}>
+            <div className="workbench-section-header">
+              <div className="workbench-section-title"><IconCaret expanded />{t("files.changes")}</div>
+              <div className="workbench-actions">
+                <button type="button" className="icon-btn compact" aria-label={t("common.refresh")} title={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
+                <ActionMenu label={t("files.changeActions")} actions={[
+                  { label: changeView, run: toggleTree },
+                  { label: t("files.collapseAll"), run: collapseGroups },
+                ]} />
+              </div>
+            </div>
+            {repos.length > 1 && <DropdownMenu.Root>
+              <DropdownMenu.Trigger className="scm-repo-trigger" aria-label={t("files.selectRepository")}>
+                <IconGitBranch /><span className="truncate">{repo?.name}</span><IconChevronDown />
+              </DropdownMenu.Trigger>
+              <ScopeRadioMenu options={repos.map(entry => ({ value: entry.path, label: entry.name, description: entry.branch || entry.path }))}
+                value={repo?.path ?? ""} onSelect={path => { setRepoPath(path); setError(""); }} ariaLabel={t("files.selectRepository")} />
+            </DropdownMenu.Root>}
+            <div className="workspace-file-list scm-resource-list" aria-label={t("files.gitChangesList")}>
+              {groups.filter(group => group.files.length > 0).map(group => {
+                const closed = collapsed.has(group.key);
+                const operation = group.key === "staged" ? "unstage" : "stage";
+                return <section key={group.key} className="scm-group">
+                  <div className="sidebar-row scm-group-header">
+                    <button type="button" className="scm-row-open" aria-expanded={!closed} onClick={() => toggle(group.key)}>
+                      <IconCaret expanded={!closed} /><span className="truncate">{group.label}</span>
+                    </button>
+                    {group.key !== "conflicts" && <button type="button" className="icon-btn compact scm-row-action"
+                      title={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
+                      aria-label={t(operation === "stage" ? "files.stageAll" : "files.unstageAll")}
+                      disabled={busy} onClick={() => void run({ kind: operation, paths: group.files.map(file => file.path) })}>
+                      {operation === "stage" ? <IconPlus /> : <span className="scm-minus" />}
+                    </button>}
+                    <span className="count-badge">{group.files.length}</span>
+                  </div>
+                  {!closed && (tree
+                    ? <ChangeTree files={group.files} render={(file, depth) => renderRow(file, group.key, depth)} />
+                    : group.files.map(file => renderRow(file, group.key)))}
+                </section>;
+              })}
+              {files.length === 0 && <p className="file-notice">{t("files.noUncommittedChanges")}</p>}
+            </div>
+            <div className="scm-footer">
+              {repo?.branch && <DropdownMenu.Root>
+                <DropdownMenu.Trigger className="scm-branch" disabled={busy} title={t("files.switchBranch")}>
+                  <IconGitBranch /><span className="truncate">{repo.branch}</span>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal><DropdownMenu.Content className="action-menu scm-branches" side="top" align="start">
+                  <DropdownMenu.Item className="action-menu-item" onSelect={() => setTimeout(() => { setBranchName(""); setBranchDialog(true); }, 0)}>
+                    {t("files.createBranch")}
+                  </DropdownMenu.Item>
+                  {repo.branches?.map(name => <DropdownMenu.Item key={name} className="action-menu-item" disabled={name === repo.branch}
+                    onSelect={() => void run({ kind: "switchBranch", name })}>{name}</DropdownMenu.Item>)}
+                </DropdownMenu.Content></DropdownMenu.Portal>
+              </DropdownMenu.Root>}
+              <form className="scm-commit" onSubmit={event => { event.preventDefault(); commit(); }}>
+                <textarea className="text-input" rows={2} aria-label={t("files.commitMessage")} value={message}
+                  placeholder={t("files.commitMessagePlaceholder", { key: /mac/i.test(navigator.platform) ? "⌘" : "Ctrl" })}
+                  onChange={event => setMessage(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      commit();
+                    }
+                  }} />
+                <button type="submit" className="btn primary small" disabled={commitDisabled}><IconCheck />{t("files.commit")}</button>
+              </form>
+            </div>
+          </div>
+        ) : (
+          <div className="scm-pane" id={historyPaneId} role="tabpanel" aria-labelledby={historyTabId}>
+            {repo && <WorkspaceHistory fill key={repo.path} state={state} repository={repo.path} onOpenDiff={(repository, commit, path) => {
+              store?.open(commitTab(path, repository, commit), true);
+              closeNavigation();
+            }} />}
+          </div>
+        )}
       </>}
     </>}
     <Dialog.Root open={branchDialog} onOpenChange={setBranchDialog}>

@@ -31,6 +31,7 @@ export const files = {
   sourceControlActions: "源代码管理操作",
   changeActions: "更改操作",
   changes: "更改",
+  historyTab: "历史",
   stagedChanges: "暂存的更改",
   mergeChanges: "合并更改",
   initializeRepository: "初始化仓库",

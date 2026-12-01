@@ -140,6 +140,7 @@ export const files = {
   // Git summary and info rail
   stagedChanges: "Staged changes",
   changes: "Changes",
+  historyTab: "History",
   staged: "Staged",
   unstaged: "Unstaged",
   untracked: "Untracked",

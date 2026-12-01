@@ -105,6 +105,86 @@
 
 .scm-history { --graph-background: var(--nav-bg); display: flex; flex-direction: column; flex-shrink: 0; min-height: var(--row-height); max-height: min(40%, 290px); overflow: hidden; }
 .scm-history-list { min-height: 0; overflow: auto; }
+
+/* ---- Changes / History 双标签：列表独立滚动，提交区固定在底部 ---- */
+
+.vscode-scm-sidebar {
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+}
+
+.scm-tabs {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.scm-tab {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--control);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: center;
+  cursor: pointer;
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.scm-tab:hover:not(.active) {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.scm-tab.active {
+  background: var(--hover-2);
+  color: var(--fg);
+}
+
+.scm-pane {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* 标签条已经有底边线，内容区的首行不再叠一条顶边线。 */
+.scm-pane .workbench-section-header {
+  border-top: 0;
+}
+
+.scm-pane .scm-repo-trigger {
+  flex-shrink: 0;
+}
+
+.scm-footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-top: 1px solid var(--line-soft);
+}
+
+.scm-footer .scm-branch {
+  border-top: 0;
+}
+
+/* 独立 History 视图：占满右栏高度，提交列表自己滚动。 */
+.scm-history-fill {
+  flex: 1;
+  max-height: none;
+}
+
+.scm-history-fill .scm-history-list {
+  flex: 1;
+  min-height: 0;
+}
 .scm-history-row,
 .scm-history-file {
   gap: 4px;
