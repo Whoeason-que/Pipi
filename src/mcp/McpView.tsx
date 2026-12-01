@@ -1,10 +1,14 @@
 // MCP 管理页：选中服务器后的编辑表单 + 右栏状态。配置写在 Agent 的
 // agent.json（`save_agent` 整份写入），测试连接使用未保存的草稿。
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { formatRuntimeError } from "../chat-runtime";
 import ConfirmModal from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
+import { Notice } from "../components/Notice";
+import { StatusDot } from "../components/StatusDot";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconServer } from "../icons";
@@ -171,7 +175,7 @@ export function McpView({
   return (
     <div
       className="screen mcp-screen"
-      style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
+      style={railWidthStyle(rail.width)}
     >
       <div className="content-pane mcp-main">
         <ScreenHeader
@@ -189,19 +193,13 @@ export function McpView({
           }
         />
         <div className="page-scroll mcp-body">
-          {loadError && <div className="notice banner" role="alert">{loadError}</div>}
+          {loadError && <Notice banner>{loadError}</Notice>}
           {!selected || !agent || !server || !draft ? (
-            <div className="empty-state">
-              <span className="icon-tile"><IconServer /></span>
-              <strong>
-                {hasServers ? t("mcp.noSelectionTitle") : t("mcp.emptyTitle")}
-              </strong>
-              <p>
-                {hasServers
-                  ? t("mcp.noSelectionDescription")
-                  : t("mcp.emptyDescription")}
-              </p>
-              {!hasServers && (
+            <EmptyState
+              icon={<IconServer />}
+              title={hasServers ? t("mcp.noSelectionTitle") : t("mcp.emptyTitle")}
+              hint={hasServers ? t("mcp.noSelectionDescription") : t("mcp.emptyDescription")}
+              action={!hasServers ? (
                 <button
                   type="button"
                   className="btn primary"
@@ -209,8 +207,8 @@ export function McpView({
                 >
                   {t("mcp.add")}
                 </button>
-              )}
-            </div>
+              ) : undefined}
+            />
           ) : (
             <>
               <div className="mcp-detail-head">
@@ -219,7 +217,7 @@ export function McpView({
                   <span className="caption">{agent.name}</span>
                 </div>
                 <span className="caption mcp-status-line">
-                  <span className={`status-dot ${status?.connected ? "ok" : "muted"}`} />
+                  <StatusDot tone={status?.connected ? "ok" : "muted"} />
                   {status?.connected ? t("mcp.connected") : t("mcp.notRunYet")}
                 </span>
               </div>

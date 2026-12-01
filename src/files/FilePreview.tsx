@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { useCopyFeedback } from "../components/use-copy";
+import { CopyButton } from "../components/CopyButton";
+import { EmptyState } from "../components/EmptyState";
+import { LoadingState } from "../components/LoadingState";
 import { useI18n } from "../i18n";
-import { IconCopy, IconFile, IconGit } from "../icons";
+import { IconFile, IconGit } from "../icons";
 import { DiffView } from "./DiffView";
 import { FileContent } from "./FileContent";
 import { FileGlyph } from "./FileGlyph";
@@ -45,7 +47,6 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
   const [lines, setLines] = useState<[number, number] | null>(null);
   const [comment, setComment] = useState("");
   const [feedback, setFeedback] = useState("");
-  const clipboard = useCopyFeedback();
   const scroller = useRef<HTMLDivElement>(null);
   const file = source?.type === "file" ? source.file : null;
   const identity = file ? `${path}:${file.version}` : path;
@@ -71,13 +72,12 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
         {source?.type === "git" && <span className="file-preview-chip git" title={`${t("files.diffBase")}: ${source.diff.base}`}>
           <IconGit /> {source.diff.base}
         </span>}
-        <button type="button" className="icon-btn file-copy-path" title={clipboard.state === "idle" ? t("files.copyFilePath") : clipboard.state === "copied" ? t("common.copied") : t("chat.copyFailed")}
-          aria-label={t("files.copyFilePath")} onClick={() => void clipboard.copy(path)}><IconCopy /></button>
+        <CopyButton className="file-copy-path" text={path} title={t("files.copyFilePath")} />
         {source && (source.type !== "file" || showOpenFile) && onOpenFile && <button type="button" className="btn small ghost" onClick={() => onOpenFile(path)}>{t("files.openInFile")}</button>}
       </div>}
       <div className="file-preview-scroll" ref={scroller} onScroll={event => { if (!loading && source) onScroll?.(event.currentTarget.scrollTop); }}>
         {error && source && <p className="file-error" role="status">{t("files.refreshFailed", { error })}</p>}
-        {loading ? <div className="file-state" role="status"><span className="file-state-spinner" />{t("files.openingFile")}</div>
+        {loading ? <LoadingState block label={t("files.openingFile")} />
           : error && !source ? <p className="file-error" role="alert">{error}</p>
           : source?.type === "file" ? <FileContent key={identity} file={source.file} lines={lines} onLines={setLines} onOpen={onOpenFile ?? (() => {})} minimal={minimal} />
           : source?.type === "git" ? <>
@@ -102,10 +102,10 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
           <p role="status">{feedback}</p>
         </div>
       </div>}
-    </> : <div className="empty-state">
-      <span className="icon-tile">{emptyIcon ?? <IconFile />}</span>
-      <strong>{resolvedEmptyTitle}</strong>
-      <p>{resolvedEmptyHint}</p>
-    </div>}
+    </> : <EmptyState
+      icon={emptyIcon ?? <IconFile />}
+      title={resolvedEmptyTitle}
+      hint={resolvedEmptyHint}
+    />}
   </section>;
 }

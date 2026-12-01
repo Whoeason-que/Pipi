@@ -7,11 +7,7 @@ import { formatRuntimeError } from "../chat-runtime";
 import { invoke } from "../platform";
 import type { AgentDefinition, McpServerStatusView } from "../types";
 
-export function useMcpStatuses(
-  agents: AgentDefinition[],
-  active: boolean,
-  onError: (message: string) => void,
-) {
+export function useMcpStatuses(agents: AgentDefinition[], active: boolean) {
   const [statuses, setStatuses] = useState<Record<string, McpServerStatusView[]>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,12 +46,13 @@ export function useMcpStatuses(
         return next;
       });
       const failure = rows.find(([, , message]) => message)?.[2] ?? null;
+      // 状态加载失败只由 MCP 页面（loadError banner）展示一次：
+      // 不再同时写入全局错误条，也不在侧栏重复一条。
       setError(failure);
-      if (failure) onError(failure);
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, [onError]);
+  }, []);
 
   // Agent 列表每次 refresh 都是新数组；只有「谁声明了哪些服务器」变了才重载，
   // 避免会话列表刷新顺带打一遍 mcp_status。

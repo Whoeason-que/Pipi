@@ -39,6 +39,7 @@ export const settings = {
   manualEndpoint: "Configure endpoint manually",
   apiPerModel: "{mode} (per model)",
   apiFixed: "{api} (fixed)",
+  deleteProviderTitle: "Delete provider",
   deleteProviderConfirm: "Delete provider \"{id}\"? Agents bound to it are unaffected but will need reconfiguration.",
   keyStored: "Key stored",
   noKey: "No key configured",

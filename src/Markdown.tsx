@@ -11,7 +11,6 @@ import { useCopyFeedback } from "./components/use-copy";
 import { TokenSpans, useHighlightedChildren } from "./components/HighlightedCode";
 import { MarkdownImage, type ImageAgent } from "./files/MarkdownImage";
 import { markdownImagePath } from "./files/model";
-import { useI18n } from "./i18n";
 
 /**
  * 流式安全：生成中的消息常以未闭合的 ``` 代码块结尾，
@@ -31,10 +30,8 @@ type PreProps = ClassAttributes<HTMLPreElement> & HTMLAttributes<HTMLPreElement>
  */
 function CodeBlockPre({ children }: PreProps) {
   const preRef = useRef<HTMLPreElement>(null);
-  const { copy, state } = useCopyFeedback();
-  const { t } = useI18n();
+  const { copy, label: copyLabel } = useCopyFeedback();
   const { language, tokens } = useHighlightedChildren(children);
-  const copyLabel = state === "copied" ? t("common.copied") : state === "failed" ? t("chat.copyFailed") : t("common.copy");
 
   const handleCopy = () => {
     const text = preRef.current?.innerText ?? "";

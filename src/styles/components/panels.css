@@ -98,12 +98,6 @@ body.resizing * {
 }
 
 /* 标签直接进列头（聊天检查器 / 自动化右栏）：中间区由标签占满。 */
-.right-rail-head-tabs {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  gap: 2px;
-}
 
 .right-rail-head-icon {
   --tile-icon-size: 14px;
@@ -283,6 +277,9 @@ body.resizing * {
 
 .right-rail-item.active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--fg); }
 
+/* 只读参数行：保留行样式，但不暗示可点击。 */
+.right-rail-item.static { cursor: default; }
+
 .right-rail-item .right-rail-item-main { flex: 1; min-width: 0; }
 
 .right-rail-item small { color: var(--faint); font-size: var(--text-xs); white-space: nowrap; }
@@ -296,7 +293,7 @@ body.resizing * {
   border-radius: var(--r);
   background: var(--avatar-blue);
   color: var(--avatar-blue-fg);
-  font: 600 10px/1 var(--font-sans);
+  font: var(--weight-semibold) var(--text-xs)/var(--leading-none) var(--font-sans);
 }
 
 .right-rail-avatars { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -351,7 +348,7 @@ body.resizing * {
   .right-rail-body { padding: 12px; }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .inspector-resize {
     display: none;
   }

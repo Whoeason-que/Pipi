@@ -1,72 +1,25 @@
 import { useMemo, useState } from "react";
 import { compactAge, formatFullDateTime } from "../time";
 import { Segmented } from "../components/Segmented";
+import { StatusDot } from "../components/StatusDot";
 import { useI18n } from "../i18n";
 import { IconCheck, IconPlay, IconStop } from "../icons";
 import type { SessionSummaryView } from "../types";
 import {
-  ATTENTION_BADGE_TONE,
-  ATTENTION_LABEL_KEY,
+  ATTENTION_PRESENTATION,
   ATTENTION_STATUSES,
   agentAttentionItems,
   attentionCounts,
+  type AttentionAction,
   type AttentionStatus,
 } from "./session-attention";
 import type { SessionRunStatus } from "./session-status";
 
 type AttentionFilter = "all" | AttentionStatus;
-type ActionKind = "stop" | "resume" | "read";
 
 const FILTERS: AttentionFilter[] = ["all", ...ATTENTION_STATUSES];
 
-const STATUS_META: Record<
-  AttentionStatus,
-  {
-    detailKey: string;
-    dot: string;
-    action: ActionKind;
-    actionKey: string;
-    actionTitleKey: string;
-  }
-> = {
-  running: {
-    detailKey: "workspace.attentionStreaming",
-    dot: "ok halo",
-    action: "stop",
-    actionKey: "workspace.attentionStop",
-    actionTitleKey: "workspace.attentionStopTitle",
-  },
-  retrying: {
-    detailKey: "workspace.attentionRetrying",
-    dot: "warn halo",
-    action: "stop",
-    actionKey: "workspace.attentionStop",
-    actionTitleKey: "workspace.attentionStopTitle",
-  },
-  failed: {
-    detailKey: "workspace.attentionFailedDetail",
-    dot: "danger halo",
-    action: "resume",
-    actionKey: "workspace.attentionResume",
-    actionTitleKey: "workspace.attentionResumeTitle",
-  },
-  suspended: {
-    detailKey: "workspace.attentionStopped",
-    dot: "suspended",
-    action: "resume",
-    actionKey: "workspace.attentionResume",
-    actionTitleKey: "workspace.attentionResumeTitle",
-  },
-  unread: {
-    detailKey: "workspace.attentionResultReady",
-    dot: "accent halo",
-    action: "read",
-    actionKey: "workspace.attentionMarkRead",
-    actionTitleKey: "workspace.attentionMarkReadTitle",
-  },
-};
-
-function ActionIcon({ action }: { action: ActionKind }) {
+function ActionIcon({ action }: { action: AttentionAction }) {
   return action === "stop" ? <IconStop /> : action === "resume" ? <IconPlay /> : <IconCheck />;
 }
 
@@ -123,7 +76,7 @@ export default function SessionAttention({
               value,
               label: (
                 <>
-                  {value === "all" ? t("workspace.attentionAll") : t(ATTENTION_LABEL_KEY[value])}
+                  {value === "all" ? t("workspace.attentionAll") : t(ATTENTION_PRESENTATION[value].labelKey)}
                   <span className="attention-filter-count mono">{counts[value]}</span>
                 </>
               ),
@@ -135,9 +88,9 @@ export default function SessionAttention({
       {visible.length ? (
         <div className="attention-list">
           {visible.map(({ session, status }) => {
-            const meta = STATUS_META[status];
+            const meta = ATTENTION_PRESENTATION[status];
             const title = session.title || t("workspace.untitled");
-            const label = t(ATTENTION_LABEL_KEY[status]);
+            const label = t(meta.labelKey);
             const age = compactAge(session.lastActive);
             const messageCount = t(
               session.messageCount === 1 ? "workspace.messagesOne" : "workspace.messages",
@@ -151,7 +104,7 @@ export default function SessionAttention({
                   className="attention-open"
                   onClick={() => onOpen(session.id)}
                 >
-                  <span className={`status-dot attention-dot ${meta.dot}`} aria-hidden="true" />
+                  <StatusDot className="attention-dot" tone={meta.dot} halo={meta.halo} />
                   <span className="attention-main">
                     <span className="attention-title" title={title}>{title}</span>
                     <span className="attention-detail">
@@ -160,7 +113,7 @@ export default function SessionAttention({
                       {messageCount}
                     </span>
                   </span>
-                  <span className={`badge pill ${ATTENTION_BADGE_TONE[status]}`}>{label}</span>
+                  <span className={`badge pill ${meta.badgeTone}`}>{label}</span>
                   <time
                     className="attention-time mono"
                     dateTime={session.lastActive ? new Date(session.lastActive).toISOString() : undefined}

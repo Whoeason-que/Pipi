@@ -1,10 +1,13 @@
 import { useContext, useId, useRef, useState, type ReactNode } from "react";
-import { ContextMenu, Dialog, DropdownMenu } from "radix-ui";
+import { DropdownMenu } from "radix-ui";
 import { LayoutContext } from "../app/layout-context";
 import { ScopeRadioMenu } from "../app/WorkspaceScopeBar";
-import ActionMenu from "../components/ActionMenu";
+import ActionMenu, { type MenuAction } from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { ContextActionMenu } from "../components/ContextActionMenu";
+import { QuickPickerFrame } from "../components/QuickPicker";
 import { SidebarPane } from "../components/SidebarPane";
+import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { useI18n } from "../i18n";
 import { IconCaret, IconCheck, IconChevronDown, IconFile, IconGitBranch, IconPlus, IconRefresh } from "../icons";
 import { gitStatusMeta } from "./diff";
@@ -131,16 +134,19 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
         </div>
         {pane === "changes" ? (
           <div className="scm-pane" id={changesPaneId} role="tabpanel" aria-labelledby={changesTabId}>
-            <div className="workbench-section-header">
-              <div className="workbench-section-title"><IconCaret expanded />{t("files.changes")}</div>
-              <div className="workbench-actions">
-                <button type="button" className="icon-btn compact" aria-label={t("common.refresh")} title={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
-                <ActionMenu label={t("files.changeActions")} actions={[
-                  { label: changeView, run: toggleTree },
-                  { label: t("files.collapseAll"), run: collapseGroups },
-                ]} />
-              </div>
-            </div>
+            <WorkbenchSectionHeader
+              title={t("files.changes")}
+              expanded
+              actions={
+                <>
+                  <button type="button" className="icon-btn compact" aria-label={t("common.refresh")} title={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
+                  <ActionMenu label={t("files.changeActions")} actions={[
+                    { label: changeView, run: toggleTree },
+                    { label: t("files.collapseAll"), run: collapseGroups },
+                  ]} />
+                </>
+              }
+            />
             {repos.length > 1 && <DropdownMenu.Root>
               <DropdownMenu.Trigger className="scm-repo-trigger" aria-label={t("files.selectRepository")}>
                 <IconGitBranch /><span className="truncate">{repo?.name}</span><IconChevronDown />
@@ -209,23 +215,18 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
         )}
       </>}
     </>}
-    <Dialog.Root open={branchDialog} onOpenChange={setBranchDialog}>
-      <Dialog.Portal><Dialog.Overlay className="quick-picker-backdrop" />
-        <Dialog.Content className="quick-picker" aria-describedby={undefined}>
-          <Dialog.Title className="sr-only">{t("files.createBranch")}</Dialog.Title>
-          <form className="quick-picker-input" onSubmit={event => {
-            event.preventDefault();
-            if (!branchName.trim()) return;
-            setBranchDialog(false);
-            void run({ kind: "createBranch", name: branchName.trim() });
-          }}>
-            <IconGitBranch />
-            <input aria-label={t("files.branchName")} placeholder={t("files.branchName")} value={branchName} onChange={event => setBranchName(event.target.value)} />
-            <button type="submit" className="btn primary small" disabled={!branchName.trim()}>{t("common.create")}</button>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <QuickPickerFrame open={branchDialog} onClose={() => setBranchDialog(false)} title={t("files.createBranch")}>
+      <form className="quick-picker-input" onSubmit={event => {
+        event.preventDefault();
+        if (!branchName.trim()) return;
+        setBranchDialog(false);
+        void run({ kind: "createBranch", name: branchName.trim() });
+      }}>
+        <IconGitBranch />
+        <input aria-label={t("files.branchName")} placeholder={t("files.branchName")} value={branchName} onChange={event => setBranchName(event.target.value)} />
+        <button type="submit" className="btn primary small" disabled={!branchName.trim()}>{t("common.create")}</button>
+      </form>
+    </QuickPickerFrame>
     {discarding && <ConfirmModal title={t("files.discardChanges")} message={t(discarding.mode === "untracked" ? "files.deleteWorkspaceEntry" : "files.discardConfirmation", { path: discarding.path })}
       confirmLabel={t("files.discardChanges")} onCancel={() => setDiscarding(null)}
       onConfirm={() => run({ kind: "discard", path: discarding.path, untracked: discarding.mode === "untracked" })} />}
@@ -261,8 +262,15 @@ function ChangeRow({ file, group, depth, selected, disabled, onOpen, onPin, onSt
   const slash = file.path.lastIndexOf("/");
   const label = file.path.slice(slash + 1);
   const actionLabel = t(group === "staged" ? "files.unstageChanges" : "files.stageChanges");
-  return <ContextMenu.Root>
-    <ContextMenu.Trigger asChild>
+  const contextActions: MenuAction[] = [
+    { label: t("files.openChanges"), run: onOpen },
+    ...(onOpenFile ? [{ label: t("files.openInFile"), run: onOpenFile }] : []),
+    { label: actionLabel, run: onStage, disabled },
+    ...(group === "working"
+      ? [{ label: t("files.discardChanges"), run: onDiscard, danger: true, disabled }]
+      : []),
+  ];
+  return <ContextActionMenu label={file.path} actions={contextActions}>
       <div className={`sidebar-row scm-row${selected ? " active" : ""}`} style={{ paddingLeft: depth === undefined ? 16 : 26 + depth * 16 }}>
         <button type="button" className="scm-row-open" aria-pressed={selected} title={file.path} onClick={onOpen} onDoubleClick={onPin}>
           <FileGlyph path={file.path} size="sm" />
@@ -279,15 +287,7 @@ function ChangeRow({ file, group, depth, selected, disabled, onOpen, onPin, onSt
         </div>
         <span className={`scm-status-letter ${meta.tone}`} title={meta.label}>{file.mode === "untracked" ? "U" : group === "conflicts" ? "!" : meta.code.trim()}</span>
       </div>
-    </ContextMenu.Trigger>
-    <ContextMenu.Portal><ContextMenu.Content className="action-menu" aria-label={file.path}>
-      <ContextMenu.Item className="action-menu-item" onSelect={onOpen}>{t("files.openChanges")}</ContextMenu.Item>
-      {onOpenFile && <ContextMenu.Item className="action-menu-item" onSelect={onOpenFile}>{t("files.openInFile")}</ContextMenu.Item>}
-      <ContextMenu.Item className="action-menu-item" disabled={disabled} onSelect={onStage}>{actionLabel}</ContextMenu.Item>
-      {group === "working" && <ContextMenu.Item className="action-menu-item danger" disabled={disabled}
-        onSelect={() => setTimeout(onDiscard, 0)}>{t("files.discardChanges")}</ContextMenu.Item>}
-    </ContextMenu.Content></ContextMenu.Portal>
-  </ContextMenu.Root>;
+  </ContextActionMenu>;
 }
 
 function ChangeTree({ files, render, path = "", depth = 0 }: {

@@ -1,12 +1,12 @@
 // 本地论坛主区：完全展示正文与回复内容，以及新建主题与回复编辑器。
 // 支持 Markdown 渲染、语法高亮代码块、@Agent 快捷提及与实时预览。
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import {
   IconAgent,
   IconArrowDown,
-  IconClose,
   IconForum,
   IconLock,
   IconPlus,
@@ -15,8 +15,12 @@ import {
   IconUser,
 } from "../icons";
 import { Markdown } from "../Markdown";
+import { EmptyState } from "../components/EmptyState";
+import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Segmented } from "../components/Segmented";
+import { StatusDot } from "../components/StatusDot";
 import type { PostView } from "../types";
 import { useI18n } from "../i18n";
 import { ForumRail } from "./ForumRail";
@@ -135,7 +139,7 @@ export default function ForumView() {
   };
 
   return (
-    <div className={`forum${rail.open ? " rail-open" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
+    <div className={`forum${rail.open ? " rail-open" : ""}`} style={railWidthStyle(rail.width)}>
       <div className="content-pane forum-main-shell">
       <ScreenHeader
         title={composing
@@ -150,7 +154,7 @@ export default function ForumView() {
           <span className={`badge forum-status ${thread.thread.status === "open" ? "ok" : "neutral"}`}>
             {thread.thread.status === "open" ? (
               <>
-                <span className="status-dot ok halo" />
+                <StatusDot tone="ok" halo />
                 {t("forum.statusOpen")}
               </>
             ) : (
@@ -163,17 +167,9 @@ export default function ForumView() {
         ) : undefined}
       />
       {error && (
-        <div className="notice banner" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="error-dismiss"
-            aria-label={t("forum.dismissError")}
-            onClick={clearError}
-          >
-            <IconClose />
-          </button>
-        </div>
+        <Notice banner onDismiss={clearError}>
+          {error}
+        </Notice>
       )}
 
       <div className="forum-main-content" ref={scrollerRef} onScroll={onScroller}>
@@ -256,7 +252,7 @@ export default function ForumView() {
                     {newBody.trim() ? (
                       <Markdown text={newBody} />
                     ) : (
-                      <p className="empty-state compact">{t("forum.previewEmpty")}</p>
+                      <div className="list-status">{t("forum.previewEmpty")}</div>
                     )}
                   </div>
                 )}
@@ -403,7 +399,7 @@ export default function ForumView() {
                       {replyText.trim() ? (
                         <Markdown text={replyText} />
                       ) : (
-                        <p className="empty-state compact">{t("forum.previewEmpty")}</p>
+                        <div className="list-status">{t("forum.previewEmpty")}</div>
                       )}
                     </div>
                   )}
@@ -445,27 +441,25 @@ export default function ForumView() {
             </div>
           </div>
         ) : threadLoading ? (
-          <div className="forum-loading-container">
-            <span className="forum-loading-text">{t("forum.loadingThread")}</span>
-          </div>
+          <LoadingState block label={t("forum.loadingThread")} />
         ) : (
-          <div className="empty-state fill forum-empty-view">
-            <div className="icon-tile">
-              <IconForum />
-            </div>
-            <h3>{t("forum.emptyTitle")}</h3>
-            <p>
-              {t("forum.emptyHint")}
-            </p>
-            <button
-              type="button"
-              className="btn primary"
-              onClick={startComposing}
-            >
-              <IconPlus />
-              <span>{t("forum.newDiscussion")}</span>
-            </button>
-          </div>
+          <EmptyState
+            fill
+            className="forum-empty-view"
+            icon={<IconForum />}
+            title={t("forum.emptyTitle")}
+            hint={t("forum.emptyHint")}
+            action={
+              <button
+                type="button"
+                className="btn primary"
+                onClick={startComposing}
+              >
+                <IconPlus />
+                <span>{t("forum.newDiscussion")}</span>
+              </button>
+            }
+          />
         )}
         {!composing && thread && !atBottom && (
           <button type="button" className="forum-scroll-bottom" onClick={scrollToBottom} aria-label={t("forum.scrollToLatest")}>

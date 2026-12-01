@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
+import { railWidthStyle } from "../resizable";
 import {
   resolveContextWindow,
   resolveMaxTokens
@@ -103,7 +104,7 @@ export default function CreateAgentForm({
   return (
     <div
       className="create-agent-view"
-      style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
+      style={railWidthStyle(rail.width)}
     >
       <div className="screen create-agent-main">
         <ScreenHeader
@@ -120,7 +121,7 @@ export default function CreateAgentForm({
           }
           title={t("nav.newAgent")}
         />
-        <div className="detail">
+        <div className="page-scroll">
           <div className="form">
             <p className="page-intro">{t("agents.createSubtitle")}</p>
 

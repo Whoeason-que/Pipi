@@ -3,12 +3,12 @@ import { IconFile, IconGit } from "../icons";
 import { PROMPT_SCOPE_KEYS } from "../agents/agent-fields";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { RightRail, type RightRailController } from "./right-rail";
+import { StatusDot } from "../components/StatusDot";
 import {
-  ATTENTION_LABEL_KEY,
+  ATTENTION_PRESENTATION,
   ATTENTION_STATUSES,
   agentAttentionItems,
   attentionCounts,
-  type AttentionStatus,
 } from "./session-attention";
 import type { SessionRunStatus } from "./session-status";
 import type { WorkspaceGroupInfo } from "./workspaces";
@@ -30,14 +30,6 @@ interface OverviewRailProps {
  * 单 Agent 给配置上下文（提示词来源、压缩阈值、MCP）、完整工具清单与队列计数；
  * 概览给汇总计数与工作区索引（路径 + Files/Git 入口），不再镜像会话列表。
  */
-const RAIL_DOT: Record<AttentionStatus, string> = {
-  running: "ok",
-  retrying: "warn",
-  failed: "danger",
-  suspended: "suspended",
-  unread: "accent",
-};
-
 export function OverviewRail({
   controller,
   agents,
@@ -105,8 +97,8 @@ export function OverviewRail({
                   if (!count) return null;
                   return (
                     <div className="right-rail-item attention-rail-item" key={status}>
-                      <span className={`status-dot ${RAIL_DOT[status]}`} aria-hidden="true" />
-                      <span className="truncate right-rail-item-main">{t(ATTENTION_LABEL_KEY[status])}</span>
+                      <StatusDot tone={ATTENTION_PRESENTATION[status].dot} />
+                      <span className="truncate right-rail-item-main">{t(ATTENTION_PRESENTATION[status].labelKey)}</span>
                       <small>{count}</small>
                     </div>
                   );
@@ -139,9 +131,8 @@ export function OverviewRail({
               <div className="right-rail-list">
                 {groups.map((group) => (
                   <div
-                    className="right-rail-item"
+                    className="right-rail-item static"
                     key={group.path || "(ungrouped)"}
-                    style={{ cursor: "default" }}
                   >
                     <span className="rail-item-stack">
                       <span className="truncate">{group.name}</span>

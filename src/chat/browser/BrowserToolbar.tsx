@@ -235,7 +235,7 @@ export default function BrowserToolbar({
       <div className="browser-address">
         <span className="browser-address-icon" aria-hidden="true">
           {navigation.loading ? (
-            <span className="browser-spinner" />
+            <span className="spinner" />
           ) : secure ? (
             <IconLock size={13} />
           ) : (

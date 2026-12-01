@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { readStored, writeStored } from "./storage.ts";
+
+/**
+ * 把右栏宽度注入页面根节点的 CSS 变量。
+ * 九个界面共用同一行样板，`as CSSProperties` 断言也收在这里。
+ */
+export function railWidthStyle(width: number): CSSProperties {
+  return { "--right-rail-width": `${width}px` } as CSSProperties;
+}
 
 /**
  * 可拖拽调宽的侧栏/检查器宽度。

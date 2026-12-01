@@ -17,6 +17,7 @@ export function Modal({
   title,
   className,
   dismissBlocked = false,
+  busy = false,
   children,
 }: {
   onClose: () => void;
@@ -24,6 +25,8 @@ export function Modal({
   className?: string;
   /** 保存中/提交中：挡住 Escape、点遮罩与右上关闭。 */
   dismissBlocked?: boolean;
+  /** 提交中的无障碍状态；与 dismissBlocked 通常一起开。 */
+  busy?: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -40,6 +43,7 @@ export function Modal({
             // Radix Dialog 1.3 不输出 aria-modal，而 App / RightRail / ChatView /
             // BrowserPanel 的「有模态打开吗」守卫都查这个属性。
             aria-modal="true"
+            aria-busy={busy}
             aria-describedby={undefined}
             onEscapeKeyDown={(event) => {
               if (dismissBlocked || selectMenuOpen()) event.preventDefault();

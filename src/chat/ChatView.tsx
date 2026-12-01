@@ -13,6 +13,8 @@ import { LayoutContext } from "../app/layout-context";
 import { useRegisterRightPanel } from "../app/right-rail";
 import { useRailEscape } from "../app/rail-state";
 import { overlayOpen } from "../components/overlays";
+import { Notice } from "../components/Notice";
+import { RetryButton } from "../components/RetryButton";
 import { useDialogFocus } from "../components/use-dialog-focus";
 import {
   formatRuntimeError,
@@ -485,12 +487,13 @@ export default function ChatView({
           <div className="turn-nav-host" ref={setTurnNavHost} />
 
           {snapshot.load === "failed" && (
-            <div className="chat-load-failed" role="alert">
-              <span>{t("chat.loadFailed")}</span>
-              <button type="button" className="btn" onClick={() => void controller.hydrate()}>
-                {t("common.retry")}
-              </button>
-            </div>
+            <Notice
+              tone="warn"
+              compact
+              action={<RetryButton onClick={() => void controller.hydrate()} />}
+            >
+              {t("chat.loadFailed")}
+            </Notice>
           )}
           {snapshot.operation === "uncertain" && (
             <div className="chat-send-uncertain" role="status">

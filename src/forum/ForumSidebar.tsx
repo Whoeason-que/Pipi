@@ -2,7 +2,11 @@
 
 import { useContext } from "react";
 import { LayoutContext } from "../app/layout-context";
+import { EmptyState } from "../components/EmptyState";
+import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { Segmented } from "../components/Segmented";
+import { StatusDot } from "../components/StatusDot";
 import { SidebarPane } from "../components/SidebarPane";
 import { IconForum, IconPlus, IconRefresh } from "../icons";
 import { useI18n } from "../i18n";
@@ -83,24 +87,20 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
       />
 
       {error && (
-        <div className="forum-side-error">
-          <span>{error}</span>
-          <button type="button" className="forum-link-btn" onClick={clearError}>
-            {t("forum.dismiss")}
-          </button>
-        </div>
+        <Notice compact onDismiss={clearError}>{error}</Notice>
       )}
 
       {loading && threads.length === 0 && (
-        <div className="list-status">{t("forum.loadingThreads")}</div>
+        <LoadingState label={t("forum.loadingThreads")} />
       )}
 
       {!loading && threads.length === 0 && (
-        <div className="empty-state compact">
-          <span className="icon-tile"><IconForum /></span>
-          <p>{t("forum.emptyThreads")}</p>
-          <small>{t("forum.emptyThreadsHint")}</small>
-        </div>
+        <EmptyState
+          compact
+          icon={<IconForum />}
+          title={t("forum.emptyThreads")}
+          hint={t("forum.emptyThreadsHint")}
+        />
       )}
 
       {threads.length > 0 && filteredThreads.length === 0 && (
@@ -128,7 +128,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
                 {isClosed && <span className="badge">{t("forum.statusClosed")}</span>}
               </div>
               <div className="meta-row forum-item-meta">
-                <span className={`status-dot forum-item-state ${isClosed ? "muted" : "ok halo"}`} aria-hidden="true" />
+                <StatusDot className="forum-item-state" tone={isClosed ? "muted" : "ok"} halo={!isClosed} />
                 <span className="forum-item-author" title={t("forum.authorTitle", { name: summary.thread.author })}>
                   {summary.thread.author}
                 </span>

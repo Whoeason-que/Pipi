@@ -1,8 +1,9 @@
 import { useId, useMemo, useState } from "react";
 import { GraphRow } from "../components/GraphRow";
 import { graphLaneCount, layoutGraph } from "../components/graph-layout";
+import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { useI18n } from "../i18n";
-import { IconCaret, IconGitBranch } from "../icons";
+import { IconGitBranch } from "../icons";
 import { invoke } from "../platform";
 import { gitStatusMeta } from "./diff";
 import { FileGlyph } from "./FileGlyph";
@@ -37,12 +38,12 @@ export function WorkspaceHistory({ state, repository, onOpenDiff, path, fill = f
   const lanes = Math.min(8, Math.max(1, ...graph.map(graphLaneCount)));
 
   return <section className={`scm-history${fill ? " scm-history-fill" : ""}`}>
-    <div className="workbench-section-header">
-      <button type="button" className="workbench-section-title" aria-expanded={expanded} aria-controls={contentId}
-        onClick={() => setExpanded(value => !value)}>
-        <IconCaret expanded={expanded} />{label}
-      </button>
-    </div>
+    <WorkbenchSectionHeader
+      title={label}
+      expanded={expanded}
+      onToggle={() => setExpanded(value => !value)}
+      titleProps={{ "aria-controls": contentId } as { "aria-controls": string }}
+    />
     {expanded && <div className="scm-history-list" id={contentId}>
       {history.loading && <p className="file-notice" role="status">{t("common.loading")}</p>}
       {history.error && <p className="file-error" role="alert">{history.error}</p>}

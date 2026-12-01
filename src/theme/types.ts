@@ -15,10 +15,14 @@ export interface ThemeTokens {
   chatSurface: string;
   codeBg: string;
   inlineCode: string;
+  /** 代码块内的次级文字（语言标签、复制按钮）。 */
+  codeMuted: string;
+  /** 代码块头部的发丝线与条纹底。 */
+  codeLine: string;
+  codeStripe: string;
 
   // 2. 文字排版与边框线条
   fg: string;
-  text: string;
   muted: string;
   faint: string;
   line: string;
@@ -37,6 +41,13 @@ export interface ThemeTokens {
   accentBorder: string;
   primaryBg: string;
   primaryFg: string;
+  /** 开关圆钮颜色。 */
+  switchThumb: string;
+  /** Git 状态色（文件树与变更列表共用）。 */
+  gitAdded: string;
+  gitModified: string;
+  gitDeleted: string;
+  gitConflict: string;
 
   // 4. 状态与通知色
   ok: string;

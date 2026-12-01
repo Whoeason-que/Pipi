@@ -54,7 +54,8 @@ textarea.text-input,
 .form {
   max-width: 720px;
   margin: 0 auto;
-  padding: 28px 24px 40px;
+  /* 顶部与横向留白由 .page-scroll 提供，这里只保留底部呼吸。 */
+  padding: 0 0 var(--space-8);
   display: flex;
   flex-direction: column;
   gap: 18px;

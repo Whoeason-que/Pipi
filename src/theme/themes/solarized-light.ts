@@ -26,7 +26,6 @@ export const solarizedLightTheme: ThemeDefinition = {
     inlineCode: "#ece3cb",
 
     fg: "#352f28",
-    text: "#352f28",
     muted: "#6e6456",
     faint: "#877c6c",
     line: "rgba(75, 62, 45, 0.13)",

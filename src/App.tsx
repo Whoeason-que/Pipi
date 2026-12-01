@@ -40,7 +40,8 @@ import { PaneErrorBoundary } from "./components/AppErrorBoundary";
 import { overlayOpen } from "./components/overlays";
 import { useDialogFocus } from "./components/use-dialog-focus";
 import { useI18n } from "./i18n";
-import { IconAlertTriangle, IconClose } from "./icons";
+import { IconAlertTriangle } from "./icons";
+import { Notice } from "./components/Notice";
 import Login from "./Login";
 import { getAuthStatus, invoke, isTauriRuntime, listen, onAuthRequired } from "./platform";
 import { useResizableWidth } from "./resizable";
@@ -135,7 +136,7 @@ export default function App() {
   }, [t]);
   const { agents, archivedAgents, sessionsByAgent, archivedSessionsByAgent, refresh, refreshSessions, refreshArchived,
     removeAgentSessions, sessionsFor } = useSessionList(safeSetError);
-  const mcp = useMcpStatuses(agents, view.kind === "mcp", safeSetError);
+  const mcp = useMcpStatuses(agents, view.kind === "mcp");
 
   useEffect(() => {
     if (!mcpSelected) return;
@@ -566,7 +567,7 @@ export default function App() {
           : (navSection === "files" || navSection === "git") && (view.kind === "files" || view.kind === "git") ? <WorkspaceSidebar key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace}
             onOpenFile={path => files.openWorkspaceFile(files.currentWorkspaceTarget?.workspace ?? "", path)} onOpenCommit={files.openWorkspaceCommit} />
           : navSection === "mcp" ? <McpSidebar agents={agents} selected={mcpSelected} statuses={mcp.statuses}
-            loading={mcp.loading} error={mcp.error}
+            loading={mcp.loading}
             onSelect={selection => { setMcpSelected(selection); setSidebarOpen(false); }}
             onRefresh={() => void mcp.refresh()}
             onAdd={agentName => setMcpAddFor({ initial: agentName })} />
@@ -604,13 +605,9 @@ export default function App() {
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={t("app.closeNavigation")} onClick={closeNavigation} />}
       <main className="content-pane main" inert={mobile && sidebarOpen}>
         {error && (
-          <div className="notice banner" role="alert">
-            <IconAlertTriangle size={15} />
-            <span>{error}</span>
-            <button type="button" className="error-dismiss" aria-label={t("app.dismissError")} onClick={() => setError(null)}>
-              <IconClose />
-            </button>
-          </div>
+          <Notice banner icon={<IconAlertTriangle size={15} />} onDismiss={() => setError(null)}>
+            {error}
+          </Notice>
         )}
         {/* 每个界面的中栏都必须自带 ScreenHeader；左/右栏列头分别由 SidebarPane 与 RightRailHead 提供。 */}
         {view.kind === "settings" && settings ? <SettingsView settings={settings} section={settingsSection} onChange={updateSettings} onClose={toggleSettings}

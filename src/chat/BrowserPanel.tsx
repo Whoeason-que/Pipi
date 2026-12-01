@@ -6,7 +6,8 @@ import { useI18n } from "../i18n";
 import { IconAlertTriangle, IconGlobe } from "../icons";
 import { invoke } from "../platform";
 import type { BrowserViewState } from "../ipc";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
+import { overlayOpen } from "../components/overlays";
 import BrowserToolbar, { type BrowserNavigationState } from "./browser/BrowserToolbar";
 import BrowserRecentVisits from "./browser/BrowserRecentVisits";
 import { formatPickedElement } from "./browser/pick";
@@ -292,7 +293,7 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
     const generation = ++record.generation;
     let syncQueued = false, needsSync = false;
     let lastLayout: string | null = null;
-    const modalOpen = () => Boolean(document.querySelector('[aria-modal="true"], [data-state="open"][role="dialog"]'));
+    const modalOpen = overlayOpen;
     const enqueue = (operation: () => Promise<void>) => {
       record.pending = record.pending.then(async () => { await record.ready; await operation(); })
         .catch(reason => { if (!disposed) setError(String(reason)); });
@@ -518,11 +519,11 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
       {!hasBrowser && (visits.length > 0
         ? <BrowserRecentVisits visits={visits} onOpen={openVisit} onRemove={removeVisit} />
         : (
-          <RightRailEmpty
+          <EmptyState
             className="browser-empty"
             icon={<IconGlobe />}
             title={t("inspector.browserEmptyTitle")}
-            description={t("inspector.browserEmpty")}
+            hint={t("inspector.browserEmpty")}
           />
         ))}
     </div>

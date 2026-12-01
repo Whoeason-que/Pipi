@@ -5,29 +5,29 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import { formatRuntimeError } from "../chat-runtime";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { Notice } from "../components/Notice";
+import { overlayOpen } from "../components/overlays";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import {
   IconAlertTriangle,
-  IconClose,
   IconGear,
   IconPlay,
   IconPlus,
   IconStop,
 } from "../icons";
 import { invoke } from "../platform";
-import { useResizableWidth } from "../resizable";
-import { useRegisterRightPanel } from "../app/right-rail";
+import { railWidthStyle } from "../resizable";
+import { RightRail, useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { useAutomations } from "./automation-state";
 import type { InspectorTarget } from "./AutomationInspector";
 import { AutomationCanvas, type Wire } from "./AutomationCanvas";
-import { AutomationRail } from "./AutomationRail";
+import { AutomationRunsPanel, AutomationSettingsPanel } from "./AutomationRail";
 import { CreateAutomationModal } from "./CreateAutomationModal";
 import { stableStringify } from "./format";
 import type {
@@ -65,9 +65,7 @@ export default function AutomationView({
   const [runs, setRuns] = useState<AutomationRun[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [railTab, setRailTab] = useState<"runs" | "settings">("runs");
-  const [railOpen, setRailOpen] = useState(
-    () => typeof window === "undefined" || window.innerWidth > 860,
-  );
+  const rail = useRightRail("automations", true);
   const [busy, setBusy] = useState<"save" | "run" | "stop" | "enable" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -88,22 +86,14 @@ export default function AutomationView({
     selected?.definition ??
     null;
   draftRef.current = draft;
-  const railResize = useResizableWidth({
-    storageKey: "automation-rail-width",
-    initial: 360,
-    min: 300,
-    max: 560,
-    edge: "left",
-  });
 
   // 右栏开关登记到顶栏，和聊天/文件/技能页同一个位置。
-  const toggleRail = useCallback(() => setRailOpen(open => !open), []);
-  useRegisterRightPanel("automations", { open: railOpen, toggle: toggleRail }, t("automation.rail"));
+  useRegisterRightPanel("automations", rail, t("automation.rail"));
 
   const openInspector = (target: Exclude<InspectorTarget, null>) => {
     setInspector(target);
     setRailTab("settings");
-    setRailOpen(true);
+    rail.setOpen(true);
   };
 
   const currentRun = useMemo(
@@ -171,7 +161,7 @@ export default function AutomationView({
     setRuns([]);
     setSelectedRunId(null);
     setRailTab("runs");
-    if (selected?.running) setRailOpen(true);
+    if (selected?.running) rail.setOpen(true);
     void refreshRuns();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedKey]);
@@ -179,7 +169,7 @@ export default function AutomationView({
   useEffect(() => {
     if (!selected?.running) return;
     setRailTab("runs");
-    setRailOpen(true);
+    rail.setOpen(true);
   }, [selected?.running, selectedKey]);
 
   // 通知深链带了 runId 时，运行列表就绪后定位到对应运行记录。
@@ -188,7 +178,7 @@ export default function AutomationView({
     if (runs.some(item => item.id === requestedRunId)) {
       setSelectedRunId(requestedRunId);
       setRailTab("runs");
-      setRailOpen(true);
+      rail.setOpen(true);
     }
     consumeRequestedRunId();
   }, [requestedRunId, runs, consumeRequestedRunId]);
@@ -274,6 +264,8 @@ export default function AutomationView({
     if (!dirty) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        // 浮层有自己的快捷键上下文：新建弹窗打开时不要把后台草稿存掉。
+        if (event.defaultPrevented || overlayOpen()) return;
         event.preventDefault();
         if (busy === null) void saveDraft();
       }
@@ -292,7 +284,7 @@ export default function AutomationView({
       setRuns(previous => [started, ...previous.filter(item => item.id !== started.id)]);
       setSelectedRunId(started.id);
       setRailTab("runs");
-      setRailOpen(true);
+      rail.setOpen(true);
       setActionError(null);
       await refreshRuns();
     } catch (cause) {
@@ -392,14 +384,17 @@ export default function AutomationView({
   if (!selected) {
     return (
       <div className="automation-workbench">
-        <div className="empty-state fill">
-          <strong>{t("automation.emptyTitle")}</strong>
-          <p>{t("automation.emptyHint")}</p>
-          {agents.length > 0 && (
-            <button type="button" className="btn primary small" onClick={() => setCreateOpen(true)}>
-              <IconPlus /> {t("automation.newAutomation")}
-            </button>
-          )}
+        <div className="content-pane automation-main">
+          <ScreenHeader className="automation-toolbar" title={t("automation.title")} />
+          <div className="empty-state fill">
+            <strong>{t("automation.emptyTitle")}</strong>
+            <p>{t("automation.emptyHint")}</p>
+            {agents.length > 0 && (
+              <button type="button" className="btn primary small" onClick={() => setCreateOpen(true)}>
+                <IconPlus /> {t("automation.newAutomation")}
+              </button>
+            )}
+          </div>
         </div>
         {createOpen && (
           <CreateAutomationModal
@@ -416,12 +411,15 @@ export default function AutomationView({
   if (!selected.definition || !draft) {
     return (
       <div className="automation-workbench">
-        <div className="empty-state fill">
-          <strong>{t("automation.invalidDefinition")}</strong>
-          <pre className="automation-invalid">{selected.error ?? selected.id}</pre>
-          <button type="button" className="btn danger ghost" onClick={() => setDeleteOpen(true)}>
-            {t("automation.delete")}
-          </button>
+        <div className="content-pane automation-main">
+          <ScreenHeader className="automation-toolbar" title={t("automation.title")} subtitle={selected.id} />
+          <div className="empty-state fill">
+            <strong>{t("automation.invalidDefinition")}</strong>
+            <pre className="automation-invalid">{selected.error ?? selected.id}</pre>
+            <button type="button" className="btn danger ghost" onClick={() => setDeleteOpen(true)}>
+              {t("automation.delete")}
+            </button>
+          </div>
         </div>
         {deleteOpen && (
           <ConfirmModal
@@ -440,9 +438,9 @@ export default function AutomationView({
     <div className="automation-workbench">
       <div
         className="automation-stage"
-        style={{ "--automation-rail-width": `${railResize.width}px` } as CSSProperties}
+        style={railWidthStyle(rail.width)}
       >
-      <div className="automation-main">
+      <div className="content-pane automation-main">
       <ScreenHeader
         className="automation-toolbar"
         title={
@@ -473,7 +471,7 @@ export default function AutomationView({
           />
           <button
             type="button"
-            className={`icon-btn${railOpen && railTab === "settings" && inspector === "automation" ? " active" : ""}`}
+            className={`icon-btn${rail.open && railTab === "settings" && inspector === "automation" ? " active" : ""}`}
             title={t("automation.automationSettings")}
             aria-label={t("automation.automationSettings")}
             onClick={() => openInspector("automation")}
@@ -526,13 +524,14 @@ export default function AutomationView({
       />
 
       {actionError && (
-        <div className="notice banner automation-error" role="alert">
-          <IconAlertTriangle size={14} />
-          <span>{actionError}</span>
-          <button type="button" className="icon-btn" onClick={() => setActionError(null)} aria-label={t("common.close")}>
-            <IconClose />
-          </button>
-        </div>
+        <Notice
+          banner
+          icon={<IconAlertTriangle size={14} />}
+          className="automation-error"
+          onDismiss={() => setActionError(null)}
+        >
+          {actionError}
+        </Notice>
       )}
 
       <AutomationCanvas
@@ -549,48 +548,49 @@ export default function AutomationView({
       />
       </div>
 
-      {railOpen && (
-        <div
-          className="resize-handle automation-rail-resize"
-          title={t("automation.resizeRail")}
-          aria-label={t("automation.resizeRail")}
-          {...railResize.handleProps}
-        />
-      )}
-
-      {railOpen && (
-        <AutomationRail
-          tab={railTab}
-          onTabChange={setRailTab}
-          onClose={() => setRailOpen(false)}
-          runs={runs}
-          runInput={runInput}
-          onRunInput={setRunInput}
-          currentRun={currentRun}
-          onSelectRun={setSelectedRunId}
-          onOpenSession={onOpenSession}
-          agentName={selected.agentName}
-          draft={draft}
-          inspector={inspector}
-          onChangeDraft={changeDraft}
-          onRenameStepId={renameStepId}
-          onCloseInspector={() => setInspector(null)}
-          onDeleteStep={deleteStep}
-          onMoveStep={moveStep}
-          onAddStep={() => addStep("agent")}
-          onRequestDelete={() => setDeleteOpen(true)}
-          onOpenAutomationSettings={() => openInspector("automation")}
-        />
-      )}
-
-      {railOpen && (
-        <button
-          type="button"
-          className="automation-rail-backdrop"
-          aria-label={t("automation.collapseRail")}
-          onClick={() => setRailOpen(false)}
-        />
-      )}
+      <RightRail
+        controller={rail}
+        id="automation-rail"
+        label={t("automation.rail")}
+        activeTab={railTab}
+        onTabChange={(id) => setRailTab(id as "runs" | "settings")}
+        tabs={[
+          {
+            id: "runs",
+            label: t("automation.runs"),
+            badge: runs.length,
+            content: (
+              <AutomationRunsPanel
+                runs={runs}
+                runInput={runInput}
+                onRunInput={setRunInput}
+                currentRun={currentRun}
+                onSelectRun={setSelectedRunId}
+                onOpenSession={onOpenSession}
+                agentName={selected.agentName}
+              />
+            ),
+          },
+          {
+            id: "settings",
+            label: t("automation.settingsTab"),
+            content: (
+              <AutomationSettingsPanel
+                draft={draft}
+                inspector={inspector}
+                onChangeDraft={changeDraft}
+                onRenameStepId={renameStepId}
+                onCloseInspector={() => setInspector(null)}
+                onDeleteStep={deleteStep}
+                onMoveStep={moveStep}
+                onAddStep={() => addStep("agent")}
+                onRequestDelete={() => setDeleteOpen(true)}
+                onOpenAutomationSettings={() => openInspector("automation")}
+              />
+            ),
+          },
+        ]}
+      />
 
       </div>
 

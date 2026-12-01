@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatRuntimeError } from "../chat-runtime";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
 import { useI18n } from "../i18n";
 import { IconRefresh, IconSkill } from "../icons";
 import { Markdown } from "../Markdown";
@@ -149,10 +149,10 @@ export function SkillRail({
     activeTab={tab}
     onTabChange={setTab}
   >
-    {!skill && <RightRailEmpty
+    {!skill && <EmptyState
       icon={<IconSkill />}
       title={t("skills.noSelection")}
-      description={t("skills.noSelectionDescription")}
+      hint={t("skills.noSelectionDescription")}
     />}
   </RightRail>;
 }
@@ -202,7 +202,7 @@ function Usage({ usage, usageError, busy, working, onToggle }: {
   const { t } = useI18n();
   if (usageError) return <p className="field-error">{usageError}</p>;
   if (!usage) return <p className="caption right-rail-note">{t("skills.loadingUsage")}</p>;
-  if (usage.length === 0) return <RightRailEmpty title={t("skills.noAgents")} description={t("skills.noAgentsDescription")} />;
+  if (usage.length === 0) return <EmptyState title={t("skills.noAgents")} hint={t("skills.noAgentsDescription")} />;
   return <>
     <section className="right-rail-section">
       <h3>{t("skills.agentsHeading", { count: usage.filter((row) => row.enabled).length })}</h3>
@@ -238,9 +238,9 @@ function Content({
   if (loading) return <p className="caption right-rail-note">{t("skills.loadingContent")}</p>;
   if (!content) {
     return (
-      <RightRailEmpty
+      <EmptyState
         title={t("skills.contentEmpty")}
-        description={t("skills.contentEmptyDescription")}
+        hint={t("skills.contentEmptyDescription")}
       />
     );
   }

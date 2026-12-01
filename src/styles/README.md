@@ -38,7 +38,7 @@
 - `.sidebar-row`：侧栏单行控件与选中态；行内图标按钮使用 `.icon-btn.compact`。
 - `.sidebar-item`：侧栏详细行（hover / 选中 / 焦点），默认横排，`.stacked` 改成两行；`.sidebar-item-title` / `.sidebar-item-meta` 是行内标题与元信息。列表里的加载与无结果用 `.list-status`。
 - `.action-menu` / `.action-menu-item`：操作菜单外壳与高亮行。命令面板和文件快开使用 `.quick-picker`、`.quick-picker-input`、`.quick-picker-results` 和 `.quick-picker-item`。
-- `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板空态复用 `RightRailEmpty`。
+- `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板与页面空态一律用 `components/EmptyState`（`compact` 侧栏/右栏、`fill` 页面主区，结构固定为 `.icon-tile` + 标题 + 说明）。
 - `.right-rail-section`：右栏内容分区（`h3` 微标题 + 参数行/列表/说明）；行用 `.right-rail-kv`（左右对齐的参数对）、`.right-rail-list` / `.right-rail-item`（可点的条目行）、`.right-rail-stats` / `.right-rail-stat`（两列指标卡）、`.right-rail-note`（说明框）。标签墙用 `.rail-tags`（带 gap，`.tag` 自身没有外边距）；行内两行主体（名称 + 路径等次级说明）用 `.rail-item-stack`。
 - `.segmented` / `.segmented-item`：互斥的视图或范围切换（统计范围、步骤类型、设置分栏、筛选 tab）；选中态统一是 accent-soft。功能样式只保留宽度、网格与密度。
 - `.switch` / `.switch-thumb`：开关（40×22 轨道 + 16px 圆钮，`.compact` 为密集网格的 34×20），开启态看 `[data-state="checked"]`（`--switch-on` 蓝色实底）。一律用 `components/Switch`（Radix Switch，`role="switch"` 按钮）渲染；带文字时包 `<label className="switch-row">`（`.settings-row` 是开关靠右的设置行变体）。

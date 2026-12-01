@@ -14,6 +14,7 @@ export const common = {
   failed: "失败",
   running: "运行中",
   loading: "加载中…",
+  working: "处理中…",
   unknown: "未知",
   saveAuto: "改动即时保存",
   sessionCount: "{count} 条会话",

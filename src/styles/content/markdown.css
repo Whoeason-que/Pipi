@@ -97,21 +97,21 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 8px 4px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid var(--code-line);
+  background: var(--code-stripe);
 }
 
 .codeblock-lang {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-label);
-  color: #9aa0a8;
+  color: var(--code-muted);
 }
 
 .codeblock-copy {
   background: transparent;
   border: 0;
-  color: #9aa0a8;
+  color: var(--code-muted);
   font-size: var(--text-xs);
   font-family: inherit;
   cursor: pointer;
@@ -121,8 +121,8 @@
 }
 
 .codeblock-copy:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ececec;
+  background: var(--code-line);
+  color: var(--code-fg);
 }
 
 .md .codeblock pre {
@@ -140,7 +140,7 @@
   padding: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
-  color: #ececec;
+  color: var(--code-fg);
 }
 
 .md blockquote {
@@ -268,7 +268,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--scrim-image);
 }
 
 .chat-image-dialog {

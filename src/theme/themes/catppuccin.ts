@@ -26,7 +26,6 @@ export const catppuccinTheme: ThemeDefinition = {
     inlineCode: "rgba(203, 166, 247, 0.12)",
 
     fg: "#cdd6f4",
-    text: "#cdd6f4",
     muted: "#a6adc8",
     faint: "#7f849c",
     line: "rgba(205, 214, 244, 0.12)",

@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { HighlightedPre } from "../components/HighlightedCode";
-import { useCopyFeedback } from "../components/use-copy";
+import { CopyButton } from "../components/CopyButton";
 import { useI18n } from "../i18n";
 import { codeFence, languageFor, linkedPath } from "./model";
 import type { WorkspaceFile } from "./types";
@@ -33,8 +33,6 @@ export const FileContent = memo(function FileContent({ file, lines, onLines, onO
   const url = useMediaUrl(file);
   const [rendered, setRendered] = useState(file.kind === "markdown");
   const [query, setQuery] = useState("");
-  const clipboard = useCopyFeedback();
-  const copyLabel = clipboard.state === "copied" ? t("common.copied") : clipboard.state === "failed" ? t("chat.copyFailed") : t("common.copy");
   const [matchIndex, setMatchIndex] = useState(0);
   const source = useRef<HTMLDivElement>(null);
   const content = file.content;
@@ -70,7 +68,7 @@ export const FileContent = memo(function FileContent({ file, lines, onLines, onO
         <span>{languageFor(file.path)}</span>
         <span>{t("files.lineCount", { count: textLines.length.toLocaleString() })}</span>
       </div>
-      <button type="button" className="btn small ghost" onClick={() => void clipboard.copy(content)}>{copyLabel}</button>
+      <CopyButton variant="label" text={content} />
     </div>}
     {file.truncated && <p className="file-notice">{t("files.truncatedPreview")}</p>}
     {rendered ? <div className="md file-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}

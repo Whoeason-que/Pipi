@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Tabs } from "radix-ui";
 import { resolveContextWindow, resolveMaxTokens } from "../catalog";
 import ChatView from "../chat/ChatView";
 import { formatRuntimeError } from "../chat-runtime";
 import Inspector from "../chat/Inspector";
+import { ErrorState } from "../components/ErrorState";
+import { LoadingState } from "../components/LoadingState";
+import { PanelTabs } from "../components/PanelTabs";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { BasicSettingsSection, FilesSettingsSection, PermissionsSection } from "./AgentWorkbenchSections";
@@ -294,23 +296,16 @@ export default function AgentWorkbench({
           }
           title={<>{t("agents.workbenchTitle")} · <b>{agent.name}</b></>}
         />
-        <div className="empty-state fill">
-          <h2>
-            {testLoadError
-              ? t("agents.testInitFailed")
-              : t("agents.testPreparing")}
-          </h2>
-          {testLoadError && <p>{testLoadError}</p>}
-          {testLoadError && (
-            <button
-              type="button"
-              className="btn primary"
-              onClick={() => setTestLoadVersion((value) => value + 1)}
-            >
-              {t("common.retry")}
-            </button>
-          )}
-        </div>
+        {testLoadError ? (
+          <ErrorState
+            title={t("agents.testInitFailed")}
+            message={testLoadError}
+            fill
+            onRetry={() => setTestLoadVersion((value) => value + 1)}
+          />
+        ) : (
+          <LoadingState block label={t("agents.testPreparing")} />
+        )}
       </div>
     );
   }
@@ -347,31 +342,19 @@ export default function AgentWorkbench({
             closeLabel={t("inspector.closeAgentSettings")}
           />
 
-          <Tabs.Root className="tablist-host" value={settingsTab}
-            onValueChange={(next) => setSettingsTab(next as AgentSettingsTab)}>
-            <Tabs.List
-              className="right-rail-tabs"
-              aria-label={t("agents.settingsAria")}
-            >
-              {(
-                [
-                  ["basic", t("agents.tabs.basic")],
-                  ["permissions", t("agents.tabs.permissions")],
-                  ["skills", t("nav.skills")],
-                  ["files", t("agents.tabs.files")],
-                  ["test", t("agents.tabs.test")],
-                ] as const
-              ).map(([tab, label]) => (
-                <Tabs.Trigger
-                  key={tab}
-                  value={tab}
-                  className={`caption panel-tab right-rail-tab${settingsTab === tab ? " active" : ""}`}
-                >
-                  {label}
-                </Tabs.Trigger>
-              ))}
-            </Tabs.List>
-          </Tabs.Root>
+          <PanelTabs
+            items={[
+              { id: "basic", label: t("agents.tabs.basic") },
+              { id: "permissions", label: t("agents.tabs.permissions") },
+              { id: "skills", label: t("nav.skills") },
+              { id: "files", label: t("agents.tabs.files") },
+              { id: "test", label: t("agents.tabs.test") },
+            ]}
+            value={settingsTab}
+            onChange={(next) => setSettingsTab(next as AgentSettingsTab)}
+            ariaLabel={t("agents.settingsAria")}
+            itemClassName="caption right-rail-tab"
+          />
 
           <div className={`right-rail-body agent-settings-body${settingsTab === "test" ? " agent-settings-body--test" : ""}`}>
             {settingsTab === "basic" && (

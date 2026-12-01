@@ -26,7 +26,6 @@ export const nordTheme: ThemeDefinition = {
     inlineCode: "rgba(136, 192, 208, 0.12)",
 
     fg: "#eceff4",
-    text: "#eceff4",
     muted: "#d8dee9",
     faint: "#9aa7b9",
     line: "rgba(216, 222, 233, 0.14)",

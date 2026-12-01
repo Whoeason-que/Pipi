@@ -1,6 +1,6 @@
 import { formatTokens } from "../chat-runtime";
 import AgentAvatar from "../components/AgentAvatar";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
 import { RightRail, type RightRailController } from "../app/right-rail";
 import { useI18n } from "../i18n";
 import { IconChart } from "../icons";
@@ -41,15 +41,15 @@ export function StatsRail({
       subtitle={agent?.name ?? t("stats.selectAgent")}
     >
       {!agent ? (
-        <RightRailEmpty
+        <EmptyState
           icon={<IconChart />}
           title={t("stats.selectAgent")}
-          description={t("stats.selectAgentHint")}
+          hint={t("stats.selectAgentHint")}
         />
       ) : (
         <>
           <section className="right-rail-section">
-            <div className="right-rail-item active" style={{ cursor: "default" }}>
+            <div className="right-rail-item active static">
               <AgentAvatar name={agent.name} subagent={agent.subagent} />
               <span className="truncate right-rail-item-main">{agent.name}</span>
             </div>
@@ -107,10 +107,10 @@ export function StatsRail({
                 ))}
               </div>
             ) : (
-              <RightRailEmpty
+              <EmptyState
                 icon={<IconChart />}
                 title={t("stats.empty")}
-                description={t("stats.emptyHint")}
+                hint={t("stats.emptyHint")}
               />
             )}
           </section>

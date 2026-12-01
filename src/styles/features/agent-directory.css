@@ -8,15 +8,6 @@
   min-height: 0;
 }
 
-/* 中栏列：页头固定在顶部，滚动只发生在 .page-scroll。 */
-.overview-main {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  flex-direction: column;
-}
-
 
 /* ============ Agent 卡片 ============ */
 

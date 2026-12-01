@@ -1,7 +1,9 @@
-import { useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { railWidthStyle } from "../resizable";
 import { errorMessage } from "../errors.ts";
 import { LayoutContext } from "../app/layout-context";
 import { overlayOpen } from "../components/overlays";
+import ConfirmModal from "../components/ConfirmModal";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { catalogSourceLabel, type CatalogProvider } from "../catalog";
@@ -49,6 +51,7 @@ export default function SettingsView({
   const [editing, setEditing] = useState<ProviderConfig | "new" | null>(null);
   const [preset, setPreset] = useState<CatalogProvider | null>(null);
   const [picking, setPicking] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [catalogNote, setCatalogNote] = useState<string | null>(null);
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [draft, setDraft] = useState(settings);
@@ -120,22 +123,25 @@ export default function SettingsView({
   };
 
   const deleteProvider = (id: string) => {
-    if (
-      !confirm(
-        t("settings.deleteProviderConfirm", { id }),
-      )
-    )
-      return;
-    commit((previous) => ({
-      ...previous,
-      providers: previous.providers.filter((provider) => provider.id !== id),
+    setPendingDelete(id);
+  };
+
+  const confirmDeleteProvider = async () => {
+    const id = pendingDelete;
+    if (!id) return;
+    const next = {
+      ...draftRef.current,
+      providers: draftRef.current.providers.filter((provider) => provider.id !== id),
       defaultProviderId:
-        previous.defaultProviderId === id ? null : previous.defaultProviderId,
-    }));
+        draftRef.current.defaultProviderId === id ? null : draftRef.current.defaultProviderId,
+    };
+    draftRef.current = next;
+    setDraft(next);
+    await onChange(next);
   };
 
   return (
-    <div className="screen settings-view" style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
+    <div className="screen settings-view" style={railWidthStyle(rail.width)}>
       <div className="content-pane settings-shell">
       <ScreenHeader
         leading={
@@ -158,7 +164,7 @@ export default function SettingsView({
       />
 
       <div
-        className="settings-main"
+        className="content-pane settings-main"
         role="tabpanel"
         id="settings-content"
         aria-labelledby={`settings-tab-${section}`}
@@ -374,6 +380,15 @@ export default function SettingsView({
       </div>
       </div>
       <SettingsRail controller={rail} section={section} settings={draft} showLogout={showLogout} onClose={onClose} />
+      {pendingDelete && (
+        <ConfirmModal
+          title={t("settings.deleteProviderTitle")}
+          message={t("settings.deleteProviderConfirm", { id: pendingDelete })}
+          confirmLabel={t("common.delete")}
+          onConfirm={confirmDeleteProvider}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </div>
   );
 }

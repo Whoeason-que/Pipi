@@ -14,6 +14,7 @@ export const common = {
   failed: "Failed",
   running: "Running",
   loading: "Loading…",
+  working: "Working…",
   unknown: "Unknown",
   unknownError: "Unknown error",
   saveAuto: "Changes saved automatically",

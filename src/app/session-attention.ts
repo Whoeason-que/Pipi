@@ -1,4 +1,5 @@
 import type { SessionSummaryView } from "../types";
+import type { StatusDotTone } from "../components/StatusDot";
 import type { SessionRunStatus } from "./session-status";
 
 /** 概览页只展示需要人介入的状态；completed 且已读的不进队列。 */
@@ -28,22 +29,89 @@ export const ATTENTION_STATUSES: AttentionStatus[] = [
 
 export type AttentionCounts = Record<"all" | AttentionStatus, number>;
 
-/** 队列/卡片/筛选共用的状态文案与徽标色。 */
-export const ATTENTION_LABEL_KEY: Record<AttentionStatus, string> = {
-  running: "common.running",
-  retrying: "app.sessionStatus.retrying",
-  failed: "workspace.attentionFailed",
-  suspended: "app.sessionStatus.suspended",
-  unread: "workspace.attentionUnread",
+export type AttentionAction = "stop" | "resume" | "read";
+
+/**
+ * 队列/卡片/筛选/侧栏共用的状态展示口径。
+ *
+ * 侧栏、概览卡片与待办页必须从这里派生，不要再各自维护
+ * 「状态 → 色调 / 文案 / 动作」的表（2026-12-01 审计：曾有 4 份且已漂移）。
+ */
+export interface AttentionPresentation {
+  /** 状态文案的 i18n key。 */
+  labelKey: string;
+  /** 徽标语义色（`.badge.pill` + tone）。 */
+  badgeTone: string;
+  /** 状态点基础色调（`.status-dot` + tone）。 */
+  dot: StatusDotTone;
+  /** 待办页第二行的补充说明。 */
+  detailKey: string;
+  action: AttentionAction;
+  actionKey: string;
+  actionTitleKey: string;
+  /** 待办页状态点是否带光晕；侧栏与概览密度更紧，不加。 */
+  halo: boolean;
+}
+
+export const ATTENTION_PRESENTATION: Record<AttentionStatus, AttentionPresentation> = {
+  running: {
+    labelKey: "common.running",
+    badgeTone: "ok",
+    dot: "ok",
+    detailKey: "workspace.attentionStreaming",
+    action: "stop",
+    actionKey: "workspace.attentionStop",
+    actionTitleKey: "workspace.attentionStopTitle",
+    halo: true,
+  },
+  retrying: {
+    labelKey: "app.sessionStatus.retrying",
+    badgeTone: "warn",
+    dot: "warn",
+    detailKey: "workspace.attentionRetrying",
+    action: "stop",
+    actionKey: "workspace.attentionStop",
+    actionTitleKey: "workspace.attentionStopTitle",
+    halo: true,
+  },
+  failed: {
+    labelKey: "workspace.attentionFailed",
+    badgeTone: "danger",
+    dot: "danger",
+    detailKey: "workspace.attentionFailedDetail",
+    action: "resume",
+    actionKey: "workspace.attentionResume",
+    actionTitleKey: "workspace.attentionResumeTitle",
+    halo: true,
+  },
+  suspended: {
+    labelKey: "app.sessionStatus.suspended",
+    badgeTone: "neutral",
+    dot: "suspended",
+    detailKey: "workspace.attentionStopped",
+    action: "resume",
+    actionKey: "workspace.attentionResume",
+    actionTitleKey: "workspace.attentionResumeTitle",
+    halo: false,
+  },
+  unread: {
+    labelKey: "workspace.attentionUnread",
+    badgeTone: "accent",
+    dot: "unread",
+    detailKey: "workspace.attentionResultReady",
+    action: "read",
+    actionKey: "workspace.attentionMarkRead",
+    actionTitleKey: "workspace.attentionMarkReadTitle",
+    halo: true,
+  },
 };
 
-export const ATTENTION_BADGE_TONE: Record<AttentionStatus, string> = {
-  running: "ok",
-  retrying: "warn",
-  failed: "danger",
-  suspended: "neutral",
-  unread: "accent",
-};
+/** 侧栏行首点：SessionRunStatus 的 error 与 queue 的 failed 是同一展示。 */
+export function sessionDotTone(status: SessionRunStatus | "unread"): StatusDotTone {
+  const key: AttentionStatus =
+    status === "error" ? "failed" : status === "completed" ? "unread" : status;
+  return ATTENTION_PRESENTATION[key].dot;
+}
 
 /**
  * 把会话列表折成概览页的待办队列。

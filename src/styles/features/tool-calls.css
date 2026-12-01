@@ -60,18 +60,7 @@
 }
 
 .chip-dot {
-  animation: chip-pulse 1.1s ease-in-out infinite;
-}
-
-@keyframes chip-pulse {
-  0%,
-100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.25;
-  }
+  animation: pipi-pulse-soft 1.1s ease-in-out infinite;
 }
 
 .chip-error {

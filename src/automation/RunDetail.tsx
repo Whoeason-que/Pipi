@@ -7,7 +7,7 @@ import type { AutomationRun, AutomationRunStatus, AutomationStepStatus } from ".
 export function StatusIcon({ status }: { status: AutomationStepStatus | AutomationRunStatus }) {
   switch (status) {
     case "running":
-      return <span className="automation-spinner" aria-hidden="true" />;
+      return <span className="spinner" aria-hidden="true" />;
     case "succeeded":
       return <IconCheck />;
     case "failed":

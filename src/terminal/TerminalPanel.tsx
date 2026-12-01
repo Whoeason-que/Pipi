@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { EmptyState } from "../components/EmptyState";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconClose, IconEraser, IconPlus, IconRefresh } from "../icons";
@@ -338,30 +339,35 @@ export function TerminalPanel({
         </div>
       )}
 
+      {variant === "page" ? (
+        <ScreenHeader
+          className="terminal-toolbar"
+          leading={selectedSnapshot ? (
+            <span className={`terminal-status${running ? " running" : ""}`} role="status">
+              {statusLabel}
+            </span>
+          ) : undefined}
+          title={
+            <span className="mono" title={selectedSnapshot?.workspace}>
+              {selectedSnapshot?.workspace ?? t("terminal.title")}
+            </span>
+          }
+          actions={selectedSnapshot ? toolbarActions : undefined}
+        />
+      ) : selectedSnapshot ? (
+        <div className="terminal-toolbar">
+          <span className={`terminal-status${running ? " running" : ""}`} role="status">
+            {statusLabel}
+          </span>
+          <span className="terminal-path fade-end" title={selectedSnapshot.workspace}>
+            {selectedSnapshot.workspace}
+          </span>
+          {toolbarActions}
+        </div>
+      ) : null}
+
       {selectedSnapshot ? (
         <>
-          {variant === "page" ? (
-            <ScreenHeader
-              className="terminal-toolbar"
-              leading={
-                <span className={`terminal-status${running ? " running" : ""}`} role="status">
-                  {statusLabel}
-                </span>
-              }
-              title={<span className="mono" title={selectedSnapshot.workspace}>{selectedSnapshot.workspace}</span>}
-              actions={toolbarActions}
-            />
-          ) : (
-            <div className="terminal-toolbar">
-              <span className={`terminal-status${running ? " running" : ""}`} role="status">
-                {statusLabel}
-              </span>
-              <span className="terminal-path fade-end" title={selectedSnapshot.workspace}>
-                {selectedSnapshot.workspace}
-              </span>
-              {toolbarActions}
-            </div>
-          )}
           {displayError && (
             <p className="file-notice" role="alert">
               {displayError}
@@ -375,18 +381,21 @@ export function TerminalPanel({
           />
         </>
       ) : (
-        <div className="empty-state terminal-empty">
-          <strong>{t("terminal.emptyTitle")}</strong>
-          <p>{t("terminal.emptyHint")}</p>
-          <button
-            type="button"
-            className="btn"
-            onClick={add}
-            disabled={busy}
-          >
-            {t("terminal.new")}
-          </button>
-        </div>
+        <EmptyState
+          className="terminal-empty"
+          title={t("terminal.emptyTitle")}
+          hint={t("terminal.emptyHint")}
+          action={
+            <button
+              type="button"
+              className="btn"
+              onClick={add}
+              disabled={busy}
+            >
+              {t("terminal.new")}
+            </button>
+          }
+        />
       )}
     </div>
   );

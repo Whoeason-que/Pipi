@@ -1,7 +1,8 @@
 // MCP 右栏：选中服务器的连接状态、工具清单与操作（测试 / 移除）。
 
 import { RightRail, type RightRailController } from "../app/right-rail";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
+import { StatusDot } from "../components/StatusDot";
 import { parseToolName } from "../chat/tool-identity";
 import { useI18n } from "../i18n";
 import { IconServer } from "../icons";
@@ -55,7 +56,7 @@ export function McpRail({
             <div className="right-rail-kv">
               <span>{t("mcp.statusLabel")}</span>
               <span className="mcp-status-line">
-                <span className={`status-dot ${connected ? "ok" : "muted"}`} />
+                <StatusDot tone={connected ? "ok" : "muted"} />
                 {connected ? t("mcp.connected") : t("mcp.disconnected")}
               </span>
             </div>
@@ -108,10 +109,10 @@ export function McpRail({
           </section>
         </div>
       ) : (
-        <RightRailEmpty
+        <EmptyState
           icon={<IconServer />}
           title={t("mcp.noSelectionTitle")}
-          description={t("mcp.noSelectionDescription")}
+          hint={t("mcp.noSelectionDescription")}
         />
       )}
     </RightRail>

@@ -16,14 +16,6 @@
 /* 说明文字与表单字段共用 .form 的 18px 间距。 */
 .create-agent-main .form > .page-intro { margin-bottom: 0; }
 
-.detail {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  /* 工具栏之后的独立内容区。 */
-  padding-top: 14px;
-}
-
 .drow {
   display: grid;
   grid-template-columns: 190px 1fr;

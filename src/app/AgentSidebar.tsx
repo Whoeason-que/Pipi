@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { IconChevronRight, IconEye, IconPlus } from "../icons";
 import ActionMenu from "../components/ActionMenu";
 import AgentAvatar from "../components/AgentAvatar";
+import { StatusDot } from "../components/StatusDot";
 import { SidebarPane } from "../components/SidebarPane";
 import type { AgentDefinition, SessionSummaryView } from "../types";
 import { useI18n } from "../i18n";
@@ -17,15 +18,7 @@ import {
   sessionStatusLabel,
   type SessionRunStatus,
 } from "./session-status";
-
-/** 会话状态 → 共享 .status-dot 色调；unread 是完成态的未读变体。 */
-const SESSION_DOT_TONES: Record<string, string> = {
-  running: "ok",
-  retrying: "warn",
-  suspended: "suspended",
-  error: "danger",
-  unread: "unread",
-};
+import { sessionDotTone } from "./session-attention";
 
 export interface AgentSidebarProps {
   agents: AgentDefinition[];
@@ -144,7 +137,7 @@ export default function AgentSidebar(props: AgentSidebarProps) {
               aria-current={current ? "page" : undefined}
             >
               <span className="truncate session-title fade-end">{title}</span>
-              {state && <span className={`status-dot session-state ${SESSION_DOT_TONES[state]}`} aria-hidden="true" />}
+              {state && <StatusDot className="session-state" tone={sessionDotTone(state)} />}
               {age && (
                 <span
                   className="session-when mono"

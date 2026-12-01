@@ -170,3 +170,14 @@ kbd {
     transform: scale(0.85);
   }
 }
+
+@keyframes pipi-pulse-soft {
+  0%,
+100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}

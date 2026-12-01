@@ -13,7 +13,7 @@ import { terminal } from "./locales/zh/terminal.ts";
 import { inspector } from "./locales/zh/inspector.ts";
 import { settings } from "./locales/zh/settings.ts";
 import { notifications } from "./locales/zh/notifications.ts";
-import { remoteAccess } from "./locales/zh/remoteAccess.ts";
+import { remoteAccess } from "./locales/zh/remote-access.ts";
 import { errors } from "./locales/zh/errors.ts";
 
 /**

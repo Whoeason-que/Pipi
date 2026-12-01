@@ -3,8 +3,8 @@ import {
   type ChatEntry,
   type Chip
 } from "../chat-runtime";
-import { IconCheck, IconChevronRight, IconCopy } from "../icons";
-import { useCopyFeedback } from "../components/use-copy";
+import { IconChevronRight } from "../icons";
+import { CopyButton as SharedCopyButton } from "../components/CopyButton";
 import { DiffView } from "../files/DiffView";
 import { useI18n } from "../i18n";
 import { parseToolName } from "./tool-identity";
@@ -13,21 +13,14 @@ import { parseToolName } from "./tool-identity";
 /** 消息操作：复制正文（hover 出现的操作行里，成功后短暂显示对勾） */
 export function CopyButton({ text }: { text: string }) {
   const { t } = useI18n();
-  const { state, copy } = useCopyFeedback();
-  const label = state === "copied" ? t("common.copied")
-    : state === "failed" ? t("chat.copyFailed") : t("common.copy");
   return (
-    <button
-      type="button"
-      className={`icon-btn copy-btn${state === "copied" ? " copied" : ""}${state === "failed" ? " copy-failed" : ""}`}
-      title={label}
-      aria-label={state === "idle" ? t("chat.copyMessage") : label}
+    <SharedCopyButton
+      text={text}
+      className="copy-btn"
+      ariaLabel={t("chat.copyMessage")}
       disabled={!text}
-      onClick={() => void copy(text)}
-    >
-      {state === "copied" ? <IconCheck /> : <IconCopy />}
-      {state === "failed" && <span className="copy-error-note" role="status">{label}</span>}
-    </button>
+      showFailNote
+    />
   );
 }
 

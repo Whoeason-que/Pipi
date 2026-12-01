@@ -1,18 +1,4 @@
-/* Git file decorations keep their own status colors. The workbench chrome uses the app theme. */
-.workspace-files-sidebar {
-  --git-added: #81b88b;
-  --git-modified: #e2c08d;
-  --git-deleted: #c74e39;
-  --git-conflict: #e4676b;
-}
-
-:root[data-theme="light"] .workspace-files-sidebar {
-  --git-added: #587c0c;
-  --git-modified: #895503;
-  --git-deleted: #ad0707;
-  --git-conflict: #ad0707;
-}
-
+/* Git 状态色来自主题令牌（src/theme），这里只消费变量。 */
 .workbench-section-header { display: flex; align-items: center; min-width: 0; }
 .workbench-section-header,
 .explorer-open-editors > .workbench-section-title { min-height: var(--row-height); flex-shrink: 0; border-top: 1px solid var(--line-soft); }
@@ -200,7 +186,7 @@
   display: inline-block; max-width: min(40%, 110px); padding: 0 4px; border-radius: var(--r-sm);
   background: var(--accent-soft); font-size: var(--text-xs); line-height: 14px;
 }
-.scm-history-sha { flex-shrink: 0; color: var(--muted); font: 10px var(--font-mono); }
+.scm-history-sha { flex-shrink: 0; color: var(--muted); font: var(--text-xs) var(--font-mono); }
 .scm-history-files { display: flex; gap: 4px; padding-left: 4px; background: var(--bg); }
 .scm-history-file-list { flex: 1; min-width: 0; }
 .scm-history-file { padding-left: 0; }

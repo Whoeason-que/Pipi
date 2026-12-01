@@ -1,7 +1,8 @@
 import type { AgentDefinition } from "../types";
 import { Markdown } from "../Markdown";
 import { useI18n } from "../i18n";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
+import { LoadingState } from "../components/LoadingState";
 import { InspectorTabIcon } from "./inspector-tabs";
 import { parsePlan } from "./notebook-plan";
 import type { NotebookSnapshot } from "./notebook";
@@ -26,15 +27,12 @@ export function NotebookPanel({
         <p className="file-error">{notebook.error}</p>
       ) : !notebook.content ? (
         notebook.loading ? (
-          <div className="inspector-loading" role="status">
-            <span className="file-state-spinner" />
-            {t("common.loading")}
-          </div>
+          <LoadingState label={t("common.loading")} />
         ) : (
-          <RightRailEmpty
+          <EmptyState
             icon={<InspectorTabIcon tab="notebook" />}
             title={t("inspector.notebookEmptyTitle")}
-            description={t("inspector.notebookEmpty")}
+            hint={t("inspector.notebookEmpty")}
           />
         )
       ) : (

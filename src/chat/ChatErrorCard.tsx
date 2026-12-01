@@ -1,13 +1,11 @@
-import { useCopyFeedback } from "../components/use-copy";
 import { useState } from "react";
 import type { ChatErrorInfo } from "./chat-errors";
+import { CopyButton } from "../components/CopyButton";
 import { useI18n } from "../i18n";
 import {
   IconAlertTriangle,
   IconArrowRepeat,
-  IconCheck,
   IconClock,
-  IconCopy,
   IconKey,
   IconLayers,
   IconShieldAlert,
@@ -43,8 +41,6 @@ const WARN_TONES = new Set<ChatErrorInfo["category"]>(["auth", "rate_limit", "qu
 
 export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
   const { t } = useI18n();
-  const clipboard = useCopyFeedback();
-  const copied = clipboard.state === "copied";
   const [openRaw, setOpenRaw] = useState(false);
 
   // 用户主动中止：以温和低调的 pill 胶囊展现，不给红色惊悚感
@@ -59,11 +55,9 @@ export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
     );
   }
 
-  const handleCopy = () => clipboard.copy(`${info.title}\n[${info.badge}] ${info.rawError}${
+  const copyText = `${info.title}\n[${info.badge}] ${info.rawError}${
     info.suggestion ? `\n${t("chat.suggestionPrefix")}${info.suggestion}` : ""
-  }`);
-  const copyLabel = clipboard.state === "failed" ? t("chat.copyFailed")
-    : copied ? t("common.copied") : t("chat.copyError");
+  }`;
 
   const isLongError = info.rawError.length > 70 || info.rawError.includes("\n");
   const warn = WARN_TONES.has(info.category);
@@ -84,16 +78,12 @@ export function ChatErrorCard({ info }: { info: ChatErrorInfo }) {
           <span className="truncate chat-error-title">{info.title}</span>
           <span className={`badge ${warn ? "warn" : "danger"}`}>{info.badge}</span>
         </div>
-        <button
-          type="button"
+        <CopyButton
+          variant="bare"
           className="chat-error-copy-btn"
-          onClick={handleCopy}
-          title={copyLabel}
-          aria-label={copyLabel}
-        >
-          {copied ? <IconCheck /> : <IconCopy />}
-          <span className="copy-label">{clipboard.state === "failed" ? t("chat.copyFailed") : copied ? t("common.copied") : t("common.copy")}</span>
-        </button>
+          text={copyText}
+          label={t("chat.copyError")}
+        />
       </div>
 
       {info.suggestion && (

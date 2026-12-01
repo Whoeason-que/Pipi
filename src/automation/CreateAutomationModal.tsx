@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
-import { Dialog } from "radix-ui";
 import { formatRuntimeError } from "../chat-runtime";
-import { useDialogReturnFocus } from "../components/use-dialog-focus";
+import { Modal } from "../components/Modal";
 import { useI18n } from "../i18n";
-import { IconClose } from "../icons";
 import type { AgentDefinition } from "../types";
 import type { AutomationDefinition, AutomationStep, AutomationTrigger } from "./types";
 
@@ -113,7 +111,6 @@ export function CreateAutomationModal({
   onCancel: () => void;
 }) {
   const { t } = useI18n();
-  const returnFocus = useDialogReturnFocus();
   const candidates = useMemo(() => {
     const primary = agents.filter(agent => !agent.subagent);
     return primary.length > 0 ? primary : agents;
@@ -141,10 +138,6 @@ export function CreateAutomationModal({
     { id: "shell-agent", title: t("automation.templateShellAgent"), desc: t("automation.templateShellAgentDesc") },
     { id: "daily-captain", title: t("automation.templateDailyCaptain"), desc: t("automation.templateDailyCaptainDesc") },
   ];
-
-  const closeBlocked = (event: Event) => {
-    if (busy) event.preventDefault();
-  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -177,24 +170,13 @@ export function CreateAutomationModal({
   };
 
   return (
-    <Dialog.Root open onOpenChange={open => { if (!open && !busy) onCancel(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="modal-backdrop" />
-        <Dialog.Content
-          className="modal automation-create-modal"
-          aria-modal="true"
-          aria-busy={busy}
-          onEscapeKeyDown={closeBlocked}
-          onPointerDownOutside={closeBlocked}
-          onInteractOutside={closeBlocked}
-          onCloseAutoFocus={returnFocus}
-        >
-          <div className="modal-header">
-            <Dialog.Title>{t("automation.createTitle")}</Dialog.Title>
-            <button type="button" className="icon-btn close-btn" onClick={onCancel} title={t("common.cancel")} disabled={busy}>
-              <IconClose />
-            </button>
-          </div>
+    <Modal
+      title={t("automation.createTitle")}
+      className="automation-create-modal"
+      dismissBlocked={busy}
+      busy={busy}
+      onClose={onCancel}
+    >
           <form onSubmit={event => void handleSubmit(event)}>
             <div className="modal-section automation-create-form">
               <label className="field">
@@ -280,8 +262,6 @@ export function CreateAutomationModal({
               </button>
             </div>
           </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </Modal>
   );
 }

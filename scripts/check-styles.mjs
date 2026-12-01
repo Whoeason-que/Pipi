@@ -8,6 +8,7 @@
  * 例外：图标字形尺寸（.file-glyph / .composer-attach）、行内 code 的相对字号
  * （`0.85em` 随正文缩放）、用于图标/控件垂直居中的 px 行高、2px 微圆角，
  * 以及 fonts.css 里 @font-face 的可变字重区间（`100 900` 是字体文件能力声明）。
+ * `font:` 简写同样纳入检查（此前 10/10.5/13px 与 px 行高藏在这里漏检）。
  * 新增例外请在这里写明理由。
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -24,6 +25,10 @@ const ELIGIBLE_RAW_FONT_SIZES = new Set([
 ]);
 const SPACING_PROPS =
   /^(?:padding|margin|gap|row-gap|column-gap)(?:-(?:inline|block|top|right|bottom|left))?$/;
+
+// `font:` 简写：可选字重 + 字号[ / 行高] + 字体族，三段都必须走令牌。
+const FONT_SHORTHAND =
+  /^(?:var\(--weight-(?:regular|medium|semibold)\)\s+)?var\(--text-[a-z0-9-]+\)(?:\/var\(--(?:leading-(?:none|tight|snug|normal|relaxed|loose)|code-leading)\))?\s+var\(--font-(?:sans|mono)\)$/;
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -57,6 +62,14 @@ for (const file of walk(STYLES)) {
       if (!/^[\d.]+(?:px|em|rem)$/.test(value)) continue;
       if (!ELIGIBLE_RAW_FONT_SIZES.has(`${rel}:${value}`)) {
         report(file, line, `font-size ${value} — 用 --text-* 阶梯`);
+      }
+    }
+
+    for (const match of text.matchAll(/font:\s*([^;]+);/g)) {
+      const value = match[1].trim();
+      if (value === "inherit" || value === "0") continue;
+      if (!FONT_SHORTHAND.test(value)) {
+        report(file, line, `font ${value} — 简写用 --text-*/--leading-*/--weight-* 与 --font-*`);
       }
     }
 

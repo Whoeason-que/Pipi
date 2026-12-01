@@ -77,7 +77,7 @@ function StorageInfo({ settings, defaultProvider }: {
   return <>
     <section className="right-rail-section">
       <h3>{t("settings.file")}</h3>
-      <div className="right-rail-item active" style={{ cursor: "default" }}>
+      <div className="right-rail-item active static">
         <IconGear />
         <span className="truncate right-rail-item-main mono">~/.pipi/settings.json</span>
       </div>

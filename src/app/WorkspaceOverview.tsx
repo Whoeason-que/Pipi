@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
+import { railWidthStyle } from "../resizable";
 import AgentAvatar from "../components/AgentAvatar";
 import ActionMenu from "../components/ActionMenu";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -17,8 +18,7 @@ import { useRegisterRightPanel, useRightRail } from "./right-rail";
 import { OverviewRail } from "./OverviewRail";
 import SessionAttention from "./SessionAttention";
 import {
-  ATTENTION_BADGE_TONE,
-  ATTENTION_LABEL_KEY,
+  ATTENTION_PRESENTATION,
   ATTENTION_STATUSES,
   agentAttentionItems,
   attentionCounts,
@@ -85,9 +85,9 @@ function AgentCard({
         </span>
         <span className="agent-card-alerts">
           {ATTENTION_STATUSES.map((status) => counts[status] > 0 && (
-            <span key={status} className={`badge pill ${ATTENTION_BADGE_TONE[status]}`}>
+            <span key={status} className={`badge pill ${ATTENTION_PRESENTATION[status].badgeTone}`}>
               <span className="status-dot agent-card-alert-dot" aria-hidden="true" />
-              {t(ATTENTION_LABEL_KEY[status])}
+              {t(ATTENTION_PRESENTATION[status].labelKey)}
               <span className="agent-card-alert-count">{counts[status]}</span>
             </span>
           ))}
@@ -324,9 +324,9 @@ export default function WorkspaceOverview({
   return (
     <div
       className="overview-view"
-      style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
+      style={railWidthStyle(rail.width)}
     >
-      <div className="overview-main">
+      <div className="content-pane overview-main">
         <ScreenHeader
           leading={agent ? (
             <AgentAvatar

@@ -1,13 +1,18 @@
 // 技能库主区：store 概览（安装 / 全部校验）与技能卡片网格。
 // 选中技能的版本、来源与启用情况放在右侧面板（见 SkillRail）。
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
+import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { formatRuntimeError } from "../chat-runtime";
 import ConfirmModal from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
+import { ErrorState } from "../components/ErrorState";
+import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
-import { IconCheck, IconDownload, IconRefresh, IconSkill } from "../icons";
+import { IconCheck, IconDownload, IconSkill } from "../icons";
 import { invoke } from "../platform";
 import type { SkillLibrary, SkillVerify, StoreSkill } from "../types";
 import InstallSkillModal from "./InstallSkillModal";
@@ -108,7 +113,7 @@ export function SkillsView({
   const missing = library?.skills.filter((item) => !currentVersion(item)?.present).length ?? 0;
 
   return (
-    <div className="screen skills-screen" style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
+    <div className="screen skills-screen" style={railWidthStyle(rail.width)}>
       <div className="content-pane skills-main">
         <ScreenHeader
           icon={library ? <IconSkill /> : undefined}
@@ -138,23 +143,20 @@ export function SkillsView({
         />
         <div className="page-scroll skills-body">
           {notice && (
-            <div className="notice ok" role="status">
-              <span>{notice}</span>
-              <button type="button" className="error-dismiss" onClick={() => setNotice(null)} aria-label={t("common.close")}>
-                ✕
-              </button>
-            </div>
+            <Notice tone="ok" onDismiss={() => setNotice(null)}>
+              {notice}
+            </Notice>
           )}
           {!library ? (
-            <div className="empty-state fill">
-              <span className="icon-tile skills-hero-icon"><IconSkill /></span>
-              <h2>{loadError ? t("skills.loadError") : t("skills.loading")}</h2>
-              {loadError && <p>{loadError}</p>}
-              <p>{t("skills.locationHint")}</p>
-              <button type="button" className="btn ghost" onClick={() => void onRefresh()}>
-                <IconRefresh /> {t("common.retry")}
-              </button>
-            </div>
+            loadError ? (
+              <ErrorState
+                title={t("skills.loadError")}
+                message={loadError}
+                onRetry={() => void onRefresh()}
+              />
+            ) : (
+              <LoadingState block label={t("skills.loading")} />
+            )
           ) : (
             <>
               <p className="page-intro">{t("skills.storeDescription")}</p>
@@ -179,14 +181,17 @@ export function SkillsView({
               </div>
 
               {library.skills.length === 0 ? (
-                <div className="empty-state">
-                  <span className="icon-tile skills-hero-icon"><IconDownload /></span>
-                  <h2>{t("skills.storeEmptyTitle")}</h2>
-                  <p>{t("skills.storeEmptyHint")}</p>
-                  <button type="button" className="btn primary" onClick={() => setInstallOpen(true)} disabled={busy}>
-                    <IconDownload /> {t("skills.install")}
-                  </button>
-                </div>
+                <EmptyState
+                  heading="h2"
+                  icon={<IconDownload />}
+                  title={t("skills.storeEmptyTitle")}
+                  hint={t("skills.storeEmptyHint")}
+                  action={
+                    <button type="button" className="btn primary" onClick={() => setInstallOpen(true)} disabled={busy}>
+                      <IconDownload /> {t("skills.install")}
+                    </button>
+                  }
+                />
               ) : (
                 <section className="skills-panel">
                   <div className="skills-panel-head">

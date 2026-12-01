@@ -26,7 +26,6 @@ export const charcoalTheme: ThemeDefinition = {
     inlineCode: "rgba(236, 236, 236, 0.12)",
 
     fg: "#ececec",
-    text: "#ececec",
     muted: "#b4b4b4",
     faint: "#999999",
     line: "rgba(236, 236, 236, 0.11)",

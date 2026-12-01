@@ -1,5 +1,7 @@
 // 技能库侧栏：已安装技能列表（选择与展示）。安装 / 校验等动作在主区，搜索统一由顶栏 Command Center 承担。
 
+import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { IconRefresh, IconSkill } from "../icons";
@@ -40,8 +42,8 @@ export function SkillsSidebar({
         </button>
       }
     >
-      {error && <div className="skills-side-error">{error}</div>}
-      {!library && !error && <div className="list-status">{t("skills.loadingStore")}</div>}
+      {error && <Notice compact>{error}</Notice>}
+      {!library && !error && <LoadingState label={t("skills.loadingStore")} />}
       {library && skills.length === 0 && (
         <div className="list-status">{t("skills.storeEmptySidebar")}</div>
       )}

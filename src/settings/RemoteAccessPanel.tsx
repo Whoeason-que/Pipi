@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "../errors.ts";
 import { useI18n } from "../i18n";
+import ConfirmModal from "../components/ConfirmModal";
+import { Switch } from "../components/Switch";
 import { invoke } from "../platform";
 import type { RemoteAccessConfig, RemoteAccessStatus } from "../types";
 import { remoteAccessPresentation } from "./remote-status";
@@ -48,6 +50,18 @@ export default function RemoteAccessPanel() {
     await navigator.clipboard.writeText(value);
     setNotice(t("common.copied"));
   });
+
+  /** 轮换 token：错误直接抛给 ConfirmModal，失败时不关闭确认框。 */
+  const rotateToken = async () => {
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      setToken(null);
+      setToken(await invoke("remote_access_token", { rotate: true }));
+      setNotice(t("remoteAccess.rotated"));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (!status || !config) return <section className="surface settings-block" role="status">
     {error ?? t("common.loading")}
@@ -103,10 +117,12 @@ export default function RemoteAccessPanel() {
         <input type="number" inputMode="numeric" min="1" max="65535" required value={port}
           disabled={busy} onChange={(event) => setPort(event.target.value)} />
       </label>
-      <label className="remote-checkbox"><input type="checkbox" checked={config.startWithApp}
-        disabled={busy} onChange={(event) => setConfig({ ...config, startWithApp: event.target.checked })} />
-        {t("remoteAccess.autoStart")}
-      </label>
+      <Switch
+        checked={config.startWithApp}
+        disabled={busy}
+        onCheckedChange={(startWithApp) => setConfig({ ...config, startWithApp })}
+        label={t("remoteAccess.autoStart")}
+      />
       <label className="field"><span className="label">{t("remoteAccess.publicUrl")}</span>
         <input type="url" placeholder="https://pipi.example.com" value={config.publicUrl}
           disabled={busy} onChange={(event) => setConfig({ ...config, publicUrl: event.target.value })} />
@@ -137,17 +153,14 @@ export default function RemoteAccessPanel() {
         {token && <button className="link" disabled={busy} onClick={() => copy(token)}>{t("common.copy")}</button>}
         <button className="link danger" disabled={busy} onClick={() => setConfirmRotate(true)}>{t("remoteAccess.rotate")}</button>
       </div>
-      {confirmRotate && <div className="remote-rotate-confirm" role="alert">
-        <p>{t("remoteAccess.rotateConfirm")}</p>
-        <div className="remote-actions">
-          <button className="btn" disabled={busy} onClick={() => setConfirmRotate(false)}>{t("common.cancel")}</button>
-          <button className="btn danger" disabled={busy} onClick={() => void act(async () => {
-            setToken(null);
-            setToken(await invoke("remote_access_token", { rotate: true }));
-            setConfirmRotate(false); setNotice(t("remoteAccess.rotated"));
-          })}>{t("common.confirm")}</button>
-        </div>
-      </div>}
+      {confirmRotate && <ConfirmModal
+        title={t("remoteAccess.rotate")}
+        message={t("remoteAccess.rotateConfirm")}
+        confirmLabel={t("common.confirm")}
+        busyLabel={t("common.working")}
+        onConfirm={rotateToken}
+        onCancel={() => setConfirmRotate(false)}
+      />}
     </section>
     {(error || status.lastError) && <p className="remote-error" role="alert">{error ?? status.lastError}</p>}
     {notice && <p className="hint" role="status">{notice}</p>}

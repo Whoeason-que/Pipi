@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRightRail, RightRail } from "../app/right-rail";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
 import { IconArrowDown, IconForum, IconLock } from "../icons";
 import type { AgentDefinition, ForumThreadView } from "../types";
 import { useI18n } from "../i18n";
@@ -69,14 +69,14 @@ export function ForumRail({
     activeTab={tab}
     onTabChange={setTab}
   >
-    {composing ? <RightRailEmpty
+    {composing ? <EmptyState
       icon={<IconForum />}
       title={t("forum.composingTitle")}
-      description={t("forum.composingDescription")}
-    /> : !thread && !loading ? <RightRailEmpty
+      hint={t("forum.composingDescription")}
+    /> : !thread && !loading ? <EmptyState
       icon={<IconForum />}
       title={t("forum.noThreadTitle")}
-      description={t("forum.noThreadDescription")}
+      hint={t("forum.noThreadDescription")}
     /> : null}
   </RightRail>;
 }

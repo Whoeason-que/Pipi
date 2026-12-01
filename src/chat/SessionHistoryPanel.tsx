@@ -5,7 +5,8 @@ import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import { GraphRow } from "../components/GraphRow";
 import { graphLaneCount, layoutGraph } from "../components/graph-layout";
-import { IconCaret, IconRefresh } from "../icons";
+import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
+import { IconRefresh } from "../icons";
 import { formatCommitTime } from "../time";
 import { buildSessionTree, findSessionTree, sessionTreeNodes } from "./session-tree";
 
@@ -171,18 +172,12 @@ export default function SessionHistoryPanel({
 
   return (
     <section className="session-history">
-      <div className="workbench-section-header">
-        <button
-          type="button"
-          className="workbench-section-title"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <IconCaret expanded={open} />
-          {t("inspector.historyTitle")}
-        </button>
-        <div className="workbench-actions">
-          {commits.length > 0 && <span className="count-badge">{commits.length}</span>}
+      <WorkbenchSectionHeader
+        title={t("inspector.historyTitle")}
+        count={commits.length > 0 ? commits.length : undefined}
+        expanded={open}
+        onToggle={() => setOpen((value) => !value)}
+        actions={
           <button
             type="button"
             className="icon-btn compact"
@@ -193,8 +188,8 @@ export default function SessionHistoryPanel({
           >
             <IconRefresh />
           </button>
-        </div>
-      </div>
+        }
+      />
       {open && error && (
         <p className="file-error" role="alert">
           {t("inspector.historyLoadFailed", { error })}

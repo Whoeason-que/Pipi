@@ -1,9 +1,10 @@
 import { useContext, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ContextMenu } from "radix-ui";
 import { LayoutContext } from "../app/layout-context";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { ContextActionMenu } from "../components/ContextActionMenu";
 import { SidebarPane } from "../components/SidebarPane";
+import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { useCopyFeedback } from "../components/use-copy";
 import { useI18n } from "../i18n";
 import { IconCaret, IconCollapseAll, IconFile, IconFolder, IconPlus, IconRefresh } from "../icons";
@@ -209,13 +210,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
         {decoration && <span className={`scm-status-letter ${decoration.tone}`} title={decoration.label}>{decoration.tone === "untracked" ? "U" : decoration.tone === "conflict" ? "!" : decoration.code.trim().at(-1)}</span>}
       </button>;
       return <div key={entry.path} role="none">
-        {input?.entry?.path === entry.path ? inputRow(depth) : supported ? <ContextMenu.Root>
-          <ContextMenu.Trigger asChild>{row}</ContextMenu.Trigger>
-          <ContextMenu.Portal><ContextMenu.Content className="action-menu" aria-label={entry.path}>
-            {actions(entry).map(action => <ContextMenu.Item key={action.label} className={`action-menu-item${action.danger ? " danger" : ""}`}
-              onSelect={() => setTimeout(action.run, 0)}>{action.label}</ContextMenu.Item>)}
-          </ContextMenu.Content></ContextMenu.Portal>
-        </ContextMenu.Root> : row}
+        {input?.entry?.path === entry.path ? inputRow(depth) : supported ? <ContextActionMenu label={entry.path} actions={actions(entry)}>{row}</ContextActionMenu> : row}
         {expanded && <Directory path={entry.path} state={state} render={renderListing} depth={depth + 1} />}
       </div>;
     });
@@ -249,19 +244,26 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
       })}
     </section>
     <section className="explorer-contents">
-      <div className={`workbench-section-header${dropTarget === "" ? " drop-target" : ""}`} onDragOver={event => dragOver(event, "")} onDrop={event => drop(event, "")}>
-        <button type="button" className="workbench-section-title" title={state.target?.workspace ?? ""} aria-expanded={rootOpen}
-          onClick={() => { setSelectedFolder(null); setRootOpen(open => !open); }}>
-          <IconCaret expanded={rootOpen} /><span className="truncate">{state.target?.name}</span>
-        </button>
-        <div className="workbench-actions">
-          <button className="icon-btn compact" title={t("files.newFile")} aria-label={t("files.newFile")} onClick={() => startInput("createFile", parent)}><span className="explorer-new-icon"><IconFile /><IconPlus /></span></button>
-          <button className="icon-btn compact" title={t("files.newFolder")} aria-label={t("files.newFolder")} onClick={() => startInput("createFolder", parent)}><span className="explorer-new-icon"><IconFolder /><IconPlus /></span></button>
-          <button className="icon-btn compact" title={t("common.refresh")} aria-label={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
-          <button className="icon-btn compact" title={t("files.collapseAll")} aria-label={t("files.collapseAll")} onClick={() => store?.collapseFolders()}><IconCollapseAll /></button>
-          {bare && menu}
-        </div>
-      </div>
+      <WorkbenchSectionHeader
+        title={<span className="truncate">{state.target?.name}</span>}
+        expanded={rootOpen}
+        onToggle={() => { setSelectedFolder(null); setRootOpen(open => !open); }}
+        titleProps={{ title: state.target?.workspace ?? "" }}
+        className={dropTarget === "" ? "drop-target" : undefined}
+        headerProps={{
+          onDragOver: event => dragOver(event, ""),
+          onDrop: event => drop(event, ""),
+        }}
+        actions={
+          <>
+            <button className="icon-btn compact" title={t("files.newFile")} aria-label={t("files.newFile")} onClick={() => startInput("createFile", parent)}><span className="explorer-new-icon"><IconFile /><IconPlus /></span></button>
+            <button className="icon-btn compact" title={t("files.newFolder")} aria-label={t("files.newFolder")} onClick={() => startInput("createFolder", parent)}><span className="explorer-new-icon"><IconFolder /><IconPlus /></span></button>
+            <button className="icon-btn compact" title={t("common.refresh")} aria-label={t("common.refresh")} onClick={state.refresh}><IconRefresh /></button>
+            <button className="icon-btn compact" title={t("files.collapseAll")} aria-label={t("files.collapseAll")} onClick={() => store?.collapseFolders()}><IconCollapseAll /></button>
+            {bare && menu}
+          </>
+        }
+      />
       {error && <p className="file-error" role="alert">{error}</p>}
       {copy.state !== "idle" && <p className="file-notice" role="status">{copy.label}</p>}
       {rootOpen && <div className="workspace-file-list" role="tree" aria-label={t("files.workspaceFileTree")} onDragOver={event => dragOver(event, "")} onDrop={event => drop(event, "")}>

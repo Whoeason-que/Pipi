@@ -1,5 +1,6 @@
 // MCP 侧栏：按 Agent 分组列出声明的服务器；组头「+」直接把新服务器加到该 Agent。
 
+import { LoadingState } from "../components/LoadingState";
 import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { IconPlus, IconRefresh, IconServer } from "../icons";
@@ -15,7 +16,6 @@ export function McpSidebar({
   selected,
   statuses,
   loading,
-  error,
   onSelect,
   onRefresh,
   onAdd,
@@ -24,7 +24,6 @@ export function McpSidebar({
   selected: McpSelection | null;
   statuses: Record<string, McpServerStatusView[]>;
   loading: boolean;
-  error: string | null;
   onSelect: (selection: McpSelection | null) => void;
   onRefresh: () => void;
   onAdd: (agentName?: string) => void;
@@ -60,11 +59,10 @@ export function McpSidebar({
         </>
       }
     >
-      {error && <div className="skills-side-error">{error}</div>}
-      {!error && loading && total === 0 && (
-        <div className="list-status">{t("mcp.loading")}</div>
+      {loading && total === 0 && (
+        <LoadingState label={t("mcp.loading")} />
       )}
-      {!error && !loading && groups.length === 0 && (
+      {!loading && groups.length === 0 && (
         <div className="list-status">{t("mcp.emptySidebar")}</div>
       )}
 

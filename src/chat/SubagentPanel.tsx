@@ -3,7 +3,9 @@ import type { SessionRuntime } from "../session-runtime";
 import { formatRuntimeError, type ChatEntry } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
+import { LoadingState } from "../components/LoadingState";
+import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { IconSubagent } from "../icons";
 import { Markdown } from "../Markdown";
 import type { AgentDefinition, SessionSummaryView } from "../types";
@@ -105,22 +107,18 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
 
   return <div className="subagent-panel">
     <section className="subagent-runs">
-      <div className="workbench-section-header">
-        <span className="workbench-section-title">
-          {t("inspector.subagentRuns")}
-        </span>
-        <div className="workbench-actions">
-          {runs.length > 0 && <span className="count-badge">{runs.length}</span>}
-        </div>
-      </div>
+      <WorkbenchSectionHeader
+        title={t("inspector.subagentRuns")}
+        count={runs.length > 0 ? runs.length : undefined}
+      />
       {error && <p className="file-error" role="status">{t("inspector.subagentLoadFailed", { error })}</p>}
       {runs.length === 0 ? (
         loading
-          ? <div className="inspector-loading" role="status"><span className="file-state-spinner" />{t("common.loading")}</div>
-          : <RightRailEmpty
+          ? <LoadingState label={t("common.loading")} />
+          : <EmptyState
             icon={<IconSubagent />}
             title={t("inspector.subagentEmptyTitle")}
-            description={t("inspector.subagentEmptyHint")}
+            hint={t("inspector.subagentEmptyHint")}
           />
       ) : (
         <ol className="subagent-run-list">
@@ -206,7 +204,7 @@ function SubagentOutput({ run, agent, runtime, running }: {
       )}
     </div>
     {loadingSession && visibleRows.length === 0
-      ? <div className="subagent-loading" role="status"><span className="file-state-spinner" />{t("common.loading")}</div>
+      ? <LoadingState label={t("common.loading")} />
       : snapshot.load === "failed"
         ? <p className="file-error" role="alert">{t("inspector.subagentLoadFailed", { error: snapshot.error?.message ?? "" })}</p>
         : visibleRows.length === 0

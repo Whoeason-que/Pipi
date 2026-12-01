@@ -23,8 +23,6 @@
 .file-error,
 .diff-stat.removed { color: var(--danger); }
 
-.file-state { display: flex; align-items: center; gap: var(--space-2); padding: 18px 14px; color: var(--faint); font-size: var(--text-sm); }
-
 /* ---- 工作区页面 ---- */
 
 .workspace-files-sidebar { flex: 1; min-height: 0; gap: 0; padding: 0 4px 8px; overflow: hidden; }
@@ -81,9 +79,9 @@
 
 .file-preview-identity > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--fg); }
 
-.file-preview-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 10.5px var(--font-mono); color: var(--faint); }
+.file-preview-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--text-xs) var(--font-mono); color: var(--faint); }
 
-.file-preview-chip { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 1px var(--space-2); border-radius: var(--r-full); background: var(--hover); color: var(--faint); font: 10.5px var(--font-mono); white-space: nowrap; }
+.file-preview-chip { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 1px var(--space-2); border-radius: var(--r-full); background: var(--hover); color: var(--faint); font: var(--text-xs) var(--font-mono); white-space: nowrap; }
 
 .file-preview-chip svg { width: 12px; height: 12px; }
 
@@ -101,11 +99,11 @@
 
 .file-selection-hint { margin: 4px 8px 10px; }
 
-.file-source { display: flex; align-items: flex-start; min-width: max-content; padding: 0 0 12px; background: var(--code-bg); color: var(--code-fg); font: var(--text-sm)/22px var(--font-mono); }
+.file-source { display: flex; align-items: flex-start; min-width: max-content; padding: 0 0 12px; background: var(--code-bg); color: var(--code-fg); font: var(--text-sm)/var(--code-leading) var(--font-mono); }
 
 .file-line-numbers { display: flex; flex-direction: column; position: sticky; left: 0; background: var(--card); border-right: 1px solid var(--line-soft); }
 
-.file-workbench .file-line-numbers button { border: 0; border-radius: 0; background: transparent; color: var(--faint); min-width: 42px; padding: 0 8px; height: 22px; text-align: right; font: var(--text-xs)/22px var(--font-mono); }
+.file-workbench .file-line-numbers button { border: 0; border-radius: 0; background: transparent; color: var(--faint); min-width: 42px; padding: 0 8px; height: 22px; text-align: right; font: var(--text-xs)/var(--code-leading) var(--font-mono); }
 
 .file-source > pre { margin: 0; padding: 0 12px; font: inherit; }
 
@@ -172,8 +170,6 @@
 .file-media object { width: 100%; height: 65vh; border: 0; }
 
 .file-media a { color: var(--accent-text); font-size: var(--text-sm); }
-
-.file-state-spinner { width: var(--icon-sm); height: var(--icon-sm); flex-shrink: 0; border: 2px solid var(--line-2); border-top-color: var(--accent); border-radius: 50%; animation: control-spin .75s linear infinite; }
 
 .workspace-files-page .file-reference button.btn { white-space: normal; overflow-wrap: anywhere; }
 
@@ -274,7 +270,7 @@
 
 /* Editor surface used by the workspace tabs. */
 .workspace-files-page { background: var(--bg); }
-.workbench-editor-area { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.workbench-editor-area { overflow: hidden; }
 .workbench-editor-area > .file-preview { flex: 1; min-height: 0; border: 0; background: transparent; }
 .workbench-tabs {
   display: flex; flex-shrink: 0; min-height: 36px; overflow: auto hidden;
@@ -307,7 +303,7 @@
 
 .workbench-code-editor { display: flex; min-height: 0; flex: 1; position: relative; background: var(--bg); }
 .workbench-code-editor :is(.workbench-code-gutter, .workbench-code-highlight, .workbench-code-input) {
-  padding-top: 4px; font: 13px/20px var(--font-mono);
+  padding-top: 4px; font: var(--text-sm)/var(--code-leading) var(--font-mono);
   font-variant-ligatures: none; tab-size: 4; letter-spacing: var(--tracking-none);
 }
 .workbench-code-gutter {

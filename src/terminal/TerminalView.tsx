@@ -1,4 +1,5 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo } from "react";
+import { railWidthStyle } from "../resizable";
 import {
   normalizeWorkspacePath,
   resolveWorkspaceTarget,
@@ -57,7 +58,7 @@ export function TerminalView({
   return (
     <div
       className="terminal-workbench"
-      style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
+      style={railWidthStyle(rail.width)}
     >
       {anchor ? (
         <TerminalPanel

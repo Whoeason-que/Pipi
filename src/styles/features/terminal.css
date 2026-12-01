@@ -251,7 +251,7 @@
   min-height: 160px;
 }
 
-@media (max-width: 880px) {
+@media (max-width: 860px) {
   .terminal-panel.variant-page > .terminal-surface,
   .terminal-panel.variant-page > .file-notice {
     margin-inline: 8px;

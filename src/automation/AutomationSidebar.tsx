@@ -1,5 +1,6 @@
 import { useContext, useMemo, useState } from "react";
 import { LayoutContext } from "../app/layout-context";
+import { Notice } from "../components/Notice";
 import { SidebarPane } from "../components/SidebarPane";
 import { useI18n } from "../i18n";
 import { IconPlus } from "../icons";
@@ -47,11 +48,7 @@ export function AutomationSidebar() {
         </button>
       }
     >
-      {error && (
-        <div className="automation-side-error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <Notice compact>{error}</Notice>}
 
       {views.length === 0 && !loading && (
         <div className="list-status">{t("automation.emptyHint")}</div>

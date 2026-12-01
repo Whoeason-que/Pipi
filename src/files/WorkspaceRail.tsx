@@ -3,10 +3,12 @@
 
 import { useMemo } from "react";
 import { useRightRail, RightRail } from "../app/right-rail";
-import { RightRailEmpty } from "../components/RightRailEmpty";
-import { useCopyFeedback } from "../components/use-copy";
+import { EmptyState } from "../components/EmptyState";
+import { CopyButton } from "../components/CopyButton";
+import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { useI18n } from "../i18n";
-import { IconCopy, IconFile, IconGit, IconFolder } from "../icons";
+import { IconFile, IconGit, IconFolder } from "../icons";
 import type { WorkspaceChanges, WorkspaceDiff, WorkspaceFile } from "./types";
 import { FileGlyph } from "./FileGlyph";
 import { formatSize } from "./model";
@@ -33,7 +35,6 @@ export function WorkspaceRail({
   loading: boolean;
   error: string;
 }) {
-  const clipboard = useCopyFeedback();
   const { t } = useI18n();
   // 主区每次 render 都会新建 source 对象；memo 依赖稳定的 patch 字符串，
   // 拖拽栏宽等无关重渲染不再重算 diff 解析。
@@ -52,8 +53,7 @@ export function WorkspaceRail({
     label={title}
     subtitle={workspaceName}
     icon={mode === "files" ? <IconFile /> : <IconGit />}
-    actions={selectedPath ? <button type="button" className="icon-btn" title={clipboard.state === "idle" ? t("files.copyFilePath") : clipboard.state === "copied" ? t("common.copied") : t("chat.copyFailed")}
-      aria-label={t("files.copyFilePath")} onClick={() => void clipboard.copy(selectedPath)}><IconCopy /></button> : undefined}
+    actions={selectedPath ? <CopyButton text={selectedPath} title={t("files.copyFilePath")} /> : undefined}
     tabs={[
       {
         id: "current",
@@ -83,17 +83,17 @@ function CurrentInfo({ label, selectedPath, source, status, loading, error, pars
   mode: "files" | "git";
 }) {
   const { t, locale } = useI18n();
-  if (loading) return <p className="caption right-rail-note" role="status">{t("files.reading")}</p>;
+  if (loading) return <LoadingState label={t("files.reading")} />;
   if (error && !source) return <p className="field-error" role="alert">{error}</p>;
-  if (!selectedPath || !source) return <RightRailEmpty
+  if (!selectedPath || !source) return <EmptyState
     icon={mode === "files" ? <IconFile /> : <IconGit />}
     title={t("files.noFileOpen")}
-    description={mode === "files" ? t("files.noFileOpenHint") : t("files.noChangeOpenHint")}
+    hint={mode === "files" ? t("files.noFileOpenHint") : t("files.noChangeOpenHint")}
   />;
   return <>
-    {error && <p className="caption right-rail-note" role="status">{t("files.refreshFailed", { error })}</p>}
+    {error && <Notice tone="warn" compact>{t("files.refreshFailed", { error })}</Notice>}
     <section className="right-rail-section">
-      <div className="right-rail-item active" style={{ cursor: "default" }}>
+      <div className="right-rail-item active static">
         <FileGlyph path={selectedPath} />
         <span className="truncate right-rail-item-main mono" title={selectedPath}>{label}</span>
         {status && <span className={`git-status ${gitStatusMeta(status.status, locale).tone}`}>{gitStatusMeta(status.status, locale).code.trim() || "?"}</span>}
@@ -141,7 +141,7 @@ function WorkspaceInfo({ mode, workspaceName, root, summary, changes, selectedPa
   const { t } = useI18n();
   return <>
     <section className="right-rail-section">
-      <div className="right-rail-item active" style={{ cursor: "default" }}>
+      <div className="right-rail-item active static">
         <IconFolder />
         <span className="truncate right-rail-item-main">{workspaceName}</span>
       </div>

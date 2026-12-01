@@ -60,6 +60,8 @@
 
 .empty-state .icon-tile.ok { background: var(--ok-soft); color: var(--ok); }
 
+.empty-state .icon-tile.danger { background: var(--danger-soft); color: var(--danger); }
+
 .empty-state strong,
 .empty-state h2,
 .empty-state h3 {
@@ -306,6 +308,28 @@
 .status-dot.halo.ok { box-shadow: 0 0 0 3px var(--ok-soft); }
 .status-dot.halo.warn { box-shadow: 0 0 0 3px var(--warn-soft); }
 .status-dot.halo.danger { box-shadow: 0 0 0 3px var(--danger-soft); }
+.status-dot.halo.unread { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* 加载态：spinner + 文案的唯一组合；时长与共享旋转一致。 */
+.spinner {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  flex-shrink: 0;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: control-spin .8s linear infinite;
+}
+
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-8) 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 
 /* 未读/有内容的角标点，位置由宿主组件决定。 */
 .tab-dot {
@@ -595,7 +619,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--switch-thumb);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   transition: transform var(--motion-fast);
 }

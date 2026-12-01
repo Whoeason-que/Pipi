@@ -1,7 +1,9 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
+import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
 import { useCopyFeedback } from "../components/use-copy";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
@@ -106,8 +108,8 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
     ]),
   ] : [];
 
-  return <div className={`file-workbench workspace-files-page${mode === "git" ? " workspace-git-page" : ""}`} style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}>
-    <div className="workbench-editor-area" onKeyDown={event => {
+  return <div className={`file-workbench workspace-files-page${mode === "git" ? " workspace-git-page" : ""}`} style={railWidthStyle(rail.width)}>
+    <div className="content-pane workbench-editor-area" onKeyDown={event => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s" && path) {
         event.preventDefault();
         void save();
@@ -166,11 +168,13 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
       {saveError && saveError.path === path && <p className="file-error" role="alert">{saveError.message}</p>}
       {hunkError && hunkError.tab === previewIdentity && <p className="file-error" role="alert">{hunkError.message}</p>}
       {preview.error && isEditable && !readPreview && <p className="file-error" role="alert">{t("files.refreshFailed", { error: preview.error })}</p>}
-      {!path ? <div className="empty-state fill">
-        <span className="icon-tile"><IconFile /></span>
-        <h2>{t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}</h2>
-        <p>{t(mode === "git" ? "files.changesEmptyHint" : "files.previewEmptyHint")}</p>
-      </div>
+      {!path ? <EmptyState
+        fill
+        heading="h2"
+        icon={<IconFile />}
+        title={t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}
+        hint={t(mode === "git" ? "files.changesEmptyHint" : "files.previewEmptyHint")}
+      />
         : isEditable && !readPreview ? <WorkspaceTextEditor key={path} path={path} content={draft?.content ?? file.content ?? ""}
           readOnly={savingSelected} onChange={content => {
             if (!draft && content === file.content) return;

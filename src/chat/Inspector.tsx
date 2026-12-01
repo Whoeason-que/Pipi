@@ -1,7 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { DropdownMenu, Tabs } from "radix-ui";
+import { DropdownMenu } from "radix-ui";
 
 import {
   IconCheck,
@@ -11,7 +11,8 @@ import {
   IconPlus,
   IconSearch,
 } from "../icons";
-import { RightRailEmpty } from "../components/RightRailEmpty";
+import { EmptyState } from "../components/EmptyState";
+import { PanelTabs } from "../components/PanelTabs";
 import type { ChatInspectorContext } from "./inspector-context";
 import { InspectorStatePane } from "./InspectorStatePane";
 import { ChipDetailPane } from "./ToolDetails";
@@ -385,24 +386,20 @@ export default function Inspector({
           )}
         </header>
       ) : (
-        <Tabs.Root className="tablist-host" value={tab} onValueChange={(next) => setTab(next as InspectorTab)}>
-          <Tabs.List
-            className="right-rail-tabs"
-            aria-label={t("inspector.viewsLabel")}
-          >
-            {tabs.map((item) => (
-              <Tabs.Trigger
-                key={item.id}
-                value={item.id}
-                id={`itab-${item.id}`}
-                aria-controls={`ipanel-${item.id}`}
-                className={`panel-tab itab${tab === item.id ? " active" : ""}`}
-              >
-                {getInspectorTabLabel(item.id, t)}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-        </Tabs.Root>
+        <PanelTabs
+          items={tabs.map((item) => ({
+            id: item.id,
+            label: getInspectorTabLabel(item.id, t),
+          }))}
+          value={tab}
+          onChange={(next) => setTab(next as InspectorTab)}
+          ariaLabel={t("inspector.viewsLabel")}
+          itemClassName="itab"
+          itemProps={(id) => ({
+            id: `itab-${id}`,
+            "aria-controls": `ipanel-${id}`,
+          })}
+        />
       )}
 
       <div className={`ipanels${showLauncher ? " launcher-open" : ""}`}>
@@ -480,10 +477,10 @@ export default function Inspector({
               onUnpin={onUnpinChip}
             />
           ) : (
-            <RightRailEmpty
+            <EmptyState
               icon={<InspectorTabIcon tab="detail" />}
               title={t("inspector.detailTitle")}
-              description={t("inspector.noDetail")}
+              hint={t("inspector.noDetail")}
             />
           )}
         </div>
@@ -614,21 +611,18 @@ export default function Inspector({
             onMouseLeave={() => onPreviewFind?.(null)}
           >
             {!searchQuery.trim() ? (
-              <div className="empty-state compact">
-                <span className="icon-tile">
-                  <IconSearch />
-                </span>
-                <p>{t("inspector.searchEmpty")}</p>
-                <span className="caption search-empty-kbd">
-                  <kbd>Enter</kbd> / <kbd>↓</kbd> {t("inspector.searchNextHint")}
-                </span>
-              </div>
+              <EmptyState
+                compact
+                icon={<IconSearch />}
+                title={t("inspector.searchEmpty")}
+                action={
+                  <span className="caption search-empty-kbd">
+                    <kbd>Enter</kbd> / <kbd>↓</kbd> {t("inspector.searchNextHint")}
+                  </span>
+                }
+              />
             ) : searchHits.length === 0 ? (
-              <div className="empty-state compact">
-                <p>
-                  {t("inspector.noSearchResults")}
-                </p>
-              </div>
+              <EmptyState compact title={t("inspector.noSearchResults")} />
             ) : (
               <div className="search-hit-virtual" style={{ height: searchVirtualizer.getTotalSize() }}>
                 {searchVirtualizer.getVirtualItems().map((item) => {

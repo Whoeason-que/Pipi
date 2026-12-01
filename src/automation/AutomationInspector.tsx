@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { Segmented as SharedSegmented } from "../components/Segmented";
+import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import { scheduleSummary } from "./format";
 import { IconClose, IconPlus } from "../icons";
@@ -138,14 +139,11 @@ function AutomationSettings({
       <Field label="ID">
         <input value={draft.id} readOnly className="mono" />
       </Field>
-      <label className="automation-check">
-        <input
-          type="checkbox"
-          checked={draft.enabled}
-          onChange={event => onChange({ ...draft, enabled: event.target.checked })}
-        />
-        <span>{t("automation.enabled")}</span>
-      </label>
+      <Switch
+        checked={draft.enabled}
+        onCheckedChange={enabled => onChange({ ...draft, enabled })}
+        label={t("automation.enabled")}
+      />
       <div className="automation-field">
         <span className="automation-field-label">{t("automation.notifyOn")}</span>
         <Segmented
@@ -437,14 +435,11 @@ function StepSettings({
           onChange={event => update({ timeoutSeconds: Number(event.target.value) || 1 })}
         />
       </Field>
-      <label className="automation-check">
-        <input
-          type="checkbox"
-          checked={step.continueOnError}
-          onChange={event => update({ continueOnError: event.target.checked })}
-        />
-        <span>{t("automation.continueOnError")}</span>
-      </label>
+      <Switch
+        checked={step.continueOnError}
+        onCheckedChange={continueOnError => update({ continueOnError })}
+        label={t("automation.continueOnError")}
+      />
       <div className="automation-step-actions">
         <button type="button" className="btn ghost small" disabled={index <= 0} onClick={() => onMove(-1)}>
           {t("automation.moveUp")}

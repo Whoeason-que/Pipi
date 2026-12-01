@@ -101,7 +101,7 @@ export function InspectorStatePane({
         : contextPercent >= agent.compactThresholdPercent
           ? "warn"
           : "";
-  const sandboxTone = agent.permissions.sandbox === "danger-full-access" ? "error" : "ok";
+  const sandboxTone = agent.permissions.sandbox === "danger-full-access" ? "danger" : "ok";
   const lastToolEntry = runningTool ?? lastTool;
   const storagePath = temporary
     ? t("inspector.memoryNoPersist")

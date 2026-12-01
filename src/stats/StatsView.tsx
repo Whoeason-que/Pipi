@@ -1,9 +1,12 @@
 // Agent 级统计页：跨会话汇总用量、成本、工具与活动趋势。
 // 数据来自宿主命令 `agent_stats`（会话语义见 crates/pipi-core/src/stats.rs），
 // 页面只做展示与筛选，不在前端重算成本/命中率等口径。
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { railWidthStyle } from "../resizable";
 import { formatTokens } from "../chat-runtime";
 import AgentAvatar from "../components/AgentAvatar";
+import { ErrorState } from "../components/ErrorState";
+import { LoadingState } from "../components/LoadingState";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Segmented } from "../components/Segmented";
 import { useI18n } from "../i18n";
@@ -111,9 +114,9 @@ export default function StatsView({
   return (
     <div
       className="stats-view"
-      style={{ "--right-rail-width": `${rail.width}px` } as CSSProperties}
+      style={railWidthStyle(rail.width)}
     >
-      <div className="stats-main">
+      <div className="content-pane stats-main">
         <ScreenHeader
           leading={agent ? (
             <AgentAvatar
@@ -177,17 +180,15 @@ export default function StatsView({
           )}
 
           {agent && error && (
-            <div className="ip stats-error" role="alert">
-              <strong>{t("stats.loadError")}</strong>
-              <p>{error}</p>
-              <button type="button" className="btn" onClick={() => setRefresh((value) => value + 1)}>
-                {t("common.retry")}
-              </button>
-            </div>
+            <ErrorState
+              title={t("stats.loadError")}
+              message={error}
+              onRetry={() => setRefresh((value) => value + 1)}
+            />
           )}
 
           {agent && !error && loading && !stats && (
-            <div className="list-status">{t("stats.loading")}</div>
+            <LoadingState block label={t("stats.loading")} />
           )}
 
           {agent && !error && stats && !hasData && (

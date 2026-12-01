@@ -4,6 +4,7 @@ import { overlayOpen } from "../components/overlays";
 import { useI18n } from "../i18n";
 import { IconClose } from "../icons";
 import { LayoutContext } from "./layout-context";
+import { PanelTabList } from "../components/PanelTabs";
 import {
   readRailOpen,
   useNarrowViewport,
@@ -199,14 +200,12 @@ export function RightRail({
       />
       <Tabs.Root className="tablist-host" value={selected?.id ?? ""} onValueChange={changeTab}>
         {tabs.length > 1 && (
-          <Tabs.List className="right-rail-tabs" aria-label={t("app.rightRailTabs", { label })}>
-            {tabs.map((tab) => (
-              <Tabs.Trigger key={tab.id} value={tab.id}
-                className={`caption panel-tab right-rail-tab${tab.id === selected?.id ? " active" : ""}`}>
-                {tab.icon}{tab.label}{tab.badge !== undefined && <span className="count-badge">{tab.badge}</span>}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
+          <PanelTabList
+            items={tabs}
+            value={selected?.id ?? ""}
+            ariaLabel={t("app.rightRailTabs", { label })}
+            itemClassName="caption right-rail-tab"
+          />
         )}
         {tabs.length > 0
           ? tabs.map((tab) => (

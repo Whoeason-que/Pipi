@@ -3,6 +3,7 @@
 
 import { useId } from "react";
 import { SandboxChoices } from "../agents/PermissionChoices";
+import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import { IconPlus, IconClose } from "../icons";
 import type { SandboxMode } from "../types";
@@ -139,20 +140,13 @@ export function McpServerFields({
 
       <div className="settings-field">
         <span className="field-label">{t("mcp.fields.sandbox")}</span>
-        <label className="tool-check">
-          <input
-            type="checkbox"
-            checked={!draft.sandboxOverride}
-            onChange={(event) =>
-              update("sandboxOverride", !event.target.checked)
-            }
-          />
-          <span>
-            {t("mcp.fields.followAgentSandbox", {
-              sandbox: t(`workspace.sandbox.${agentSandbox}`),
-            })}
-          </span>
-        </label>
+        <Switch
+          checked={!draft.sandboxOverride}
+          onCheckedChange={(follow) => update("sandboxOverride", !follow)}
+          label={t("mcp.fields.followAgentSandbox", {
+            sandbox: t(`workspace.sandbox.${agentSandbox}`),
+          })}
+        />
         {draft.sandboxOverride && (
           <SandboxChoices
             value={draft.sandbox}
@@ -200,22 +194,16 @@ export function McpServerFields({
       </div>
 
       <div className="settings-field">
-        <label className="tool-check">
-          <input
-            type="checkbox"
-            checked={draft.enabled}
-            onChange={(event) => update("enabled", event.target.checked)}
-          />
-          <span>{t("mcp.fields.enabled")}</span>
-        </label>
-        <label className="tool-check">
-          <input
-            type="checkbox"
-            checked={draft.parallelCalls}
-            onChange={(event) => update("parallelCalls", event.target.checked)}
-          />
-          <span>{t("mcp.fields.parallelCalls")}</span>
-        </label>
+        <Switch
+          checked={draft.enabled}
+          onCheckedChange={(enabled) => update("enabled", enabled)}
+          label={t("mcp.fields.enabled")}
+        />
+        <Switch
+          checked={draft.parallelCalls}
+          onCheckedChange={(parallelCalls) => update("parallelCalls", parallelCalls)}
+          label={t("mcp.fields.parallelCalls")}
+        />
         <span className="hint">{t("mcp.fields.enabledHint")}</span>
       </div>
     </fieldset>
