@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 
 export type InspectorTab = "notebook" | "detail" | "state" | "history" | "subagent" | "explorer" | "git" | "search" | "browser" | "terminal";
 
+/** 右栏标签：面板，或尚未选择面板的「新标签页」启动页。 */
+export type InspectorView = InspectorTab | "newtab";
+
 export const INSPECTOR_TABS: Array<{ id: InspectorTab }> = [
   { id: "state" },
   { id: "detail" },
@@ -15,11 +18,27 @@ export const INSPECTOR_TABS: Array<{ id: InspectorTab }> = [
   { id: "terminal" },
 ];
 
+export function isInspectorTab(value: string): value is InspectorTab {
+  return INSPECTOR_TABS.some((item) => item.id === value);
+}
+
+export function isInspectorView(value: string): value is InspectorView {
+  return value === "newtab" || isInspectorTab(value);
+}
+
 export function getInspectorTabLabel(
   tab: InspectorTab,
   t: (key: string) => string,
 ): string {
   return t(`inspector.${tab}`);
+}
+
+/** 启动页卡片的一句话说明；与标签名分开维护，太长时由卡片截断。 */
+export function getInspectorTabDescription(
+  tab: InspectorTab,
+  t: (key: string) => string,
+): string {
+  return t(`inspector.launcher.${tab}`);
 }
 
 export function InspectorTabIcon({

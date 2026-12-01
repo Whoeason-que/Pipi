@@ -1,11 +1,17 @@
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Tabs } from "radix-ui";
+import { DropdownMenu, Tabs } from "radix-ui";
 
-import { IconClose, IconSearch } from "../icons";
+import {
+  IconCheck,
+  IconChevronsDown,
+  IconClose,
+  IconGrid,
+  IconPlus,
+  IconSearch,
+} from "../icons";
 import { RightRailEmpty } from "../components/RightRailEmpty";
-import { RightRailHead } from "../app/right-rail";
 import type { ChatInspectorContext } from "./inspector-context";
 import { InspectorStatePane } from "./InspectorStatePane";
 import { ChipDetailPane } from "./ToolDetails";
@@ -14,8 +20,10 @@ import { extractSnippet, type SearchHit } from "./find";
 import {
   INSPECTOR_TABS,
   InspectorTabIcon,
+  getInspectorTabDescription,
   getInspectorTabLabel,
   type InspectorTab,
+  type InspectorView,
 } from "./inspector-tabs";
 import { RailWorkspacePanel } from "../files/RailWorkspacePanel";
 import { NotebookPanel } from "./NotebookPanel";
@@ -45,8 +53,13 @@ export interface InspectorProps {
   temporary?: boolean;
   activeTab?: InspectorTab;
   onTabChange?: (tab: InspectorTab) => void;
-  /** 标签形态：text = 文字标签（嵌入式工作台），icon = 图标标签 + 关闭（会话右栏）。 */
+  /** 标签形态：text = 文字标签（嵌入式工作台），icon = ZCode 式多标签条（会话右栏）。 */
   tabStyle?: "text" | "icon";
+  /** 会话右栏打开中的标签（含 newtab 启动页）；嵌入工作台忽略。 */
+  openViews?: InspectorView[];
+  activeView?: InspectorView;
+  onOpenView?: (view: InspectorView, closeLauncher?: boolean) => void;
+  onCloseView?: (view: InspectorView) => void;
   onClose?: () => void;
   ensureSession?: () => Promise<string>;
   searchQuery?: string;
@@ -73,6 +86,10 @@ export default function Inspector({
   activeTab: activeTabProp,
   onTabChange,
   tabStyle = "text",
+  openViews,
+  activeView,
+  onOpenView,
+  onCloseView,
   onClose,
   ensureSession,
   searchQuery = "",
@@ -88,6 +105,7 @@ export default function Inspector({
   const localSearchInputRef = useRef<HTMLInputElement>(null);
   const searchInput = searchInputRef ?? localSearchInputRef;
   const searchList = useRef<HTMLDivElement>(null);
+  const tabScrollRef = useRef<HTMLDivElement>(null);
   const {
     agent,
     sessionId,
@@ -108,19 +126,46 @@ export default function Inspector({
     || (requestedTab === "terminal" && embedded)
     ? "state"
     : requestedTab;
-  const setTab = (next: InspectorTab) => {
-    setInternalTab(next);
-    onTabChange?.(next);
-  };
   // 临时测试会话没有真实 notebook（id 属于进程内的测试账本），不占一个空 tab；
   // git 历史属于正式会话的运行视图，也不放进调试工作台。
   const tabs = INSPECTOR_TABS.filter((item) =>
     !(embedded && (item.id === "notebook" || item.id === "history" || item.id === "browser" || item.id === "terminal")) &&
     !(item.id === "browser" && !isTauriRuntime()),
   );
+  const allowedViews = new Set<InspectorView>(tabs.map((item) => item.id));
+  allowedViews.add("newtab");
+  // 存储里可能有当前运行时不存在的面板（例如 Web 宿主里的浏览器）：过滤掉，
+  // 活动标签不可用时退回启动页，而不是渲染一块空内容。
+  const knownViews = (openViews ?? []).filter((view) => allowedViews.has(view));
+  const views: InspectorView[] =
+    knownViews.length > 0 ? knownViews : ["newtab"];
+  const requestedView: InspectorView =
+    tabStyle === "icon" ? activeView ?? "newtab" : tab;
+  const shownView: InspectorView =
+    tabStyle === "icon" && !views.includes(requestedView) ? "newtab" : requestedView;
+  const showLauncher = tabStyle === "icon" && shownView === "newtab" && !embedded;
+  const activePanel = (id: InspectorTab) =>
+    tabStyle === "icon" ? shownView === id : tab === id;
+  const panelClass = (id: InspectorTab, extra?: string) =>
+    `ipanel${extra ? ` ${extra}` : ""}${activePanel(id) ? " active" : ""}`;
+  const setTab = (next: InspectorTab) => {
+    setInternalTab(next);
+    if (tabStyle === "icon" && onOpenView) onOpenView(next, true);
+    else onTabChange?.(next);
+  };
+  const openView = (view: InspectorView, closeLauncher = false) => {
+    if (view === "newtab") onOpenView?.("newtab");
+    else if (onOpenView) onOpenView(view, closeLauncher);
+    else setTab(view);
+  };
+  const closeView = (view: InspectorView) => {
+    // 只剩启动页时，标签上的 × 等同于关闭右栏；其余情况只关这个标签。
+    if (view === "newtab" && views.length === 1) onClose?.();
+    else onCloseView?.(view);
+  };
   // 命中列表在隐藏面板里也常驻挂载；虚拟化并只在 search 页计算，流式期间
   // 不再为每条命中重跑 extractSnippet。
-  const searchVisible = tab === "search" && !hidden;
+  const searchVisible = activePanel("search") && !hidden;
   const searchVirtualizer = useVirtualizer({
     count: searchVisible ? searchHits.length : 0,
     getScrollElement: () => searchList.current,
@@ -157,13 +202,31 @@ export default function Inspector({
   }, [detailKey]);
 
   useEffect(() => {
-    if (tab === "search" && !hidden) {
+    if (searchVisible) {
       const timer = setTimeout(() => {
         searchInput.current?.focus();
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [tab, hidden, searchInput]);
+  }, [searchVisible, searchInput]);
+
+  // 标签条溢出时把当前标签滚进可视区，避免新开的面板跑到滚动窗口外。
+  useEffect(() => {
+    const container = tabScrollRef.current;
+    const active = container?.querySelector<HTMLElement>(
+      ".inspector-tab-chip.active",
+    );
+    if (!container || !active) return;
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    // 用视口坐标换算成滚动内容坐标；offsetLeft 会落到更外层定位祖先上。
+    const left = activeRect.left - containerRect.left + container.scrollLeft;
+    const right = left + activeRect.width;
+    if (left < container.scrollLeft) container.scrollLeft = left;
+    else if (right > container.scrollLeft + container.clientWidth) {
+      container.scrollLeft = right - container.clientWidth;
+    }
+  }, [shownView, views.length]);
 
   const handleSearchKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -200,41 +263,127 @@ export default function Inspector({
       aria-label={t(embedded ? "inspector.temporaryAria" : "inspector.ariaLabel")}
     >
       {tabStyle === "icon" ? (
-        <RightRailHead onClose={onClose} closeLabel={t("inspector.close")}>
-          <Tabs.Root className="tablist-host" value={tab} onValueChange={(next) => setTab(next as InspectorTab)}>
-          <Tabs.List
-            className="inspector-tabs right-rail-head-tabs"
-            aria-label={t("inspector.viewsLabel")}
-          >
-            {tabs.map((item) => {
-              const label = getInspectorTabLabel(item.id, t);
-              return (
-                <Tabs.Trigger
-                  key={item.id}
-                  value={item.id}
-                  id={`itab-${item.id}`}
-                  aria-controls={`ipanel-${item.id}`}
-                  aria-label={label}
-                  title={label}
-                  className={`panel-tab inspector-tab${tab === item.id ? " active" : ""}`}
-                >
-                  <InspectorTabIcon
-                    tab={item.id}
-                    className="inspector-tab-icon"
-                  />
-                  <span className="inspector-tab-label">{label}</span>
-                  {item.id === "detail" && chipDetail && tab !== "detail" && (
-                    <span className="tab-dot" />
-                  )}
-                  {item.id === "notebook" &&
-                    notebook.content &&
-                    tab !== "notebook" && <span className="tab-dot" />}
-                </Tabs.Trigger>
-              );
-            })}
-          </Tabs.List>
-          </Tabs.Root>
-        </RightRailHead>
+        <header className="column-header right-rail-head inspector-rail-head">
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("inspector.viewOverview")}
+                title={t("inspector.viewOverview")}
+              >
+                <IconChevronsDown />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                className="action-menu inspector-view-menu"
+                aria-label={t("inspector.viewsLabel")}
+                align="start"
+                sideOffset={6}
+                collisionPadding={8}
+              >
+                <DropdownMenu.Label className="inspector-view-menu-label">
+                  {t("inspector.viewsLabel")}
+                </DropdownMenu.Label>
+                {tabs.map((item) => {
+                  const label = getInspectorTabLabel(item.id, t);
+                  const active = activePanel(item.id);
+                  return (
+                    <DropdownMenu.Item
+                      key={item.id}
+                      className="action-menu-item inspector-view-menu-item"
+                      data-active={active || undefined}
+                      onSelect={() => openView(item.id)}
+                    >
+                      <InspectorTabIcon
+                        tab={item.id}
+                        className="inspector-view-menu-icon"
+                      />
+                      <span className="inspector-view-menu-title">{label}</span>
+                      {item.id === "detail" && chipDetail && (
+                        <span className="inspector-view-menu-dot" />
+                      )}
+                      {item.id === "notebook" && notebook.content && (
+                        <span className="inspector-view-menu-dot" />
+                      )}
+                      {active && (
+                        <span className="inspector-view-menu-check">
+                          <IconCheck />
+                        </span>
+                      )}
+                    </DropdownMenu.Item>
+                  );
+                })}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          <div className="inspector-tab-strip">
+            <div className="inspector-tab-scroll" ref={tabScrollRef}>
+              {views.map((view) => {
+                const isActive = view === shownView;
+                const label =
+                  view === "newtab"
+                    ? t("inspector.newTab")
+                    : getInspectorTabLabel(view, t);
+                const closeLabel =
+                  view === "newtab" && views.length === 1
+                    ? t("inspector.close")
+                    : t("inspector.closeView");
+                return (
+                  <div
+                    key={view}
+                    className={`inspector-tab-chip${isActive ? " active" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className="inspector-tab-activate"
+                      title={label}
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={() => openView(view)}
+                    >
+                      {view === "newtab" ? (
+                        <IconGrid />
+                      ) : (
+                        <InspectorTabIcon tab={view} />
+                      )}
+                      <span className="inspector-tab-chip-title">{label}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="inspector-tab-close"
+                      aria-label={closeLabel}
+                      title={closeLabel}
+                      onClick={() => closeView(view)}
+                    >
+                      <IconClose />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="icon-btn inspector-new-tab"
+              aria-label={t("inspector.newTab")}
+              title={t("inspector.newTab")}
+              onClick={() => openView("newtab")}
+            >
+              <IconPlus />
+            </button>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              className="icon-btn"
+              title={t("inspector.close")}
+              aria-label={t("inspector.close")}
+              onClick={onClose}
+            >
+              <IconClose />
+            </button>
+          )}
+        </header>
       ) : (
         <Tabs.Root className="tablist-host" value={tab} onValueChange={(next) => setTab(next as InspectorTab)}>
           <Tabs.List
@@ -256,38 +405,71 @@ export default function Inspector({
         </Tabs.Root>
       )}
 
-      <div className="ipanels">
-        <div className={`ipanel browser-ipanel${tab === "browser" ? " active" : ""}`}
-          id="ipanel-browser" role="tabpanel" aria-labelledby="itab-browser">
-          {!embedded && isTauriRuntime() && <BrowserPanel active={tab === "browser" && !hidden} agentName={agent.name} sessionId={sessionId} ensureSession={ensureSession} onInsertContext={onInsertComposerText} />}
+      <div className={`ipanels${showLauncher ? " launcher-open" : ""}`}>
+        {tabStyle === "icon" && (
+          <div className={`inspector-launcher${showLauncher ? " active" : ""}`}>
+            <div className="inspector-launcher-inner">
+              <h2 className="inspector-launcher-title">{t("inspector.newTab")}</h2>
+              <div className="inspector-launcher-grid">
+                {tabs.map((item) => {
+                  const label = getInspectorTabLabel(item.id, t);
+                  const description = getInspectorTabDescription(item.id, t);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="inspector-launcher-item"
+                      title={description}
+                      onClick={() => openView(item.id, true)}
+                    >
+                      <span className="inspector-launcher-icon">
+                        <InspectorTabIcon tab={item.id} />
+                      </span>
+                      <span className="inspector-launcher-copy">
+                        <span className="inspector-launcher-label">{label}</span>
+                        <span className="inspector-launcher-desc">{description}</span>
+                      </span>
+                      <span className="inspector-launcher-open" aria-hidden="true">
+                        {t("inspector.open")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+        <div className={panelClass("browser", "browser-ipanel")}
+          id="ipanel-browser" role="tabpanel" aria-label={getInspectorTabLabel("browser", t)}>
+          {!embedded && isTauriRuntime() && <BrowserPanel active={activePanel("browser") && !hidden} agentName={agent.name} sessionId={sessionId} ensureSession={ensureSession} onInsertContext={onInsertComposerText} />}
         </div>
         <div
-          className={`ipanel terminal-ipanel${tab === "terminal" ? " active" : ""}`}
+          className={panelClass("terminal", "terminal-ipanel")}
           id="ipanel-terminal"
           role="tabpanel"
-          aria-labelledby="itab-terminal"
+          aria-label={getInspectorTabLabel("terminal", t)}
         >
           {!embedded && (
             <TerminalPanel
               agentName={agent.name}
-              active={tab === "terminal" && !hidden}
+              active={activePanel("terminal") && !hidden}
               variant="rail"
             />
           )}
         </div>
         <div
-          className={`ipanel${tab === "notebook" ? " active" : ""}`}
+          className={panelClass("notebook")}
           id="ipanel-notebook"
           role="tabpanel"
-          aria-labelledby="itab-notebook"
+          aria-label={getInspectorTabLabel("notebook", t)}
         >
           <NotebookPanel notebook={notebook} agent={agent} />
         </div>
         <div
-          className={`ipanel${tab === "detail" ? " active" : ""}`}
+          className={panelClass("detail")}
           id="ipanel-detail"
           role="tabpanel"
-          aria-labelledby="itab-detail"
+          aria-label={getInspectorTabLabel("detail", t)}
         >
           {chipDetail ? (
             <ChipDetailPane
@@ -306,13 +488,13 @@ export default function Inspector({
           )}
         </div>
         <div
-          className={`ipanel${tab === "state" ? " active" : ""}`}
+          className={panelClass("state")}
           id="ipanel-state"
           role="tabpanel"
-          aria-labelledby="itab-state"
+          aria-label={getInspectorTabLabel("state", t)}
         >
           <InspectorStatePane
-            visible={tab === "state" && !hidden}
+            visible={activePanel("state") && !hidden}
             entries={entries}
             stats={stats}
             agent={agent}
@@ -332,10 +514,10 @@ export default function Inspector({
         </div>
 
         <div
-          className={`ipanel${tab === "history" ? " active" : ""}`}
+          className={panelClass("history")}
           id="ipanel-history"
           role="tabpanel"
-          aria-labelledby="itab-history"
+          aria-label={getInspectorTabLabel("history", t)}
         >
           <SessionHistoryPanel
             key={JSON.stringify([agent.name, sessionId])}
@@ -344,15 +526,15 @@ export default function Inspector({
             sessionId={sessionId}
             onOpenSession={context.onOpenSession}
             running={running}
-            active={tab === "history"}
+            active={activePanel("history")}
           />
         </div>
 
         <div
-          className={`ipanel${tab === "subagent" ? " active" : ""}`}
+          className={panelClass("subagent")}
           id="ipanel-subagent"
           role="tabpanel"
-          aria-labelledby="itab-subagent"
+          aria-label={getInspectorTabLabel("subagent", t)}
         >
           {/* 本会话的 child runs：一次性子运行不属于会话分叉树。 */}
           <SubagentPanel
@@ -361,33 +543,33 @@ export default function Inspector({
             entries={entries}
             parentRunning={running}
             runtime={runtime}
-            active={tab === "subagent"}
+            active={activePanel("subagent")}
           />
         </div>
 
         <div
-          className={`ipanel workspace-ipanel${tab === "explorer" ? " active" : ""}`}
+          className={panelClass("explorer", "workspace-ipanel")}
           id="ipanel-explorer"
           role="tabpanel"
-          aria-labelledby="itab-explorer"
+          aria-label={getInspectorTabLabel("explorer", t)}
         >
-          <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="files" active={tab === "explorer" && !hidden} running={running} onOpenFile={onOpenFile} />
+          <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="files" active={activePanel("explorer") && !hidden} running={running} onOpenFile={onOpenFile} />
         </div>
 
         <div
-          className={`ipanel workspace-ipanel${tab === "git" ? " active" : ""}`}
+          className={panelClass("git", "workspace-ipanel")}
           id="ipanel-git"
           role="tabpanel"
-          aria-labelledby="itab-git"
+          aria-label={getInspectorTabLabel("git", t)}
         >
-          <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="git" active={tab === "git" && !hidden} running={running} onOpenFile={onOpenFile} />
+          <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="git" active={activePanel("git") && !hidden} running={running} onOpenFile={onOpenFile} />
         </div>
 
         <div
-          className={`ipanel${tab === "search" ? " active" : ""}`}
+          className={panelClass("search")}
           id="ipanel-search"
           role="tabpanel"
-          aria-labelledby="itab-search"
+          aria-label={getInspectorTabLabel("search", t)}
         >
           <div className="inspector-search-head">
             <div className="search-input-wrap">

@@ -18,6 +18,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsDown,
   ChevronsDownUp,
   Clock,
   Copy,
@@ -115,6 +116,11 @@ export function IconChevronRight({
 
 export function IconChevronDown() {
   return <Glyph glyph={ChevronDown} />;
+}
+
+// 面板总览：两个同向 chevron 表示打开列表，与单箭头的展开/收起区分。
+export function IconChevronsDown() {
+  return <Glyph glyph={ChevronsDown} size={14} />;
 }
 
 export function IconClose() {

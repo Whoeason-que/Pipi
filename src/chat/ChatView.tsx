@@ -159,6 +159,10 @@ export default function ChatView({
   const {
     activeInspectorTab,
     setActiveInspectorTab,
+    inspectorViews,
+    activeInspectorView,
+    openInspectorView,
+    closeInspectorView,
     narrow,
     inspectorRail,
     inspectorOpen,
@@ -577,6 +581,10 @@ export default function ChatView({
             activeTab={activeInspectorTab}
             onTabChange={setActiveInspectorTab}
             tabStyle="icon"
+            openViews={inspectorViews}
+            activeView={activeInspectorView}
+            onOpenView={openInspectorView}
+            onCloseView={closeInspectorView}
             onClose={() => setInspectorOpen(false)}
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
