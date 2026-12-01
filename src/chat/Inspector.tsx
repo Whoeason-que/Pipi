@@ -13,6 +13,7 @@ import {
 } from "../icons";
 import { EmptyState } from "../components/EmptyState";
 import { PanelTabs } from "../components/PanelTabs";
+import { handleTabStripKeyDown } from "../components/tab-strip-nav";
 import type { ChatInspectorContext } from "./inspector-context";
 import { InspectorStatePane } from "./InspectorStatePane";
 import { ChipDetailPane } from "./ToolDetails";
@@ -328,25 +329,11 @@ export default function Inspector({
               ref={tabScrollRef}
               role="tablist"
               aria-label={t("inspector.viewsLabel")}
-              onKeyDown={(event) => {
-                if (
-                  event.key !== "ArrowLeft" &&
-                  event.key !== "ArrowRight" &&
-                  event.key !== "Home" &&
-                  event.key !== "End"
-                ) return;
-                const index = views.indexOf(shownView);
-                if (index < 0 || views.length < 2) return;
-                event.preventDefault();
-                const next = event.key === "Home"
-                  ? views[0]
-                  : event.key === "End"
-                    ? views[views.length - 1]
-                    : views[(index + (event.key === "ArrowLeft" ? -1 : 1) + views.length) % views.length];
-                openView(next);
-                const strip = event.currentTarget;
-                requestAnimationFrame(() => strip.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());
-              }}
+              onKeyDown={(event) => handleTabStripKeyDown(event, {
+                items: views,
+                activeId: shownView,
+                onActivate: openView,
+              })}
             >
               {views.map((view) => {
                 const isActive = view === shownView;

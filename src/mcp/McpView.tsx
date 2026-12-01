@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { formatRuntimeError } from "../chat-runtime";
-import ConfirmModal from "../components/ConfirmModal";
+import { useConfirm } from "../components/use-confirm";
 import { EmptyState } from "../components/EmptyState";
 import { Notice } from "../components/Notice";
 import { StatusDot } from "../components/StatusDot";
@@ -67,7 +67,7 @@ export function McpView({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<McpProbeResultView | null>(null);
-  const [removeOpen, setRemoveOpen] = useState(false);
+  const { confirm, confirmElement } = useConfirm();
 
   // 选中项或已保存配置变化时重置草稿；状态刷新不打断正在编辑的内容。
   useEffect(() => {
@@ -157,7 +157,6 @@ export function McpView({
           ),
         },
       });
-      setRemoveOpen(false);
       onSelect(null);
       await onRefresh();
     } catch (errorValue) {
@@ -279,7 +278,14 @@ export function McpView({
         testing={testing}
         canTest={!problem && Boolean(nextServer)}
         onTest={() => void runTest()}
-        onRemove={() => setRemoveOpen(true)}
+        onRemove={() =>
+          agent && server && confirm({
+            title: t("mcp.removeTitle"),
+            message: t("mcp.removeConfirm", { name: server.name, agent: agent.name }),
+            confirmLabel: t("mcp.remove"),
+            onConfirm: () => remove(),
+          })
+        }
       />
 
       {addFor && (
@@ -295,15 +301,7 @@ export function McpView({
         />
       )}
 
-      {removeOpen && agent && server && (
-        <ConfirmModal
-          title={t("mcp.removeTitle")}
-          message={t("mcp.removeConfirm", { name: server.name, agent: agent.name })}
-          confirmLabel={t("mcp.remove")}
-          onConfirm={() => void remove()}
-          onCancel={() => setRemoveOpen(false)}
-        />
-      )}
+      {confirmElement}
     </div>
   );
 }

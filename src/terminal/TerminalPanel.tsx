@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import ConfirmModal from "../components/ConfirmModal";
 import { EmptyState } from "../components/EmptyState";
 import { Notice } from "../components/Notice";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { handleTabStripKeyDown } from "../components/tab-strip-nav";
+import { useConfirm } from "../components/use-confirm";
 import { useI18n } from "../i18n";
 import { IconClose, IconEraser, IconPlus, IconRefresh } from "../icons";
 import type { TerminalSnapshot } from "../ipc";
@@ -54,7 +55,7 @@ export function TerminalPanel({
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [closeTarget, setCloseTarget] = useState<{ id: string; title: string } | null>(null);
+  const { confirm, confirmElement } = useConfirm();
   const requestRef = useRef(0);
   const openingRef = useRef(false);
   terminalsRef.current = terminals;
@@ -228,12 +229,18 @@ export function TerminalPanel({
       const tab = tabViews.find((item) => item.id === terminalId);
       if (!tab) return;
       if (tab.running) {
-        setCloseTarget({ id: terminalId, title: tab.title });
+        confirm({
+          title: t("terminal.close"),
+          message: t("terminal.closeRunningMessage", { title: tab.title }),
+          confirmLabel: t("terminal.close"),
+          busyLabel: t("common.working"),
+          onConfirm: () => closeTab(terminalId),
+        });
         return;
       }
       void closeTab(terminalId);
     },
-    [closeTab, tabViews],
+    [closeTab, confirm, t, tabViews],
   );
 
   const canCreate = terminals.length < MAX_TABS && !busy;
@@ -314,14 +321,9 @@ export function TerminalPanel({
           role="tablist"
           aria-label={t("terminal.title")}
           onKeyDown={event => {
-            if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || tabViews.length === 0) return;
+            // 焦点在「+」等标签外按钮上时，方向键不切换终端。
             if (!(event.target instanceof HTMLElement) || !event.target.closest(".terminal-tab")) return;
-            const index = Math.max(0, tabViews.findIndex(tab => tab.id === selectedId));
-            const next = tabViews[(index + (event.key === "ArrowLeft" ? -1 : 1) + tabViews.length) % tabViews.length];
-            event.preventDefault();
-            setSelected(next.id);
-            const parent = event.currentTarget;
-            requestAnimationFrame(() => parent.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus());
+            handleTabStripKeyDown(event, { items: tabViews.map(tab => tab.id), activeId: selectedId ?? "", onActivate: setSelected });
           }}
         >
           {tabViews.map((tab) => (
@@ -426,16 +428,7 @@ export function TerminalPanel({
         />
       )}
 
-      {closeTarget && (
-        <ConfirmModal
-          title={t("terminal.close")}
-          message={t("terminal.closeRunningMessage", { title: closeTarget.title })}
-          confirmLabel={t("terminal.close")}
-          busyLabel={t("common.working")}
-          onCancel={() => setCloseTarget(null)}
-          onConfirm={() => closeTab(closeTarget.id)}
-        />
-      )}
+      {confirmElement}
     </div>
   );
 }

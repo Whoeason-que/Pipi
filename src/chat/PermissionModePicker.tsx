@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { DropdownMenu } from "radix-ui";
-import ConfirmModal from "../components/ConfirmModal";
+import { useConfirm } from "../components/use-confirm";
 import { useDeferredMenuAction } from "../components/use-deferred-menu-action";
 import { useI18n } from "../i18n";
 import { IconCheck, IconChevronDown, IconShield, IconShieldAlert } from "../icons";
@@ -19,9 +19,8 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
   running: boolean; disabled: boolean; onChange: (mode: PermissionMode | null, confirmed: boolean) => Promise<void>; onError: (message: string) => void;
 }) {
   const { t } = useI18n();
+  const { confirm, confirmElement } = useConfirm();
   const [busy, setBusy] = useState(false);
-  const [confirmFull, setConfirmFull] = useState(false);
-  const [confirmAuto, setConfirmAuto] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const { defer, handleOpenChange } = useDeferredMenuAction(trigger);
   const options: ModeOption[] = [
@@ -49,8 +48,24 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
   const choose = (next: string) => {
     const value = next as PermissionMode;
     if (value === mode) return;
-    if (value === "full-access") { defer(() => setConfirmFull(true)); return; }
-    if (value === "auto-review") { defer(() => setConfirmAuto(true)); return; }
+    if (value === "full-access") {
+      defer(() => confirm({
+        title: t("chat.permissionFull"),
+        message: t("chat.permissionFullConfirm"),
+        confirmLabel: t("chat.permissionFullConfirmButton"),
+        onConfirm: async () => { await change("full-access", true); },
+      }));
+      return;
+    }
+    if (value === "auto-review") {
+      defer(() => confirm({
+        title: t("chat.permissionAuto"),
+        message: t("chat.permissionAutoConfirm"),
+        confirmLabel: t("chat.permissionAutoConfirmButton"),
+        onConfirm: async () => { await change("auto-review"); },
+      }));
+      return;
+    }
     void change(value);
   };
 
@@ -98,11 +113,6 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
-    {confirmFull && <ConfirmModal title={t("chat.permissionFull")} message={t("chat.permissionFullConfirm")}
-      confirmLabel={t("chat.permissionFullConfirmButton")} onCancel={() => setConfirmFull(false)}
-      onConfirm={async () => { await change("full-access", true); setConfirmFull(false); }} />}
-    {confirmAuto && <ConfirmModal title={t("chat.permissionAuto")} message={t("chat.permissionAutoConfirm")}
-      confirmLabel={t("chat.permissionAutoConfirmButton")} onCancel={() => setConfirmAuto(false)}
-      onConfirm={async () => { await change("auto-review"); setConfirmAuto(false); }} />}
+    {confirmElement}
   </div>;
 }

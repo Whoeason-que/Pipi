@@ -1,6 +1,5 @@
-import { useState } from "react";
-import ConfirmModal from "../components/ConfirmModal";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { useConfirm } from "../components/use-confirm";
 import { useI18n } from "../i18n";
 import { IconGitBranch } from "../icons";
 
@@ -31,7 +30,7 @@ export default function ChatToolbar({
   onClear,
 }: ChatToolbarProps) {
   const { t } = useI18n();
-  const [confirmClear, setConfirmClear] = useState(false);
+  const { confirm, confirmElement } = useConfirm();
   return (
     <ScreenHeader
       className="chat-toolbar"
@@ -65,7 +64,16 @@ export default function ChatToolbar({
             <button
               type="button"
               className="btn ghost test-clear"
-              onClick={() => setConfirmClear(true)}
+              onClick={() => {
+                if (!onClear) return;
+                confirm({
+                  title: t("chat.clearTemporaryContext"),
+                  message: t("chat.clearTestConfirmBody"),
+                  confirmLabel: t("chat.clearTest"),
+                  busyLabel: t("chat.clearing"),
+                  onConfirm: onClear,
+                });
+              }}
               disabled={!ready || running || clearing}
               title={
                 running
@@ -76,16 +84,7 @@ export default function ChatToolbar({
               {clearing ? t("chat.clearing") : t("chat.clearTest")}
             </button>
           )}
-          {confirmClear && onClear && (
-            <ConfirmModal
-              title={t("chat.clearTemporaryContext")}
-              message={t("chat.clearTestConfirmBody")}
-              confirmLabel={t("chat.clearTest")}
-              busyLabel={t("chat.clearing")}
-              onConfirm={onClear}
-              onCancel={() => setConfirmClear(false)}
-            />
-          )}
+          {confirmElement}
         </>
       ) : forkCount > 0 && onOpenSessionTree ? (
         <button

@@ -4,8 +4,8 @@ import { errorMessage } from "../errors.ts";
 import { LayoutContext } from "../app/layout-context";
 import { useEscapeDismiss } from "../app/rail-state";
 import { overlayOpen } from "../components/overlays";
-import ConfirmModal from "../components/ConfirmModal";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { useConfirm } from "../components/use-confirm";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { catalogSourceLabel, type CatalogProvider } from "../catalog";
 import { loadCatalog, resetCatalog } from "../catalog-client";
@@ -45,6 +45,7 @@ export default function SettingsView({
   showLogout,
 }: SettingsViewProps) {
   const { locale, setLocale, t } = useI18n();
+  const { confirm, confirmElement } = useConfirm();
   const { navigationOpen } = useContext(LayoutContext);
   const rail = useRightRail("settings");
   useRegisterRightPanel("settings", rail, t("settings.toggleInfoPanel"));
@@ -52,7 +53,6 @@ export default function SettingsView({
   const [editing, setEditing] = useState<ProviderConfig | "new" | null>(null);
   const [preset, setPreset] = useState<CatalogProvider | null>(null);
   const [picking, setPicking] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [catalogNote, setCatalogNote] = useState<string | null>(null);
   const [refreshingCatalog, setRefreshingCatalog] = useState(false);
   const [draft, setDraft] = useState(settings);
@@ -121,21 +121,22 @@ export default function SettingsView({
   };
 
   const deleteProvider = (id: string) => {
-    setPendingDelete(id);
-  };
-
-  const confirmDeleteProvider = async () => {
-    const id = pendingDelete;
-    if (!id) return;
-    const next = {
-      ...draftRef.current,
-      providers: draftRef.current.providers.filter((provider) => provider.id !== id),
-      defaultProviderId:
-        draftRef.current.defaultProviderId === id ? null : draftRef.current.defaultProviderId,
-    };
-    draftRef.current = next;
-    setDraft(next);
-    await onChange(next);
+    confirm({
+      title: t("settings.deleteProviderTitle"),
+      message: t("settings.deleteProviderConfirm", { id }),
+      confirmLabel: t("common.delete"),
+      onConfirm: async () => {
+        const next = {
+          ...draftRef.current,
+          providers: draftRef.current.providers.filter((provider) => provider.id !== id),
+          defaultProviderId:
+            draftRef.current.defaultProviderId === id ? null : draftRef.current.defaultProviderId,
+        };
+        draftRef.current = next;
+        setDraft(next);
+        await onChange(next);
+      },
+    });
   };
 
   return (
@@ -378,15 +379,7 @@ export default function SettingsView({
       </div>
       </div>
       <SettingsRail controller={rail} section={section} settings={draft} showLogout={showLogout} onClose={onClose} />
-      {pendingDelete && (
-        <ConfirmModal
-          title={t("settings.deleteProviderTitle")}
-          message={t("settings.deleteProviderConfirm", { id: pendingDelete })}
-          confirmLabel={t("common.delete")}
-          onConfirm={confirmDeleteProvider}
-          onCancel={() => setPendingDelete(null)}
-        />
-      )}
+      {confirmElement}
     </div>
   );
 }

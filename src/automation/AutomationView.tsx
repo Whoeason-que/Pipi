@@ -8,8 +8,8 @@ import {
 } from "react";
 import { formatRuntimeError } from "../chat-runtime";
 import ActionMenu from "../components/ActionMenu";
-import ConfirmModal from "../components/ConfirmModal";
 import { EmptyState } from "../components/EmptyState";
+import { useConfirm } from "../components/use-confirm";
 import { Notice } from "../components/Notice";
 import { overlayOpen } from "../components/overlays";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -45,6 +45,7 @@ export default function AutomationView({
   onOpenSession?: (agentName: string, sessionId: string) => void;
 }) {
   const { t } = useI18n();
+  const { confirm, confirmElement } = useConfirm();
   const {
     agents,
     views,
@@ -69,7 +70,6 @@ export default function AutomationView({
   const rail = useRightRail("automations", true);
   const [busy, setBusy] = useState<"save" | "run" | "stop" | "enable" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [runInput, setRunInput] = useState("");
   const [wires, setWires] = useState<Wire[]>([]);
@@ -113,6 +113,30 @@ export default function AutomationView({
     !!draft &&
     !!selected?.definition &&
     stableStringify(draft) !== stableStringify(selected.definition);
+
+  const confirmDeleteInvalid = () => {
+    if (!selected) return;
+    const target = selected;
+    confirm({
+      title: t("automation.deleteTitle"),
+      message: t("automation.deleteMessage", { name: target.id }),
+      onConfirm: () => remove(target),
+    });
+  };
+
+  const confirmDeleteDraft = () => {
+    if (!selected || !draft) return;
+    const target = selected;
+    const name = draft.name || draft.id;
+    confirm({
+      title: t("automation.deleteTitle"),
+      message: t("automation.deleteMessage", { name }),
+      onConfirm: async () => {
+        await remove(target);
+        setInspector(null);
+      },
+    });
+  };
 
   // 草稿只在「切换自动化」或「外部 revision 变化且本地不脏」时重置。
   useEffect(() => {
@@ -406,6 +430,7 @@ export default function AutomationView({
             onCancel={() => setCreateOpen(false)}
           />
         )}
+        {confirmElement}
       </div>
     );
   }
@@ -420,20 +445,13 @@ export default function AutomationView({
             title={t("automation.invalidDefinition")}
             hint={<pre className="automation-invalid">{selected.error ?? selected.id}</pre>}
             action={(
-              <button type="button" className="btn danger ghost" onClick={() => setDeleteOpen(true)}>
+              <button type="button" className="btn danger ghost" onClick={confirmDeleteInvalid}>
                 {t("automation.delete")}
               </button>
             )}
           />
         </div>
-        {deleteOpen && (
-          <ConfirmModal
-            title={t("automation.deleteTitle")}
-            message={t("automation.deleteMessage", { name: selected.id })}
-            onCancel={() => setDeleteOpen(false)}
-            onConfirm={() => remove(selected)}
-          />
-        )}
+        {confirmElement}
       </div>
     );
   }
@@ -511,7 +529,7 @@ export default function AutomationView({
               },
               {
                 label: t("automation.delete"),
-                run: () => setDeleteOpen(true),
+                run: confirmDeleteDraft,
                 danger: true,
               },
             ]}
@@ -589,7 +607,7 @@ export default function AutomationView({
                 onDeleteStep={deleteStep}
                 onMoveStep={moveStep}
                 onAddStep={() => addStep("agent")}
-                onRequestDelete={() => setDeleteOpen(true)}
+                onRequestDelete={confirmDeleteDraft}
                 onOpenAutomationSettings={() => openInspector("automation")}
               />
             ),
@@ -599,18 +617,7 @@ export default function AutomationView({
 
       </div>
 
-      {deleteOpen && (
-        <ConfirmModal
-          title={t("automation.deleteTitle")}
-          message={t("automation.deleteMessage", { name: draft.name || draft.id })}
-          onCancel={() => setDeleteOpen(false)}
-          onConfirm={async () => {
-            await remove(selected);
-            setDeleteOpen(false);
-            setInspector(null);
-          }}
-        />
-      )}
+      {confirmElement}
     </div>
   );
 }

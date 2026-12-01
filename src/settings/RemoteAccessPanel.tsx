@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "../errors.ts";
 import { useI18n } from "../i18n";
-import ConfirmModal from "../components/ConfirmModal";
 import { Switch } from "../components/Switch";
 import { Notice } from "../components/Notice";
+import { useConfirm } from "../components/use-confirm";
 import { useCopyFeedback } from "../components/use-copy";
 import { invoke } from "../platform";
 import type { RemoteAccessConfig, RemoteAccessStatus } from "../types";
@@ -11,6 +11,7 @@ import { remoteAccessPresentation } from "./remote-status";
 
 export default function RemoteAccessPanel() {
   const { t } = useI18n();
+  const { confirm, confirmElement } = useConfirm();
   const [status, setStatus] = useState<RemoteAccessStatus | null>(null);
   const [config, setConfig] = useState<RemoteAccessConfig | null>(null);
   const [port, setPort] = useState("1421");
@@ -18,7 +19,6 @@ export default function RemoteAccessPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [confirmRotate, setConfirmRotate] = useState(false);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -148,16 +148,15 @@ export default function RemoteAccessPanel() {
           else void act(async () => setToken(await invoke("remote_access_token", { rotate: false })));
         }}>{t(token ? "remoteAccess.hideToken" : "remoteAccess.showToken")}</button>
         {token && <CopyLinkButton text={token} label={t("common.copy")} />}
-        <button className="link danger" disabled={busy} onClick={() => setConfirmRotate(true)}>{t("remoteAccess.rotate")}</button>
+        <button className="link danger" disabled={busy} onClick={() => confirm({
+          title: t("remoteAccess.rotate"),
+          message: t("remoteAccess.rotateConfirm"),
+          confirmLabel: t("common.confirm"),
+          busyLabel: t("common.working"),
+          onConfirm: rotateToken,
+        })}>{t("remoteAccess.rotate")}</button>
       </div>
-      {confirmRotate && <ConfirmModal
-        title={t("remoteAccess.rotate")}
-        message={t("remoteAccess.rotateConfirm")}
-        confirmLabel={t("common.confirm")}
-        busyLabel={t("common.working")}
-        onConfirm={rotateToken}
-        onCancel={() => setConfirmRotate(false)}
-      />}
+      {confirmElement}
     </section>
     {(error || status.lastError) && <Notice compact tone="danger">{error ?? status.lastError}</Notice>}
     {notice && <p className="hint" role="status">{notice}</p>}

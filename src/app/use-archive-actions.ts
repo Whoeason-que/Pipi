@@ -1,21 +1,15 @@
-import type { Dispatch, SetStateAction } from "react";
 import { formatRuntimeError } from "../chat-runtime";
+import type { ConfirmRequest } from "../components/use-confirm";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import type { SessionRuntime } from "../session-runtime";
 import type { SessionInfoView } from "../types";
 import type { AppView } from "./navigation";
 
-export interface ConfirmRequest {
-  title: string;
-  message: string;
-  action: () => Promise<void>;
-}
-
 export interface ArchiveActionOptions {
   sessionRuntime: SessionRuntime;
   safeSetError: (message: string | null) => void;
-  setConfirmState: Dispatch<SetStateAction<ConfirmRequest | null>>;
+  confirm: (request: ConfirmRequest) => void;
   refresh: () => Promise<void>;
   refreshArchived: () => Promise<void>;
   refreshSessions: (names: string[]) => Promise<void>;
@@ -52,7 +46,7 @@ export function useArchiveActions(options: ArchiveActionOptions): ArchiveActionS
   const {
     sessionRuntime,
     safeSetError,
-    setConfirmState,
+    confirm,
     refresh,
     refreshArchived,
     refreshSessions,
@@ -122,10 +116,10 @@ export function useArchiveActions(options: ArchiveActionOptions): ArchiveActionS
 
   const deleteAgent = async (name: string, archived: boolean) => {
     const kind = t(archived ? "app.archivedAgentKind" : "app.agentKind");
-    setConfirmState({
+    confirm({
       title: t("app.deleteAgentTitle", { kind, name }),
       message: t("app.deleteAgentMessage"),
-      action: async () => {
+      onConfirm: async () => {
         try {
           await invoke("delete_agent", { name, archived });
           if (!archived) forgetAgentRuntime(name);
@@ -161,10 +155,10 @@ export function useArchiveActions(options: ArchiveActionOptions): ArchiveActionS
   };
 
   const deleteSession = async (agentName: string, sessionId: string, archived: boolean) => {
-    setConfirmState({
+    confirm({
       title: t(archived ? "app.deleteArchivedSessionTitle" : "app.deleteSessionTitle"),
       message: t("app.deleteSessionMessage"),
-      action: async () => {
+      onConfirm: async () => {
         try {
           await invoke("delete_session", { agentName, sessionId, archived });
           if (!archived) finishSessionMutation(agentName, sessionId);

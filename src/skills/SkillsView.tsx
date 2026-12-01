@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { formatRuntimeError } from "../chat-runtime";
-import ConfirmModal from "../components/ConfirmModal";
 import { EmptyState } from "../components/EmptyState";
+import { useConfirm } from "../components/use-confirm";
 import { ErrorState } from "../components/ErrorState";
 import { LoadingState } from "../components/LoadingState";
 import { Notice } from "../components/Notice";
@@ -38,10 +38,10 @@ export function SkillsView({
   onError,
 }: SkillsViewProps) {
   const { t } = useI18n();
+  const { confirm, confirmElement } = useConfirm();
   const [working, setWorking] = useState<string | null>(null);
   const [verifyRows, setVerifyRows] = useState<Record<string, SkillVerify[]>>({});
   const [installOpen, setInstallOpen] = useState(false);
-  const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const rail = useRightRail("skills");
   useRegisterRightPanel("skills", rail, t("skills.toggleDetails"));
@@ -101,6 +101,19 @@ export function SkillsView({
     } finally {
       setWorking(null);
     }
+  };
+
+  const requestRemoveSkill = (name: string) => {
+    confirm({
+      title: t("skills.removeTitle"),
+      message: t("skills.removeMessage", { name }),
+      confirmLabel: t("skills.remove"),
+      onConfirm: async () => {
+        // 不要提前关窗：resolve 时 ConfirmModal 自己关闭（走 onCancel），
+        // 抛错时留在框内展示错误。
+        await removeSkill(name);
+      },
+    });
   };
 
   const chooseSkill = (name: string) => {
@@ -236,7 +249,7 @@ export function SkillsView({
           verifyRows={skill ? verifyRows[skill.name] ?? [] : []}
           verifyBusy={working === `verify:${skillName}`}
           onVerify={() => { if (skill) void runVerify(skill.name); }}
-          onRequestRemove={setRemoveTarget}
+          onRequestRemove={requestRemoveSkill}
           onError={onError}
         />
 
@@ -249,19 +262,7 @@ export function SkillsView({
           onError={onError}
         />
       )}
-      {removeTarget && (
-        <ConfirmModal
-          title={t("skills.removeTitle")}
-          message={t("skills.removeMessage", { name: removeTarget })}
-          confirmLabel={t("skills.remove")}
-          onConfirm={async () => {
-            // 不要提前关窗：resolve 时 ConfirmModal 自己关闭（走 onCancel），
-            // 抛错时留在框内展示错误。
-            await removeSkill(removeTarget);
-          }}
-          onCancel={() => setRemoveTarget(null)}
-        />
-      )}
+      {confirmElement}
     </div>
   );
 }

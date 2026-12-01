@@ -9,7 +9,7 @@ import WorkspaceOverview from "./app/WorkspaceOverview";
 import AppNavigation from "./app/AppNavigation";
 import AppTitleBar from "./app/AppTitleBar";
 import AgentSidebar from "./app/AgentSidebar";
-import { useArchiveActions, type ConfirmRequest } from "./app/use-archive-actions";
+import { useArchiveActions } from "./app/use-archive-actions";
 import { useHostEvents } from "./app/use-host-events";
 import { readStored, writeStored } from "./storage.ts";
 import { useNotificationNavigation } from "./app/use-notification-navigation";
@@ -36,8 +36,8 @@ import {
 import { useWorkspaceFilter } from "./app/use-workspace-filter";
 import { useFilesBridge } from "./app/use-files-bridge";
 import { formatRuntimeError, isAuthSilentError } from "./chat-runtime";
-import ConfirmModal from "./components/ConfirmModal";
 import { PaneErrorBoundary } from "./components/AppErrorBoundary";
+import { useConfirm } from "./components/use-confirm";
 import { overlayOpen } from "./components/overlays";
 import { useDialogFocus } from "./components/use-dialog-focus";
 import { useI18n } from "./i18n";
@@ -81,6 +81,7 @@ const RIGHT_PANEL_KEYS: Record<AppView["kind"], string | null> = {
 
 export default function App() {
   const { t } = useI18n();
+  const { confirm, confirmElement } = useConfirm();
   const [sessionRuntime] = useState(() => new SessionRuntime({ invoke, listen }));
   const [navigationMemory] = useState(() => new NavigationMemory());
   const [view, setView] = useState<AppView>({ kind: "home" });
@@ -112,7 +113,6 @@ export default function App() {
   const [mcpSelected, setMcpSelected] = useState<McpSelection | null>(null);
   const [mcpAddFor, setMcpAddFor] = useState<{ initial?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [confirmState, setConfirmState] = useState<ConfirmRequest | null>(null);
   const selected = "agentName" in view ? view.agentName : null;
   const selectedRef = useRef<string | null>(selected);
   viewRef.current = view;
@@ -313,7 +313,7 @@ export default function App() {
       handleSelectWorkspace("all");
     }
   };
-  const archive = useArchiveActions({ sessionRuntime, safeSetError, setConfirmState, refresh, refreshArchived,
+  const archive = useArchiveActions({ sessionRuntime, safeSetError, confirm, refresh, refreshArchived,
     refreshSessions, removeAgentSessions, selectedRef, activeSessionRef, viewRef, onNavigate: navigate,
     setActiveSession, forgetRunningSession, forgetRunningAgent,
     forgetNavigationSession: (agentName, sessionId) => {
@@ -676,7 +676,7 @@ export default function App() {
         onClose={closePalette}
       />
     )}
-    {confirmState && <ConfirmModal title={confirmState.title} message={confirmState.message} onConfirm={confirmState.action} onCancel={() => setConfirmState(null)} />}
+    {confirmElement}
   </div>
       </AutomationProvider>
     </ForumProvider></LayoutContext.Provider>;

@@ -1,10 +1,10 @@
 import { useContext, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { LayoutContext } from "../app/layout-context";
 import ActionMenu from "../components/ActionMenu";
-import ConfirmModal from "../components/ConfirmModal";
 import { ContextActionMenu } from "../components/ContextActionMenu";
 import { LoadingState } from "../components/LoadingState";
 import { SidebarPane } from "../components/SidebarPane";
+import { useConfirm } from "../components/use-confirm";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { useCopyFeedback } from "../components/use-copy";
 import { useI18n } from "../i18n";
@@ -36,7 +36,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
   const [input, setInput] = useState<NameInput | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const { confirm, confirmElement } = useConfirm();
   const [clipboard, setClipboard] = useState<FileClipboard | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [focusedTreePath, setFocusedTreePath] = useState<string | null>(null);
@@ -99,6 +99,11 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
       pending.current = false;
     }
   };
+  const requestDelete = (path: string) => confirm({
+    title: t("files.deleteTitle"),
+    message: t("files.deleteWorkspaceEntry", { path }),
+    onConfirm: async () => { await mutate(path, { kind: "delete" }); },
+  });
   const submitName = async () => {
     if (!input) return;
     if (!name.trim() || name === "." || name === ".." || /[/\\]/.test(name)) {
@@ -154,7 +159,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
     }
     if (event.key === "Delete") {
       event.preventDefault();
-      setDeleting(entry.path);
+      requestDelete(entry.path);
       return;
     }
     const rows = Array.from(event.currentTarget.closest("[role=tree]")?.querySelectorAll<HTMLButtonElement>("button[data-tree-path]:not(:disabled)") ?? []);
@@ -198,7 +203,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
       { label: t("files.copyFilePath"), run: () => void copy.copy(`${(state.rootListing.value?.workspace ?? state.lookupTarget).replace(/\/$/, "")}/${entry.path}`) },
       { label: t("files.copyRelativePath"), run: () => void copy.copy(entry.path) },
       { label: t("files.rename"), run: () => startInput("rename", parentPath(entry.path), entry) },
-      { label: t("common.delete"), run: () => setDeleting(entry.path), danger: true },
+      { label: t("common.delete"), run: () => requestDelete(entry.path), danger: true },
     ];
   };
   const rows = (listing: WorkspaceListing, depth: number) => listing.entries
@@ -295,8 +300,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
     </section>
     {timelineRepo && timelinePath && <WorkspaceHistory key={timelineRepo.path} state={state} repository={timelineRepo.path}
       path={timelinePath} onOpenDiff={onOpenCommit} />}
-    {deleting !== null && <ConfirmModal title={t("files.deleteTitle")} message={t("files.deleteWorkspaceEntry", { path: deleting })}
-      onCancel={() => setDeleting(null)} onConfirm={async () => { await mutate(deleting, { kind: "delete" }); }} />}
+    {confirmElement}
   </div>;
   if (bare) return content;
   return <SidebarPane title={t("files.explorer")} actions={menu}>

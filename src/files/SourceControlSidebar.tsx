@@ -3,12 +3,13 @@ import { DropdownMenu } from "radix-ui";
 import { LayoutContext } from "../app/layout-context";
 import { ScopeRadioMenu } from "../app/WorkspaceScopeBar";
 import ActionMenu, { type MenuAction } from "../components/ActionMenu";
-import ConfirmModal from "../components/ConfirmModal";
 import { ContextActionMenu } from "../components/ContextActionMenu";
 import { EmptyState } from "../components/EmptyState";
 import { LoadingState } from "../components/LoadingState";
 import { Modal } from "../components/Modal";
 import { SidebarPane } from "../components/SidebarPane";
+import { handleTabStripKeyDown } from "../components/tab-strip-nav";
+import { useConfirm } from "../components/use-confirm";
 import { useDeferredMenuAction } from "../components/use-deferred-menu-action";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { errorMessage } from "../errors";
@@ -58,7 +59,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [discarding, setDiscarding] = useState<Change | null>(null);
+  const { confirm, confirmElement } = useConfirm();
   const [branchDialog, setBranchDialog] = useState(false);
   const [branchName, setBranchName] = useState("");
   const [branchError, setBranchError] = useState("");
@@ -147,7 +148,12 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
       disabled={busy} onOpen={() => open(file)}
       onPin={() => store?.pin(gitTab(file.path, file.mode))}
       onStage={() => void run({ kind: group === "staged" ? "unstage" : "stage", paths: [file.path] })}
-      onDiscard={() => setDiscarding(file)}
+      onDiscard={() => confirm({
+        title: t("files.discardChanges"),
+        message: t(file.mode === "untracked" ? "files.deleteWorkspaceEntry" : "files.discardConfirmation", { path: file.path }),
+        confirmLabel: t("files.discardChanges"),
+        onConfirm: () => run({ kind: "discard", path: file.path, untracked: file.mode === "untracked" }),
+      })}
       onOpenFile={file.status[file.mode === "staged" ? 0 : 1] === "D" ? undefined : () => {
         onOpenFile(file.path);
         closeNavigation();
@@ -178,15 +184,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
       </div>}
       {changes.value?.isRepo && <>
         <div className="scm-tabs" role="tablist" aria-label={t("files.sourceControl")}
-          onKeyDown={event => {
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-            const panes = ["changes", "history"] as const;
-            const next = panes[(panes.indexOf(pane) + (event.key === "ArrowLeft" ? -1 : 1) + panes.length) % panes.length];
-            event.preventDefault();
-            setPane(next);
-            const parent = event.currentTarget;
-            requestAnimationFrame(() => parent.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus());
-          }}>
+          onKeyDown={event => handleTabStripKeyDown(event, { items: ["changes", "history"] as const, activeId: pane, onActivate: setPane })}>
           <button type="button" role="tab" id={changesTabId} aria-selected={pane === "changes"}
             aria-controls={changesPaneId} className={`scm-tab${pane === "changes" ? " active" : ""}`}
             tabIndex={pane === "changes" ? 0 : -1}
@@ -339,9 +337,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
         </form>
       </Modal>
     )}
-    {discarding && <ConfirmModal title={t("files.discardChanges")} message={t(discarding.mode === "untracked" ? "files.deleteWorkspaceEntry" : "files.discardConfirmation", { path: discarding.path })}
-      confirmLabel={t("files.discardChanges")} onCancel={() => setDiscarding(null)}
-      onConfirm={() => run({ kind: "discard", path: discarding.path, untracked: discarding.mode === "untracked" })} />}
+    {confirmElement}
   </div>;
   if (bare) return content;
   return <SidebarPane

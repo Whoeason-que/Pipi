@@ -2,8 +2,8 @@ import { useId, useRef, useState } from "react";
 import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import ActionMenu from "../components/ActionMenu";
-import ConfirmModal from "../components/ConfirmModal";
 import { EmptyState } from "../components/EmptyState";
+import { useConfirm } from "../components/use-confirm";
 import { useCopyFeedback } from "../components/use-copy";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
@@ -29,7 +29,7 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   const { mode, target, view, store, preview, changes, rootListing, selected } = state;
   const { t } = useI18n();
   const [selectedSession, setSelectedSession] = useState<string | null>(defaultSession);
-  const [closing, setClosing] = useState<string | null>(null);
+  const { confirm, confirmElement } = useConfirm();
   const [saveError, setSaveError] = useState<{ path: string; message: string } | null>(null);
   const [pendingSave, setPendingSave] = useState<string | null>(null);
   const saving = useRef(false);
@@ -98,7 +98,14 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   };
   const close = (id: string) => {
     if (id === pendingSave) return;
-    if (view.drafts.has(id)) setClosing(id);
+    if (view.drafts.has(id)) {
+      confirm({
+        title: t("files.unsavedChanges"),
+        message: t("files.closeUnsavedEditor", { path: id }),
+        confirmLabel: t("files.discardChanges"),
+        onConfirm: () => store?.close(id),
+      });
+    }
     else store?.close(id);
   };
   const menu = path ? [
@@ -221,7 +228,6 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
     </div>
     <WorkspaceRail controller={rail} mode={mode} workspaceName={target?.name ?? root} root={root}
       selectedPath={path} source={source} changes={changes.value} loading={preview.loading} error={preview.error} />
-    {closing && <ConfirmModal title={t("files.unsavedChanges")} message={t("files.closeUnsavedEditor", { path: closing })}
-      confirmLabel={t("files.discardChanges")} onCancel={() => setClosing(null)} onConfirm={() => store?.close(closing)} />}
+    {confirmElement}
   </div>;
 }
