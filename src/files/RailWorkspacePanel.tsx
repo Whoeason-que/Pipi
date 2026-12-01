@@ -54,7 +54,7 @@ export function RailWorkspacePanel({ agent, mode, active, running, onOpenFile }:
     },
   } : undefined;
 
-  return <div className="rail-workspace">
+  return <div className={`rail-workspace rail-workspace-${mode}`}>
     <div className="rail-workspace-side">
       {mode === "git"
         ? <SourceControlSidebar bare state={state} onOpenFile={onOpenFile ?? (() => {})} />

@@ -183,6 +183,8 @@
 
 /* ---- 会话右栏的工作区视图（RailWorkspacePanel） ---- */
 
+/* 宽栏是「左树/改动，右预览」；窄栏回退成上下，避免默认 320px 右栏
+   把文件树和预览都挤到不可读。分栏依据是栏宽（容器查询），不是视口。 */
 .rail-workspace {
   display: flex;
   flex-direction: column;
@@ -204,8 +206,41 @@
 
 .rail-workspace-side .workspace-files-sidebar { overflow: visible; }
 
+/* Git 面板自己管理滚动（列表 + 固定提交区），外层不再整列滚动。 */
+.rail-workspace-git .rail-workspace-side {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rail-workspace-git .workspace-files-sidebar {
+  overflow: hidden;
+}
+
 /* 嵌入式检查器没有固定高度：百分比 max-height 不生效，改用视口上限。 */
 .embedded-inspector .rail-workspace-side { max-height: 40vh; }
+
+.workspace-ipanel { container-type: inline-size; }
+
+@container (min-width: 360px) {
+  .rail-workspace {
+    flex-direction: row;
+  }
+
+  .rail-workspace-side,
+  .embedded-inspector .rail-workspace-side {
+    flex: 0 0 40%;
+    height: 100%;
+    max-height: none;
+    padding: 0 10px 0 0;
+    border-right: 1px solid var(--line-soft);
+    border-bottom: 0;
+  }
+
+  .rail-workspace .file-preview {
+    min-width: 0;
+  }
+}
 
 .rail-workspace .file-preview { flex: 1; min-height: 0; }
 
