@@ -114,16 +114,8 @@
 
 .remote-config { display: flex; flex-direction: column; gap: 16px; }
 
-.remote-checkbox { display: flex; align-items: center; gap: 10px; font-size: var(--text-sm); }
-
-.remote-checkbox input { width: 16px; height: 16px; accent-color: var(--accent); }
-
 .remote-actions { justify-content: flex-start; margin-top: 10px; }
 
 .remote-token { width: 100%; font-size: var(--text-sm); }
-
-.remote-rotate-confirm { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); }
-
-.remote-rotate-confirm p { margin: 0; font-size: var(--text-sm); }
 
 .remote-error { color: var(--danger); overflow-wrap: anywhere; font-size: var(--text-sm); }

@@ -60,25 +60,6 @@
 
 .forum-item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 1px; }
 
-.forum-side-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--row-height);
-  padding: 8px 12px;
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.forum-link-btn {
-  border: 0;
-  background: none;
-  color: var(--accent);
-  cursor: pointer;
-  font-size: inherit;
-  text-decoration: underline;
-}
-
 /* ==========================================================================
    主区
    ========================================================================== */
@@ -325,10 +306,6 @@ textarea.forum-textarea,
 .forum-empty-view {
   min-height: 380px;
 }
-
-.forum-loading-container { display: grid; place-items: center; min-height: 300px; color: var(--muted); font-size: var(--text-sm); }
-
-.forum-loading-text { display: inline-flex; align-items: center; gap: 8px; }
 
 .forum-scroll-bottom {
   position: fixed;

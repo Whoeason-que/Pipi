@@ -63,15 +63,6 @@
   line-height: var(--leading-relaxed);
 }
 
-.inspector-loading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 18px 10px 8px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-}
-
 /* ============ 状态面板：上下文优先的仪表盘 ============ */
 
 .state-panel {
@@ -1006,15 +997,6 @@
   font-size: var(--text-xs);
 }
 
-.subagent-loading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 2px;
-  color: var(--faint);
-  font-size: var(--text-sm);
-}
-
 /* 窄栏是「地址行 + 控制行」，面板够宽时收成单行浏览器式工具栏。 */
 .browser-ipanel.active { height: 100%; }
 
@@ -1121,16 +1103,6 @@
   color: var(--faint);
   font-family: var(--font-sans);
 }
-
-.browser-spinner {
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid var(--line-2);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: control-spin 0.7s linear infinite;
-}
-
 
 .browser-go {
   display: inline-flex;

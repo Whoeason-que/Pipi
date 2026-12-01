@@ -93,7 +93,6 @@ export const app = {
   maximizeWindow: "Maximize",
   restoreWindow: "Restore",
   closeWindow: "Close",
-  dismissError: "Dismiss error",
   sessionRunningError: "This session is running. Stop it or use steering to continue.",
   backgroundTaskError: "The session is still running or has background tasks. Stop it before proceeding.",
   noTargetAgent: "No Agent or target session is available in this workspace, so the draft cannot be written.",

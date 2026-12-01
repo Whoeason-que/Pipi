@@ -35,14 +35,6 @@
 
 .skills-item-foot .mono { color: var(--muted); }
 
-.skills-side-error {
-  min-height: var(--row-height);
-  padding: 8px 14px;
-  color: var(--danger);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
 .skills-screen {
   display: flex;
   flex-direction: row;
@@ -57,14 +49,6 @@
 }
 
 /* 空状态里的技能图标（页头图标由 .screen-header-icon 拥有）。 */
-.skills-hero-icon {
-  --tile-icon-size: 24px;
-  --tile-size: 48px;
-  flex-shrink: 0;
-  border-radius: var(--r-lg);
-  background: var(--hover);
-  color: var(--accent-text);
-}
 
 .skills-stat-grid {
   display: grid;

@@ -591,21 +591,6 @@
   border-color: var(--accent);
 }
 
-.chat-load-failed {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 16px;
-  color: var(--warn);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.chat-load-failed .btn {
-  padding: 4px 10px;
-  font-size: var(--text-xs);
-}
-
 /* 后台任务完成通知：系统事件卡，不是用户气泡。 */
 .background-card {
   border: 1px solid var(--line-soft);

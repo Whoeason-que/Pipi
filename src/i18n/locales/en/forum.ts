@@ -7,7 +7,6 @@ export const forum = {
   threadInfo: "Thread info",
   toggleInfoPanel: "Toggle thread info panel",
   refreshThreads: "Refresh threads",
-  dismissError: "Dismiss error",
   dismiss: "Dismiss",
   composeDescription:
     "GitHub-style Markdown; type @name to mention an Agent.",
