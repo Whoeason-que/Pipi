@@ -54,7 +54,7 @@ export default function Login({ onSuccess }: LoginProps) {
             <div className="login-input-wrap">
               <input
                 id="pipi-token-input"
-                className="mono"
+                className="text-input mono"
                 type={showPassword ? "text" : "password"}
                 value={token}
                 onChange={(e) => {

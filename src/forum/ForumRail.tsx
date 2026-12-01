@@ -128,7 +128,7 @@ function ThreadOverview({ thread, participants, jumpLatest, onJump }: {
         </button>
         <button type="button" className="btn small ghost" onClick={() => onJump(1)}>{t("forum.backToFirst")}</button>
       </div>
-      <p className="caption right-rail-note">{t("forum.railNote")}</p>
+      <p className="caption info-note">{t("forum.railNote")}</p>
     </section>
   </>;
 }

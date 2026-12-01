@@ -144,16 +144,11 @@
   gap: 18px;
 }
 
-/* 配置分组标题与右栏分区标题同一套：11px 大写、字距、上方发丝线。 */
+/* 配置分组标题的大写微标题字体配方由 .group-label 拥有；这里只保留分段间距与发丝线。 */
 .agent-settings-panel .settings-section > h3 {
   margin: 4px 0 0;
   padding-top: 16px;
   border-top: 1px solid var(--line-soft);
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 .agent-settings-panel .settings-section > h3:first-child {

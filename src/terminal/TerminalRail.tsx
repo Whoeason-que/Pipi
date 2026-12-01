@@ -57,7 +57,7 @@ export function TerminalRail({ controller, workspace, agent }: TerminalRailProps
           <span>{t("terminal.running")}</span>
           <span>{running}</span>
         </div>
-        <p className="right-rail-note">{t("terminal.railNote")}</p>
+        <p className="info-note">{t("terminal.railNote")}</p>
       </section>
     </RightRail>
   );

@@ -19,6 +19,8 @@ export const files = {
   deleteTitle: "Delete workspace entry",
   deleteWorkspaceEntry: "Permanently delete “{path}” and any contents?",
   invalidName: "Enter a valid file or folder name.",
+  branchNameRequired: "Enter a branch name.",
+  branchNameInvalid: "Enter a valid branch name.",
   editFile: "Edit {path}",
   editorPosition: "Ln {line}, Col {column}",
   unsavedChanges: "Unsaved changes",

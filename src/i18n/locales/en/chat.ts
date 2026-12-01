@@ -78,6 +78,8 @@ export const chat = {
   clearTemporaryContext: "Clear temporary context",
   clearing: "Clearing…",
   clearTest: "Clear test",
+  clearTestConfirmBody:
+    "Clear this temporary test conversation? Messages cannot be recovered.",
   latestMessages: "Latest messages",
   testSafetyTitle: "Test only affects the conversation",
   testSafetyBody:

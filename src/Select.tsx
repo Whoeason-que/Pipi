@@ -26,7 +26,7 @@ interface ChoiceProps {
   id?: string;
   placeholder?: string;
   disabled?: boolean;
-  /** 挂在 body 上，避免被弹窗容器裁掉。 */
+  /** 挂在 body 上，避免被弹窗/滚动容器裁掉。默认开启；传 false 才留在原容器。 */
   menuInPortal?: boolean;
   autoFocus?: boolean;
   ariaLabel?: string;
@@ -36,9 +36,14 @@ interface ChoiceProps {
 
 // Radix 的模态 Dialog 会给 body 设 pointer-events: none（只在自己的 Content 上恢复），
 // 菜单挂到 body 后必须显式恢复，否则选项点不到。点选项不算「点弹窗外」由弹窗的
-// onInteractOutside 放行。
+// onInteractOutside 放行。下拉菜单本质是 popover，沿用全局 popover 档位；
+// 它高于 modal/drawer（41-47），弹窗里的菜单不会被压住。
 const PORTAL_STYLES = {
-  menuPortal: (base: Record<string, unknown>) => ({ ...base, zIndex: 80, pointerEvents: "auto" as const }),
+  menuPortal: (base: Record<string, unknown>) => ({
+    ...base,
+    zIndex: "var(--z-popover)",
+    pointerEvents: "auto" as const,
+  }),
 };
 
 function currentOption(value: string, options: Choice[]): Choice | null {
@@ -63,7 +68,7 @@ export function ChoiceSelect({
   disabled,
   isClearable,
   menuPlacement,
-  menuInPortal,
+  menuInPortal = true,
   autoFocus,
   ariaLabel,
   className,
@@ -103,7 +108,7 @@ export function ChoiceCreatable({
   id,
   placeholder,
   disabled,
-  menuInPortal,
+  menuInPortal = true,
   ariaLabel,
   createLabel,
 }: ChoiceProps & { createLabel?: (input: string) => string }) {

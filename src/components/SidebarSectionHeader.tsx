@@ -11,7 +11,7 @@ export function SidebarSectionHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="caption column-header sb-sec">
+    <div className="caption group-label column-header sb-sec">
       <span>{title}</span>
       <span className="spacer" />
       {count !== undefined && <span className="count-badge">{count}</span>}

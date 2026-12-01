@@ -98,7 +98,7 @@ export default function ComposerQueue({ queue, onCancel, onPause, onError }: Pro
       <div className="composer-queue-list">
         {scheduled.length > 0 && (
           <section className="composer-queue-group">
-            <p className="composer-queue-group-label">
+            <p className="group-label composer-queue-group-label">
               {t("chat.scheduledCount", { count: scheduled.length })}
             </p>
             <ol>{scheduled.map(renderRow)}</ol>
@@ -106,7 +106,7 @@ export default function ComposerQueue({ queue, onCancel, onPause, onError }: Pro
         )}
         {ready.length > 0 && (
           <section className="composer-queue-group">
-            <p className="composer-queue-group-label">
+            <p className="group-label composer-queue-group-label">
               {t("chat.currentQueueCount", { count: ready.length })}
             </p>
             <ol>{ready.map(renderRow)}</ol>

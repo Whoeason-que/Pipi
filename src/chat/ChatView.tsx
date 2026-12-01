@@ -356,13 +356,12 @@ export default function ChatView({
     await controller.setModel(target.isCustom, target.model);
     setModelModalOpen(false);
   };
+  // 清空确认框内联展示失败；这里不要 catch 后吞掉，否则 ConfirmModal 会把失败当成功关闭。
   const clearTest = async () => {
     if (!isTest || !onClearTest || running || clearingTest) return;
     setClearingTest(true);
     try {
       await onClearTest();
-    } catch (error) {
-      onError(formatRuntimeError(error));
     } finally {
       if (mountedRef.current) setClearingTest(false);
     }
@@ -409,7 +408,7 @@ export default function ChatView({
           setActiveInspectorTab("history");
         }}
         onBack={onBack}
-        onClear={onClearTest ? () => void clearTest() : undefined}
+        onClear={onClearTest ? clearTest : undefined}
       />
 
       <div className="chat-body">

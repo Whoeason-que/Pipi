@@ -3,7 +3,7 @@ import { useI18n } from "../i18n";
 import type { QuestionAnswer, QuestionRecord } from "../types";
 import ComposerInterventionCard from "./ComposerInterventionCard";
 
-const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
 
 function QuestionCard({ record, onAnswer, onError }: { record: QuestionRecord; onAnswer: (id: string, answer: QuestionAnswer) => Promise<void>; onError: (message: string) => void }) {
   const { t } = useI18n();
@@ -19,16 +19,22 @@ function QuestionCard({ record, onAnswer, onError }: { record: QuestionRecord; o
     catch (error) { onError(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   };
-  // 单选语义：方向键按 radiogroup 惯例移动焦点并选中（APG），
+  // 单选语义：方向键与 Home/End 按 radiogroup 惯例移动焦点并选中（APG），
   // 在已选中项上 Space/Enter/点击仍然取消选择——提交前的本地状态，允许回到「都不选」。
   const handleOptionsKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (!ARROW_KEYS.has(event.key) || !options.length) return;
+    if (!NAV_KEYS.has(event.key) || !options.length) return;
     event.preventDefault();
     const radios = Array.from(optionsRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []);
     if (!radios.length) return;
     const current = radios.indexOf(document.activeElement as HTMLButtonElement);
     const delta = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
-    const nextIndex = current < 0 ? 0 : (current + delta + radios.length) % radios.length;
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? radios.length - 1
+        : current < 0
+          ? 0
+          : (current + delta + radios.length) % radios.length;
     const next = radios[nextIndex];
     if (!next || next.disabled) return;
     next.focus();

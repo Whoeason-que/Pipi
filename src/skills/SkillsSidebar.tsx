@@ -61,7 +61,7 @@ export function SkillsSidebar({
               aria-current={selected === skill.name ? "page" : undefined}
               onClick={() => onSelect(selected === skill.name ? null : skill.name)}
             >
-              <span className="icon-tile skills-item-icon"><IconSkill /></span>
+              <span className="icon-tile sidebar-item-icon"><IconSkill /></span>
               <span className="skills-item-body">
                 <span className="truncate sidebar-item-title">
                   {skill.name}

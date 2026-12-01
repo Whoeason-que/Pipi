@@ -60,7 +60,7 @@ export function BasicSettingsSection({
   return (
 
     <section className="settings-section">
-      <h3>{t("agents.sectionModel")}</h3>
+      <h3 className="group-label">{t("agents.sectionModel")}</h3>
       <div className="settings-field">
         <label htmlFor="agent-provider-select">
           {t("agents.modelProvider")}
@@ -105,7 +105,7 @@ export function BasicSettingsSection({
           disabled={saving || !providerId || !modelId.trim()}
         />
       </div>
-      <h3>{t("agents.sectionAgent")}</h3>
+      <h3 className="group-label">{t("agents.sectionAgent")}</h3>
       <div className="settings-field">
         <label htmlFor="agent-description">
           {t("agents.description")}
@@ -146,7 +146,7 @@ export function BasicSettingsSection({
           })}
         />
       </div>
-      <h3>{t("agents.sectionContext")}</h3>
+      <h3 className="group-label">{t("agents.sectionContext")}</h3>
       <div className="settings-field">
         <span className="field-label">{t("agents.promptScope")}</span>
         <PromptScopeChoices

@@ -321,7 +321,7 @@ export default function Inspector({
           </DropdownMenu.Root>
           <div className="inspector-tab-strip">
             {/* 标签条与 ipanel-* 面板是 tablist/tab/tabpanel 关系（与 text 模式的
-                PanelTabs 对齐）：方向键在标签间移动并激活（自动激活模式，对齐
+                PanelTabs 对齐）：方向键与 Home/End 在标签间移动并激活（自动激活模式，对齐
                 WorkspaceView 的编辑器标签条），启动页 newtab 的面板是 launcher。 */}
             <div
               className="inspector-tab-scroll"
@@ -329,11 +329,20 @@ export default function Inspector({
               role="tablist"
               aria-label={t("inspector.viewsLabel")}
               onKeyDown={(event) => {
-                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                if (
+                  event.key !== "ArrowLeft" &&
+                  event.key !== "ArrowRight" &&
+                  event.key !== "Home" &&
+                  event.key !== "End"
+                ) return;
                 const index = views.indexOf(shownView);
                 if (index < 0 || views.length < 2) return;
                 event.preventDefault();
-                const next = views[(index + (event.key === "ArrowLeft" ? -1 : 1) + views.length) % views.length];
+                const next = event.key === "Home"
+                  ? views[0]
+                  : event.key === "End"
+                    ? views[views.length - 1]
+                    : views[(index + (event.key === "ArrowLeft" ? -1 : 1) + views.length) % views.length];
                 openView(next);
                 const strip = event.currentTarget;
                 requestAnimationFrame(() => strip.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());

@@ -72,7 +72,7 @@ export function McpRail({
               <span>{t("mcp.sandboxLabel")}</span>
               <span>{sandbox ? t(`workspace.sandbox.${sandbox}`) : "—"}</span>
             </div>
-            <p className="right-rail-note">{t("mcp.statusNote")}</p>
+            <p className="info-note">{t("mcp.statusNote")}</p>
           </section>
 
           {status?.error && (
@@ -96,7 +96,7 @@ export function McpRail({
                 })}
               </ul>
             ) : (
-              <p className="right-rail-note">{t("mcp.noTools")}</p>
+              <p className="info-note">{t("mcp.noTools")}</p>
             )}
           </section>
 

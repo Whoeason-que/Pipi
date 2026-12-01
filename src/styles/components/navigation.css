@@ -109,8 +109,8 @@
   flex-direction: column;
 }
 
-/* 侧栏列头几何由 .column-header 统一；大写微标题字体配方走 .group-label
-   （controls.css 的迁移期联合规则覆盖 .sb-sec）。 */
+/* 侧栏列头几何由 .column-header 统一；大写微标题字体配方由 TSX 显式加的
+   .group-label 拥有，这里只保留行内布局。 */
 .sb-sec {
   gap: 2px;
 }

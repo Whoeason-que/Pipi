@@ -209,7 +209,7 @@ export default function AppTitleBar({
                     </form>
                     {addError && <p className="vs-add-error" role="alert">{addError}</p>}
                     <p className="vs-add-hint">{t("app.workspaceAddHint")}</p>
-                    <div className="vs-menu-section">{t("app.workspaceCustomSection")}</div>
+                    <div className="group-label vs-menu-section">{t("app.workspaceCustomSection")}</div>
                     {customWorkspaces.length === 0 ? (
                       <div className="list-status">{t("app.workspaceCustomEmpty")}</div>
                     ) : customWorkspaces.map((ws) => {
@@ -265,7 +265,7 @@ export default function AppTitleBar({
                       </span>
                     </button>
 
-                    <div className="vs-menu-section">{t("app.workspaceSection")}</div>
+                    <div className="group-label vs-menu-section">{t("app.workspaceSection")}</div>
 
                     {visibleWorkspaces.map((ws) => {
                       const name = ws.name || getWorkspaceBasename(ws.path);

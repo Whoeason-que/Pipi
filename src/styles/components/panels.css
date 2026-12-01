@@ -298,9 +298,8 @@ body.resizing * {
 
 .right-rail-actions-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* inset 说明盒。.right-rail-note 是迁移期别名；新代码显式使用 .info-note。 */
-.info-note,
-.right-rail-note {
+/* inset 说明盒。 */
+.info-note {
   padding: 8px 10px;
   border: 1px solid var(--line-soft);
   border-radius: var(--r-sm);

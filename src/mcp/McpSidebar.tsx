@@ -103,7 +103,7 @@ export function McpSidebar({
                       })
                     }
                   >
-                    <span className="icon-tile mcp-item-icon"><IconServer /></span>
+                    <span className="icon-tile sidebar-item-icon"><IconServer /></span>
                     <span className="mcp-item-body">
                       <span className="truncate sidebar-item-title">
                         {server.name}

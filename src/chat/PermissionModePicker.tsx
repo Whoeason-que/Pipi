@@ -72,7 +72,7 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
         <DropdownMenu.Content className="composer-popover permission-menu" side="top" align="start" sideOffset={8}
           collisionPadding={8} aria-label={t("chat.permissionMode")}>
           <div className="permission-menu-head">
-            <span className="permission-menu-title">{t("chat.permissionMode")}</span>
+            <span className="group-label">{t("chat.permissionMode")}</span>
             {pending && <span className="permission-menu-pending">{t("chat.permissionNextTurn")}</span>}
           </div>
           <DropdownMenu.RadioGroup value={mode ?? ""} onValueChange={choose} className="permission-menu-list">

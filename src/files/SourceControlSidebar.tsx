@@ -7,10 +7,11 @@ import ConfirmModal from "../components/ConfirmModal";
 import { ContextActionMenu } from "../components/ContextActionMenu";
 import { EmptyState } from "../components/EmptyState";
 import { LoadingState } from "../components/LoadingState";
-import { QuickPickerFrame } from "../components/QuickPicker";
+import { Modal } from "../components/Modal";
 import { SidebarPane } from "../components/SidebarPane";
 import { useDeferredMenuAction } from "../components/use-deferred-menu-action";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
+import { errorMessage } from "../errors";
 import { useI18n } from "../i18n";
 import { IconCaret, IconCheck, IconChevronDown, IconFile, IconGitBranch, IconPlus, IconRefresh } from "../icons";
 import { gitStatusMeta } from "./diff";
@@ -22,6 +23,29 @@ import type { WorkspaceFilesState } from "./use-workspace-files";
 
 type Change = WorkspaceChange & { mode: WorkspaceDiffMode };
 type GroupKind = "conflicts" | "staged" | "working";
+
+// 与后端 `git check-ref-format refs/heads/<name>` 同口径的本地预检；后端仍是最终校验。
+const FORBIDDEN_BRANCH_CHARS = new Set("~^:?*[\\");
+const utf8 = new TextEncoder();
+const hasForbiddenBranchChar = (name: string) => [...name].some((char) => {
+  const code = char.charCodeAt(0);
+  return code <= 32 || code === 127 || FORBIDDEN_BRANCH_CHARS.has(char);
+});
+
+function validBranchName(name: string): boolean {
+  if (!name || utf8.encode(name).length > 1024 || name.startsWith("-")) return false;
+  if (
+    name.startsWith("/") ||
+    name.endsWith("/") ||
+    name.endsWith(".") ||
+    name.includes("//") ||
+    name.includes("..") ||
+    name.includes("@{")
+  ) return false;
+  if (hasForbiddenBranchChar(name)) return false;
+  return name.split("/").every((part) =>
+    part.length > 0 && !part.startsWith(".") && !part.endsWith(".lock"));
+}
 
 export function SourceControlSidebar({ state, onOpenFile, bare = false }: { state: WorkspaceFilesState; onOpenFile: (path: string) => void; bare?: boolean }) {
   const { t } = useI18n();
@@ -37,6 +61,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
   const [discarding, setDiscarding] = useState<Change | null>(null);
   const [branchDialog, setBranchDialog] = useState(false);
   const [branchName, setBranchName] = useState("");
+  const [branchError, setBranchError] = useState("");
   const pending = useRef(false);
   const branchTrigger = useRef<HTMLButtonElement>(null);
   const { defer: deferBranchAction, handleOpenChange: handleBranchMenuOpenChange } = useDeferredMenuAction(branchTrigger);
@@ -77,6 +102,29 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
       setBusy(false);
     }
   };
+  const trimmedBranchName = branchName.trim();
+  const branchProblem = !trimmedBranchName
+    ? t("files.branchNameRequired")
+    : validBranchName(trimmedBranchName)
+      ? null
+      : t("files.branchNameInvalid");
+  const createBranch = async () => {
+    if (branchProblem || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    setBranchError("");
+    try {
+      await state.gitAction(repo?.path ?? "", { kind: "createBranch", name: trimmedBranchName });
+      setBranchDialog(false);
+      setBranchName("");
+    } catch (reason) {
+      setBranchError(errorMessage(reason));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
   const open = (file: Change) => {
     store?.open(gitTab(file.path, file.mode), true);
     closeNavigation();
@@ -110,10 +158,15 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
   const changeView = tree ? t("files.viewAsList") : t("files.viewAsTree");
   const notRepo = changes.value?.isRepo === false;
   const paneId = useId();
+  const branchNameId = useId();
   const changesTabId = `${paneId}-tab-changes`;
   const historyTabId = `${paneId}-tab-history`;
   const changesPaneId = `${paneId}-pane-changes`;
   const historyPaneId = `${paneId}-pane-history`;
+  const branchDescribedBy = [
+    branchProblem ? `${branchNameId}-problem` : null,
+    branchError ? `${branchNameId}-error` : null,
+  ].filter(Boolean).join(" ") || undefined;
   const content = <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
     {!state.target ? <EmptyState compact title={t("files.noWorkspaceHintSidebar")} /> : <>
       {changes.loading && <LoadingState label={t("files.readingGitStatus")} />}
@@ -200,7 +253,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
                   <IconGitBranch /><span className="truncate">{repo.branch}</span>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal><DropdownMenu.Content className="action-menu scm-branches" side="top" align="start">
-                  <DropdownMenu.Item className="action-menu-item" onSelect={() => deferBranchAction(() => { setBranchName(""); setBranchDialog(true); })}>
+                  <DropdownMenu.Item className="action-menu-item" onSelect={() => deferBranchAction(() => { setBranchName(""); setBranchError(""); setBranchDialog(true); })}>
                     {t("files.createBranch")}
                   </DropdownMenu.Item>
                   {repo.branches?.map(name => <DropdownMenu.Item key={name} className="action-menu-item" disabled={name === repo.branch}
@@ -231,18 +284,61 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
         )}
       </>}
     </>}
-    <QuickPickerFrame open={branchDialog} onClose={() => setBranchDialog(false)} title={t("files.createBranch")}>
-      <form className="quick-picker-input" onSubmit={event => {
-        event.preventDefault();
-        if (!branchName.trim()) return;
-        setBranchDialog(false);
-        void run({ kind: "createBranch", name: branchName.trim() });
-      }}>
-        <IconGitBranch />
-        <input aria-label={t("files.branchName")} placeholder={t("files.branchName")} value={branchName} onChange={event => setBranchName(event.target.value)} />
-        <button type="submit" className="btn primary small" disabled={!branchName.trim()}>{t("common.create")}</button>
-      </form>
-    </QuickPickerFrame>
+    {branchDialog && (
+      <Modal
+        onClose={() => setBranchDialog(false)}
+        title={t("files.createBranch")}
+        className="scm-branch-modal"
+        dismissBlocked={busy}
+        busy={busy}
+      >
+        <form onSubmit={event => {
+          event.preventDefault();
+          void createBranch();
+        }}>
+          <div className="modal-section">
+            <div className="settings-field">
+              <label className="field-label" htmlFor={branchNameId}>{t("files.branchName")}</label>
+              <input
+                id={branchNameId}
+                value={branchName}
+                placeholder={t("files.branchName")}
+                spellCheck={false}
+                autoFocus
+                disabled={busy}
+                aria-invalid={Boolean(trimmedBranchName && branchProblem) || Boolean(branchError)}
+                aria-describedby={branchDescribedBy}
+                onChange={event => {
+                  setBranchName(event.target.value);
+                  setBranchError("");
+                }}
+              />
+              {branchProblem && (
+                <span
+                  id={`${branchNameId}-problem`}
+                  className={trimmedBranchName ? "field-error" : "hint"}
+                >
+                  {branchProblem}
+                </span>
+              )}
+              {branchError && (
+                <span id={`${branchNameId}-error`} className="field-error" role="alert">
+                  {branchError}
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="btn ghost" onClick={() => setBranchDialog(false)} disabled={busy}>
+              {t("common.cancel")}
+            </button>
+            <button type="submit" className="btn primary" disabled={busy || Boolean(branchProblem)} aria-busy={busy}>
+              {busy ? t("common.working") : t("common.create")}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    )}
     {discarding && <ConfirmModal title={t("files.discardChanges")} message={t(discarding.mode === "untracked" ? "files.deleteWorkspaceEntry" : "files.discardConfirmation", { path: discarding.path })}
       confirmLabel={t("files.discardChanges")} onCancel={() => setDiscarding(null)}
       onConfirm={() => run({ kind: "discard", path: discarding.path, untracked: discarding.mode === "untracked" })} />}

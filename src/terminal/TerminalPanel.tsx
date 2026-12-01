@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import ConfirmModal from "../components/ConfirmModal";
 import { EmptyState } from "../components/EmptyState";
 import { Notice } from "../components/Notice";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -53,6 +54,7 @@ export function TerminalPanel({
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [closeTarget, setCloseTarget] = useState<{ id: string; title: string } | null>(null);
   const requestRef = useRef(0);
   const openingRef = useRef(false);
   terminalsRef.current = terminals;
@@ -220,6 +222,20 @@ export function TerminalPanel({
     [sessionRevision, terminals],
   );
 
+  // 关闭运行中的终端会先经过确认；已退出的标签仍直接关闭。
+  const requestClose = useCallback(
+    (terminalId: string) => {
+      const tab = tabViews.find((item) => item.id === terminalId);
+      if (!tab) return;
+      if (tab.running) {
+        setCloseTarget({ id: terminalId, title: tab.title });
+        return;
+      }
+      void closeTab(terminalId);
+    },
+    [closeTab, tabViews],
+  );
+
   const canCreate = terminals.length < MAX_TABS && !busy;
   const add = useCallback(() => {
     if (terminals.length >= MAX_TABS) return;
@@ -243,10 +259,10 @@ export function TerminalPanel({
       busy,
       canCreate,
       select: setSelected,
-      close: closeTab,
+      close: requestClose,
       create: add,
     });
-  }, [add, busy, canCreate, closeTab, selectedId, tabViews, variant]);
+  }, [add, busy, canCreate, requestClose, selectedId, tabViews, variant]);
 
   const restart = () => {
     if (!selectedSnapshot) return;
@@ -332,7 +348,7 @@ export function TerminalPanel({
                 className="icon-btn compact terminal-tab-close"
                 aria-label={t("terminal.close")}
                 title={t("terminal.close")}
-                onClick={() => void closeTab(tab.id)}
+                onClick={() => requestClose(tab.id)}
               >
                 <IconClose />
               </button>
@@ -407,6 +423,17 @@ export function TerminalPanel({
               {t("terminal.new")}
             </button>
           }
+        />
+      )}
+
+      {closeTarget && (
+        <ConfirmModal
+          title={t("terminal.close")}
+          message={t("terminal.closeRunningMessage", { title: closeTarget.title })}
+          confirmLabel={t("terminal.close")}
+          busyLabel={t("common.working")}
+          onCancel={() => setCloseTarget(null)}
+          onConfirm={() => closeTab(closeTarget.id)}
         />
       )}
     </div>

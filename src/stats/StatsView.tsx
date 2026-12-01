@@ -334,7 +334,7 @@ export default function StatsView({
 
 function StatCard({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="stats-stat">
+    <div className="stat-card">
       <span className="stats-stat-label">{label}</span>
       <strong className="stats-stat-value">{value}</strong>
       <span className="caption stats-stat-detail">{detail}</span>

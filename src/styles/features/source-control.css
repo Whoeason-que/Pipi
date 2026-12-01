@@ -55,6 +55,7 @@
 }
 .scm-branch:hover:not(:disabled) { background: var(--hover); }
 .scm-branches { max-height: var(--radix-dropdown-menu-content-available-height, 300px); overflow: auto; }
+.scm-branch-modal { width: min(440px, 100%); }
 
 .scm-group-header,
 .scm-row { gap: 4px; width: 100%; }

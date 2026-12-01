@@ -162,21 +162,21 @@ export function SkillsView({
               <p className="page-intro">{t("skills.storeDescription")}</p>
 
               <div className="skills-stat-grid overview">
-                <div className="skills-stat">
-                  <span>{t("skills.installed")}</span>
-                  <strong>{library.skills.length}</strong>
+                <div className="stat-card">
+                  <span className="stats-stat-label">{t("skills.installed")}</span>
+                  <strong className="stats-stat-value">{library.skills.length}</strong>
                 </div>
-                <div className="skills-stat">
-                  <span>{t("skills.contentVersions")}</span>
-                  <strong>{totalVersions}</strong>
+                <div className="stat-card">
+                  <span className="stats-stat-label">{t("skills.contentVersions")}</span>
+                  <strong className="stats-stat-value">{totalVersions}</strong>
                 </div>
-                <div className={`skills-stat${missing ? " warn" : ""}`}>
-                  <span>{t("skills.contentIssues")}</span>
-                  <strong>{missing}</strong>
+                <div className={`stat-card${missing ? " warn" : ""}`}>
+                  <span className="stats-stat-label">{t("skills.contentIssues")}</span>
+                  <strong className="stats-stat-value">{missing}</strong>
                 </div>
-                <div className="skills-stat">
-                  <span>{t("skills.storage")}</span>
-                  <strong className="mono">{t("skills.localFiles")}</strong>
+                <div className="stat-card">
+                  <span className="stats-stat-label">{t("skills.storage")}</span>
+                  <strong className="stats-stat-value mono">{t("skills.localFiles")}</strong>
                 </div>
               </div>
 
@@ -195,7 +195,7 @@ export function SkillsView({
               ) : (
                 <section className="skills-panel">
                   <div className="skills-panel-head">
-                    <h3 className="caption skills-sub">{t("skills.installed")} <span className="count-badge">{library.skills.length}</span></h3>
+                    <h3 className="group-label skills-sub">{t("skills.installed")} <span className="count-badge">{library.skills.length}</span></h3>
                     <span className="dim">
                       {skillName ? t("skills.viewingSkill", { name: skillName }) : t("skills.selectCardHint")}
                     </span>

@@ -15,13 +15,21 @@
 
 .inline-note { color: var(--muted); }
 
-/* 大写微标题（eyebrow）。迁移期同时覆盖尚未显式加 .group-label 的旧选择器；
-   这些旧选择器只保留布局，字体配方以这里为准。 */
+/* 大写微标题（eyebrow）。.right-rail-section h3 是右栏分区裸 h3 的结构性模式
+   （各 rail 统一使用、无逐处补类的必要），与 react-select 组标题一样属于
+   有意的结构选择器，不是迁移期别名。 */
 .group-label,
-.sb-sec,
-.vs-menu-section,
-.pipi-select__group-heading,
 .right-rail-section h3 {
+  color: var(--faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+/* react-select 的组标题由库运行时生成，调用方无法补类；这是库生成 DOM 的永久例外，
+   不随迁移期联合选择器一起退场。 */
+.pipi-select__group-heading {
   color: var(--faint);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
@@ -210,6 +218,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 统计卡：概览指标共用的阴影皮肤。网格列数、宽窄变体与响应式归功能样式；
+   内部类名沿用 stats 页的既有结构，detail 行可选。 */
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.stats-stat-label {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-stat-value {
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-stat-detail {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 空状态卡片：概览、统计、工作区共用。与 .empty-state 同一棵扁平结构；
    卡片自己提供居中布局，因此 EmptyState 的 card 变体不再叠加 .empty-state。 */
 .empty-card {
@@ -252,9 +301,7 @@
   margin-top: 14px;
 }
 
-/* 旧的 handwritten card 仍直接渲染 <p>；EmptyState 统一渲染 .empty-state-hint。 */
-.empty-card > .empty-state-hint,
-.empty-card > p {
+.empty-card > .empty-state-hint {
   margin-bottom: 18px;
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
@@ -340,6 +387,21 @@
 .icon-tile svg {
   width: var(--tile-icon-size);
   height: var(--tile-icon-size);
+}
+
+/* 侧栏详细行里的 24px 图标瓦片；与 .icon-tile 合用。选中行把瓦片退回卡片底色，
+   避免在 accent-soft 行底上再叠一层灰。 */
+.sidebar-item-icon {
+  --tile-size: 24px;
+  --tile-icon-size: var(--icon-sm);
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  background: var(--hover);
+  color: var(--accent-text);
+}
+
+.sidebar-item.active .sidebar-item-icon {
+  background: var(--card);
 }
 
 /* 元信息行：一行灰色小字。只用 gap 排版；需要 “·” 分隔时加 .sep。 */

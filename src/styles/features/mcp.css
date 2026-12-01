@@ -56,19 +56,6 @@
   gap: var(--space-2);
 }
 
-.mcp-item-icon {
-  --tile-size: 24px;
-  --tile-icon-size: var(--icon-sm);
-  flex-shrink: 0;
-  border-radius: var(--r-sm);
-  background: var(--hover);
-  color: var(--accent-text);
-}
-
-.mcp-item.active .mcp-item-icon {
-  background: var(--card);
-}
-
 .mcp-item-body {
   flex: 1;
   min-width: 0;

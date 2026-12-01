@@ -59,7 +59,7 @@ function SectionInfo({ description, section, showLogout, onClose }: {
     </section>
     <section className="right-rail-section">
       <h3>{t("settings.tips")}</h3>
-      <p className="caption right-rail-note">
+      <p className="caption info-note">
         {t("settings.autoSaveNote")} <kbd>Esc</kbd> {t("settings.escReturn")}
       </p>
       <div className="right-rail-actions-row">
@@ -81,7 +81,7 @@ function StorageInfo({ settings, defaultProvider }: {
         <IconGear />
         <span className="truncate right-rail-item-main mono">~/.pipi/settings.json</span>
       </div>
-      <p className="caption right-rail-note">{t("settings.fileNote")}</p>
+      <p className="caption info-note">{t("settings.fileNote")}</p>
     </section>
     <section className="right-rail-section">
       <h3>{t("settings.currentValues")}</h3>

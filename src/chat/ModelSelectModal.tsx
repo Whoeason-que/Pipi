@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Modal } from "../components/Modal";
 import { Notice } from "../components/Notice";
 import { errorMessage } from "../errors.ts";
@@ -24,6 +24,9 @@ import { useI18n } from "../i18n";
 
 // ============ 会话模型选择 ============
 
+type SessionModelMode = "default" | "custom";
+const MODE_NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
+
 interface ModelSelectModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -44,7 +47,7 @@ export default function ModelSelectModal({
   providers,
 }: ModelSelectModalProps) {
   const { t } = useI18n();
-  const [mode, setMode] = useState<"default" | "custom">(isCustomModel ? "custom" : "default");
+  const [mode, setMode] = useState<SessionModelMode>(isCustomModel ? "custom" : "default");
 
   const initialProvider = providers.find((p) => {
     if (isCustomModel && currentModel) {
@@ -98,6 +101,31 @@ export default function ModelSelectModal({
   const modelOverride = modelApiOverride(pickedModel, apiMode);
   const pinnedConflict = pinnedApiConflict(pickedModel, providerApi, apiMode);
 
+  // 与 QuestionCards 的 radiogroup 保持同一 APG 口径：方向键/Home/End 移动焦点即选中，
+  // tab 只落在当前选中卡上（roving tabindex）。
+  const handleModeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!MODE_NAV_KEYS.has(event.key)) return;
+    event.preventDefault();
+    const radios = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    );
+    if (!radios.length) return;
+    const current = radios.indexOf(document.activeElement as HTMLButtonElement);
+    const delta = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? radios.length - 1
+        : current < 0
+          ? 0
+          : (current + delta + radios.length) % radios.length;
+    const next = radios[nextIndex];
+    const nextMode = next?.dataset.mode;
+    if (!next || (nextMode !== "default" && nextMode !== "custom")) return;
+    next.focus();
+    setMode(nextMode);
+  };
+
   const handleSave = async () => {
     setModalError(null);
     setSaving(true);
@@ -139,11 +167,18 @@ export default function ModelSelectModal({
     <Modal onClose={onClose} title={t("chat.selectSessionModel")} className="model-select-modal" dismissBlocked={saving}>
             <div className="modal-section">
               {/* 两卡互斥单选（跟随默认 / 自定义）：radiogroup 语义，视觉不变。 */}
-              <div className="mode-toggle-group" role="radiogroup" aria-label={t("chat.selectSessionModel")}>
+              <div
+                className="mode-toggle-group"
+                role="radiogroup"
+                aria-label={t("chat.selectSessionModel")}
+                onKeyDown={handleModeKeyDown}
+              >
                 <button
                   type="button"
                   role="radio"
+                  data-mode="default"
                   aria-checked={mode === "default"}
+                  tabIndex={mode === "default" ? 0 : -1}
                   className={`mode-toggle-card ${mode === "default" ? "active" : ""}`}
                   onClick={() => setMode("default")}
                 >
@@ -160,7 +195,9 @@ export default function ModelSelectModal({
                 <button
                   type="button"
                   role="radio"
+                  data-mode="custom"
                   aria-checked={mode === "custom"}
+                  tabIndex={mode === "custom" ? 0 : -1}
                   className={`mode-toggle-card ${mode === "custom" ? "active" : ""}`}
                   onClick={() => setMode("custom")}
                 >

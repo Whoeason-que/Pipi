@@ -35,12 +35,6 @@
   padding: 14px 12px;
 }
 
-.ip-note {
-  font-size: var(--text-sm);
-  color: var(--faint);
-  line-height: var(--leading-relaxed);
-}
-
 /* ============ 状态面板：上下文优先的仪表盘 ============ */
 
 .state-panel {
@@ -320,18 +314,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 轨道与填充走共享 .meter；这里只调高度与命中率语义色。 */
 .state-cache-track {
-  height: 4px;
-  border-radius: var(--r-full);
-  background: var(--track);
-  overflow: hidden;
-}
-
-.state-cache-track > i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--ok);
+  --meter-height: 4px;
+  --meter-fill: var(--ok);
 }
 
 .state-stat-grid {
@@ -438,17 +424,10 @@
 
 .state-call-count.fail { color: var(--danger); }
 
+/* 4px 高度下 pill 的有效圆角就是原先的 2px；视觉统一走共享 .meter。 */
 .state-call-bar {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.state-call-bar > i {
-  display: block;
-  height: 100%;
-  background: var(--bar);
+  --meter-height: 4px;
+  --meter-fill: var(--bar);
 }
 
 .compact-now {

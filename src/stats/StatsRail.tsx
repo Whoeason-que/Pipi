@@ -85,7 +85,7 @@ export function StatsRail({
               </div>
             )}
             {stats?.sessionsTruncated && (
-              <p className="right-rail-note">{t("stats.truncated")}</p>
+              <p className="info-note">{t("stats.truncated")}</p>
             )}
           </section>
 

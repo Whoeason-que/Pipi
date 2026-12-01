@@ -111,8 +111,8 @@ function CurrentInfo({ label, selectedPath, source, status, loading, error, pars
           <div className="right-rail-stat"><span>{t("files.lineCountLabel")}</span><strong>{source.file.content === null ? "—" : source.file.content.split("\n").length.toLocaleString()}</strong></div>
           <div className="right-rail-stat"><span>{t("files.version")}</span><strong className="mono">{source.file.version ? source.file.version.slice(0, 8) : "—"}</strong></div>
         </div>
-        {source.file.truncated && <p className="caption right-rail-note">{t("files.truncatedFileNote")}</p>}
-        <p className="caption right-rail-note">{t("files.lineSelectionHint")}</p>
+        {source.file.truncated && <p className="caption info-note">{t("files.truncatedFileNote")}</p>}
+        <p className="caption info-note">{t("files.lineSelectionHint")}</p>
       </section>
     </> : <>
       <section className="right-rail-section">
@@ -124,7 +124,7 @@ function CurrentInfo({ label, selectedPath, source, status, loading, error, pars
           <div className="right-rail-stat"><span>{t("files.statusLabel")}</span><strong>{status ? gitStatusMeta(status.status, locale).label : "—"}</strong></div>
         </div>
         <div className="right-rail-kv"><span>{t("files.diffBase")}</span><span className="mono">{source.diff.base}</span></div>
-        {source.diff.truncated && <p className="caption right-rail-note">{t("files.truncatedDiffNote")}</p>}
+        {source.diff.truncated && <p className="caption info-note">{t("files.truncatedDiffNote")}</p>}
       </section>
     </>}
   </>;
@@ -154,7 +154,7 @@ function WorkspaceInfo({ mode, workspaceName, root, summary, changes, selectedPa
     </section>
     {mode === "git" && <section className="right-rail-section">
       <h3>{t("files.workingTree")}</h3>
-      {!changes?.isRepo ? <p className="caption right-rail-note">{t("files.notAGitRepo")}</p> : <>
+      {!changes?.isRepo ? <p className="caption info-note">{t("files.notAGitRepo")}</p> : <>
         <div className="right-rail-stats">
           <div className="right-rail-stat"><span>{t("files.staged")}</span><strong>{summary.staged}</strong></div>
           <div className="right-rail-stat"><span>{t("files.unstaged")}</span><strong>{summary.unstaged}</strong></div>
@@ -164,7 +164,7 @@ function WorkspaceInfo({ mode, workspaceName, root, summary, changes, selectedPa
       </>}
     </section>}
     {mode === "files" && <section className="right-rail-section">
-      <p className="caption right-rail-note">{t("files.filesReloadNote")}</p>
+      <p className="caption info-note">{t("files.filesReloadNote")}</p>
     </section>}
   </>;
 }

@@ -53,30 +53,9 @@
   position: relative;
 }
 
-/* 视觉对齐共享 .text-input 配方（radius --r、hover、accent focus + focus ring），
-   右侧 padding 加大是给显示/隐藏按钮留位。Login.tsx 不在本次迁移范围；
-   它加上 text-input 类后，本规则可缩减为 shell 定位与 padding-right。 */
+/* 输入盒视觉由共享 .text-input 拥有；右侧 padding 加大是给显示/隐藏按钮留位。 */
 .login-input-wrap input {
-  width: 100%;
-  min-height: var(--control);
-  padding: var(--space-2) 36px var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--chat-surface);
-  color: var(--fg);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  outline: 0;
-  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
-}
-
-.login-input-wrap input:hover:not(:disabled) {
-  border-color: var(--line-2);
-}
-
-.login-input-wrap input:focus {
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
+  padding-right: 36px;
 }
 
 .login-toggle-pw {

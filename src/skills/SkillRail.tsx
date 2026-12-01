@@ -188,7 +188,7 @@ function Overview({ skill, current, verifyRows }: {
           </div>;
         })}
       </div>
-      <p className="caption right-rail-note">{t("skills.verifyNote")}</p>
+      <p className="caption info-note">{t("skills.verifyNote")}</p>
     </section>
   </>;
 }
@@ -202,7 +202,7 @@ function Usage({ usage, usageError, busy, working, onToggle }: {
 }) {
   const { t } = useI18n();
   if (usageError) return <p className="field-error">{usageError}</p>;
-  if (!usage) return <p className="caption right-rail-note">{t("skills.loadingUsage")}</p>;
+  if (!usage) return <p className="caption info-note">{t("skills.loadingUsage")}</p>;
   if (usage.length === 0) return <EmptyState compact title={t("skills.noAgents")} hint={t("skills.noAgentsDescription")} />;
   return <>
     <section className="right-rail-section">
@@ -221,7 +221,7 @@ function Usage({ usage, usageError, busy, working, onToggle }: {
         </div>)}
       </div>
     </section>
-    <p className="caption right-rail-note">{t("skills.enableNote")}</p>
+    <p className="caption info-note">{t("skills.enableNote")}</p>
   </>;
 }
 
@@ -236,7 +236,7 @@ function Content({
 }) {
   const { t } = useI18n();
   if (error) return <p className="field-error">{error}</p>;
-  if (loading) return <p className="caption right-rail-note">{t("skills.loadingContent")}</p>;
+  if (loading) return <p className="caption info-note">{t("skills.loadingContent")}</p>;
   if (!content) {
     return (
       <EmptyState

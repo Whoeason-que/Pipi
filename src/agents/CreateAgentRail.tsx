@@ -70,7 +70,7 @@ export function CreateAgentRail({
         </div>
       </section>
       <section className="right-rail-section">
-        <p className="right-rail-note">{t("agents.railNote")}</p>
+        <p className="info-note">{t("agents.railNote")}</p>
       </section>
     </RightRail>
   );

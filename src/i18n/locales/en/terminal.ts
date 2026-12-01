@@ -6,6 +6,8 @@ export const terminal = {
   restart: "Restart",
   clear: "Clear",
   running: "Running",
+  closeRunningMessage:
+    "“{title}” is still running. Close it and kill the process?",
   exited: "Exited",
   exitedWithCode: "Exited ({code})",
   emptyTitle: "No terminal in this workspace",

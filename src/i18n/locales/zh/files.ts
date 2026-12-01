@@ -19,6 +19,8 @@ export const files = {
   deleteTitle: "删除工作区项目",
   deleteWorkspaceEntry: "永久删除「{path}」及其中的内容？",
   invalidName: "请输入有效的文件名或文件夹名。",
+  branchNameRequired: "请输入分支名称。",
+  branchNameInvalid: "请输入有效的分支名称。",
   editFile: "编辑 {path}",
   editorPosition: "第 {line} 行，第 {column} 列",
   unsavedChanges: "有未保存的更改",

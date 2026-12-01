@@ -165,8 +165,9 @@ export function InspectorStatePane({
                 <span>{t("inspector.cacheHit")}</span>
                 <strong>{stats.cacheHitPct.toFixed(0)}%</strong>
               </div>
-              <div className="state-cache-track" title={t("inspector.cacheHint")}>
+              <div className="state-cache-track meter" title={t("inspector.cacheHint")}>
                 <i
+                  className="meter-fill"
                   style={{ width: `${Math.min(100, Math.max(0, stats.cacheHitPct))}%` }}
                 />
               </div>
@@ -194,7 +195,7 @@ export function InspectorStatePane({
               )}
             </div>
           ) : (
-            <div className="ip-note state-stat-empty">{t("inspector.notEnoughCalls")}</div>
+            <div className="inline-note state-stat-empty">{t("inspector.notEnoughCalls")}</div>
           )}
           <div className="state-io">
             <span>{t("inspector.inputOutput")}</span>
@@ -321,8 +322,9 @@ export function InspectorStatePane({
                         : t("inspector.toolCount", { count: item.count })}
                     </span>
                   </div>
-                  <div className="state-call-bar" aria-hidden="true">
+                  <div className="state-call-bar meter" aria-hidden="true">
                     <i
+                      className="meter-fill"
                       style={{
                         width: `${maxToolCount > 0 ? Math.max(6, (item.count / maxToolCount) * 100) : 0}%`,
                       }}
@@ -332,7 +334,7 @@ export function InspectorStatePane({
               ))}
             </div>
           ) : (
-            <div className="ip-note">{t("inspector.noToolCalls")}</div>
+            <div className="inline-note">{t("inspector.noToolCalls")}</div>
           )}
         </section>
       </div>

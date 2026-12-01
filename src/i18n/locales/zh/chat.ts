@@ -86,5 +86,6 @@ export const chat = {
   backgroundWaiting: "会话空闲后处理结果",
   backgroundPaused: "结果处理已暂停",
   cancelQueued: "取消：{text}",
+  clearTestConfirmBody: "清空当前临时测试会话？消息将无法恢复。",
   queueNote: "在当前宿主运行；退出 Pipi 会清空待发消息。",
 };
