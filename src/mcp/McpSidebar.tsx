@@ -94,7 +94,7 @@ export function McpSidebar({
                     key={server.name}
                     type="button"
                     className={`sidebar-item mcp-item${active ? " active" : ""}`}
-                    aria-current={active ? "true" : undefined}
+                    aria-current={active ? "page" : undefined}
                     title={server.command}
                     onClick={() =>
                       onSelect(active ? null : {

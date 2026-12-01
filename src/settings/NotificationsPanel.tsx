@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "../errors.ts";
+import { Notice } from "../components/Notice";
 import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import { invoke, isTauriRuntime } from "../platform";
@@ -53,7 +54,7 @@ export default function NotificationsPanel({ settings, onChange }: { settings: N
       }
       setNote(t("notifications.testSent"));
     })}>{t("notifications.test")}</button>
-    {error && <p role="alert" className="notice">{error}</p>}
+    {error && <Notice tone="danger">{error}</Notice>}
     {note && <p role="status" className="hint">{note}</p>}
     <span className="label">{t("notifications.categories")}</span>
     <div className="setting-checks">

@@ -79,7 +79,13 @@ export default function InstallSkillModal({
   const finished = Boolean(report && !report.dryRun);
 
   return (
-    <Modal onClose={onClose} title={t("skills.install")} className="skill-install-modal">
+    <Modal
+      onClose={onClose}
+      title={t("skills.install")}
+      className="skill-install-modal"
+      dismissBlocked={working}
+      busy={working}
+    >
             <div className="modal-section">
               <div className="settings-field">
                 <label className="field-label" htmlFor="skill-install-source">

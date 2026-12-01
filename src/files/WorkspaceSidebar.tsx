@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { SidebarPane } from "../components/SidebarPane";
+import { overlayOpen } from "../components/overlays";
 import { useI18n } from "../i18n";
 import { ExplorerSidebar } from "./ExplorerSidebar";
 import { SourceControlSidebar } from "./SourceControlSidebar";
@@ -16,7 +17,7 @@ export function WorkspaceSidebar({ state, onOpenFile, onOpenCommit }: {
     if (!state.target) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "p" || !event.ctrlKey && !event.metaKey || event.shiftKey || event.altKey || event.isComposing) return;
-      if (document.querySelector("[role=dialog], [role=menu]")) return;
+      if (overlayOpen()) return;
       event.preventDefault();
       setQuickOpen(true);
     };

@@ -30,7 +30,7 @@ export function StatsSidebar({ agents, selected, sessionsByAgent, onSelect }: St
               type="button"
               className={`sidebar-item stats-agent-item${active ? " active" : ""}`}
               title={agent.description || agent.name}
-              aria-current={active ? "true" : undefined}
+              aria-current={active ? "page" : undefined}
               onClick={() => onSelect(agent.name)}
             >
               <AgentAvatar

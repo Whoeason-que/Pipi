@@ -6,6 +6,7 @@ import {
   providerSeed,
   type CatalogProvider
 } from "../catalog";
+import { Notice } from "../components/Notice";
 import { useI18n } from "../i18n";
 import { ChoiceSelect } from "../Select";
 import {
@@ -69,12 +70,16 @@ export function PresetPicker({ existingIds, onPick, onCancel }: PresetPickerProp
           }}
         />
         {error && (
-          <div className="notice warn">
+          <Notice
+            tone="warn"
+            action={(
+              <button type="button" className="link" onClick={reload}>
+                {t("common.retry")}
+              </button>
+            )}
+          >
             {error}
-            <button type="button" className="link" onClick={reload}>
-              {t("common.retry")}
-            </button>
-          </div>
+          </Notice>
         )}
         {catalog && (
           <div className="hint">
@@ -224,9 +229,9 @@ export function ProviderForm({ initial, preset, existingIds, onSave, onCancel }:
         </div>
       </div>
       {idTaken && (
-        <div className="notice warn">
+        <Notice tone="warn">
           {t("settings.idTaken", { id })}
-        </div>
+        </Notice>
       )}
       <div className="actions">
         <button className="btn ghost" onClick={onCancel}>

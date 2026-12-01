@@ -5,6 +5,7 @@ import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import { EmptyState } from "../components/EmptyState";
 import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { IconSubagent } from "../icons";
 import { Markdown } from "../Markdown";
@@ -111,7 +112,7 @@ export default function SubagentPanel({ agent, sessionId, entries, parentRunning
         title={t("inspector.subagentRuns")}
         count={runs.length > 0 ? runs.length : undefined}
       />
-      {error && <p className="file-error" role="status">{t("inspector.subagentLoadFailed", { error })}</p>}
+      {error && <Notice compact tone="danger" role="status">{t("inspector.subagentLoadFailed", { error })}</Notice>}
       {runs.length === 0 ? (
         loading
           ? <LoadingState label={t("common.loading")} />
@@ -206,7 +207,7 @@ function SubagentOutput({ run, agent, runtime, running }: {
     {loadingSession && visibleRows.length === 0
       ? <LoadingState label={t("common.loading")} />
       : snapshot.load === "failed"
-        ? <p className="file-error" role="alert">{t("inspector.subagentLoadFailed", { error: snapshot.error?.message ?? "" })}</p>
+        ? <Notice compact tone="danger">{t("inspector.subagentLoadFailed", { error: snapshot.error?.message ?? "" })}</Notice>
         : visibleRows.length === 0
           ? <div className="subagent-output-empty">
               {liveRunning ? t("common.loading") : t("inspector.subagentNoOutput")}

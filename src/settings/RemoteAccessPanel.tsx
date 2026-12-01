@@ -3,6 +3,8 @@ import { errorMessage } from "../errors.ts";
 import { useI18n } from "../i18n";
 import ConfirmModal from "../components/ConfirmModal";
 import { Switch } from "../components/Switch";
+import { Notice } from "../components/Notice";
+import { useCopyFeedback } from "../components/use-copy";
 import { invoke } from "../platform";
 import type { RemoteAccessConfig, RemoteAccessStatus } from "../types";
 import { remoteAccessPresentation } from "./remote-status";
@@ -46,10 +48,6 @@ export default function RemoteAccessPanel() {
     catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   };
-  const copy = (value: string) => void act(async () => {
-    await navigator.clipboard.writeText(value);
-    setNotice(t("common.copied"));
-  });
 
   /** 轮换 token：错误直接抛给 ConfirmModal，失败时不关闭确认框。 */
   const rotateToken = async () => {
@@ -94,7 +92,7 @@ export default function RemoteAccessPanel() {
       </div>
       {status.localUrl && <div className="remote-address-row">
         <span className="mono">{status.localUrl}</span>
-        <button className="link" disabled={busy} onClick={() => copy(status.localUrl!)}>{t("common.copy")}</button>
+        <CopyLinkButton text={status.localUrl} label={t("common.copy")} />
       </div>}
       <p className="hint">{t("remoteAccess.lifecycle")}</p>
       {dirty && <p className="hint">{t("remoteAccess.saveFirst")}</p>}
@@ -134,8 +132,7 @@ export default function RemoteAccessPanel() {
       <p className="hint">{t("remoteAccess.tunnelHint")}</p>
       <div className="remote-actions">
         <button type="submit" className="btn primary" disabled={busy || !dirty}>{t("common.save")}</button>
-        {status.config.publicUrl && <button type="button" className="link" disabled={busy}
-          onClick={() => copy(status.config.publicUrl)}>{t("remoteAccess.copyPublicUrl")}</button>}
+        {status.config.publicUrl && <CopyLinkButton text={status.config.publicUrl} label={t("remoteAccess.copyPublicUrl")} />}
       </div>
     </form>
 
@@ -150,7 +147,7 @@ export default function RemoteAccessPanel() {
           if (token) setToken(null);
           else void act(async () => setToken(await invoke("remote_access_token", { rotate: false })));
         }}>{t(token ? "remoteAccess.hideToken" : "remoteAccess.showToken")}</button>
-        {token && <button className="link" disabled={busy} onClick={() => copy(token)}>{t("common.copy")}</button>}
+        {token && <CopyLinkButton text={token} label={t("common.copy")} />}
         <button className="link danger" disabled={busy} onClick={() => setConfirmRotate(true)}>{t("remoteAccess.rotate")}</button>
       </div>
       {confirmRotate && <ConfirmModal
@@ -162,7 +159,16 @@ export default function RemoteAccessPanel() {
         onCancel={() => setConfirmRotate(false)}
       />}
     </section>
-    {(error || status.lastError) && <p className="remote-error" role="alert">{error ?? status.lastError}</p>}
+    {(error || status.lastError) && <Notice compact tone="danger">{error ?? status.lastError}</Notice>}
     {notice && <p className="hint" role="status">{notice}</p>}
   </div>;
+}
+
+function CopyLinkButton({ text, label }: { text: string; label: string }) {
+  const copy = useCopyFeedback();
+  return (
+    <button type="button" className="link" onClick={() => void copy.copy(text)}>
+      {copy.state === "idle" ? label : copy.label}
+    </button>
+  );
 }

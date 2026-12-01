@@ -3,6 +3,7 @@ import { Markdown } from "../Markdown";
 import { useI18n } from "../i18n";
 import { EmptyState } from "../components/EmptyState";
 import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { InspectorTabIcon } from "./inspector-tabs";
 import { parsePlan } from "./notebook-plan";
 import type { NotebookSnapshot } from "./notebook";
@@ -24,7 +25,7 @@ export function NotebookPanel({
   return (
     <div className="file-workbench notebook-panel">
       {notebook.error ? (
-        <p className="file-error">{notebook.error}</p>
+        <Notice compact tone="danger">{notebook.error}</Notice>
       ) : !notebook.content ? (
         notebook.loading ? (
           <LoadingState label={t("common.loading")} />

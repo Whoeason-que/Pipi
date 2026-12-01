@@ -7,6 +7,7 @@ import { IconAlertTriangle, IconGlobe } from "../icons";
 import { invoke } from "../platform";
 import type { BrowserViewState } from "../ipc";
 import { EmptyState } from "../components/EmptyState";
+import { Notice } from "../components/Notice";
 import { overlayOpen } from "../components/overlays";
 import BrowserToolbar, { type BrowserNavigationState } from "./browser/BrowserToolbar";
 import BrowserRecentVisits from "./browser/BrowserRecentVisits";
@@ -505,15 +506,19 @@ export default function BrowserPanel({ active, agentName, sessionId, ensureSessi
     />
     {picking && <p className="browser-pick-hint" role="status">{t("inspector.browserPickHint")}</p>}
     {error && (
-      <div className="notice compact browser-error" role="alert">
-        <IconAlertTriangle size={13} />
-        <span>{error}</span>
-        {!!address.trim() && (
+      <Notice
+        compact
+        tone="danger"
+        className="browser-error"
+        icon={<IconAlertTriangle size={13} />}
+        action={!!address.trim() && (
           <button type="button" className="btn small ghost" onClick={() => void navigate(address)}>
             {t("inspector.browserRetry")}
           </button>
         )}
-      </div>
+      >
+        {error}
+      </Notice>
     )}
     <div className="browser-viewport" ref={viewportElement}>
       {!hasBrowser && (visits.length > 0

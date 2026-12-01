@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { EmptyState } from "../components/EmptyState";
 import { railWidthStyle } from "../resizable";
 import {
   normalizeWorkspacePath,
@@ -69,9 +70,7 @@ export function TerminalView({
           variant="page"
         />
       ) : (
-        <div className="empty-state terminal-empty">
-          <strong>{t("terminal.unavailable")}</strong>
-        </div>
+        <EmptyState className="terminal-empty" title={t("terminal.unavailable")} />
       )}
       <TerminalRail controller={rail} workspace={target} agent={anchor} />
     </div>

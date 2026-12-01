@@ -39,11 +39,11 @@
   margin: var(--space-3) var(--space-5) var(--space-5);
 }
 
-.terminal-panel.variant-page > .file-notice {
+.terminal-panel.variant-page > .notice {
   margin: var(--space-3) var(--space-5) 0;
 }
 
-.terminal-panel.variant-page > .file-notice + .terminal-surface {
+.terminal-panel.variant-page > .notice + .terminal-surface {
   margin-top: var(--space-2);
 }
 
@@ -253,7 +253,7 @@
 
 @media (max-width: 860px) {
   .terminal-panel.variant-page > .terminal-surface,
-  .terminal-panel.variant-page > .file-notice {
+  .terminal-panel.variant-page > .notice {
     margin-inline: 8px;
   }
 
@@ -261,7 +261,7 @@
     margin-block: 8px;
   }
 
-  .terminal-panel.variant-page > .file-notice {
+  .terminal-panel.variant-page > .notice {
     margin-block-start: 8px;
   }
 }

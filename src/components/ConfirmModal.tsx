@@ -4,6 +4,7 @@ import { useI18n } from "../i18n";
 import { IconClose } from "../icons";
 import { errorMessage } from "../errors";
 import { useDialogReturnFocus } from "./use-dialog-focus";
+import { Notice } from "./Notice";
 
 /**
  * 删除确认框。焦点陷阱、背景 inert、滚动锁与 Escape/点外关闭由 Radix Dialog
@@ -62,7 +63,7 @@ export default function ConfirmModal({
           </div>
           {error && (
             <div className="modal-section">
-              <p className="notice compact" role="alert">{error}</p>
+              <Notice compact>{error}</Notice>
             </div>
           )}
           <div className="modal-actions">

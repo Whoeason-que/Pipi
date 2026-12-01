@@ -42,6 +42,7 @@ export function StatsRail({
     >
       {!agent ? (
         <EmptyState
+          compact
           icon={<IconChart />}
           title={t("stats.selectAgent")}
           hint={t("stats.selectAgentHint")}
@@ -108,6 +109,7 @@ export function StatsRail({
               </div>
             ) : (
               <EmptyState
+                compact
                 icon={<IconChart />}
                 title={t("stats.empty")}
                 hint={t("stats.emptyHint")}

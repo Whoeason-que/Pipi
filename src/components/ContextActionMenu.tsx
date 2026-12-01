@@ -1,6 +1,7 @@
 import { ContextMenu } from "radix-ui";
-import type { ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 import type { MenuAction } from "./ActionMenu";
+import { useDeferredMenuAction } from "./use-deferred-menu-action";
 
 /**
  * 右键上下文菜单：复用 ActionMenu 的 `MenuAction` 与 `.action-menu` 样式。
@@ -15,9 +16,23 @@ export function ContextActionMenu({
   actions: MenuAction[];
   children: ReactNode;
 }) {
+  // ContextMenu 用虚拟坐标做定位锚点；这个 ref 落在 asChild 的实际触发元素上。
+  // Radix 的类型仍是内部的 span 外壳，运行时子元素可能是按钮或行容器。
+  const trigger = useRef<HTMLElement | null>(null);
+  const setTrigger = useCallback((node: HTMLSpanElement | null) => {
+    trigger.current = node;
+  }, []);
+  const { captureOpener, defer, handleOpenChange } = useDeferredMenuAction(trigger);
   return (
-    <ContextMenu.Root>
-      <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
+    <ContextMenu.Root onOpenChange={handleOpenChange}>
+      <ContextMenu.Trigger
+        ref={setTrigger}
+        asChild
+        onContextMenu={captureOpener}
+        onPointerDown={captureOpener}
+      >
+        {children}
+      </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content className="action-menu" aria-label={label}>
           {actions.map((action) => (
@@ -25,7 +40,7 @@ export function ContextActionMenu({
               key={action.label}
               className={action.danger ? "action-menu-item danger" : "action-menu-item"}
               disabled={action.disabled}
-              onSelect={() => setTimeout(action.run, 0)}
+              onSelect={() => defer(action.run)}
             >
               {action.label}
             </ContextMenu.Item>

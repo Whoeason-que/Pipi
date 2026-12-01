@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { EmptyState } from "../components/EmptyState";
+import { Notice } from "../components/Notice";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import { IconClose, IconEraser, IconPlus, IconRefresh } from "../icons";
@@ -368,11 +369,7 @@ export function TerminalPanel({
 
       {selectedSnapshot ? (
         <>
-          {displayError && (
-            <p className="file-notice" role="alert">
-              {displayError}
-            </p>
-          )}
+          {displayError && <Notice compact>{displayError}</Notice>}
           <div
             className="terminal-surface"
             ref={hostRef}

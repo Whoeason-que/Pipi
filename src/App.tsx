@@ -16,6 +16,7 @@ import { useNotificationNavigation } from "./app/use-notification-navigation";
 import { useSessionList } from "./app/use-session-list";
 import { useSessionNavigation } from "./app/use-session-navigation";
 import { useSettings } from "./app/use-settings";
+import { useEscapeDismiss } from "./app/rail-state";
 import ChatView from "./chat/ChatView";
 import { visibleSessions } from "./chat/session-tree";
 import { AutomationProvider, type AutomationFocusRequest } from "./automation/automation-state";
@@ -347,6 +348,16 @@ export default function App() {
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const closeNavigation = useCallback(() => setSidebarOpen(false), []);
   useDialogFocus(sidebarRef, closeNavigation, mobile && sidebarOpen);
+  useEscapeDismiss(
+    sidebarOpen && !authStatus.checking && authStatus.authenticated,
+    closeNavigation,
+    (event) => {
+      // 焦点在终端里时 Escape 属于 shell / vim；浮层先处理 Escape
+      // （Radix 会 preventDefault），别一次关两层。
+      if (event.target instanceof Element && event.target.closest(".terminal-panel")) return false;
+      return !overlayOpen();
+    },
+  );
   const toggleNavigation = useCallback(() => {
     if (window.matchMedia("(max-width: 860px)").matches) setSidebarOpen(open => !open);
     else setSidebarCollapsed(collapsed => !collapsed);
@@ -393,8 +404,6 @@ export default function App() {
         && !overlayOpen()) {
         event.preventDefault(); setPaletteOpen(open => !open);
       }
-      // 浮层先处理 Escape（Radix 会 preventDefault），别一次关两层。
-      if (event.key === "Escape" && !event.defaultPrevented && !overlayOpen()) setSidebarOpen(false);
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);

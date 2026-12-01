@@ -1,7 +1,5 @@
 /* Git 状态色来自主题令牌（src/theme），这里只消费变量。 */
-.workbench-section-header { display: flex; align-items: center; min-width: 0; }
-.workbench-section-header,
-.explorer-open-editors > .workbench-section-title { min-height: var(--row-height); flex-shrink: 0; border-top: 1px solid var(--line-soft); }
+.workbench-section-header { display: flex; align-items: center; min-width: 0; min-height: var(--row-height); flex-shrink: 0; border-top: 1px solid var(--line-soft); }
 .workbench-section-title {
   display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; width: 100%; min-height: var(--row-height);
   padding: 0 4px 0 4px; border: 0; background: transparent; color: var(--fg);

@@ -90,7 +90,13 @@ export default function AddMcpServerModal({
   };
 
   return (
-    <Modal onClose={onClose} title={t("mcp.addTitle")} className="mcp-add-modal">
+    <Modal
+      onClose={onClose}
+      title={t("mcp.addTitle")}
+      className="mcp-add-modal"
+      dismissBlocked={saving}
+      busy={saving}
+    >
             <div className="modal-section">
               <div className="settings-field">
                 <label className="field-label" htmlFor="mcp-add-agent">

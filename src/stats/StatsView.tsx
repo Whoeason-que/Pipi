@@ -192,7 +192,7 @@ export default function StatsView({
           )}
 
           {agent && !error && stats && !hasData && (
-            <div className="empty-card compact">
+            <div className="empty-card">
               <span className="icon-tile"><IconChart /></span>
               <h3>{t("stats.empty")}</h3>
               <p>{t("stats.emptyHint")}</p>

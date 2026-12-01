@@ -47,7 +47,7 @@ export function TerminalSidebar() {
                   type="button"
                   className="terminal-side-open"
                   title={tab.workspace}
-                  aria-current={active ? "true" : undefined}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => {
                     view?.select(tab.id);
                     closeNavigation();

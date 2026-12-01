@@ -37,6 +37,9 @@ export function useDialogFocus(
     const keydown = (event: KeyboardEvent) => {
       if (event.isComposing) return;
       if (event.key === "Escape") {
+        // 与 window 层的 useRailEscape 同口径：内层原生监听（比弹窗更靠近
+        // 事件目标）preventDefault 掉的 Escape 不再关弹窗。
+        if (event.defaultPrevented) return;
         // 先问内层：菜单/下拉吃掉这一下时不再关闭整个弹窗。
         if (guardRef.current && !guardRef.current()) return;
         event.preventDefault();

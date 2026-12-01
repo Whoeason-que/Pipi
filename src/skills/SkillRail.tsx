@@ -150,6 +150,7 @@ export function SkillRail({
     onTabChange={setTab}
   >
     {!skill && <EmptyState
+      compact
       icon={<IconSkill />}
       title={t("skills.noSelection")}
       hint={t("skills.noSelectionDescription")}
@@ -202,7 +203,7 @@ function Usage({ usage, usageError, busy, working, onToggle }: {
   const { t } = useI18n();
   if (usageError) return <p className="field-error">{usageError}</p>;
   if (!usage) return <p className="caption right-rail-note">{t("skills.loadingUsage")}</p>;
-  if (usage.length === 0) return <EmptyState title={t("skills.noAgents")} hint={t("skills.noAgentsDescription")} />;
+  if (usage.length === 0) return <EmptyState compact title={t("skills.noAgents")} hint={t("skills.noAgentsDescription")} />;
   return <>
     <section className="right-rail-section">
       <h3>{t("skills.agentsHeading", { count: usage.filter((row) => row.enabled).length })}</h3>
@@ -239,6 +240,7 @@ function Content({
   if (!content) {
     return (
       <EmptyState
+        compact
         title={t("skills.contentEmpty")}
         hint={t("skills.contentEmptyDescription")}
       />

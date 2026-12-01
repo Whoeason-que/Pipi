@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { GraphRow } from "../components/GraphRow";
 import { graphLaneCount, layoutGraph } from "../components/graph-layout";
+import { LoadingState } from "../components/LoadingState";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { useI18n } from "../i18n";
 import { IconGitBranch } from "../icons";
@@ -45,7 +46,7 @@ export function WorkspaceHistory({ state, repository, onOpenDiff, path, fill = f
       titleProps={{ "aria-controls": contentId } as { "aria-controls": string }}
     />
     {expanded && <div className="scm-history-list" id={contentId}>
-      {history.loading && <p className="file-notice" role="status">{t("common.loading")}</p>}
+      {history.loading && <LoadingState />}
       {history.error && <p className="file-error" role="alert">{history.error}</p>}
       {history.value?.length === 0 && <p className="file-notice">{t("files.noCommitHistory")}</p>}
       {history.value?.map((entry, index) => {
@@ -68,7 +69,7 @@ export function WorkspaceHistory({ state, repository, onOpenDiff, path, fill = f
           {opened && <div className="scm-history-files">
             {row && <GraphRow row={row} lanes={lanes} continuation />}
             <div className="scm-history-file-list">
-              {files.loading && <p className="file-notice" role="status">{t("common.loading")}</p>}
+              {files.loading && <LoadingState />}
               {files.error && <p className="file-error" role="alert">{files.error}</p>}
               {files.value?.length === 0 && <p className="file-notice">{t("files.noCommitFiles")}</p>}
               {files.value?.map(file => <CommitFile key={file.path} file={file} onOpen={() => onOpenDiff(repository, entry.id, file.path)} />)}

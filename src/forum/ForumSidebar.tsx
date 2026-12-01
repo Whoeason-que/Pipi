@@ -117,7 +117,7 @@ export function ForumSidebar({ onSelect }: ForumSidebarProps) {
               key={summary.thread.id}
               type="button"
               className={`sidebar-item stacked forum-sidebar-item${isSelected ? " active" : ""}`}
-              aria-current={isSelected ? "true" : undefined}
+              aria-current={isSelected ? "page" : undefined}
               onClick={() => handleSelect(summary.thread.id)}
             >
               <div className="forum-item-row">

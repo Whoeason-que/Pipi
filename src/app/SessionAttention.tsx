@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { AttentionCleared } from "./AttentionCleared";
 import { compactAge, formatFullDateTime } from "../time";
 import { Segmented } from "../components/Segmented";
 import { StatusDot } from "../components/StatusDot";
@@ -52,11 +53,7 @@ export default function SessionAttention({
   if (!items.length) {
     return (
       <section className="page-section attention-section attention-section-clear" aria-label={t("workspace.attentionTitle")}>
-        <div className="empty-state attention-clear">
-          <span className="icon-tile ok" aria-hidden="true"><IconCheck /></span>
-          <h2>{t("workspace.attentionClearTitle")}</h2>
-          <p>{t("workspace.attentionClearBody")}</p>
-        </div>
+        <AttentionCleared hint={t("workspace.attentionClearBody")} />
       </section>
     );
   }

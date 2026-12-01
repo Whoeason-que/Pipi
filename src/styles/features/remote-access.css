@@ -74,6 +74,9 @@
   right: 4px;
   top: 50%;
   transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -118,4 +121,3 @@
 
 .remote-token { width: 100%; font-size: var(--text-sm); }
 
-.remote-error { color: var(--danger); overflow-wrap: anywhere; font-size: var(--text-sm); }

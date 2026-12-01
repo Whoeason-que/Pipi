@@ -58,7 +58,7 @@ export function SkillsSidebar({
               type="button"
               className={`sidebar-item skills-item${selected === skill.name ? " active" : ""}`}
               title={skill.description || skill.name}
-              aria-current={selected === skill.name ? "true" : undefined}
+              aria-current={selected === skill.name ? "page" : undefined}
               onClick={() => onSelect(selected === skill.name ? null : skill.name)}
             >
               <span className="icon-tile skills-item-icon"><IconSkill /></span>

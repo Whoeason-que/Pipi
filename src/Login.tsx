@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Notice } from "./components/Notice";
 import { useI18n } from "./i18n";
+import { IconEye } from "./icons";
 import { loginWithToken } from "./platform";
 
 interface LoginProps {
@@ -72,16 +74,12 @@ export default function Login({ onSuccess }: LoginProps) {
                 aria-label={showPassword ? t("login.hideToken") : t("login.showToken")}
                 aria-pressed={showPassword}
               >
-                {showPassword ? "🙈" : "👁️"}
+                <IconEye />
               </button>
             </div>
           </div>
 
-          {error && (
-            <div className="notice" role="alert">
-              <span>{error}</span>
-            </div>
-          )}
+          {error && <Notice>{error}</Notice>}
 
           <button
             type="submit"

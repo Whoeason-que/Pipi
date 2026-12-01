@@ -666,3 +666,17 @@
   .btn:active:not(:disabled),
   .icon-btn:active:not(:disabled) { background: var(--accent-soft); }
 }
+
+/* 菜单内复制动作的行内反馈：菜单一选即关，反馈落在菜单外的常驻区域。
+   copied 绿 / failed 红，图标与文案由调用方按 useCopyFeedback 状态渲染。 */
+.copy-feedback {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.copy-feedback.failed { color: var(--danger); }

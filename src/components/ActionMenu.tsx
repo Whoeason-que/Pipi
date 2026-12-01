@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { DropdownMenu } from "radix-ui";
 import { IconMore } from "../icons";
+import { useDeferredMenuAction } from "./use-deferred-menu-action";
 
 export interface MenuAction { label: string; run: () => void; danger?: boolean; disabled?: boolean }
 
@@ -11,23 +12,9 @@ export interface MenuAction { label: string; run: () => void; danger?: boolean; 
  */
 export default function ActionMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const pending = useRef<(() => void) | null>(null);
+  const { defer, handleOpenChange } = useDeferredMenuAction(trigger);
   return (
-    <DropdownMenu.Root
-      onOpenChange={(open) => {
-        if (open) return;
-        const run = pending.current;
-        pending.current = null;
-        if (run) {
-          setTimeout(() => {
-            // 先把焦点还给触发按钮，再执行动作：接着打开的弹窗（如删除确认）
-            // 才能在首次渲染时记住正确的返回目标。
-            trigger.current?.focus();
-            run();
-          }, 0);
-        }
-      }}
-    >
+    <DropdownMenu.Root onOpenChange={handleOpenChange}>
       <DropdownMenu.Trigger asChild>
         <button ref={trigger} type="button" className="icon-btn compact more-trigger" aria-label={label} title={label}>
           <IconMore />
@@ -46,9 +33,7 @@ export default function ActionMenu({ label, actions }: { label: string; actions:
               key={action.label}
               className={action.danger ? "action-menu-item danger" : "action-menu-item"}
               disabled={action.disabled}
-              onSelect={() => {
-                pending.current = action.run;
-              }}
+              onSelect={() => defer(action.run)}
             >
               {action.label}
             </DropdownMenu.Item>

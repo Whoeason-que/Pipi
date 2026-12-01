@@ -7,6 +7,7 @@ import ConfirmModal from "../components/ConfirmModal";
 import { ContextActionMenu } from "../components/ContextActionMenu";
 import { QuickPickerFrame } from "../components/QuickPicker";
 import { SidebarPane } from "../components/SidebarPane";
+import { useDeferredMenuAction } from "../components/use-deferred-menu-action";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { useI18n } from "../i18n";
 import { IconCaret, IconCheck, IconChevronDown, IconFile, IconGitBranch, IconPlus, IconRefresh } from "../icons";
@@ -35,6 +36,8 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
   const [branchDialog, setBranchDialog] = useState(false);
   const [branchName, setBranchName] = useState("");
   const pending = useRef(false);
+  const branchTrigger = useRef<HTMLButtonElement>(null);
+  const { defer: deferBranchAction, handleOpenChange: handleBranchMenuOpenChange } = useDeferredMenuAction(branchTrigger);
   const repos = changes.value?.repositories ?? [];
   const repo = repos.find(entry => entry.path === repoPath) ?? repos[0];
   const message = messages[repo?.path ?? ""] ?? "";
@@ -179,12 +182,12 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
               {files.length === 0 && <p className="file-notice">{t("files.noUncommittedChanges")}</p>}
             </div>
             <div className="scm-footer">
-              {repo?.branch && <DropdownMenu.Root>
-                <DropdownMenu.Trigger className="scm-branch" disabled={busy} title={t("files.switchBranch")}>
+              {repo?.branch && <DropdownMenu.Root onOpenChange={handleBranchMenuOpenChange}>
+                <DropdownMenu.Trigger ref={branchTrigger} className="scm-branch" disabled={busy} title={t("files.switchBranch")}>
                   <IconGitBranch /><span className="truncate">{repo.branch}</span>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal><DropdownMenu.Content className="action-menu scm-branches" side="top" align="start">
-                  <DropdownMenu.Item className="action-menu-item" onSelect={() => setTimeout(() => { setBranchName(""); setBranchDialog(true); }, 0)}>
+                  <DropdownMenu.Item className="action-menu-item" onSelect={() => deferBranchAction(() => { setBranchName(""); setBranchDialog(true); })}>
                     {t("files.createBranch")}
                   </DropdownMenu.Item>
                   {repo.branches?.map(name => <DropdownMenu.Item key={name} className="action-menu-item" disabled={name === repo.branch}

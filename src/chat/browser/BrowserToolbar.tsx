@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n";
 import {
   IconArrowRight,
   IconBack,
+  IconCheck,
   IconClose,
   IconForward,
   IconGlobe,
@@ -252,6 +253,17 @@ export default function BrowserToolbar({
           autoCapitalize="off"
           autoCorrect="off"
         />
+        {copy.state !== "idle" && (
+          // 复制动作在「更多」菜单里，菜单一选即关；反馈落在常驻的地址栏内才能被看见。
+          <span
+            className={`copy-feedback${copy.state === "failed" ? " failed" : ""}`}
+            role="status"
+            title={copy.state === "failed" ? copy.label : undefined}
+          >
+            {copy.state === "copied" && <IconCheck />}
+            {copy.label}
+          </span>
+        )}
         <button
           type="submit"
           className="browser-go"

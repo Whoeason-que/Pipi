@@ -9,6 +9,7 @@ import {
 import { formatRuntimeError } from "../chat-runtime";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { EmptyState } from "../components/EmptyState";
 import { Notice } from "../components/Notice";
 import { overlayOpen } from "../components/overlays";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -386,15 +387,16 @@ export default function AutomationView({
       <div className="automation-workbench">
         <div className="content-pane automation-main">
           <ScreenHeader className="automation-toolbar" title={t("automation.title")} />
-          <div className="empty-state fill">
-            <strong>{t("automation.emptyTitle")}</strong>
-            <p>{t("automation.emptyHint")}</p>
-            {agents.length > 0 && (
+          <EmptyState
+            fill
+            title={t("automation.emptyTitle")}
+            hint={t("automation.emptyHint")}
+            action={agents.length > 0 ? (
               <button type="button" className="btn primary small" onClick={() => setCreateOpen(true)}>
                 <IconPlus /> {t("automation.newAutomation")}
               </button>
-            )}
-          </div>
+            ) : undefined}
+          />
         </div>
         {createOpen && (
           <CreateAutomationModal
@@ -413,13 +415,16 @@ export default function AutomationView({
       <div className="automation-workbench">
         <div className="content-pane automation-main">
           <ScreenHeader className="automation-toolbar" title={t("automation.title")} subtitle={selected.id} />
-          <div className="empty-state fill">
-            <strong>{t("automation.invalidDefinition")}</strong>
-            <pre className="automation-invalid">{selected.error ?? selected.id}</pre>
-            <button type="button" className="btn danger ghost" onClick={() => setDeleteOpen(true)}>
-              {t("automation.delete")}
-            </button>
-          </div>
+          <EmptyState
+            fill
+            title={t("automation.invalidDefinition")}
+            hint={<pre className="automation-invalid">{selected.error ?? selected.id}</pre>}
+            action={(
+              <button type="button" className="btn danger ghost" onClick={() => setDeleteOpen(true)}>
+                {t("automation.delete")}
+              </button>
+            )}
+          />
         </div>
         {deleteOpen && (
           <ConfirmModal

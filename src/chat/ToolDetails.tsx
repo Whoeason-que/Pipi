@@ -5,6 +5,7 @@ import {
 } from "../chat-runtime";
 import { IconChevronRight } from "../icons";
 import { CopyButton as SharedCopyButton } from "../components/CopyButton";
+import { EmptyState } from "../components/EmptyState";
 import { DiffView } from "../files/DiffView";
 import { useI18n } from "../i18n";
 import { parseToolName } from "./tool-identity";
@@ -261,7 +262,7 @@ export function ChipDetailPane({
         ) : entry ? (
           <ToolResultCard entry={entry} />
         ) : (
-          <div className="empty-state compact">{t("inspector.entryGone")}</div>
+          <EmptyState compact title={t("inspector.entryGone")} />
         )}
       </div>
     </div>

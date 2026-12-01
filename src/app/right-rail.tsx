@@ -1,6 +1,7 @@
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Tabs } from "radix-ui";
 import { overlayOpen } from "../components/overlays";
+import { useDialogFocus } from "../components/use-dialog-focus";
 import { useI18n } from "../i18n";
 import { IconClose } from "../icons";
 import { LayoutContext } from "./layout-context";
@@ -154,6 +155,61 @@ export function RightRailHead({
   );
 }
 
+/**
+ * 抽屉内 Escape 的守卫（`useDialogFocus` 的 `escapeGuard`）：返回 false 表示
+ * 这一下不归抽屉。与 `useRailEscape` 的守卫同口径 —— 浮层打开时 Escape 归浮层；
+ * 另外 react-select 的菜单开着时这一下只该关菜单：抽屉上的原生 keydown 监听比
+ * React 合成事件先跑（合成事件挂在根容器上），来不及读 `event.defaultPrevented`，
+ * 只能先看文档里有没有展开的下拉菜单。
+ */
+function railDrawerEscapeGuard(): boolean {
+  if (overlayOpen()) return false;
+  if (document.querySelector(".pipi-select__menu")) return false;
+  return true;
+}
+
+/**
+ * 窄屏抽屉打开时把 `<main>` 里抽屉以外的内容置为 inert：沿抽屉的祖先链逐层
+ * 把兄弟元素设为 inert，恢复时只撤掉自己加上的（本来就 inert 的元素归别人
+ * 所有，跳过不碰）。止步于 `<main>` —— 顶栏与左侧导航不做 inert，与左栏抽屉
+ * （`App.tsx` 只 inert `<main>`）同一口径：这两处本来就是压在抽屉遮罩之上的
+ * 应用外壳。抽屉自己的遮罩按钮是点外关闭的交互目标，必须排除。
+ *
+ * 为什么只有 `<main>` 是安全的：`#primary-navigation` 侧栏与论坛驻留容器
+ * 的 inert 由 React 按状态渲染，在外面手动改同一属性会互相覆盖；`<main>`
+ * 内部（视图内容、错误横幅）没有任何 React 管理的 inert，独占归这里。
+ */
+function useRailDrawerInert(
+  ref: RefObject<HTMLElement | null>,
+  active: boolean,
+) {
+  useEffect(() => {
+    if (!active) return;
+    const rail = ref.current;
+    if (!rail) return;
+    const main = rail.closest("main");
+    if (!main) return;
+    const marked: HTMLElement[] = [];
+    let node: HTMLElement = rail;
+    while (node !== main) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      for (const sibling of Array.from(parent.children)) {
+        if (!(sibling instanceof HTMLElement)) continue;
+        if (sibling === node) continue;
+        if (sibling.classList.contains("right-rail-backdrop")) continue;
+        if (sibling.hasAttribute("inert")) continue;
+        sibling.setAttribute("inert", "");
+        marked.push(sibling);
+      }
+      node = parent;
+    }
+    return () => {
+      for (const element of marked) element.removeAttribute("inert");
+    };
+  }, [ref, active]);
+}
+
 /** 全局右栏外壳：页面只声明标题、标签与内容。 */
 export function RightRail({
   id,
@@ -175,6 +231,14 @@ export function RightRail({
     setInternalTab(id);
     onTabChange?.(id);
   };
+  // 窄屏抽屉是模态：焦点进抽屉、Tab 在抽屉内循环、背景（`<main>` 内）inert。
+  // 宽屏内联模式绝不上陷阱 —— 用户要能自由进出右栏。两个 hook 的顺序有意：
+  // 关闭时 React 按声明顺序跑清理，先撤背景 inert，`useDialogFocus` 再把焦点
+  // 还给 opener —— 否则 opener 在页面内容里时焦点会被 inert 挡住、掉到 body。
+  const railRef = useRef<HTMLElement>(null);
+  const drawerActive = controller.narrow && controller.open;
+  useRailDrawerInert(railRef, drawerActive);
+  useDialogFocus(railRef, controller.close, drawerActive, railDrawerEscapeGuard);
   return <>
     {controller.open && !controller.narrow && (
       <div
@@ -185,6 +249,7 @@ export function RightRail({
       />
     )}
     <aside
+      ref={railRef}
       id={id}
       inert={!controller.open}
       aria-hidden={!controller.open || undefined}

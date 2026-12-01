@@ -229,9 +229,11 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
   ]} />;
   const content = <div className="file-workbench workspace-files-sidebar explorer-sidebar">
     <section className="explorer-open-editors">
-      <button type="button" className="workbench-section-title" aria-expanded={editorsOpen} onClick={() => setEditorsOpen(open => !open)}>
-        <IconCaret expanded={editorsOpen} />{t("files.openEditors")}
-      </button>
+      <WorkbenchSectionHeader
+        title={t("files.openEditors")}
+        expanded={editorsOpen}
+        onToggle={() => setEditorsOpen(open => !open)}
+      />
       {editorsOpen && view.tabs.map(path => {
         const editorTab = readWorkspaceTab(path);
         const label = editorTab.mode === "commit" ? `${basename(editorTab.path)} @${editorTab.commit.slice(0, 8)}` : basename(editorTab.path);

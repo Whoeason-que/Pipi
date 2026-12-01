@@ -7,7 +7,7 @@ import { EmptyState } from "../components/EmptyState";
 import { useCopyFeedback } from "../components/use-copy";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
-import { IconClose, IconFile } from "../icons";
+import { IconCheck, IconClose, IconFile } from "../icons";
 import { ChoiceSelect } from "../Select";
 import type { SessionSummaryView } from "../types";
 import { FileGlyph } from "./FileGlyph";
@@ -126,6 +126,17 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
             {isEditable && !readPreview && <button className="workbench-editor-action" type="button" disabled={!draft || savingSelected || saving.current} onClick={() => void save()}>{t("common.save")}</button>}
             {readPreview && isEditable && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(null)}>{t("files.viewSource")}</button>}
             {!readPreview && file?.kind === "markdown" && <button className="workbench-editor-action" type="button" onClick={() => setPreviewPath(path)}>{t("files.renderPreview")}</button>}
+            {clipboard.state !== "idle" && (
+              // 复制动作在菜单里，菜单一选即关；反馈落在常驻的头部操作区才能被看见。
+              <span
+                className={`copy-feedback${clipboard.state === "failed" ? " failed" : ""}`}
+                role="status"
+                title={clipboard.state === "failed" ? clipboard.label : undefined}
+              >
+                {clipboard.state === "copied" && <IconCheck />}
+                {clipboard.label}
+              </span>
+            )}
             <ActionMenu label={t("files.editorActions")} actions={menu} />
           </>
         ) : undefined}

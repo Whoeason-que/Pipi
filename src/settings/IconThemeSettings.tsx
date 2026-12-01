@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Notice } from "../components/Notice";
 import { errorMessage } from "../errors";
 import { selectIconTheme, type IconThemeList } from "../files/icon-theme";
 import { useI18n } from "../i18n";
@@ -46,6 +47,6 @@ export default function IconThemeSettings() {
       <button type="button" className="btn" disabled={busy} onClick={() => void refresh()}>{t("common.refresh")}</button>
     </div>
     <span className="hint settings-block-note">{t("settings.fileIconThemeHint")}</span>
-    {error && <p className="file-error" role="alert">{error}</p>}
+    {error && <Notice compact tone="danger">{error}</Notice>}
   </section>;
 }

@@ -1,13 +1,12 @@
 import {
   memo,
   useMemo,
-  useRef,
   type ClassAttributes,
   type HTMLAttributes,
 } from "react";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useCopyFeedback } from "./components/use-copy";
+import { CopyButton } from "./components/CopyButton";
 import { TokenSpans, useHighlightedChildren } from "./components/HighlightedCode";
 import { MarkdownImage, type ImageAgent } from "./files/MarkdownImage";
 import { markdownImagePath } from "./files/model";
@@ -29,24 +28,15 @@ type PreProps = ClassAttributes<HTMLPreElement> & HTMLAttributes<HTMLPreElement>
  * 高亮由 Shiki 按需加载，语言未就绪时先渲染原始代码文本。
  */
 function CodeBlockPre({ children }: PreProps) {
-  const preRef = useRef<HTMLPreElement>(null);
-  const { copy, label: copyLabel } = useCopyFeedback();
-  const { language, tokens } = useHighlightedChildren(children);
-
-  const handleCopy = () => {
-    const text = preRef.current?.innerText ?? "";
-    void copy(text);
-  };
+  const { language, code, tokens } = useHighlightedChildren(children);
 
   return (
     <div className="codeblock">
       <div className="codeblock-head">
         <span className="codeblock-lang">{language ?? "text"}</span>
-        <button type="button" className="codeblock-copy" onClick={handleCopy}>
-          {copyLabel}
-        </button>
+        <CopyButton variant="bare" className="codeblock-copy" text={code} />
       </div>
-      <pre ref={preRef}>
+      <pre>
         {tokens ? <code><TokenSpans tokens={tokens} /></code> : children}
       </pre>
     </div>

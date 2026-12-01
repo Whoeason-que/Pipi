@@ -102,6 +102,32 @@ export function useRailOpen(
 }
 
 /**
+ * 可复用的 Escape 监听：只在 `active` 时挂 window keydown。
+ * `guard` 返回 false 表示这次 Escape 属于 overlay、终端等内层控件。
+ * IME 候选窗里的 Escape 用来取消候选，不能关闭外层抽屉/面板。
+ */
+export function useEscapeDismiss(
+  active: boolean,
+  dismiss: () => void,
+  guard?: (event: KeyboardEvent) => boolean,
+): void {
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+  const guardRef = useRef(guard);
+  guardRef.current = guard;
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (guardRef.current && !guardRef.current(event)) return;
+      dismissRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [active]);
+}
+
+/**
  * 右栏的 Escape：唯一的 window keydown 监听。
  * `active` 只在窄屏且打开时为 true；`guard` 负责 overlay、终端等例外。
  */
@@ -110,18 +136,5 @@ export function useRailEscape(
   close: () => void,
   guard?: (event: KeyboardEvent) => boolean,
 ): void {
-  const closeRef = useRef(close);
-  closeRef.current = close;
-  const guardRef = useRef(guard);
-  guardRef.current = guard;
-  useEffect(() => {
-    if (!active) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (guardRef.current && !guardRef.current(event)) return;
-      closeRef.current();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active]);
+  useEscapeDismiss(active, close, guard);
 }

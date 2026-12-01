@@ -195,20 +195,6 @@
 
 /* ---- 安装弹层 ---- */
 
-.skill-install-modal .settings-field input:not([type="checkbox"]):not([type="radio"]) {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  outline: 0;
-  color: var(--fg);
-  background: var(--chat-surface);
-  font-size: var(--text-sm);
-}
-
-.skill-install-modal .settings-field input:not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--line-2); }
-
 .skill-install-modal .modal-section { display: flex; flex-direction: column; gap: 14px; }
 
 .skill-install-modal .hint { line-height: var(--leading-normal); }

@@ -109,6 +109,9 @@
 }
 
 .codeblock-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: transparent;
   border: 0;
   color: var(--code-muted);
@@ -118,6 +121,10 @@
   padding: 4px 8px;
   border-radius: var(--r);
   transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+.codeblock-copy.copied {
+  color: var(--ok);
 }
 
 .codeblock-copy:hover {

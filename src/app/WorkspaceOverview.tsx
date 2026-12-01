@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { AttentionCleared } from "./AttentionCleared";
 import { railWidthStyle } from "../resizable";
 import AgentAvatar from "../components/AgentAvatar";
 import ActionMenu from "../components/ActionMenu";
@@ -6,7 +7,6 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import {
   IconArrowUpRight,
-  IconCheck,
   IconChevronRight,
   IconFile,
   IconFolder,
@@ -124,13 +124,7 @@ function AgentCard({
 /** 有 Agent 但没有一个需要介入时的总览空态。 */
 function AttentionEmpty() {
   const { t } = useI18n();
-  return (
-    <div className="empty-state attention-clear">
-      <span className="icon-tile ok" aria-hidden="true"><IconCheck /></span>
-      <h2>{t("workspace.attentionClearTitle")}</h2>
-      <p>{t("workspace.attentionClearAgents")}</p>
-    </div>
-  );
+  return <AttentionCleared hint={t("workspace.attentionClearAgents")} />;
 }
 
 /** 零 Agent 的首创引导：平铺模式与分组模式的空仓兜底共用。 */

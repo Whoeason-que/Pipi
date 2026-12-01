@@ -3,8 +3,11 @@ import type { AgentDefinition, SessionCommitView, SessionSummaryView } from "../
 import { formatRuntimeError } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
+import { EmptyState } from "../components/EmptyState";
 import { GraphRow } from "../components/GraphRow";
 import { graphLaneCount, layoutGraph } from "../components/graph-layout";
+import { LoadingState } from "../components/LoadingState";
+import { Notice } from "../components/Notice";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { IconRefresh } from "../icons";
 import { formatCommitTime } from "../time";
@@ -191,19 +194,17 @@ export default function SessionHistoryPanel({
         }
       />
       {open && error && (
-        <p className="file-error" role="alert">
+        <Notice compact tone="danger">
           {t("inspector.historyLoadFailed", { error })}
-        </p>
+        </Notice>
       )}
       {open && (!sessionId ? (
-        <p className="file-notice">{t("inspector.historyNoSession")}</p>
+        <EmptyState compact title={t("inspector.historyNoSession")} />
       ) : commits.length === 0 ? (
         loading ? (
-          <p className="file-notice" role="status">
-            {t("common.loading")}
-          </p>
+          <LoadingState label={t("common.loading")} />
         ) : (
-          <p className="file-notice">{t("inspector.historyEmptyHint")}</p>
+          <EmptyState compact title={t("inspector.historyEmptyHint")} />
         )
       ) : (
         <ol className="session-git-list">

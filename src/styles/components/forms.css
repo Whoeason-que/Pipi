@@ -4,7 +4,10 @@
 .field textarea,
 .field select,
 .form-row input:not([type="checkbox"]):not([type="radio"]),
-.form-row select {
+.form-row select,
+.settings-field input:not([type="checkbox"]):not([type="radio"]),
+.settings-field textarea,
+.settings-field select {
   width: 100%;
   min-width: 0;
   min-height: var(--control);
@@ -23,27 +26,38 @@
 .field textarea:hover:not(:disabled),
 .field select:hover:not(:disabled),
 .form-row input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled),
-.form-row select:hover:not(:disabled) { border-color: var(--line-2); }
+.form-row select:hover:not(:disabled),
+.settings-field input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled),
+.settings-field textarea:hover:not(:disabled),
+.settings-field select:hover:not(:disabled) { border-color: var(--line-2); }
 
 .text-input:focus,
 .field input:not([type="checkbox"]):not([type="radio"]):focus,
 .field textarea:focus,
 .field select:focus,
 .form-row input:not([type="checkbox"]):not([type="radio"]):focus,
-.form-row select:focus { outline: 0; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.form-row select:focus,
+.settings-field input:not([type="checkbox"]):not([type="radio"]):focus,
+.settings-field textarea:focus,
+.settings-field select:focus { outline: 0; border-color: var(--accent); box-shadow: var(--focus-ring); }
 
 .text-input:disabled,
 .field input:not([type="checkbox"]):not([type="radio"]):disabled,
 .field textarea:disabled,
 .field select:disabled,
 .form-row input:not([type="checkbox"]):not([type="radio"]):disabled,
-.form-row select:disabled { opacity: .5; cursor: not-allowed; }
+.form-row select:disabled,
+.settings-field input:not([type="checkbox"]):not([type="radio"]):disabled,
+.settings-field textarea:disabled,
+.settings-field select:disabled { opacity: .5; cursor: not-allowed; }
 
 .text-input[aria-invalid="true"],
-.field [aria-invalid="true"] { border-color: var(--danger); }
+.field [aria-invalid="true"],
+.settings-field [aria-invalid="true"] { border-color: var(--danger); }
 
 textarea.text-input,
-.field textarea { min-height: 72px; resize: vertical; line-height: var(--leading-normal); }
+.field textarea,
+.settings-field textarea { min-height: 72px; resize: vertical; line-height: var(--leading-normal); }
 
 @media (max-width: 860px) {
   .text-input { min-height: var(--control-lg); font-size: var(--text-lg); }
@@ -344,7 +358,10 @@ textarea.text-input,
 .field textarea,
 .field select,
 .form-row input:not([type="checkbox"]):not([type="radio"]),
-.form-row select {
+.form-row select,
+.settings-field input:not([type="checkbox"]):not([type="radio"]),
+.settings-field textarea,
+.settings-field select {
     font-size: var(--text-lg);
   }
 
@@ -372,7 +389,9 @@ textarea.text-input,
   .field input:not([type="checkbox"]):not([type="radio"]),
 .field select,
 .form-row input:not([type="checkbox"]):not([type="radio"]),
-.form-row select {
+.form-row select,
+.settings-field input:not([type="checkbox"]):not([type="radio"]),
+.settings-field select {
     min-height: 40px;
   }
 

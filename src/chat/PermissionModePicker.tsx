@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import ConfirmModal from "../components/ConfirmModal";
+import { useDeferredMenuAction } from "../components/use-deferred-menu-action";
 import { useI18n } from "../i18n";
 import { IconCheck, IconChevronDown, IconShield, IconShieldAlert } from "../icons";
 import type { PermissionMode, SandboxMode } from "../types";
@@ -19,9 +20,10 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
 }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
   const [confirmFull, setConfirmFull] = useState(false);
   const [confirmAuto, setConfirmAuto] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { defer, handleOpenChange } = useDeferredMenuAction(trigger);
   const options: ModeOption[] = [
     { value: "plan", label: t("chat.permissionPlan"), description: t("chat.permissionPlanDesc"), tone: "tone-accent" },
     { value: "ask", label: t("chat.permissionAsk"), description: t("chat.permissionAskDesc"), tone: "tone-warn" },
@@ -47,16 +49,15 @@ export default function PermissionModePicker({ mode, activeMode, agentSandbox, r
   const choose = (next: string) => {
     const value = next as PermissionMode;
     if (value === mode) return;
-    setOpen(false);
-    if (value === "full-access") { window.setTimeout(() => setConfirmFull(true), 0); return; }
-    if (value === "auto-review") { window.setTimeout(() => setConfirmAuto(true), 0); return; }
+    if (value === "full-access") { defer(() => setConfirmFull(true)); return; }
+    if (value === "auto-review") { defer(() => setConfirmAuto(true)); return; }
     void change(value);
   };
 
   return <div className="permission-picker">
-    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+    <DropdownMenu.Root onOpenChange={handleOpenChange}>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={`composer-trigger pill permission-trigger ${currentOption?.tone ?? "tone-neutral"}`}
+        <button ref={trigger} type="button" className={`composer-trigger pill permission-trigger ${currentOption?.tone ?? "tone-neutral"}`}
           disabled={disabled || busy} data-pending={pending || undefined}
           aria-label={`${t("chat.permissionMode")}: ${label}${pending ? ` · ${t("chat.permissionNextTurn")}` : ""}`}
           title={pending ? `${label} · ${t("chat.permissionNextTurn")}` : label}>

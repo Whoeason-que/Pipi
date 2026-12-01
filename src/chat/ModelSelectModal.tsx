@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal } from "../components/Modal";
+import { Notice } from "../components/Notice";
 import { errorMessage } from "../errors.ts";
 import {
   catalogSourceLabel,
@@ -185,9 +186,9 @@ export default function ModelSelectModal({
                       menuInPortal
                     />
                   ) : (
-                    <div className="notice warn">
+                    <Notice tone="warn">
                       {t("chat.noProviders")}
-                    </div>
+                    </Notice>
                   )}
                 </div>
 
@@ -261,7 +262,7 @@ export default function ModelSelectModal({
               </div>
             )}
 
-            {modalError && <div className="notice form-error-banner">{modalError}</div>}
+            {modalError && <Notice tone="danger" className="form-error-banner">{modalError}</Notice>}
 
             <div className="modal-actions">
               <button type="button" className="btn ghost" onClick={onClose} disabled={saving}>
