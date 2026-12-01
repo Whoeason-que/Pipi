@@ -89,6 +89,8 @@ export function SkillsView({
     }
   };
 
+  // 失败必须抛出：ConfirmModal 的契约是「失败留在框内并展示错误」，
+  // 由弹窗自己捕获展示，不能在这里吞掉走页面 banner。
   const removeSkill = async (name: string) => {
     setWorking("remove");
     try {
@@ -96,8 +98,6 @@ export function SkillsView({
       setNotice(t("skills.noticeRemoved", { name, count: removed }));
       onSelect(null);
       await onRefresh();
-    } catch (errorValue) {
-      onError(formatRuntimeError(errorValue));
     } finally {
       setWorking(null);
     }
@@ -255,9 +255,9 @@ export function SkillsView({
           message={t("skills.removeMessage", { name: removeTarget })}
           confirmLabel={t("skills.remove")}
           onConfirm={async () => {
-            const name = removeTarget;
-            setRemoveTarget(null);
-            await removeSkill(name);
+            // 不要提前关窗：resolve 时 ConfirmModal 自己关闭（走 onCancel），
+            // 抛错时留在框内展示错误。
+            await removeSkill(removeTarget);
           }}
           onCancel={() => setRemoveTarget(null)}
         />

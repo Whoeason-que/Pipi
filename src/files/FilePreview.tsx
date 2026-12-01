@@ -76,9 +76,9 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
         {source && (source.type !== "file" || showOpenFile) && onOpenFile && <button type="button" className="btn small ghost" onClick={() => onOpenFile(path)}>{t("files.openInFile")}</button>}
       </div>}
       <div className="file-preview-scroll" ref={scroller} onScroll={event => { if (!loading && source) onScroll?.(event.currentTarget.scrollTop); }}>
-        {error && source && <p className="file-error" role="status">{t("files.refreshFailed", { error })}</p>}
+        {error && source && <p className="inline-error" role="status">{t("files.refreshFailed", { error })}</p>}
         {loading ? <LoadingState block label={t("files.openingFile")} />
-          : error && !source ? <p className="file-error" role="alert">{error}</p>
+          : error && !source ? <p className="inline-error" role="alert">{error}</p>
           : source?.type === "file" ? <FileContent key={identity} file={source.file} lines={lines} onLines={setLines} onOpen={onOpenFile ?? (() => {})} minimal={minimal} />
           : source?.type === "git" ? <>
             {!minimal && <div className="caption file-base-note">
@@ -86,7 +86,7 @@ export function FilePreview({ path, source, loading = false, error = "", onOpenF
               <code>{source.diff.base}</code>
               {source.diff.truncated && <span className="tag warn">{t("files.truncated")}</span>}
             </div>}
-            {source.diff.truncated && minimal && <p className="file-notice">{t("files.truncatedDiffNote")}</p>}
+            {source.diff.truncated && minimal && <p className="inline-note">{t("files.truncatedDiffNote")}</p>}
             <DiffView key={source.diff.path} patch={source.diff.patch} hideFileHeaders sideBySide={sideBySide} hunkAction={hunkAction} />
           </> : null}
       </div>

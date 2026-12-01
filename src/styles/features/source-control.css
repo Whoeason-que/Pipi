@@ -32,8 +32,8 @@
   padding: 0 4px;
 }
 
-.workspace-files-sidebar .file-notice,
-.workspace-files-sidebar .file-error { padding: 0 10px; }
+.workspace-files-sidebar .inline-note,
+.workspace-files-sidebar .inline-error { padding: 0 10px; }
 
 .scm-commit,
 .scm-message { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; padding: 8px 12px 6px; }

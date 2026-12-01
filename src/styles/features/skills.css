@@ -21,10 +21,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.skills-item .sidebar-item-meta {
-  line-height: var(--leading-snug);
-}
-
 .skills-item-foot {
   display: flex;
   align-items: center;
@@ -294,10 +290,19 @@
   margin-top: 6px;
 }
 
-.skill-source-examples .chip {
-  height: 22px;
-  padding: 0 8px;
-  font-size: var(--text-xs);
+/* 示例是可点按钮：外观由 .tag 拥有，这里只补按钮交互（同 .forum-mention-chip 的模式）。 */
+.skill-source-examples .tag {
+  cursor: pointer;
+  transition:
+    color var(--motion-fast),
+    border-color var(--motion-fast),
+    background var(--motion-fast);
+}
+
+.skill-source-examples .tag:hover {
+  color: var(--fg);
+  border-color: var(--line-2);
+  background: var(--hover);
 }
 
 /* 右栏 SKILL.md 预览：窄栏里优先可读性，表格/代码允许横向滚动。 */

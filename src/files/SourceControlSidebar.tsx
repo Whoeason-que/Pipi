@@ -5,6 +5,8 @@ import { ScopeRadioMenu } from "../app/WorkspaceScopeBar";
 import ActionMenu, { type MenuAction } from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
 import { ContextActionMenu } from "../components/ContextActionMenu";
+import { EmptyState } from "../components/EmptyState";
+import { LoadingState } from "../components/LoadingState";
 import { QuickPickerFrame } from "../components/QuickPicker";
 import { SidebarPane } from "../components/SidebarPane";
 import { useDeferredMenuAction } from "../components/use-deferred-menu-action";
@@ -113,24 +115,35 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
   const changesPaneId = `${paneId}-pane-changes`;
   const historyPaneId = `${paneId}-pane-history`;
   const content = <div className="file-workbench workspace-files-sidebar vscode-scm-sidebar">
-    {!state.target ? <p className="file-notice">{t("files.noWorkspaceHintSidebar")}</p> : <>
-      {changes.loading && <p className="file-notice" role="status">{t("files.readingGitStatus")}</p>}
-      {changes.error && <p className="file-error" role="alert">{changes.error}</p>}
-      {error && <p className="file-error" role="alert">{error}</p>}
+    {!state.target ? <EmptyState compact title={t("files.noWorkspaceHintSidebar")} /> : <>
+      {changes.loading && <LoadingState label={t("files.readingGitStatus")} />}
+      {changes.error && <p className="inline-error" role="alert">{changes.error}</p>}
+      {error && <p className="inline-error" role="alert">{error}</p>}
       {notRepo && <div className="scm-message">
         <p>{t("files.notGitRepoDetected")}</p>
         <button type="button" className="btn primary small" disabled={busy} onClick={() => void run({ kind: "init" })}>{t("files.initializeRepository")}</button>
       </div>}
       {changes.value?.isRepo && <>
-        <div className="scm-tabs" role="tablist" aria-label={t("files.sourceControl")}>
+        <div className="scm-tabs" role="tablist" aria-label={t("files.sourceControl")}
+          onKeyDown={event => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            const panes = ["changes", "history"] as const;
+            const next = panes[(panes.indexOf(pane) + (event.key === "ArrowLeft" ? -1 : 1) + panes.length) % panes.length];
+            event.preventDefault();
+            setPane(next);
+            const parent = event.currentTarget;
+            requestAnimationFrame(() => parent.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus());
+          }}>
           <button type="button" role="tab" id={changesTabId} aria-selected={pane === "changes"}
             aria-controls={changesPaneId} className={`scm-tab${pane === "changes" ? " active" : ""}`}
+            tabIndex={pane === "changes" ? 0 : -1}
             onClick={() => setPane("changes")}>
             {t("files.changes")}
             <span className="count-badge">{files.length}</span>
           </button>
           <button type="button" role="tab" id={historyTabId} aria-selected={pane === "history"}
             aria-controls={historyPaneId} className={`scm-tab${pane === "history" ? " active" : ""}`}
+            tabIndex={pane === "history" ? 0 : -1}
             onClick={() => setPane("history")}>
             {t("files.historyTab")}
           </button>
@@ -179,7 +192,7 @@ export function SourceControlSidebar({ state, onOpenFile, bare = false }: { stat
                     : group.files.map(file => renderRow(file, group.key)))}
                 </section>;
               })}
-              {files.length === 0 && <p className="file-notice">{t("files.noUncommittedChanges")}</p>}
+              {files.length === 0 && <EmptyState compact title={t("files.noUncommittedChanges")} />}
             </div>
             <div className="scm-footer">
               {repo?.branch && <DropdownMenu.Root onOpenChange={handleBranchMenuOpenChange}>

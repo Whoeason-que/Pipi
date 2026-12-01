@@ -65,7 +65,7 @@ export function RailWorkspacePanel({ agent, mode, active, running, onOpenFile }:
               onOpenFile={openPath => store?.open(openPath, true)} />
           </>}
     </div>
-    {hunkError && <p className="file-error" role="alert">{hunkError}</p>}
+    {hunkError && <p className="inline-error" role="alert">{hunkError}</p>}
     <FilePreview key={previewIdentity ?? "none"} path={path} source={source}
       loading={preview.loading} error={preview.error}
       onOpenFile={onOpenFile} showOpenFile={source?.type === "file"}

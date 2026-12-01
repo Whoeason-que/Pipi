@@ -293,7 +293,21 @@ export function TerminalPanel({
     <div className={`terminal-panel variant-${variant}`}>
       {/* 页面终端的标签在左侧边栏；聊天右栏没有侧栏，保留横向标签行。 */}
       {variant === "rail" && (
-        <div className="terminal-tabs" role="tablist" aria-label={t("terminal.title")}>
+        <div
+          className="terminal-tabs"
+          role="tablist"
+          aria-label={t("terminal.title")}
+          onKeyDown={event => {
+            if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || tabViews.length === 0) return;
+            if (!(event.target instanceof HTMLElement) || !event.target.closest(".terminal-tab")) return;
+            const index = Math.max(0, tabViews.findIndex(tab => tab.id === selectedId));
+            const next = tabViews[(index + (event.key === "ArrowLeft" ? -1 : 1) + tabViews.length) % tabViews.length];
+            event.preventDefault();
+            setSelected(next.id);
+            const parent = event.currentTarget;
+            requestAnimationFrame(() => parent.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus());
+          }}
+        >
           {tabViews.map((tab) => (
             <div
               key={tab.id}
@@ -303,6 +317,7 @@ export function TerminalPanel({
                 type="button"
                 role="tab"
                 aria-selected={tab.id === selectedId}
+                tabIndex={tab.id === selectedId ? 0 : -1}
                 title={tab.workspace}
                 onClick={() => setSelected(tab.id)}
               >

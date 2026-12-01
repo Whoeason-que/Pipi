@@ -272,14 +272,6 @@
   color: var(--accent-text);
 }
 
-.automation-node-kind {
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
 .automation-node-top .automation-status {
   margin-left: auto;
 }
@@ -757,10 +749,12 @@
   font-size: var(--text-xs);
 }
 
-/* 检查器里的字段标题用 span 而非 label，字号跟 .field-label 一致。 */
+/* 检查器里的字段标题用 span 而非 label，排版跟共享 .field-label 一致
+  （同一个检查器里 .automation-field-label 已是这套配方，这里对齐掉漂移）。 */
 .automation-inspector .field > span {
   color: var(--muted);
   font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
 }
 
 .automation-inspector .field textarea {
@@ -845,13 +839,9 @@
   margin-top: 10px;
 }
 
+/* 大写微标题排版由 .group-label 拥有，这里只保留分组间距。 */
 .automation-side-agent {
   padding: 6px 8px 4px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 /* 行基座与 hover/选中由 .sidebar-item 拥有，这里只保留运行/停用状态。 */
@@ -876,20 +866,15 @@
   gap: 1px;
 }
 
+/* 省略、字号与字重由 .sidebar-item-title 拥有。与实体列表不同，自动化行静止时
+   标题随行色（muted）而不是固定 fg——状态点与运行标签才是主角，选中后才提亮。 */
 .automation-side-name {
   color: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
 }
 
 .automation-side-item.active .automation-side-name {
   color: var(--fg);
   font-weight: var(--weight-semibold);
-}
-
-.automation-side-meta {
-  color: var(--faint);
-  font-size: var(--text-xs);
 }
 
 .automation-side-running {

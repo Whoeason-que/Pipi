@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EmptyState } from "../components/EmptyState";
 import { SidebarPane } from "../components/SidebarPane";
 import { overlayOpen } from "../components/overlays";
 import { useI18n } from "../i18n";
@@ -31,6 +32,6 @@ export function WorkspaceSidebar({ state, onOpenFile, onOpenCommit }: {
   </>;
   if (state.mode === "git") return <SourceControlSidebar state={state} onOpenFile={onOpenFile} />;
   return <SidebarPane title={t("files.explorer")}>
-    <p className="file-notice">{t("files.noWorkspaceHintSidebar")}</p>
+    <EmptyState compact title={t("files.noWorkspaceHintSidebar")} />
   </SidebarPane>;
 }

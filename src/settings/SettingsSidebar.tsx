@@ -82,8 +82,8 @@ export default function SettingsSidebar({
                 <SettingsSectionIcon section={id} />
               </span>
               <span className="settings-nav-copy">
-                <span className="name">{getSettingsSectionInfo(id, t).label}</span>
-                <span className="meta">{sectionMeta(id)}</span>
+                <span className="sidebar-item-title">{getSettingsSectionInfo(id, t).label}</span>
+                <span className="truncate sidebar-item-meta">{sectionMeta(id)}</span>
               </span>
             </Tabs.Trigger>
           ))}

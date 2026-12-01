@@ -260,14 +260,3 @@ pre.code {
   flex-direction: column;
   gap: 10px;
 }
-
-@media (max-width: 860px) {
-  .tool-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tpane + .tpane {
-    border-left: 0;
-    border-top: 1px solid var(--line-soft);
-  }
-}

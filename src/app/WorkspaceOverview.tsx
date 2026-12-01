@@ -3,6 +3,7 @@ import { AttentionCleared } from "./AttentionCleared";
 import { railWidthStyle } from "../resizable";
 import AgentAvatar from "../components/AgentAvatar";
 import ActionMenu from "../components/ActionMenu";
+import { EmptyState } from "../components/EmptyState";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { useI18n } from "../i18n";
 import {
@@ -131,16 +132,17 @@ function AttentionEmpty() {
 function EmptyAgentsCard({ onCreate }: { onCreate: WorkspaceOverviewProps["onCreate"] }) {
   const { t } = useI18n();
   return (
-    <div className="empty-card">
-      <span className="icon-tile">
-        <IconPlus />
-      </span>
-      <h3>{t("workspace.createFirst")}</h3>
-      <p>{t("workspace.createHint")}</p>
-      <button type="button" className="btn primary" onClick={onCreate}>
-        {t("nav.newAgent")}
-      </button>
-    </div>
+    <EmptyState
+      variant="card"
+      icon={<IconPlus />}
+      title={t("workspace.createFirst")}
+      hint={t("workspace.createHint")}
+      action={
+        <button type="button" className="btn primary" onClick={onCreate}>
+          {t("nav.newAgent")}
+        </button>
+      }
+    />
   );
 }
 
@@ -241,9 +243,12 @@ function AgentGroup({
             ))}
           </div>
         ) : (
-          <div className="empty-card compact workspace-group-empty">
-            <p>{t("workspace.groupNoAgents")}</p>
-          </div>
+          <EmptyState
+            variant="card"
+            compact
+            className="workspace-group-empty"
+            title={t("workspace.groupNoAgents")}
+          />
         )}
       </div>
     </article>

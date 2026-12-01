@@ -200,8 +200,10 @@
   animation: pipi-pulse 1.2s ease-in-out infinite;
 }
 
-/* 上下文压缩：清楚区分进行中、完成与未完成。 */
-.compaction-card {
+/* 系统事件卡壳：压缩与后台任务通知共用（边框 + 条纹底 + 圆形图标头部行）。
+   tone 只决定图标配色与失败描边；正文（Markdown 摘要 / 错误行 / 输出 details）
+   由各卡自己保留。头部行在可折叠卡上是 summary，静态卡上是普通 div。 */
+.system-event {
   border: 1px solid var(--line-soft);
   border-radius: var(--r-lg);
   background: var(--stripe);
@@ -209,24 +211,65 @@
   font-size: var(--text-sm);
   overflow: hidden;
 }
-.compaction-card summary, .compaction-heading {
+
+.system-event-head {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 48px;
   padding: 10px 14px;
 }
-.compaction-card summary { cursor: pointer; list-style: none; }
-.compaction-card summary::-webkit-details-marker { display: none; }
-.compaction-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--hover); }
-.compaction-icon svg { width: 16px; height: 16px; }
-.compaction-running .compaction-icon svg { animation: control-spin 1.5s linear infinite; }
-.compaction-done .compaction-icon { color: var(--ok); background: var(--ok-soft); }
-.compaction-failed { border-color: var(--danger-border); }
-.compaction-failed .compaction-icon { color: var(--danger); background: var(--danger-soft); }
-.compaction-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.compaction-chevron { color: var(--faint); transition: transform var(--motion-fast); }
-.compaction-card[open] .compaction-chevron { transform: rotate(180deg); }
+
+summary.system-event-head { cursor: pointer; list-style: none; }
+summary.system-event-head::-webkit-details-marker { display: none; }
+
+.system-event-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--hover);
+}
+
+.system-event-icon svg { width: 16px; height: 16px; }
+.system-event-running .system-event-icon svg { animation: control-spin 1.5s linear infinite; }
+.system-event-ok .system-event-icon { color: var(--ok); background: var(--ok-soft); }
+.system-event-danger { border-color: var(--danger-border); }
+.system-event-danger .system-event-icon { color: var(--danger); background: var(--danger-soft); }
+
+/* 标题不抢占整行：meta 才是伸展截断的那个；没有 meta 时尾部操作/chevron
+   靠 margin-left: auto 顶到右缘，视觉上与标题 flex:1 等价。 */
+.system-event-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
+.system-event-meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.system-event-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.system-event-chevron { margin-left: auto; color: var(--faint); transition: transform var(--motion-fast); }
+.system-event[open] .system-event-chevron { transform: rotate(180deg); }
+
+/* 上下文压缩的正文：完成摘要（Markdown）与失败错误行。 */
 .compaction-summary { border-top: 1px solid var(--line-soft); padding: 12px 16px; color: var(--fg); }
 .compaction-summary .md { font-size: var(--text-sm); }
 .compaction-error { padding: 0 14px 12px 52px; color: var(--danger); overflow-wrap: anywhere; }
@@ -296,8 +339,6 @@
 }
 
 .chip-line {
-  padding-top: 2px;
-  padding-bottom: 2px;
   padding-block: 4px;
 }
 
@@ -591,41 +632,7 @@
   border-color: var(--accent);
 }
 
-/* 后台任务完成通知：系统事件卡，不是用户气泡。 */
-.background-card {
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-lg);
-  background: var(--stripe);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  overflow: hidden;
-}
-
-.background-heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px 14px;
-}
-
-.background-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--hover);
-}
-
-.background-icon svg { width: 16px; height: 16px; }
-.background-done .background-icon { color: var(--ok); background: var(--ok-soft); }
-.background-failed { border-color: var(--danger-border); }
-.background-failed .background-icon { color: var(--danger); background: var(--danger-soft); }
-.background-title { flex-shrink: 0; color: var(--fg); }
-.background-meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--text-xs); }
+/* 后台任务完成通知的正文：错误行与可折叠输出（卡壳是共享的 .system-event）。 */
 .background-error { padding: 0 14px 10px 52px; color: var(--danger); overflow-wrap: anywhere; }
 
 .background-output { border-top: 1px solid var(--line-soft); }

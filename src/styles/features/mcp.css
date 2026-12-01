@@ -35,17 +35,10 @@
   padding: 2px 10px 2px 14px;
 }
 
+/* 组名排版由 .group-label + .truncate 拥有，这里只保留 flex 槽位。 */
 .mcp-group-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  
-  text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .mcp-group-head .icon-btn {
@@ -91,10 +84,9 @@
   font-weight: var(--weight-semibold);
 }
 
+/* 布局与字号由 .sidebar-item-meta 拥有；连接状态比一般的次级元信息更重要，
+   保留 muted（而非 faint）的有意强调。 */
 .mcp-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   color: var(--muted);
 }
 
@@ -119,7 +111,7 @@
 
 .mcp-detail-name {
   overflow-wrap: anywhere;
-  font-size: var(--text-lg, 17px);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
 }
 

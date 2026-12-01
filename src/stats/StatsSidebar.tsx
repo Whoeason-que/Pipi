@@ -40,7 +40,7 @@ export function StatsSidebar({ agents, selected, sessionsByAgent, onSelect }: St
               />
               <span className="stats-agent-body">
                 <span className="stats-agent-top">
-                  <span className="truncate stats-agent-name">{agent.name}</span>
+                  <span className="sidebar-item-title stats-agent-name">{agent.name}</span>
                   <span className="stats-agent-count">
                     {t(
                       sessions === 1
@@ -50,7 +50,7 @@ export function StatsSidebar({ agents, selected, sessionsByAgent, onSelect }: St
                     )}
                   </span>
                 </span>
-                <span className="truncate stats-agent-desc">
+                <span className="truncate sidebar-item-meta">
                   {agent.description || t("stats.agentFallback")}
                 </span>
               </span>

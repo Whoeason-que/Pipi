@@ -96,7 +96,7 @@ export function OverviewRail({
                   const count = attentionByStatus[status];
                   if (!count) return null;
                   return (
-                    <div className="right-rail-item attention-rail-item" key={status}>
+                    <div className="right-rail-item static attention-rail-item" key={status}>
                       <StatusDot tone={ATTENTION_PRESENTATION[status].dot} />
                       <span className="truncate right-rail-item-main">{t(ATTENTION_PRESENTATION[status].labelKey)}</span>
                       <small>{count}</small>

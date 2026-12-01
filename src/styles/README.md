@@ -31,6 +31,8 @@
 
 - `.truncate`：单行文本省略；功能样式负责可用宽度和伸缩约束。
 - `.caption`：辅助文字的颜色与字号；上下文中的字号差异由功能变体覆盖。
+- `.inline-error` / `.inline-note`：纯文本的行内错误与辅助说明（颜色、字号、长文本折行）；外边距、`role` 与是否加图标由使用处决定。需要边框/底色的说明盒用 `.info-note`，需要 tone 的提示条用 `.notice`。
+- `.group-label`：分组上方的大写微标题（eyebrow），只拥有颜色、字号、字重、字距与大写；留白和布局由使用处决定。右栏 `h3`、侧栏列头与工作区菜单分组在迁移期由联合选择器继承同一配方，新代码显式加 `.group-label`。
 - `.content-pane`：可伸缩、允许收缩的主内容列；功能样式负责滚动和内边距。
 - `.page-scroll`：页面级滚动主体（统一留白、居中与滚动条占位）；`.page-section` 提供分区之间的默认间距；页头下方的引导文字用 `.page-intro`。
 - `.column-header`：左中右三列列头共用的盒子（高度由 `--header-height` 统一，与顶栏同高；左右 16px、底边线）。列头由模板组件渲染，**每个界面三列都必须使用**：左栏 `SidebarPane`（`SidebarSectionHeader`）、中栏 `ScreenHeader`、右栏 `RightRailHead`（`RightRail` 内部也用它）。不要另写工具栏高度/内边距/底边线。
@@ -39,12 +41,13 @@
 - `.sidebar-item`：侧栏详细行（hover / 选中 / 焦点），默认横排，`.stacked` 改成两行；`.sidebar-item-title` / `.sidebar-item-meta` 是行内标题与元信息。列表里的加载与无结果用 `.list-status`。
 - `.action-menu` / `.action-menu-item`：操作菜单外壳与高亮行。命令面板和文件快开使用 `.quick-picker`、`.quick-picker-input`、`.quick-picker-results` 和 `.quick-picker-item`。
 - `.panel-tab`：工具面板切换；文档页签由文件区域维护。面板与页面空态一律用 `components/EmptyState`（`compact` 侧栏/右栏、`fill` 页面主区，结构固定为 `.icon-tile` + 标题 + 说明）。
-- `.right-rail-section`：右栏内容分区（`h3` 微标题 + 参数行/列表/说明）；行用 `.right-rail-kv`（左右对齐的参数对）、`.right-rail-list` / `.right-rail-item`（可点的条目行）、`.right-rail-stats` / `.right-rail-stat`（两列指标卡）、`.right-rail-note`（说明框）。标签墙用 `.rail-tags`（带 gap，`.tag` 自身没有外边距）；行内两行主体（名称 + 路径等次级说明）用 `.rail-item-stack`。
+- `.right-rail-section`：右栏内容分区（`h3` 微标题 + 参数行/列表/说明）；行用 `.right-rail-kv`（左右对齐的参数对）、`.right-rail-list` / `.right-rail-item`（可点的条目行）、`.right-rail-stats` / `.right-rail-stat`（两列指标卡）、`.info-note`（inset 说明框；`.right-rail-note` 是迁移期别名）。标签墙用 `.rail-tags`（带 gap，`.tag` 自身没有外边距）；行内两行主体（名称 + 路径等次级说明）用 `.rail-item-stack`。
 - `.segmented` / `.segmented-item`：互斥的视图或范围切换（统计范围、步骤类型、设置分栏、筛选 tab）；选中态统一是 accent-soft。功能样式只保留宽度、网格与密度。
 - `.switch` / `.switch-thumb`：开关（40×22 轨道 + 16px 圆钮，`.compact` 为密集网格的 34×20），开启态看 `[data-state="checked"]`（`--switch-on` 蓝色实底）。一律用 `components/Switch`（Radix Switch，`role="switch"` 按钮）渲染；带文字时包 `<label className="switch-row">`（`.settings-row` 是开关靠右的设置行变体）。
 - `.notice`：提示条（默认危险色），tone 用 `.warn` / `.ok` / `.info`；`.compact` 是面板内的窄条，`.banner` 是贴容器边缘的整行横幅。
 - `.meta-row`：一行灰色元信息，只用 gap 排版，需要 `·` 分隔时加 `.sep`。`.status-dot` 是状态点，tone 用 `.ok` / `.warn` / `.danger` / `.accent` / `.muted`，`.halo` 加光晕。
-- `.empty-state`：完整空状态（图标 + 标题 + 说明）；默认密度用于页面/主区，`.compact` 用于侧栏/右栏/检查器，`.fill` 撑满父容器。图标直接写 `.icon-tile`，尺寸与配色由 `.empty-state` 决定。`.empty-card` 是带虚线边框的空状态卡片（`.compact` 为横向紧凑变体）。
+- `.empty-state` / `.empty-card`：完整空状态（`.icon-tile` + 标题 + `.empty-state-hint` 说明 + 可选操作），一律用 `components/EmptyState` 渲染。默认密度用于页面/主区，`compact` 用于侧栏/右栏/检查器，`fill` 撑满父容器；`variant="card"` 输出带边框的 `.empty-card`（默认 `h3` 标题，`compact` 是横向紧凑变体）。手写 `.empty-card > p` 只是存量迁移兼容。
+- `.meter` / `.meter-fill`：细进度条轨道与填充；默认 6px 高、accent 填充，用 `--meter-height` / `--meter-fill` 调整。宽度、ARIA 与动画节奏由使用处拥有。
 - `.icon-tile`：方形图标容器；通过 `--tile-size`、`--tile-icon-size` 指定容器和图标尺寸，功能样式负责颜色、边框和圆角。
 - 标签族只有两个基类：`.badge`（状态/角色，sans）与 `.tag`（等宽标识）；`.pill` 换胶囊圆角，`.mono` 让 badge 用等宽字体，语义色用 `.neutral` / `.ok` / `.warn` / `.danger` / `.accent`。计数用 `.count-badge`。不要再新增 `*-badge` / `*-pill` / `*-tag` 之类的功能级变体。
 

@@ -516,12 +516,9 @@ textarea.text-input,
   padding: 6px;
 }
 
+/* 字体配方由 controls.css 的 .group-label 迁移期联合规则提供。 */
 .pipi-select__group-heading {
   padding: 8px 10px 4px;
-  font-size: var(--text-xs);
-  
-  text-transform: uppercase;
-  color: var(--faint);
 }
 
 .pipi-select__option {

@@ -123,7 +123,7 @@ export const DiffView = memo(function DiffView({
     "--diffs-bg-separator-override": "var(--bg)",
   }), []);
 
-  if (!parsed.rows.length) return <p className="file-notice">{emptyText ?? t("files.noTextDiff")}</p>;
+  if (!parsed.rows.length) return <p className="inline-note diff-empty-note">{emptyText ?? t("files.noTextDiff")}</p>;
 
   return (
     <div className="diff-view vscode-diff">

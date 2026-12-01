@@ -113,7 +113,7 @@ export function InspectorStatePane({
       <div className="state-panel">
         <section className="state-card">
           <div className="state-card-head">
-            <h4>{t("inspector.context")}</h4>
+            <h4 className="group-label">{t("inspector.context")}</h4>
             <span className={`state-context-percent${contextTone ? ` ${contextTone}` : ""}`}>
               {contextPercent != null ? `${contextPercent}%` : "—"}
             </span>
@@ -124,8 +124,8 @@ export function InspectorStatePane({
               <span>/ {formatTokens(stats?.contextMax)}</span>
             )}
           </div>
-          <div className="state-context-track" aria-hidden="true">
-            <i className={contextTone} style={{ width: `${contextTrackPct}%` }} />
+          <div className="state-context-track meter" aria-hidden="true">
+            <i className={`meter-fill${contextTone ? ` ${contextTone}` : ""}`} style={{ width: `${contextTrackPct}%` }} />
           </div>
           {allowCompact && (
             <div className="state-context-actions">
@@ -158,7 +158,7 @@ export function InspectorStatePane({
         </section>
 
         <section className="state-card">
-          <h4>{t("inspector.stats")}</h4>
+          <h4 className="group-label">{t("inspector.stats")}</h4>
           {stats?.cacheHitPct != null && (
             <div className="state-cache">
               <div className="state-cache-head">
@@ -205,7 +205,7 @@ export function InspectorStatePane({
         </section>
 
         <section className="state-card">
-          <h4>{t("inspector.runtimeState")}</h4>
+          <h4 className="group-label">{t("inspector.runtimeState")}</h4>
           <div className="state-metrics">
             <div className="state-metric">
               <span className="state-metric-label">{t("inspector.messageCount")}</span>
@@ -250,7 +250,7 @@ export function InspectorStatePane({
         </section>
 
         <section className="state-card">
-          <h4>{t("inspector.session")}</h4>
+          <h4 className="group-label">{t("inspector.session")}</h4>
           <div className="state-model-row">
             <span className="state-field-label">{t("inspector.model")}</span>
             <span className={`state-model-value${sessionModel ? "" : " dim"}`}>
@@ -279,7 +279,7 @@ export function InspectorStatePane({
         </section>
 
         <section className="state-card">
-          <h4>{t("inspector.constraints")}</h4>
+          <h4 className="group-label">{t("inspector.constraints")}</h4>
           <div className="state-sandbox-row">
             <span className="state-field-label">{t("inspector.sandbox")}</span>
             <span className={`tag ${sandboxTone}`}>{agent.permissions.sandbox}</span>
@@ -303,7 +303,7 @@ export function InspectorStatePane({
         </section>
 
         <section className="state-card">
-          <h4>{t("inspector.toolCalls")}</h4>
+          <h4 className="group-label">{t("inspector.toolCalls")}</h4>
           {toolSummary.length > 0 ? (
             <div className="state-call-list">
               {toolSummary.map((item) => (

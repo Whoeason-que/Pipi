@@ -29,23 +29,16 @@
 
 .settings-nav-copy {
   display: flex;
+  flex: 1;
   min-width: 0;
   flex-direction: column;
   gap: 2px;
 }
 
-.settings-nav-item .name {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
-
-.settings-nav-item .meta {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* 省略与字号由 .sidebar-item-title 拥有。设置导航是页签而不是实体列表：
+   标题静止时随行色（muted），选中才提亮成 accent-text，不用固定的 fg。 */
+.settings-nav-item .sidebar-item-title {
+  color: inherit;
 }
 
 .settings-view {

@@ -44,14 +44,14 @@ export function NotebookPanel({
                 {progress.done} / {progress.total}
               </span>
               <span
-                className="notebook-progress"
+                className="notebook-progress meter"
                 role="progressbar"
                 aria-label={t("inspector.planProgress")}
                 aria-valuenow={progress.done}
                 aria-valuemin={0}
                 aria-valuemax={progress.total}
               >
-                <i style={{ width: `${percent}%` }} />
+                <i className="meter-fill" style={{ width: `${percent}%` }} />
               </span>
             </div>
           )}

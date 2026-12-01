@@ -1,5 +1,6 @@
 import { IconAlertTriangle, IconCheck } from "../icons";
 import { useI18n } from "../i18n";
+import SystemEventCard from "./SystemEventCard";
 import {
   backgroundResultLabel,
   type BackgroundResultView,
@@ -14,22 +15,17 @@ export default function BackgroundResultCard({
   const { t } = useI18n();
   const failed = result.status === "failed";
   return (
-    <div
-      className={`background-card ${failed ? "background-failed" : "background-done"}`}
+    <SystemEventCard
+      tone={failed ? "danger" : "ok"}
       role="status"
+      icon={failed ? <IconAlertTriangle size={16} /> : <IconCheck />}
+      title={failed ? t("chat.backgroundFailed") : t("chat.backgroundDone")}
+      meta={<>
+        {backgroundResultLabel(result)}
+        {result.exitCode != null ? ` · exit ${result.exitCode}` : ""}
+      </>}
+      metaTitle={result.jobId}
     >
-      <div className="background-heading">
-        <span className="background-icon" aria-hidden="true">
-          {failed ? <IconAlertTriangle size={16} /> : <IconCheck />}
-        </span>
-        <span className="background-title">
-          {failed ? t("chat.backgroundFailed") : t("chat.backgroundDone")}
-        </span>
-        <span className="background-meta mono" title={result.jobId}>
-          {backgroundResultLabel(result)}
-          {result.exitCode != null ? ` · exit ${result.exitCode}` : ""}
-        </span>
-      </div>
       {result.error && <div className="background-error">{result.error}</div>}
       {result.output && (
         <details className="background-output">
@@ -37,6 +33,6 @@ export default function BackgroundResultCard({
           <pre>{result.output}</pre>
         </details>
       )}
-    </div>
+    </SystemEventCard>
   );
 }

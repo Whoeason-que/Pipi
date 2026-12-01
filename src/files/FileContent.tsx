@@ -52,9 +52,9 @@ export const FileContent = memo(function FileContent({ file, lines, onLines, onO
     </object>}
     <a href={url} download={file.path.split("/").pop()}>{t("files.downloadFile")}</a>
   </div>;
-  if (content === null) return <p className="file-notice">{file.truncated && file.kind !== "binary" ? t("files.mediaPreviewLimit") : file.base64 ? t("files.preparingPreview") : t("files.binaryUnsupported")}</p>;
+  if (content === null) return <p className="inline-note">{file.truncated && file.kind !== "binary" ? t("files.mediaPreviewLimit") : file.base64 ? t("files.preparingPreview") : t("files.binaryUnsupported")}</p>;
   // 极端的短行文件也要限制 DOM 数量；用户仍可引用文件路径。
-  if (textLines.length > 10_000) return <p className="file-notice">{t("files.tooManyLines")}</p>;
+  if (textLines.length > 10_000) return <p className="inline-note">{t("files.tooManyLines")}</p>;
 
   return <>
     {!minimal && <div className="file-content-toolbar">
@@ -70,7 +70,7 @@ export const FileContent = memo(function FileContent({ file, lines, onLines, onO
       </div>
       <CopyButton variant="label" text={content} />
     </div>}
-    {file.truncated && <p className="file-notice">{t("files.truncatedPreview")}</p>}
+    {file.truncated && <p className="inline-note">{t("files.truncatedPreview")}</p>}
     {rendered ? <div className="md file-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}
       components={{
         pre: HighlightedPre,

@@ -258,7 +258,7 @@ export default function ForumView() {
                 )}
               </div>
 
-              <div className="forum-info-card">
+              <div className="info-note forum-info-card">
                 <p>
                   <strong>{t("forum.storageLabel")}</strong> {t("forum.storageBody")}
                 </p>

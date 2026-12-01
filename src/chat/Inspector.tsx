@@ -284,7 +284,7 @@ export default function Inspector({
                 sideOffset={6}
                 collisionPadding={8}
               >
-                <DropdownMenu.Label className="inspector-view-menu-label">
+                <DropdownMenu.Label className="group-label inspector-view-menu-label">
                   {t("inspector.viewsLabel")}
                 </DropdownMenu.Label>
                 {tabs.map((item) => {
@@ -320,7 +320,25 @@ export default function Inspector({
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
           <div className="inspector-tab-strip">
-            <div className="inspector-tab-scroll" ref={tabScrollRef}>
+            {/* 标签条与 ipanel-* 面板是 tablist/tab/tabpanel 关系（与 text 模式的
+                PanelTabs 对齐）：方向键在标签间移动并激活（自动激活模式，对齐
+                WorkspaceView 的编辑器标签条），启动页 newtab 的面板是 launcher。 */}
+            <div
+              className="inspector-tab-scroll"
+              ref={tabScrollRef}
+              role="tablist"
+              aria-label={t("inspector.viewsLabel")}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                const index = views.indexOf(shownView);
+                if (index < 0 || views.length < 2) return;
+                event.preventDefault();
+                const next = views[(index + (event.key === "ArrowLeft" ? -1 : 1) + views.length) % views.length];
+                openView(next);
+                const strip = event.currentTarget;
+                requestAnimationFrame(() => strip.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());
+              }}
+            >
               {views.map((view) => {
                 const isActive = view === shownView;
                 const label =
@@ -338,9 +356,13 @@ export default function Inspector({
                   >
                     <button
                       type="button"
+                      role="tab"
+                      id={`itab-${view}`}
+                      aria-selected={isActive}
+                      aria-controls={`ipanel-${view}`}
+                      tabIndex={isActive ? 0 : -1}
                       className="inspector-tab-activate"
                       title={label}
-                      aria-current={isActive ? "page" : undefined}
                       onClick={() => openView(view)}
                     >
                       {view === "newtab" ? (
@@ -404,7 +426,12 @@ export default function Inspector({
 
       <div className={`ipanels${showLauncher ? " launcher-open" : ""}`}>
         {tabStyle === "icon" && (
-          <div className={`inspector-launcher${showLauncher ? " active" : ""}`}>
+          <div
+            className={`inspector-launcher${showLauncher ? " active" : ""}`}
+            id="ipanel-newtab"
+            role="tabpanel"
+            aria-labelledby="itab-newtab"
+          >
             <div className="inspector-launcher-inner">
               <h2 className="inspector-launcher-title">{t("inspector.newTab")}</h2>
               <div className="inspector-launcher-grid">
@@ -437,14 +464,14 @@ export default function Inspector({
           </div>
         )}
         <div className={panelClass("browser", "browser-ipanel")}
-          id="ipanel-browser" role="tabpanel" aria-label={getInspectorTabLabel("browser", t)}>
+          id="ipanel-browser" role="tabpanel" aria-labelledby="itab-browser">
           {!embedded && isTauriRuntime() && <BrowserPanel active={activePanel("browser") && !hidden} agentName={agent.name} sessionId={sessionId} ensureSession={ensureSession} onInsertContext={onInsertComposerText} />}
         </div>
         <div
           className={panelClass("terminal", "terminal-ipanel")}
           id="ipanel-terminal"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("terminal", t)}
+          aria-labelledby="itab-terminal"
         >
           {!embedded && (
             <TerminalPanel
@@ -458,7 +485,7 @@ export default function Inspector({
           className={panelClass("notebook")}
           id="ipanel-notebook"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("notebook", t)}
+          aria-labelledby="itab-notebook"
         >
           <NotebookPanel notebook={notebook} agent={agent} />
         </div>
@@ -466,7 +493,7 @@ export default function Inspector({
           className={panelClass("detail")}
           id="ipanel-detail"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("detail", t)}
+          aria-labelledby="itab-detail"
         >
           {chipDetail ? (
             <ChipDetailPane
@@ -488,7 +515,7 @@ export default function Inspector({
           className={panelClass("state")}
           id="ipanel-state"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("state", t)}
+          aria-labelledby="itab-state"
         >
           <InspectorStatePane
             visible={activePanel("state") && !hidden}
@@ -514,7 +541,7 @@ export default function Inspector({
           className={panelClass("history")}
           id="ipanel-history"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("history", t)}
+          aria-labelledby="itab-history"
         >
           <SessionHistoryPanel
             key={JSON.stringify([agent.name, sessionId])}
@@ -531,7 +558,7 @@ export default function Inspector({
           className={panelClass("subagent")}
           id="ipanel-subagent"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("subagent", t)}
+          aria-labelledby="itab-subagent"
         >
           {/* 本会话的 child runs：一次性子运行不属于会话分叉树。 */}
           <SubagentPanel
@@ -548,7 +575,7 @@ export default function Inspector({
           className={panelClass("explorer", "workspace-ipanel")}
           id="ipanel-explorer"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("explorer", t)}
+          aria-labelledby="itab-explorer"
         >
           <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="files" active={activePanel("explorer") && !hidden} running={running} onOpenFile={onOpenFile} />
         </div>
@@ -557,7 +584,7 @@ export default function Inspector({
           className={panelClass("git", "workspace-ipanel")}
           id="ipanel-git"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("git", t)}
+          aria-labelledby="itab-git"
         >
           <RailWorkspacePanel key={JSON.stringify([agent.name, agent.workspace])} agent={agent} mode="git" active={activePanel("git") && !hidden} running={running} onOpenFile={onOpenFile} />
         </div>
@@ -566,7 +593,7 @@ export default function Inspector({
           className={panelClass("search")}
           id="ipanel-search"
           role="tabpanel"
-          aria-label={getInspectorTabLabel("search", t)}
+          aria-labelledby="itab-search"
         >
           <div className="inspector-search-head">
             <div className="search-input-wrap">

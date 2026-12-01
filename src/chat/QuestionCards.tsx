@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useI18n } from "../i18n";
 import type { QuestionAnswer, QuestionRecord } from "../types";
+import ComposerInterventionCard from "./ComposerInterventionCard";
+
+const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
 
 function QuestionCard({ record, onAnswer, onError }: { record: QuestionRecord; onAnswer: (id: string, answer: QuestionAnswer) => Promise<void>; onError: (message: string) => void }) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const optionsRef = useRef<HTMLDivElement>(null);
+  const options = record.question.options ?? [];
   const submit = async () => {
     if (busy || (!selected && !text.trim())) return;
     setBusy(true);
@@ -14,15 +19,51 @@ function QuestionCard({ record, onAnswer, onError }: { record: QuestionRecord; o
     catch (error) { onError(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   };
-  return <section className="question-card" aria-label={t("chat.questionTitle")}>
-    <div className="question-card-title">{t("chat.questionTitle")}{record.question.sync ? ` · ${t("chat.questionWaiting")}` : ""}</div>
-    <p>{record.question.question}</p>
-    {!!record.question.options?.length && <div className="question-options" role="group" aria-label={t("chat.questionChoices")}>
-      {record.question.options.map(option => <button type="button" key={option} aria-pressed={selected === option} onClick={() => setSelected(selected === option ? null : option)} disabled={busy}>{option}</button>)}
-    </div>}
-    <textarea value={text} onChange={event => setText(event.target.value)} placeholder={t("chat.questionPlaceholder")} aria-label={t("chat.questionPlaceholder")} disabled={busy} />
-    <button type="button" className="btn" disabled={busy || (!selected && !text.trim())} onClick={() => void submit()}>{t("chat.questionSubmit")}</button>
-  </section>;
+  // 单选语义：方向键按 radiogroup 惯例移动焦点并选中（APG），
+  // 在已选中项上 Space/Enter/点击仍然取消选择——提交前的本地状态，允许回到「都不选」。
+  const handleOptionsKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!ARROW_KEYS.has(event.key) || !options.length) return;
+    event.preventDefault();
+    const radios = Array.from(optionsRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []);
+    if (!radios.length) return;
+    const current = radios.indexOf(document.activeElement as HTMLButtonElement);
+    const delta = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
+    const nextIndex = current < 0 ? 0 : (current + delta + radios.length) % radios.length;
+    const next = radios[nextIndex];
+    if (!next || next.disabled) return;
+    next.focus();
+    setSelected(options[nextIndex] ?? null);
+  };
+  return (
+    <ComposerInterventionCard
+      className="question-card"
+      ariaLabel={t("chat.questionTitle")}
+      title={<>{t("chat.questionTitle")}{record.question.sync ? ` · ${t("chat.questionWaiting")}` : ""}</>}
+      actions={
+        <button type="button" className="btn" disabled={busy || (!selected && !text.trim())} onClick={() => void submit()}>{t("chat.questionSubmit")}</button>
+      }
+    >
+      <p>{record.question.question}</p>
+      {!!options.length && (
+        <div ref={optionsRef} className="question-options" role="radiogroup" aria-label={t("chat.questionChoices")} onKeyDown={handleOptionsKeyDown}>
+          {options.map((option, index) => (
+            <button
+              type="button"
+              key={option}
+              role="radio"
+              aria-checked={selected === option}
+              tabIndex={selected === option || (selected === null && index === 0) ? 0 : -1}
+              onClick={() => setSelected(selected === option ? null : option)}
+              disabled={busy}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
+      <textarea value={text} onChange={event => setText(event.target.value)} placeholder={t("chat.questionPlaceholder")} aria-label={t("chat.questionPlaceholder")} disabled={busy} />
+    </ComposerInterventionCard>
+  );
 }
 
 export default function QuestionCards({ questions, onAnswer, onError }: { questions: QuestionRecord[]; onAnswer: (id: string, answer: QuestionAnswer) => Promise<void>; onError: (message: string) => void }) {

@@ -101,7 +101,7 @@ export function AutomationCanvas({
       >
         <span className="automation-node-top">
           <span className="automation-node-icon accent"><IconClock size={13} /></span>
-          <span className="automation-node-kind">{t("automation.trigger")}</span>
+          <span className="group-label">{t("automation.trigger")}</span>
           {selected.running && <span className="automation-pulse" aria-hidden="true" />}
         </span>
         <strong>{scheduleSummary(draft, t)}</strong>
@@ -130,7 +130,7 @@ export function AutomationCanvas({
               <span className={`automation-node-icon${step.type === "agent" ? " accent" : ""}`}>
                 {step.type === "agent" ? <IconAgent /> : <IconTerminal />}
               </span>
-              <span className="automation-node-kind">
+              <span className="group-label">
                 {step.type === "agent" ? t("automation.agentStep") : t("automation.shellStep")}
               </span>
               {runStatus(status)}

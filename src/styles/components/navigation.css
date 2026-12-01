@@ -109,14 +109,10 @@
   flex-direction: column;
 }
 
-/* 侧栏列头排版：大写、12px 加粗、字距；几何由 .column-header 统一。 */
+/* 侧栏列头几何由 .column-header 统一；大写微标题字体配方走 .group-label
+   （controls.css 的迁移期联合规则覆盖 .sb-sec）。 */
 .sb-sec {
   gap: 2px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 /* 组名最多占一行，长名称渐隐而不是把计数和操作按钮挤出去。 */
@@ -681,11 +677,6 @@
 
 .vs-menu-section {
   padding: 8px 10px 4px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 

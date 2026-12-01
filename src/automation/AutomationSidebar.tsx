@@ -57,7 +57,7 @@ export function AutomationSidebar() {
       <nav className="sidebar-list automation-side-list" aria-label={t("automation.title")}>
         {groups.map(group => (
           <div className="automation-side-group" key={group.agentName}>
-            <div className="caption automation-side-agent">{group.agentName}</div>
+            <div className="group-label automation-side-agent">{group.agentName}</div>
             {group.items.map(view => {
               const active = selectedKey === keyOf(view.agentName, view.id);
               const definition = view.definition;
@@ -75,10 +75,10 @@ export function AutomationSidebar() {
                 >
                   <span className="status-dot automation-side-dot" aria-hidden="true" />
                   <span className="automation-side-copy">
-                    <span className="truncate automation-side-name">
+                    <span className="sidebar-item-title automation-side-name">
                       {definition?.name || view.id}
                     </span>
-                    <span className="truncate automation-side-meta">
+                    <span className="truncate sidebar-item-meta">
                       {view.error
                         ? t("automation.invalidDefinition")
                         : definition

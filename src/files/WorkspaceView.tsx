@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import ActionMenu from "../components/ActionMenu";
@@ -50,6 +50,10 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
   const draft = path ? view.drafts.get(path) : undefined;
   const isEditable = file && file.content !== null && !file.truncated && file.content.split("\n").length <= 10_000;
   const previewIdentity = view.selected;
+  const editorTabsId = useId();
+  const editorPanelId = `${editorTabsId}-panel`;
+  const activeEditorTabIndex = view.tabs.indexOf(view.selected ?? "");
+  const activeEditorTabId = activeEditorTabIndex >= 0 ? `${editorTabsId}-tab-${activeEditorTabIndex}` : undefined;
   const remember = (top: number) => { if (previewIdentity) store?.rememberScroll(previewIdentity, top); };
   const validTarget = selectedSession === null || sessions.some(session => session.id === selectedSession);
   const targetTitle = selectedSession === null ? t("files.newSessionDraft") : sessions.find(session => session.id === selectedSession)?.title || selectedSession;
@@ -152,7 +156,7 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
           const parent = event.currentTarget;
           requestAnimationFrame(() => parent.querySelector<HTMLElement>("[role=tab][aria-selected=true]")?.focus());
         }}>
-        {view.tabs.map(id => {
+        {view.tabs.map((id, index) => {
           const tab = readWorkspaceTab(id);
           const label = tab.path.split("/").pop();
           const active = id === view.selected;
@@ -162,7 +166,8 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
             return other !== id && otherTab.path !== tab.path && otherTab.path.split("/").pop() === label;
           });
           return <div key={id} className={`workbench-tab${active ? " active" : ""}${view.previewTab === id ? " preview" : ""}${dirty ? " dirty" : ""}`}>
-            <button type="button" className="workbench-tab-label" role="tab" title={tab.path} aria-selected={active} tabIndex={active ? 0 : -1}
+            <button type="button" className="workbench-tab-label" role="tab" id={`${editorTabsId}-tab-${index}`}
+              title={tab.path} aria-selected={active} aria-controls={editorPanelId} tabIndex={active ? 0 : -1}
               onClick={() => select(id)} onDoubleClick={() => store?.pin(id)}
               onAuxClick={event => { if (event.button === 1) close(id); }}>
               <FileGlyph path={tab.path} size="sm" />
@@ -176,40 +181,43 @@ export function WorkspaceView({ state, sessions, canReference, defaultSession, o
           </div>;
         })}
       </div>}
-      {saveError && saveError.path === path && <p className="file-error" role="alert">{saveError.message}</p>}
-      {hunkError && hunkError.tab === previewIdentity && <p className="file-error" role="alert">{hunkError.message}</p>}
-      {preview.error && isEditable && !readPreview && <p className="file-error" role="alert">{t("files.refreshFailed", { error: preview.error })}</p>}
-      {!path ? <EmptyState
-        fill
-        heading="h2"
-        icon={<IconFile />}
-        title={t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}
-        hint={t(mode === "git" ? "files.changesEmptyHint" : "files.previewEmptyHint")}
-      />
-        : isEditable && !readPreview ? <WorkspaceTextEditor key={path} path={path} content={draft?.content ?? file.content ?? ""}
-          readOnly={savingSelected} onChange={content => {
-            if (!draft && content === file.content) return;
-            store?.setDraft(path, { content, original: draft?.original ?? file.content ?? "", version: draft?.version ?? file.version });
-          }} onSave={() => void save()} scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember} />
-        : <FilePreview key={previewIdentity} path={path} source={source} loading={preview.loading} error={preview.error}
-          onOpenFile={onOpenFile} minimal={!readPreview} sideBySide={split} hunkAction={hunkAction}
-          scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember}
-          onReference={mode === "files" ? text => onReference(text, selectedSession) : undefined}
-          referenceDisabled={!validTarget || !canReference}
-          referenceLabel={validTarget ? selectedSession === null ? t("files.addToNewDraft") : t("files.addToDraft", { title: targetTitle }) : t("files.reselectTarget")}
-          referenceOptions={sessions.length > 0 ? <div className="workspace-reference-target">{t("files.referenceToSession")}
-            <ChoiceSelect
-              value={selectedSession === null ? "null" : selectedSession}
-              ariaLabel={t("files.referenceTarget")}
-              searchable={false}
-              choices={[
-                ...(!validTarget ? [{ value: selectedSession ?? "null", label: t("files.targetUnavailable") }] : []),
-                { value: "null", label: t("files.newSessionDraft") },
-                ...sessions.map(session => ({ value: session.id, label: session.title || session.id })),
-              ]}
-              onChange={(next) => setSelectedSession(next === "null" ? null : next)}
-            />
-          </div> : undefined} />}
+      {saveError && saveError.path === path && <p className="inline-error" role="alert">{saveError.message}</p>}
+      {hunkError && hunkError.tab === previewIdentity && <p className="inline-error" role="alert">{hunkError.message}</p>}
+      {preview.error && isEditable && !readPreview && <p className="inline-error" role="alert">{t("files.refreshFailed", { error: preview.error })}</p>}
+      <div className="workbench-editor-panel" id={editorPanelId} role={view.tabs.length > 0 ? "tabpanel" : undefined}
+        aria-labelledby={view.tabs.length > 0 ? activeEditorTabId : undefined}>
+        {!path ? <EmptyState
+          fill
+          heading="h2"
+          icon={<IconFile />}
+          title={t(mode === "git" ? "files.selectChangedFile" : "files.selectFileTitle")}
+          hint={t(mode === "git" ? "files.changesEmptyHint" : "files.previewEmptyHint")}
+        />
+          : isEditable && !readPreview ? <WorkspaceTextEditor key={path} path={path} content={draft?.content ?? file.content ?? ""}
+            readOnly={savingSelected} onChange={content => {
+              if (!draft && content === file.content) return;
+              store?.setDraft(path, { content, original: draft?.original ?? file.content ?? "", version: draft?.version ?? file.version });
+            }} onSave={() => void save()} scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember} />
+          : <FilePreview key={previewIdentity} path={path} source={source} loading={preview.loading} error={preview.error}
+            onOpenFile={onOpenFile} minimal={!readPreview} sideBySide={split} hunkAction={hunkAction}
+            scroll={store?.scroll(previewIdentity ?? "") ?? 0} onScroll={remember}
+            onReference={mode === "files" ? text => onReference(text, selectedSession) : undefined}
+            referenceDisabled={!validTarget || !canReference}
+            referenceLabel={validTarget ? selectedSession === null ? t("files.addToNewDraft") : t("files.addToDraft", { title: targetTitle }) : t("files.reselectTarget")}
+            referenceOptions={sessions.length > 0 ? <div className="workspace-reference-target">{t("files.referenceToSession")}
+              <ChoiceSelect
+                value={selectedSession === null ? "null" : selectedSession}
+                ariaLabel={t("files.referenceTarget")}
+                searchable={false}
+                choices={[
+                  ...(!validTarget ? [{ value: selectedSession ?? "null", label: t("files.targetUnavailable") }] : []),
+                  { value: "null", label: t("files.newSessionDraft") },
+                  ...sessions.map(session => ({ value: session.id, label: session.title || session.id })),
+                ]}
+                onChange={(next) => setSelectedSession(next === "null" ? null : next)}
+              />
+            </div> : undefined} />}
+      </div>
     </div>
     <WorkspaceRail controller={rail} mode={mode} workspaceName={target?.name ?? root} root={root}
       selectedPath={path} source={source} changes={changes.value} loading={preview.loading} error={preview.error} />

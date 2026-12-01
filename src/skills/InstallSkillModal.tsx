@@ -109,7 +109,7 @@ export default function InstallSkillModal({
                     <button
                       key={example}
                       type="button"
-                      className="chip"
+                      className="tag pill"
                       title={t("skills.exampleFill", { source: example })}
                       onClick={() => setSource(example)}
                     >

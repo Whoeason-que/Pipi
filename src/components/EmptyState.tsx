@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
  *
  * - 页面/主区：默认密度，`fill` 撑满滚动容器；
  * - 侧栏/右栏/检查器：`compact`；
- * - 标题默认 `<strong>`；页面级空态需要文档大纲时传 `heading="h2"`。
+ * - `variant="card"` 使用带边框的 `.empty-card`，标题默认 `<h3>`；
+ * - 其余场景标题默认 `<strong>`；页面级空态需要文档大纲时传 `heading="h2"`。
  */
 export function EmptyState({
   icon,
@@ -15,7 +16,8 @@ export function EmptyState({
   action,
   compact = false,
   fill = false,
-  heading = "strong",
+  variant = "default",
+  heading,
   className,
 }: {
   icon?: ReactNode;
@@ -27,11 +29,15 @@ export function EmptyState({
   action?: ReactNode;
   compact?: boolean;
   fill?: boolean;
-  heading?: "strong" | "h2";
+  /** default 是无边框空态；card 是带边框的卡片空态。 */
+  variant?: "default" | "card";
+  heading?: "strong" | "h2" | "h3";
   className?: string;
 }) {
+  const card = variant === "card";
+  const headingKind = heading ?? (card ? "h3" : "strong");
   const classes = [
-    "empty-state",
+    card ? "empty-card" : "empty-state",
     compact ? "compact" : null,
     fill ? "fill" : null,
     className,
@@ -40,8 +46,8 @@ export function EmptyState({
   return (
     <div className={classes}>
       {icon ? <span className={tileClasses}>{icon}</span> : null}
-      {heading === "h2" ? <h2>{title}</h2> : <strong>{title}</strong>}
-      {hint ? <p>{hint}</p> : null}
+      {headingKind === "h2" ? <h2>{title}</h2> : headingKind === "h3" ? <h3>{title}</h3> : <strong>{title}</strong>}
+      {hint ? <div className="empty-state-hint">{hint}</div> : null}
       {action}
     </div>
   );

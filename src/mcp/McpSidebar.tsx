@@ -72,7 +72,7 @@ export function McpSidebar({
           return (
             <div className="mcp-group" key={agent.name}>
               <div className="mcp-group-head">
-                <span className="mcp-group-name" title={agent.name}>{agent.name}</span>
+                <span className="group-label truncate mcp-group-name" title={agent.name}>{agent.name}</span>
                 <button
                   type="button"
                   className="icon-btn"
@@ -111,7 +111,7 @@ export function McpSidebar({
                           <span className="badge pill">{t("mcp.disabled")}</span>
                         )}
                       </span>
-                      <span className="caption mcp-item-meta">
+                      <span className="sidebar-item-meta mcp-item-meta">
                         <span
                           className={`status-dot ${connected ? "ok" : "muted"}`}
                           title={connected ? t("mcp.connected") : t("mcp.disconnected")}

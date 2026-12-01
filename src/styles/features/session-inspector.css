@@ -35,28 +35,6 @@
   padding: 14px 12px;
 }
 
-.ip {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--card);
-  padding: 16px;
-  margin-bottom: 12px;
-}
-
-.ip:last-child {
-  margin-bottom: 0;
-}
-
-.ip h4 {
-  font-size: var(--text-sm);
-  color: var(--muted);
-  font-weight: var(--weight-semibold);
-  margin-bottom: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .ip-note {
   font-size: var(--text-sm);
   color: var(--faint);
@@ -78,13 +56,9 @@
   padding: 14px;
 }
 
+/* 大写微标题的字体配方走共享 .group-label（TSX 已加类）；这里只保留布局。 */
 .state-card h4 {
   margin: 0 0 12px;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 .state-card-head {
@@ -131,18 +105,9 @@
   font-size: var(--text-sm);
 }
 
-.state-context-track {
-  height: 6px;
-  border-radius: var(--r-full);
-  background: var(--track);
-  overflow: hidden;
-}
-
+/* 轨道与填充走共享 .meter（默认 6px 高 / accent 填充正好一致）；
+   这里只保留宽度过渡与 warn/danger 语义色。 */
 .state-context-track > i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
   transition: width var(--motion-fast);
 }
 
@@ -652,13 +617,9 @@
 /* 面板总览菜单：图标 + 名称 + 未读点 + 当前项对勾。 */
 .inspector-view-menu { width: 208px; }
 
+/* 字体配方走共享 .group-label；这里只保留留白。 */
 .inspector-view-menu-label {
   padding: var(--space-1) var(--space-2);
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 .inspector-view-menu-item { gap: 8px; }
@@ -830,20 +791,16 @@
   color: var(--faint);
 }
 
+/* 轨道与填充走共享 .meter；高度与填充色用自定义属性调，
+   布局（flex:1）与慢节奏宽度过渡留在这里。 */
 .notebook-progress {
+  --meter-height: 4px;
+  --meter-fill: var(--bar);
   display: block;
   flex: 1;
-  height: 4px;
-  border-radius: var(--r-full);
-  background: var(--track);
-  overflow: hidden;
 }
 
 .notebook-progress > i {
-  display: block;
-  height: 100%;
-  border-radius: var(--r-full);
-  background: var(--bar);
   transition: width var(--motion-slow) ease;
 }
 
@@ -935,13 +892,9 @@
   padding: 0 2px;
 }
 
+/* 字体配方走共享 .group-label（TSX 已加类）；这里只保留布局。 */
 .subagent-output-title {
   flex-shrink: 0;
-  color: var(--faint);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 .subagent-output-status { flex-shrink: 0; color: var(--faint); font-size: var(--text-xs); }

@@ -4,13 +4,13 @@ import { formatRuntimeError } from "../chat-runtime";
 import { useI18n } from "../i18n";
 import { invoke } from "../platform";
 import { EmptyState } from "../components/EmptyState";
-import { GraphRow } from "../components/GraphRow";
 import { graphLaneCount, layoutGraph } from "../components/graph-layout";
 import { LoadingState } from "../components/LoadingState";
 import { Notice } from "../components/Notice";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { IconRefresh } from "../icons";
 import { formatCommitTime } from "../time";
+import { GitLogRow } from "../files/GitLogRow";
 import { buildSessionTree, findSessionTree, sessionTreeNodes } from "./session-tree";
 
 /** 合并视图里的一条提交：fork 分支共享历史，同一个 commit 可能同时是多条会话的 tip。 */
@@ -240,31 +240,26 @@ export default function SessionHistoryPanel({
             ].filter(Boolean).join("\n");
             return (
               <li key={commit.id}>
-                <button
-                  type="button"
-                  className={`sidebar-row scm-history-row${currentTip ? " active" : ""}`}
-                  aria-expanded={currentTip || !otherTip ? openEntry : undefined}
+                <GitLogRow
+                  row={graph[index]}
+                  current={currentTip}
+                  active={currentTip}
+                  ariaExpanded={currentTip || !otherTip ? openEntry : undefined}
                   title={description}
-                  onClick={() => {
-                    if (!currentTip && otherTip) onOpenSession(otherTip);
-                    else toggle(commit.id);
-                  }}
-                >
-                  <GraphRow row={graph[index]} current={currentTip} lanes={lanes} />
-                  <span className="truncate scm-history-subject">
-                    {title || t("inspector.historyEmptySummary")}
-                  </span>
-                  {decorations.map((decoration) => (
+                  subject={title || t("inspector.historyEmptySummary")}
+                  decorations={decorations.map((decoration) => (
                     <span key={decoration.key} className="scm-history-ref" title={decoration.hint}>
                       {decoration.label}
                     </span>
                   ))}
-                  <span className="scm-history-sha">{commit.id.slice(0, 7)}</span>
-                </button>
-                {openEntry && commit.entries.length > 0 && (
-                  <div className="scm-history-files">
-                    <GraphRow row={graph[index]} continuation />
-                    <div className="scm-history-file-list">
+                  sha={commit.id.slice(0, 7)}
+                  lanes={lanes}
+                  onClick={() => {
+                    if (!currentTip && otherTip) onOpenSession(otherTip);
+                    else toggle(commit.id);
+                  }}
+                  expandedContent={openEntry && commit.entries.length > 0 ? (
+                    <>
                       {commit.entries.map((entry) => (
                         <div
                           key={`${commit.id}-${entry.seq}-${entry.id}`}
@@ -279,9 +274,9 @@ export default function SessionHistoryPanel({
                           <span className="scm-history-sha">#{entry.seq}</span>
                         </div>
                       ))}
-                    </div>
-                  </div>
-                )}
+                    </>
+                  ) : undefined}
+                />
               </li>
             );
           })}

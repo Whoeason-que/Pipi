@@ -64,7 +64,7 @@ export function WorkspaceQuickOpen({ state, open, onOpenChange, onOpenFile }: {
           <FileGlyph path={path} size="sm" /><span className="truncate">{path.split("/").pop()}</span><small className="truncate">{path.slice(0, Math.max(0, path.lastIndexOf("/")))}</small>
         </Command.Item>)}
       </Command.List>
-      {isResultCurrent && result.error && <p className="file-error" role="alert">{result.error}</p>}
+      {isResultCurrent && result.error && <p className="inline-error workspace-quick-open-error" role="alert">{result.error}</p>}
     </Command>
   </QuickPickerFrame>;
 }

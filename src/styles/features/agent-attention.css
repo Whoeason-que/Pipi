@@ -226,11 +226,9 @@
   padding-bottom: var(--space-8);
 }
 
-/* 右栏队列计数是只读摘要，不做成可点行。 */
-.attention-rail-item {
-  cursor: default;
-}
-
+/* 右栏队列计数是只读摘要，不做成可点行：cursor 由共享 .right-rail-item.static
+   拥有；static 目前不取消 hover 高亮，而这里的行是纯只读计数（不像工作区行那样
+   内嵌按钮），悬停反馈会暗示可点，保留取消 hover 的特判。 */
 .attention-rail-item:hover {
   background: transparent;
   color: var(--muted);

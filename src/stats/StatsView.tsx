@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { railWidthStyle } from "../resizable";
 import { formatTokens } from "../chat-runtime";
 import AgentAvatar from "../components/AgentAvatar";
+import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
 import { LoadingState } from "../components/LoadingState";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -172,11 +173,12 @@ export default function StatsView({
           <p className="caption stats-primary-only">{t("stats.primaryOnly")}</p>
 
           {!agent && (
-            <div className="empty-card">
-              <span className="icon-tile"><IconChart /></span>
-              <h3>{t("stats.selectAgent")}</h3>
-              <p>{t("stats.selectAgentHint")}</p>
-            </div>
+            <EmptyState
+              variant="card"
+              icon={<IconChart />}
+              title={t("stats.selectAgent")}
+              hint={t("stats.selectAgentHint")}
+            />
           )}
 
           {agent && error && (
@@ -192,11 +194,12 @@ export default function StatsView({
           )}
 
           {agent && !error && stats && !hasData && (
-            <div className="empty-card">
-              <span className="icon-tile"><IconChart /></span>
-              <h3>{t("stats.empty")}</h3>
-              <p>{t("stats.emptyHint")}</p>
-            </div>
+            <EmptyState
+              variant="card"
+              icon={<IconChart />}
+              title={t("stats.empty")}
+              hint={t("stats.emptyHint")}
+            />
           )}
 
           {agent && !error && stats && hasData && totals && (
@@ -240,7 +243,7 @@ export default function StatsView({
                       maxTokens={maxTokens}
                     />
                   ) : (
-                    <div className="ip-note">{t("stats.noTrend")}</div>
+                    <div className="inline-note">{t("stats.noTrend")}</div>
                   )}
                 </div>
               </section>
@@ -251,12 +254,12 @@ export default function StatsView({
                   <span className="caption">{t("stats.byCalls")}</span>
                 </div>
                 <div className="surface stats-list">
-                  {stats.tools.length === 0 && <div className="ip-note">{t("stats.noTools")}</div>}
+                  {stats.tools.length === 0 && <div className="inline-note">{t("stats.noTools")}</div>}
                   {stats.tools.map((item) => (
                     <div className="stats-list-row" key={item.name}>
                       <span className="stats-list-name mono" title={item.name}>{item.name}</span>
-                      <span className="stats-bar">
-                        <i style={{ width: `${maxToolCalls > 0 ? Math.max(4, (item.calls / maxToolCalls) * 100) : 0}%` }} />
+                      <span className="meter stats-bar">
+                        <i className="meter-fill" style={{ width: `${maxToolCalls > 0 ? Math.max(4, (item.calls / maxToolCalls) * 100) : 0}%` }} />
                       </span>
                       <span className="stats-list-value">
                         {formatCount(item.calls)}

@@ -284,18 +284,9 @@
   white-space: nowrap;
 }
 
-.stats-bar {
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--r-full);
-  background: var(--track);
-}
-
-.stats-bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent);
+/* 条体几何与填充由共享 .meter / .meter-fill 拥有（默认高度恰为 6px）；
+   排行榜里的条弱化一档，不抢名称与数值。 */
+.stats-bar .meter-fill {
   opacity: .7;
 }
 
@@ -403,11 +394,10 @@
   min-width: 0;
 }
 
+/* 省略、颜色与字号由 .sidebar-item-title 拥有；这里只保留顶行里的 flex 槽位
+   与加粗（共享标题默认 medium，实体名要 semibold）。 */
 .stats-agent-name {
   flex: 1;
-  min-width: 0;
-  color: var(--fg);
-  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
 
@@ -417,12 +407,6 @@
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.stats-agent-desc {
-  color: var(--faint);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
 }
 
 @media (max-width: 1100px) {

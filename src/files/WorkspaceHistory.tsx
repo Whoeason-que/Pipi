@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { GraphRow } from "../components/GraphRow";
+import { EmptyState } from "../components/EmptyState";
 import { graphLaneCount, layoutGraph } from "../components/graph-layout";
 import { LoadingState } from "../components/LoadingState";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
@@ -8,6 +8,7 @@ import { IconGitBranch } from "../icons";
 import { invoke } from "../platform";
 import { gitStatusMeta } from "./diff";
 import { FileGlyph } from "./FileGlyph";
+import { GitLogRow } from "./GitLogRow";
 import type { WorkspaceGitCommit, WorkspaceGitCommitFile } from "./types";
 import { useFileResource, type WorkspaceFilesState } from "./use-workspace-files";
 
@@ -47,34 +48,35 @@ export function WorkspaceHistory({ state, repository, onOpenDiff, path, fill = f
     />
     {expanded && <div className="scm-history-list" id={contentId}>
       {history.loading && <LoadingState />}
-      {history.error && <p className="file-error" role="alert">{history.error}</p>}
-      {history.value?.length === 0 && <p className="file-notice">{t("files.noCommitHistory")}</p>}
+      {history.error && <p className="inline-error" role="alert">{history.error}</p>}
+      {history.value?.length === 0 && <EmptyState compact title={t("files.noCommitHistory")} />}
       {history.value?.map((entry, index) => {
         const opened = entry.id === selected;
         const description = [entry.subject, entry.author, entry.authoredAt, entry.id].join("\n");
         const row = graph[index];
         return <div key={entry.id}>
-          <button type="button" className={`sidebar-row scm-history-row${opened ? " active" : ""}`}
-            aria-expanded={path === undefined ? opened : undefined} title={description}
+          <GitLogRow
+            row={row}
+            lanes={lanes}
+            current={entry.refs.some(ref => ref === "HEAD" || ref.startsWith("HEAD -> "))}
+            active={opened}
+            ariaExpanded={path === undefined ? opened : undefined}
+            title={description}
+            subject={entry.subject || entry.id.slice(0, 8)}
+            decorations={entry.refs[0] && <span className="scm-history-ref truncate" title={entry.refs.join(", ")}>{entry.refs[0]}</span>}
+            sha={entry.id.slice(0, 7)}
+            graphFallback={<IconGitBranch />}
             onClick={() => {
               if (path !== undefined) onOpenDiff(repository, entry.id, path);
               else setSelected(opened ? null : entry.id);
-            }}>
-            {row ? <GraphRow row={row} lanes={lanes} current={entry.refs.some(ref => ref === "HEAD" || ref.startsWith("HEAD -> "))} />
-              : <IconGitBranch />}
-            <span className="scm-history-subject truncate">{entry.subject || entry.id.slice(0, 8)}</span>
-            {entry.refs[0] && <span className="scm-history-ref truncate" title={entry.refs.join(", ")}>{entry.refs[0]}</span>}
-            <span className="scm-history-sha">{entry.id.slice(0, 7)}</span>
-          </button>
-          {opened && <div className="scm-history-files">
-            {row && <GraphRow row={row} lanes={lanes} continuation />}
-            <div className="scm-history-file-list">
+            }}
+            expandedContent={opened ? <>
               {files.loading && <LoadingState />}
-              {files.error && <p className="file-error" role="alert">{files.error}</p>}
-              {files.value?.length === 0 && <p className="file-notice">{t("files.noCommitFiles")}</p>}
+              {files.error && <p className="inline-error" role="alert">{files.error}</p>}
+              {files.value?.length === 0 && <p className="inline-note">{t("files.noCommitFiles")}</p>}
               {files.value?.map(file => <CommitFile key={file.path} file={file} onOpen={() => onOpenDiff(repository, entry.id, file.path)} />)}
-            </div>
-          </div>}
+            </> : undefined}
+          />
         </div>;
       })}
     </div>}

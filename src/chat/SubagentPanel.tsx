@@ -194,7 +194,7 @@ function SubagentOutput({ run, agent, runtime, running }: {
 
   return <section className="subagent-output">
     <div className="subagent-output-head">
-      <h4 className="subagent-output-title">{t("inspector.subagentOutput")}</h4>
+      <h4 className="group-label subagent-output-title">{t("inspector.subagentOutput")}</h4>
       <span className={`subagent-output-status${liveRunning ? " running" : ""}`}>
         {liveRunning ? t("common.running") : t("chat.statusDone")}
       </span>

@@ -3,6 +3,7 @@ import { LayoutContext } from "../app/layout-context";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
 import { ContextActionMenu } from "../components/ContextActionMenu";
+import { LoadingState } from "../components/LoadingState";
 import { SidebarPane } from "../components/SidebarPane";
 import { WorkbenchSectionHeader } from "../components/WorkbenchSectionHeader";
 import { useCopyFeedback } from "../components/use-copy";
@@ -38,8 +39,20 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
   const [deleting, setDeleting] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<FileClipboard | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [focusedTreePath, setFocusedTreePath] = useState<string | null>(null);
   const pending = useRef(false);
   const dragged = useRef<string | null>(null);
+  const treePathVisible = (path: string) => {
+    const parts = path.split("/");
+    if (!view.showHidden && parts.some(part => part.startsWith("."))) return false;
+    return parts.slice(0, -1).every((_, index) => view.expanded.includes(parts.slice(0, index + 1).join("/")));
+  };
+  const selectedTreePath = selectedFolder ?? (view.selected?.includes("\0") ? null : view.selected);
+  const visibleFocusedTreePath = focusedTreePath && treePathVisible(focusedTreePath) ? focusedTreePath : null;
+  const visibleSelectedTreePath = selectedTreePath && treePathVisible(selectedTreePath) ? selectedTreePath : null;
+  const firstRootTreePath = state.rootListing.value?.entries.find(entry =>
+    (entry.kind === "directory" || entry.kind === "file") && (view.showHidden || !entry.name.startsWith(".")))?.path ?? null;
+  const tabbableTreePath = visibleFocusedTreePath ?? visibleSelectedTreePath ?? firstRootTreePath;
   const decorations = new Map((state.changes.value?.files ?? []).map(file => [file.path, gitStatusMeta(file.status, locale)]));
   const timelinePath = state.preview.value && "kind" in state.preview.value ? state.preview.value.path : null;
   const timelineRepo = timelinePath ? [...(state.changes.value?.repositories ?? [])]
@@ -71,10 +84,12 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
       if (operation.kind === "rename") {
         store?.replacePath(path, operation.destination);
         setSelectedFolder(null);
+        setFocusedTreePath(current => current === path || current?.startsWith(`${path}/`) ? null : current);
       }
       if (operation.kind === "delete") {
         store?.replacePath(path, null);
         setSelectedFolder(null);
+        setFocusedTreePath(current => current === path || current?.startsWith(`${path}/`) ? null : current);
       }
       return true;
     } catch (reason) {
@@ -197,7 +212,13 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
       const row = <button type="button" role="treeitem" className={`sidebar-row file-row${selected ? " active" : ""}${dropTarget === entry.path ? " drop-target" : ""}${clipboard?.cut && clipboard.path === entry.path ? " cut" : ""}`}
         style={{ paddingLeft: 8 + depth * 16 }} title={entry.path} aria-level={depth + 1} aria-selected={selected}
         aria-expanded={directory ? expanded : undefined} disabled={!supported} data-tree-path={entry.path}
-        onClick={() => directory ? selectFolder(entry.path) : open(entry.path)}
+        tabIndex={entry.path === tabbableTreePath ? 0 : -1}
+        onFocus={() => setFocusedTreePath(entry.path)}
+        onClick={() => {
+          setFocusedTreePath(entry.path);
+          if (directory) selectFolder(entry.path);
+          else open(entry.path);
+        }}
         onDoubleClick={() => { if (!directory) store?.pin(entry.path); }}
         onKeyDown={event => keyboard(event, entry)}
         draggable={supported} onDragStart={event => { dragged.current = entry.path; event.dataTransfer.setData("text/plain", entry.path); event.dataTransfer.effectAllowed = "copyMove"; }}
@@ -218,7 +239,7 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
     return <>
       {input && !input.entry && input.parent === path && inputRow(depth)}
       {listing && rows(listing, depth)}
-      {listing?.truncated && <p className="file-notice">{t("files.directoryTruncated")}</p>}
+      {listing?.truncated && <p className="inline-note">{t("files.directoryTruncated")}</p>}
     </>;
   }
   const parent = selectedFolder ?? (view.selected ? parentPath(readWorkspaceTab(view.selected).path) : "");
@@ -266,8 +287,8 @@ export function ExplorerSidebar({ state, onQuickOpen, onOpenCommit, bare = false
           </>
         }
       />
-      {error && <p className="file-error" role="alert">{error}</p>}
-      {copy.state !== "idle" && <p className="file-notice" role="status">{copy.label}</p>}
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      {copy.state !== "idle" && <p className="inline-note" role="status">{copy.label}</p>}
       {rootOpen && <div className="workspace-file-list" role="tree" aria-label={t("files.workspaceFileTree")} onDragOver={event => dragOver(event, "")} onDrop={event => drop(event, "")}>
         <Directory state={state} path="" depth={0} render={renderListing} />
       </div>}
@@ -297,8 +318,8 @@ function Directory({ path, depth, state, render }: {
   );
   const resource = path ? nested : state.rootListing;
   return <div role={path ? "group" : "none"}>
-    {resource.loading && <p className="file-notice" role="status">{t("files.readingDirectory")}</p>}
-    {resource.error && <p className="file-error" role="alert">{resource.error}</p>}
+    {resource.loading && <LoadingState label={t("files.readingDirectory")} />}
+    {resource.error && <p className="inline-error" role="alert">{resource.error}</p>}
     {render(path, resource.value, depth)}
   </div>;
 }

@@ -138,9 +138,12 @@ export default function ModelSelectModal({
   return (
     <Modal onClose={onClose} title={t("chat.selectSessionModel")} className="model-select-modal" dismissBlocked={saving}>
             <div className="modal-section">
-              <div className="mode-toggle-group">
+              {/* 两卡互斥单选（跟随默认 / 自定义）：radiogroup 语义，视觉不变。 */}
+              <div className="mode-toggle-group" role="radiogroup" aria-label={t("chat.selectSessionModel")}>
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={mode === "default"}
                   className={`mode-toggle-card ${mode === "default" ? "active" : ""}`}
                   onClick={() => setMode("default")}
                 >
@@ -156,6 +159,8 @@ export default function ModelSelectModal({
 
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={mode === "custom"}
                   className={`mode-toggle-card ${mode === "custom" ? "active" : ""}`}
                   onClick={() => setMode("custom")}
                 >
