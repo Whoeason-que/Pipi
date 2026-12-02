@@ -30,8 +30,7 @@ scripts/ docs/ benchmarks/
 
 | 命令 | 说明 |
 | --- | --- |
-| `cd apps/tauri && npm run dev` | 唯一桌面开发入口（真实数据 + HMR；桌面图标跑 `scripts/dev.mjs` + `PIPI_DESKTOP_NO_WATCH=1`） |
-| `cd apps/tauri && npm run dev:web` / `dev:mock` | 只起 Vite（1420）/ 浏览器演示数据（1422） |
+| `cd apps/tauri && npm run dev` | 唯一开发入口（桌面窗口 + 真实数据 + HMR；桌面图标也执行它） |
 | `cd apps/tauri && npm run tauri:build` | 打包 |
 | `cd kernel && cargo test -p pipi-core`（`--features server` 测 Web） | 宿主回归（改宿主必跑） |
 | `cd kernel && cargo test -p pipi-tools` / `-p pipi-sandbox` / `-p pipi-prompt` | 工具门控 / 沙箱黑盒 / 契约与技能 |

@@ -14,23 +14,14 @@ import { applyTheme, getInitialThemeId } from "./theme";
 applyTheme(getInitialThemeId());
 document.documentElement.lang = getDefaultLocale();
 
-// 开发端口即模式（见 vite.config.ts）：
-// - 1420（`npm run dev` / `dev:web`）只服务 Tauri 窗口，IPC 由桌面壳注入；
-// - 1422（`npm run dev:mock`，vite mode=mock）才装内存演示桩。
-// 普通浏览器打开 1420 时不再静默变成演示数据，只渲染一张入口提示。
-// 两个分支都动态 import：演示数据/提示卡不进生产 bundle。
+// 1420 只服务 Tauri 窗口，IPC 由桌面壳注入；普通浏览器打开时只渲染入口提示，
+// 不静默降级成演示数据。提示卡动态 import，不进生产 bundle。
 async function mount() {
   const root = document.getElementById("root") as HTMLElement;
   if (import.meta.env.DEV && !isTauriRuntime()) {
-    if (import.meta.env.MODE === "mock") {
-      // 开发桩先于 App 的鉴权/事件订阅安装，避免误连真实 Web 端点并显示断开。
-      const { installDevMock } = await import("./dev-mock");
-      installDevMock();
-    } else {
-      const { renderDevServerNotice } = await import("./dev-notice");
-      renderDevServerNotice(root);
-      return;
-    }
+    const { renderDevServerNotice } = await import("./dev-notice");
+    renderDevServerNotice(root);
+    return;
   }
   ReactDOM.createRoot(root).render(
     <React.StrictMode>

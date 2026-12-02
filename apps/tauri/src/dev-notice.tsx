@@ -1,5 +1,5 @@
 // 只有普通浏览器打开 Tauri 开发端口（1420）时才会渲染：这里没有宿主 IPC，
-// 也不该静默降级成演示数据，所以只留一张说明「去哪个端口」的卡片。
+// 也不静默降级成演示数据，所以只留一张说明入口的卡片。
 import type { CSSProperties } from "react";
 import ReactDOM from "react-dom/client";
 
@@ -37,27 +37,21 @@ function DevServerNotice() {
   return (
     <div style={styles.page}>
       <div style={styles.card}>
-        <h1 style={styles.title}>这是桌面窗口的开发端口</h1>
+        <h1 style={styles.title}>请使用桌面窗口</h1>
         <p style={styles.paragraph}>
-          普通浏览器里没有 Pipi 宿主后端，所以这里不渲染界面，也不给演示数据。
+          普通浏览器里没有 Pipi 宿主后端，所以这里不渲染界面，也不提供演示数据。
         </p>
         <ul style={styles.list}>
           <li style={styles.item}>
-            <span style={styles.label}>调 UI（内存演示数据）</span>
-            <code style={styles.command}>npm run dev:mock → http://localhost:1422</code>
-          </li>
-          <li style={styles.item}>
-            <span style={styles.label}>用真实数据</span>
-            <code style={styles.command}>npm run dev（桌面窗口）</code>
+            <span style={styles.label}>启动桌面窗口</span>
+            <code style={styles.command}>npm run dev</code>
           </li>
           <li style={styles.item}>
             <span style={styles.label}>在浏览器里用真实数据</span>
             <code style={styles.command}>设置 → 远程访问，然后打开该端口并输入令牌</code>
           </li>
         </ul>
-        <p style={styles.note}>
-          1420 只服务 Tauri 窗口；演示模式由 <code>npm run dev:mock</code> 单独占用 1422。
-        </p>
+        <p style={styles.note}>1420 只服务 Tauri 窗口。</p>
       </div>
     </div>
   );

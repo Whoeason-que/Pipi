@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "app.pipi.desktop",
   "build": {
-    "beforeDevCommand": "npm run dev:web",
+    "beforeDevCommand": "node_modules/.bin/vite",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"

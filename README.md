@@ -235,8 +235,7 @@ sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
 ```bash
 cd apps/tauri
 npm install
-npm run dev            # 唯一的桌面开发入口（真实数据 + HMR）
-npm run dev:mock       # 浏览器调 UI（内存演示数据，1422）
+npm run dev            # 唯一的开发入口（桌面窗口 + 真实数据 + HMR）
 npm run tauri:build    # 打包
 
 cd ../../kernel
@@ -244,8 +243,8 @@ cargo test -p pipi-agent -p pipi-core -p pipi-prompt
 cargo check --workspace
 ```
 
-- **端口即模式**：`1420` 只服务 Tauri 窗口（普通浏览器打开只显示说明卡）；`npm run dev:mock` 用 vite `mock` 模式占用 `1422`，数据来自 `apps/tauri/src/dev-mock/` 的内存桩，不读写 `~/.pipi`。
-- **桌面图标入口**：`npm run desktop:install` 安装“Pipi 源码版”，图标执行 `scripts/dev.mjs`（`PIPI_DESKTOP_NO_WATCH=1`，等价于 `npm run dev` 加该变量）：关闭监听与 HMR、用 `target/pipi-desktop/`、按源码摘要清理缓存，日志在 `~/.cache/pipi/desktop-dev.log`；已运行时先退出再点。
+- **单端口**：`1420` 只服务 Tauri 窗口（普通浏览器打开只显示入口提示）；浏览器里用真实数据请走「设置 → 远程访问」。`ui-tests/*.browser.html` 仍可在 `npm run dev` 运行期间从同一端口打开。
+- **桌面图标入口**：`npm run desktop:install` 安装“Pipi 源码版”；图标执行的也是 `npm run dev`，共享根 `target/` 与 1420，日志在 `~/.cache/pipi/desktop-dev.log`。已有 dev 实例时再次启动会直接退出，不会重复编译或开第二个窗口。
 - **benchmark**：`benchmarks/` 有 23 题 MCP 与 7 题浏览器任务，只用客观断言评分（`run_mcp.py` / `run_browser.sh` / `run_all.sh`）。
 
 ## Web/远程模式

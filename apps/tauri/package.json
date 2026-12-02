@@ -5,8 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "node ../../scripts/dev.mjs",
-    "dev:web": "vite",
-    "dev:mock": "vite --mode mock",
     "build": "tsc && vite build",
     "test:frontend": "node --experimental-strip-types --test --experimental-test-isolation=none ui-tests/*.test.ts",
     "lint:styles": "node scripts/check-styles.mjs",
