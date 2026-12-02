@@ -282,7 +282,6 @@
 .quick-picker-item[aria-selected="true"],
 .quick-picker-item[data-selected="true"] {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 /* cmdk 同时写 data-selected；让 ↵ 提示跟随键盘/鼠标选中项。 */

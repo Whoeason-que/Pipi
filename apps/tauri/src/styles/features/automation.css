@@ -452,7 +452,7 @@
 }
 
 .automation-run-chip.selected {
-  border-color: var(--accent);
+  border-color: transparent;
   background: var(--accent-soft);
 }
 
@@ -649,7 +649,7 @@
 }
 
 .automation-template-card.active {
-  border-color: var(--accent);
+  border-color: transparent;
   background: var(--accent-soft);
 }
 
@@ -794,7 +794,7 @@
 }
 
 .automation-weekday.active {
-  border-color: var(--accent-border);
+  border-color: transparent;
   background: var(--accent-soft);
   color: var(--accent-text);
 }

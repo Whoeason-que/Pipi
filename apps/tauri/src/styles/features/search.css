@@ -180,8 +180,7 @@
 
 .search-hit-card.pinned {
   background: var(--accent-soft);
-  border-style: solid;
-  border-color: var(--accent);
+  border-color: transparent;
   box-shadow: none;
 }
 

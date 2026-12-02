@@ -186,7 +186,7 @@
 
 .theme-option.active,
 .locale-option.active {
-  border-color: var(--accent);
+  border-color: transparent;
   background: var(--accent-soft);
   color: var(--accent-text);
 }

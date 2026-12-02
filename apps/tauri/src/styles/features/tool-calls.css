@@ -30,10 +30,15 @@
 }
 
 .chip:hover,
-.chip:focus-visible,
-.chip.active {
+.chip:focus-visible {
   color: var(--fg);
   border-color: var(--line-2);
+  background: var(--hover);
+}
+
+.chip.active {
+  color: var(--fg);
+  border-color: transparent;
   background: var(--hover);
 }
 
@@ -49,7 +54,7 @@
 
 .chip.pinned {
   color: var(--fg);
-  border-color: var(--accent-border);
+  border-color: transparent;
   background: var(--accent-soft);
 }
 

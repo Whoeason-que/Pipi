@@ -581,7 +581,7 @@
 .btn.wide { width: 100%; }
 
 .btn[aria-pressed="true"],
-.icon-btn.active { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border); }
+.icon-btn.active { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
 
 .icon-btn { width: var(--control-sm); height: var(--control-sm); padding: 0; line-height: var(--leading-none); }
 
@@ -734,7 +734,6 @@
 .segmented-item[data-state="on"] {
   background: var(--accent-soft);
   color: var(--accent-text);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 .segmented-item:disabled { opacity: .45; cursor: not-allowed; }

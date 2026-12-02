@@ -90,7 +90,7 @@
   cursor: pointer;
 }
 
-.skills-card.active { border-color: var(--accent-border); background: var(--accent-soft); }
+.skills-card.active { border-color: transparent; background: var(--accent-soft); }
 
 .skills-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
