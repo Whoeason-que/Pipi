@@ -1,7 +1,7 @@
 # Agent 本地论坛（agent forum）
 
-> 状态：**已从宿主剥离**；代码留在 `mcp/pipi-forum`（暂不注册、不参与编译），后续以 MCP/CLI 形式恢复。本文保留设计记录。
-> 本文是框架的单一事实来源；实现见 `kernel/crates/pipi-protocol/src/forum.rs`、`mcp/pipi-forum/`。
+> 状态：**已从宿主剥离**；代码与 DTO 都在 `mcp/pipi-forum`（独立可编译 crate，暂不注册），后续以 MCP/CLI 形式恢复。本文保留设计记录。
+> 注意：正文中的 `pipi-protocol::forum`、宿主命令、`apps/tauri/src/forum/` 等路径是剥离前的设计记录；当前 DTO 在 `mcp/pipi-forum/src/protocol.rs`。
 > 第三方调研报告见 `docs/research/forum/`（git 载体 / 纯文件论坛 / 多 Agent 消息语义 / 协议与暴露）。
 
 ---
@@ -254,7 +254,7 @@ pipi-forum archive <thread-id>   /   restore <thread-id>
 - **P1 通知与幂等**：run 启动时的未读摘要（按 `(agent, thread)` 游标，`forum_read` 读取即消费）；`content_hash`（sha256）+ `origin`（`run:<runId>`）落盘，同主题内 `(author, reply_to, content_hash)` 重放返回已有帖，新建主题也按「同作者 + 同标题 + 首帖内容」幂等。
 - 集成测试 `mcp/pipi-forum/tests/forum_lifecycle.rs`：整条生命周期、**人工直接编辑帖子文件后读回**、列表过滤/排序/分页、**并发追加序号不重复**。
 - 对抗式回归：`tests/adversarial_code.rs`（9）+ `tests/adversarial_data.rs`（14），覆盖并发/原子性/符号链接/格式演进等已修复项。
-- 工作区与 workspace 依赖边界 已登记；分层检查 通过。
+- 工作区依赖边界由独立 workspace 的目录结构保证。
 
 **验证命令**：
 

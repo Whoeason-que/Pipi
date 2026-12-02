@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use pipi_forum::FileForumRepo;
-use pipi_protocol::forum::{
+use pipi_forum::protocol::{
     ForumRepo, NewPost, NewThread, PostRange, PostVia, SearchOptions, ThreadFilter, ThreadStatus,
 };
 

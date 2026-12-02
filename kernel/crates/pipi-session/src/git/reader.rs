@@ -122,9 +122,7 @@ pub fn read_summaries(exec: &GitExec, prefix: &str) -> Result<Vec<SessionSummary
         let blobs = parse_batch(&output);
         let entries = blobs
             .iter()
-            .map(|blob| {
-                blob.and_then(|bytes| serde_json::from_slice::<SessionEntry>(bytes).ok())
-            })
+            .map(|blob| blob.and_then(|bytes| serde_json::from_slice::<SessionEntry>(bytes).ok()))
             .collect::<Vec<_>>();
         let pairs = selected
             .iter()

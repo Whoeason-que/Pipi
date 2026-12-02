@@ -16,13 +16,13 @@ use crate::tools::background::{
     BackgroundAgentSessionSink, BackgroundAgentTaskSpec, BackgroundEphemeralTaskSpec,
     BackgroundTaskOwner, BackgroundTaskService,
 };
+use pipi_prompt::agents;
 use pipi_protocol::permissions::{BACKGROUND_TASK_TOOLS, DEFAULT_TOOLS};
 use pipi_protocol::session::{SessionRepo, active_path, rebuild_messages, validate_session_id};
 use pipi_protocol::tools::{AgentTool, ToolContext, ToolOutput};
 use pipi_protocol::{
     AbortSignal, BackgroundTaskInfo, ContentBlock, Message, Model, StopReason, ToolResultContent,
 };
-use pipi_prompt::agents;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1299,7 +1299,12 @@ mod tests {
         // 前台 runner 不参与后台提交
         assert!(runner.seen.lock().unwrap().is_none());
 
-        let spec = service.captured.lock().unwrap().clone().expect("spec captured");
+        let spec = service
+            .captured
+            .lock()
+            .unwrap()
+            .clone()
+            .expect("spec captured");
         assert_eq!(spec.owner.agent_name, "parent");
         assert_eq!(spec.owner.session_id, "parent-session");
         assert_eq!(spec.request.caller_agent, "parent");

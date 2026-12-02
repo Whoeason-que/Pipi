@@ -14,12 +14,12 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::runtime::agent_repo;
+use pipi_prompt::agents;
 use pipi_protocol::Message;
 use pipi_protocol::session::{
     EntryKind, SessionEntry, SessionRepo, SessionSummary, active_path, background_result_body,
     summary_text,
 };
-use pipi_prompt::agents;
 
 mod cache;
 mod pricing;

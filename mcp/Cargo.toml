@@ -1,5 +1,5 @@
-# 独立 workspace 占位：成员目录保留，暂不注册（不参与编译）。
-# 恢复时把对应 crate 加进 members，并在这里补齐 workspace.dependencies。
+# 独立 workspace：pipi-forum 已是可编译 crate，但本阶段不注册（不参与默认构建）。
+# 恢复时把 "pipi-forum" 加进 members 即可。
 [workspace]
 resolver = "3"
 members = []

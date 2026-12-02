@@ -1,5 +1,5 @@
 // Agent 级统计页：跨会话汇总用量、成本、工具与活动趋势。
-// 数据来自宿主命令 `agent_stats`（会话语义见 crates/pipi-core/src/stats.rs），
+// 数据来自宿主命令 `agent_stats`（会话语义见 kernel/crates/pipi-core/src/stats.rs），
 // 页面只做展示与筛选，不在前端重算成本/命中率等口径。
 import { useEffect, useMemo, useState } from "react";
 import { railWidthStyle } from "../resizable";

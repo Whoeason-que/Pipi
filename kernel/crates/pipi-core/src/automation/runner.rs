@@ -13,12 +13,12 @@ use pipi_automation::{
     AutomationStore, TemplateContext, local_rfc3339, render_template, truncate_error,
     truncate_output,
 };
+use pipi_prompt::agents::{self, AgentDefinition};
 use pipi_protocol::automation::{
     AutomationDefinition, AutomationRun, AutomationRunStatus, AutomationRunStep,
     AutomationRunTrigger, AutomationStep, AutomationStepStatus, MAX_PROMPT_BYTES, StepKind,
 };
 use pipi_protocol::{AbortSignal, ToolResultContent, now_millis};
-use pipi_prompt::agents::{self, AgentDefinition};
 use tokio::io::AsyncReadExt;
 
 use crate::automation::{AutomationKey, AutomationManager, store_for_agent};

@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use pipi_protocol::forum::{
+use crate::protocol::{
     ForumRepo, NewPost, NewThread, PostRange, PostVia, SearchOptions, ThreadFilter, ThreadStatus,
 };
 
@@ -378,8 +378,8 @@ fn cmd_read(args: &[String]) -> Result<(), String> {
         #[derive(serde::Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Payload<'a> {
-            thread: &'a pipi_protocol::forum::Thread,
-            posts: &'a [pipi_protocol::forum::Post],
+            thread: &'a crate::protocol::Thread,
+            posts: &'a [crate::protocol::Post],
         }
         return print_json(&Payload {
             thread: &thread,

@@ -14,13 +14,13 @@ use pipi_core::commands::{
 };
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, save_settings};
+use pipi_prompt::agents;
 use pipi_protocol::automation::{
     AUTOMATION_VERSION, AutomationDefinition, AutomationRunStatus, AutomationStep,
     AutomationStepStatus, AutomationTrigger, NotifyOn, StepKind,
 };
 use pipi_protocol::{Api, Model};
 use pipi_test_support::{HOME_LOCK, set_env_var, temp_dir};
-use pipi_prompt::agents;
 
 fn step(id: &str, command: &str) -> AutomationStep {
     AutomationStep {
@@ -800,10 +800,7 @@ fn agent_step_enforces_max_subagents_cap() {
         AutomationRunStatus::Succeeded,
         "{finished:?}"
     );
-    assert_eq!(
-        finished.steps[0].output.as_deref(),
-        Some("captain-summary")
-    );
+    assert_eq!(finished.steps[0].output.as_deref(), Some("captain-summary"));
     let requests = endpoint.bodies.lock().unwrap().clone();
     assert_eq!(
         requests.len(),

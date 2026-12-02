@@ -18,9 +18,9 @@ use std::time::{Duration, Instant};
 use pipi_core::events::EventEmitter;
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
+use pipi_prompt::agents;
 use pipi_protocol::session::SessionRepo;
 use pipi_protocol::{Api, Model};
-use pipi_prompt::agents;
 
 fn temp_home() -> PathBuf {
     let home = std::env::temp_dir().join(format!("pipi-request-paths-{}", std::process::id()));

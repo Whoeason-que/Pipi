@@ -189,7 +189,11 @@ fn append_context_files(prompt: &mut String, context_files: &[ContextFile]) {
     prompt.push_str("</project_context>\n");
 }
 
-fn append_skills(prompt: &mut String, skills: &[crate::skills::catalog::SkillMeta], read_tool: &str) {
+fn append_skills(
+    prompt: &mut String,
+    skills: &[crate::skills::catalog::SkillMeta],
+    read_tool: &str,
+) {
     let visible_skills = skills
         .iter()
         .filter(|skill| !skill.disable_model_invocation)

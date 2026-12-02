@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Barrier};
 
 use pipi_forum::FileForumRepo;
-use pipi_protocol::forum::{ForumRepo, NewPost, NewThread, PostRange, PostVia};
+use pipi_forum::protocol::{ForumRepo, NewPost, NewThread, PostRange, PostVia};
 
 fn open(prefix: &str) -> (FileForumRepo, PathBuf) {
     let root = pipi_test_support::temp_dir(prefix);

@@ -1,7 +1,7 @@
 //! Pipi 的宿主层 —— 桌面壳与 Web 服务共用的全部业务实现。
 //!
 //! 「命令表只有一份」：每个命令的 `XxxArgs`（serde camelCase）、实现与
-//! [`commands::dispatch`] 都在这里；两个壳（`crates/pipi` 的 Tauri 壳与
+//! [`commands::dispatch`] 都在这里；两个壳（`apps/tauri/pipi` 的 Tauri 壳与
 //! `--features server` 的 Web 宿主）只做转发。
 //!
 //! | 模块 | 职责 |

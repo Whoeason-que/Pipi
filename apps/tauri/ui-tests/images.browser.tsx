@@ -6,7 +6,7 @@ import { I18nProvider } from "../src/i18n";
 import type { WorkspaceFile } from "../src/files/types";
 import "../src/styles.css";
 
-const image = fetch("/crates/pipi/icons/128x128.png").then(response => response.arrayBuffer())
+const image = fetch("/pipi/icons/128x128.png").then(response => response.arrayBuffer())
   .then(buffer => btoa(Array.from(new Uint8Array(buffer), byte => String.fromCharCode(byte)).join("")));
 const calls: string[] = [];
 window.__PIPI_DEV_PLATFORM__ = {

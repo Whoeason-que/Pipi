@@ -61,7 +61,13 @@ pub fn build_tool_context(
     prepared: &PreparedAgent,
     session_id: Option<String>,
     abort: pipi_protocol::AbortSignal,
-) -> Result<(pipi_protocol::tools::ToolContext, crate::contract::ResolvedEnv), String> {
+) -> Result<
+    (
+        pipi_protocol::tools::ToolContext,
+        crate::contract::ResolvedEnv,
+    ),
+    String,
+> {
     let workspace = def
         .resolve_workspace()
         .ok_or("Cannot resolve workspace directory")?;

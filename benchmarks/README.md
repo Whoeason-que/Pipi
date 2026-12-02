@@ -136,7 +136,7 @@ fixture 页面在 `apps/tauri/ui-tests/browser-eval/`。
 不可操作，要求模型明确报告限制、不得编造结果。
 
 ```bash
-PIPI_BENCH_TARGET_DIR=target/pipi-desktop bash benchmarks/run_browser.sh
+PIPI_BENCH_TARGET_DIR=target/pipi-bench bash benchmarks/run_browser.sh
 PIPI_BENCH_KEEP=1 bash benchmarks/run_browser.sh   # 保留临时 home
 ```
 

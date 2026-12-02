@@ -290,8 +290,7 @@ pub struct SkillContent {
     pub files: Vec<(String, PathBuf, u64)>,
 }
 
-impl SkillContent {
-}
+impl SkillContent {}
 
 /// 扫描技能目录内容（fail-closed）：
 /// - 拒绝符号链接与特殊文件（fifo/socket/设备）；
@@ -595,4 +594,3 @@ pub fn write_text_atomic(path: &Path, text: &str) -> Result<(), String> {
     pipi_protocol::fs::write_atomic(path, text)
         .map_err(|e| format!("无法写入 {}: {e}", path.display()))
 }
-

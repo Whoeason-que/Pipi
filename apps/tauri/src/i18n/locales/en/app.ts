@@ -52,7 +52,6 @@ export const app = {
   workspaceRemove: "Remove workspace",
   filesNav: "Files",
   gitNav: "Git · Changes",
-  forum: "Forum",
 
   // 快捷操作
   quickTerminal: "Terminal",

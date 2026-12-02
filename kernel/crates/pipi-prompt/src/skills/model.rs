@@ -1,5 +1,4 @@
-//! 前端 DTO（serde camelCase）：技能 store 视图、Agent 启用状态与安装 / 同步
-//! 报告。
+//! 前端 DTO（serde camelCase）：技能 store 只读视图、Agent 启用状态与校验结果。
 
 use crate::skills::store::SourceType;
 use serde::{Deserialize, Serialize};

@@ -221,7 +221,7 @@ fn cmd_sync(args: &[String]) -> Result<(), String> {
     lock.validate_unique_names()?;
 
     // 锁的严格契约（CLI 专属）：use 里每个名字都必须在锁里有解析记录；
-    // 技能面板路径则从 store 索引补锁（见 skills::install::sync_agent_skills）
+    // 宿主技能面板已下线，不再有从 store 索引补锁的旁路。
     let repair = parsed.flag("repair");
     let mut plan = install::SyncPlan::default();
     for name in declared.names {

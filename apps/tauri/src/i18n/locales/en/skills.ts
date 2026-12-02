@@ -20,7 +20,7 @@ export const skills = {
   localFiles: "Local files",
   storeEmptyTitle: "No skills in the store yet",
   storeEmptyHint:
-    "Install your first skill from a GitHub shorthand (owner/repo), a git URL, or a local directory.",
+    "This build reads the existing ~/.av store only; adding skill content is not available in the app yet.",
   viewingSkill: "Viewing {name}; details are on the right",
   selectCardHint: "Select a card to see versions, sources, and the Agents that enable it",
   rulesTitle: "Store and injection rules",

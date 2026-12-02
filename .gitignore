@@ -1,7 +1,6 @@
 node_modules/
 dist/
 target/
-apps/tauri/pipi/gen/schemas
 apps/tauri/pipi/binaries/
 *.local
 .DS_Store

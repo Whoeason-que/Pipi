@@ -1,4 +1,4 @@
-// 技能库主区：store 概览（安装 / 全部校验）与技能卡片网格。
+// 技能库主区：store 概览（全部校验）与技能卡片网格。
 // 选中技能的版本、来源与启用情况放在右侧面板（见 SkillRail）。
 
 import { useEffect, useState } from "react";
@@ -6,7 +6,6 @@ import { railWidthStyle } from "../resizable";
 import { useRegisterRightPanel, useRightRail } from "../app/right-rail";
 import { formatRuntimeError } from "../chat-runtime";
 import { EmptyState } from "../components/EmptyState";
-import { useConfirm } from "../components/use-confirm";
 import { ErrorState } from "../components/ErrorState";
 import { LoadingState } from "../components/LoadingState";
 import { Notice } from "../components/Notice";
@@ -37,7 +36,6 @@ export function SkillsView({
   onError,
 }: SkillsViewProps) {
   const { t } = useI18n();
-  const { confirmElement } = useConfirm();
   const [working, setWorking] = useState<string | null>(null);
   const [verifyRows, setVerifyRows] = useState<Record<string, SkillVerify[]>>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -192,9 +190,6 @@ export function SkillsView({
                   <span className="mono">agent.lock</span>{" "}
                   {t("skills.rulesReadAfter")}
                 </p>
-                <p>
-                  {t("skills.rulesCli")}{" "}<span className="mono">av skill install | add | sync | verify | remove</span>
-                </p>
               </details>
             </>
           )}
@@ -210,7 +205,6 @@ export function SkillsView({
           onError={onError}
         />
 
-      {confirmElement}
     </div>
   );
 }

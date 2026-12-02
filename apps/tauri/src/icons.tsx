@@ -35,7 +35,6 @@ import {
   Layers,
   LayoutGrid,
   Lock,
-  MessageSquare,
   MonitorSmartphone,
   MousePointer2,
   Network,
@@ -199,10 +198,6 @@ export function IconSubagent() {
 
 export function IconPlay({ size = 14 }: { size?: number } = {}) {
   return <Glyph glyph={Play} size={size} />;
-}
-
-export function IconForum() {
-  return <Glyph glyph={MessageSquare} />;
 }
 
 export function IconSearch() {

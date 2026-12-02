@@ -150,12 +150,12 @@ Agent 时建议显式写 `[env] inherit = "core"` 或 `none`。
 
 ```bash
 # 构建并启动隔离宿主
-cargo build -p pipi-core --features server --bin pipi-server
+cargo build --manifest-path kernel/Cargo.toml -p pipi-core --features server --bin pipi-server
 rm -rf /tmp/pipi-eval-home && mkdir -p /tmp/pipi-eval-home/agents
 cp -r ~/.pipi/agents/mcp-lab /tmp/pipi-eval-home/agents/
 cp ~/.pipi/settings.json /tmp/pipi-eval-home/
 PIPI_HOME=/tmp/pipi-eval-home PIPI_SERVER_ADDR=127.0.0.1:1422 \
-  PIPI_AUTH_TOKEN=evaltoken123 PIPI_WEB_ROOT=$PWD/dist \
+  PIPI_AUTH_TOKEN=evaltoken123 PIPI_WEB_ROOT=$PWD/apps/tauri/dist \
   ./target/debug/pipi-server
 ```
 

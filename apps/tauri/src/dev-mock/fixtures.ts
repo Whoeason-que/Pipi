@@ -48,8 +48,8 @@ export const initialDemoMessages: Array<Record<string, unknown>> = [
     content: [{ type: "text", text: `项目结构很简洁，核心三块：
 
 - **src/** — React + TS 前端（零 UI 框架）
-- **crates/pipi/** — Tauri 薄壳，命令只做 IPC 转发
-- **crates/pipi-core/** — 从 pi 移植的 Agent 内核
+- **apps/tauri/pipi/** — Tauri 薄壳，命令只做 IPC 转发
+- **kernel/crates/pipi-core/** — 从 pi 移植的 Agent 内核
 
 主循环的调用方式：
 

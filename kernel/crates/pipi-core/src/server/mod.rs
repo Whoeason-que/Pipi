@@ -145,6 +145,23 @@ fn build_app(state: AppState) -> Router {
         .with_state(state)
 }
 
+/// `PIPI_WEB_ROOT` 的缺省值：兼容从仓库根、`kernel/` 或 `apps/tauri/` 启动。
+///
+/// 前端产物固定在 `apps/tauri/dist`；旧布局的根 `dist/` 只作最后兜底。
+fn default_web_root() -> PathBuf {
+    const CANDIDATES: [&str; 4] = [
+        "apps/tauri/dist",
+        "../apps/tauri/dist",
+        "../../apps/tauri/dist",
+        "dist",
+    ];
+    CANDIDATES
+        .iter()
+        .map(PathBuf::from)
+        .find(|candidate| candidate.join("index.html").is_file())
+        .unwrap_or_else(|| PathBuf::from(CANDIDATES[0]))
+}
+
 /// 启动 Web/远程宿主：读环境变量、建运行时、serve。
 ///
 /// bin `pipi-server`（`--features server`）只调它。
@@ -152,7 +169,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let addr: SocketAddr = env::var("PIPI_SERVER_ADDR")
         .unwrap_or_else(|_| DEFAULT_ADDR.to_string())
         .parse()?;
-    let web_root = PathBuf::from(env::var("PIPI_WEB_ROOT").unwrap_or_else(|_| "dist".into()));
+    let web_root = env::var("PIPI_WEB_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| default_web_root());
     let auth_token = env::var("PIPI_AUTH_TOKEN")
         .ok()
         .filter(|token| !token.trim().is_empty());

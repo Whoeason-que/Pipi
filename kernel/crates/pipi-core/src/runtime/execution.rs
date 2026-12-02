@@ -367,7 +367,6 @@ impl RuntimeState {
             crate::notifications::run_emitter(event_sink, session.temporary)
         };
 
-
         let mut registry = pipi_tools::builtin_registry(&tool_context);
         if selected_mode == Some(PermissionMode::Plan) {
             registry.push(Arc::new(pipi_tools::search::SearchWorkspaceTool));

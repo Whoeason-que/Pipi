@@ -12,10 +12,10 @@ use std::time::{Duration, Instant};
 use pipi_core::events::{EventEmitter, RuntimeEvent};
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
+use pipi_prompt::agents;
 use pipi_protocol::session::SessionRepo;
 use pipi_protocol::{Api, Message, Model};
 use pipi_session::GitSessionRepo;
-use pipi_prompt::agents;
 
 const AGENT: &str = "resume-regression";
 

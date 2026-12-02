@@ -18,7 +18,7 @@
 
 工作区仍为 10 个 Cargo 成员。没有新增前端依赖、数据库或持久化格式，39 个命令的名称和 Rust wire 字段保持现有契约。
 
-> 后续变更（不属于本轮）：技能中心一轮新增 8 个命令，现为 47 个；crate 拆分一轮后工作区为 15 个成员，2026-10-12 的结构重构再收敛为 **12 个成员** —— `pipi-app` / `pipi-server` 并为 `pipi-core`（server 作 feature），`pipi-skills` / `av` / `pipi-harness` 并入 `pipi-prompt`，`apps/tauri/pipi` 移到 `apps/tauri/pipi`；之后 `pipi-mcp` / `pipi-terminal` / `pipi-forum` / `pipi-automation` 各自独立成 crate，现为 **16 个成员**。本文上表与下文的旧路径是当时的布局，分层与依赖方向以根目录 workspace 依赖边界 为准（分层检查 检查）。
+> 后续变更（不属于本轮）：技能中心一轮新增 8 个命令，现为 47 个；crate 拆分一轮后工作区为 15 个成员，2026-10-12 的结构重构再收敛为 **12 个成员** —— `pipi-app` / `pipi-server` 并为 `pipi-core`（server 作 feature），`pipi-skills` / `av` / `pipi-harness` 并入 `pipi-prompt`，桌面壳 `crates/pipi` 移到 `apps/tauri/pipi`；之后 `pipi-mcp` / `pipi-terminal` / `pipi-forum` / `pipi-automation` 各自独立成 crate。本文上表与下文的旧路径是当时的布局；当前分层以 `kernel/`、`apps/tauri/`、`mcp/`、`plugins/` 的 workspace 目录边界为准。
 
 ## 六个阶段
 
@@ -134,7 +134,7 @@ crate 拆分（见上）之后又做了一轮文件级整理，不改行为、�
   载荷类型收紧为 envelope 本身。刻意保留的是**数据兼容**（读旧会话文件的
   serde alias、旧 agent.json 的宽松默认值），删了会丢用户历史。
 - 验证：`cargo test --workspace` 全部通过、`cargo clippy --workspace --all-targets`
-  无新告警、`cargo fmt --all --check` 干净、分层检查 通过。
+  无新告警、`cargo fmt --all --check` 干净、相关测试通过。
 
 ## 2026-10-05 测试集中存放与冗余清理
 
@@ -155,7 +155,7 @@ crate 拆分（见上）之后又做了一轮文件级整理，不改行为、�
   死包装）、`pipi-tools` 的 `uuid` 依赖（随兼容层一起失效）、`pipi-agent` 未使用的
   `tempfile` dev-dependency；workspace 依赖边界 补登新增的 dev 白名单
   （av / pipi-agent / pipi-harness / pipi-tools 允许 dev 依赖 pipi-test-support）。
-- 验证：`cargo test --workspace` 384 项全通过、分层检查 通过、
+- 验证：`cargo test --workspace` 384 项全通过、相关测试通过、
   `npm run test:frontend` 46/46、`npx tsc --noEmit` 干净。
 
 ## 2026-10-05 单元测试回归内联、单元/集成分离
@@ -181,7 +181,7 @@ crate 拆分（见上）之后又做了一轮文件级整理，不改行为、�
   看不到 `pub(super)` 类型，夹具只能留在模块内部。
 - 验证：`cargo test --workspace` 387 项逐二进制比对零差异（仅上述两处迁移改变
   归属）、`cargo clippy --workspace --all-targets` 无告警、`cargo fmt --all --check`
-  干净、分层检查 通过。
+  干净、相关测试通过。
 
 ## 后续维护规则
 

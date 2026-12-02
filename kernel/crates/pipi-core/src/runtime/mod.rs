@@ -6,8 +6,7 @@ use crate::events::{
 };
 use crate::settings::{CompactionSettings, load_settings};
 use crate::tools::agent::{
-    AgentRunResult, AgentRunner, ChildProgressTx, ReadAgentTool, RunAgentTool,
-    result_from_messages,
+    AgentRunResult, AgentRunner, ChildProgressTx, ReadAgentTool, RunAgentTool, result_from_messages,
 };
 use crate::tools::background::{
     BackgroundAgentSessionSink, BackgroundTaskOwner, BackgroundTaskService,
@@ -19,11 +18,11 @@ use pipi_agent::session::{
     RunTimeout, SessionEvent, SessionEventKind, SessionHooks, SessionStorage,
 };
 use pipi_context::compaction::Budget;
+use pipi_prompt::agents::{self, AgentDefinition};
 use pipi_protocol::session::{SessionLog, SessionRepo, SessionSummary, validate_session_id};
 use pipi_protocol::{AbortSignal, Message, Model, StreamOptions};
 use pipi_provider::provider_for;
 use pipi_session::MemoryLog;
-use pipi_prompt::agents::{self, AgentDefinition};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::future::Future;

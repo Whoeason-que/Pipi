@@ -33,7 +33,6 @@ pub mod skills;
 pub mod sources;
 pub mod store;
 
-pub(crate) use discovery::load_layer;
 pub use discovery::{
     Discovered, Layer, LayerKind, discover, find_project_root, load_contract_file, resolve_path,
 };

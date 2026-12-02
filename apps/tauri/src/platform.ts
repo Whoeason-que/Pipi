@@ -285,7 +285,7 @@ function webListen(
  * `sessionId: "required"` 表示会话已由命令确定；`"optional"` 只有 `send_prompt`
  * 一条（sessionId 为空表示新建会话）。其余带 agentName 的命令（作用于整个
  * Agent：列表、归档、Agent 文件与技能）不需要 sessionId。这张表与
- * `crates/pipi-core/src/commands.rs` 的对照由 `ui-tests/ipc-contract.test.ts`
+ * `kernel/crates/pipi-core/src/commands.rs` 的对照由 `ui-tests/ipc-contract.test.ts`
  * 断言 —— 加命令忘了补这里会直接测试失败。
  */
 const AGENT_COMMAND_ARGS: Record<string, { agentName?: "optional"; sessionId?: "required" | "optional" }> = {

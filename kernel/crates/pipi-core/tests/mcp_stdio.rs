@@ -15,12 +15,12 @@ use std::sync::{Arc, MutexGuard};
 use std::time::{Duration, Instant};
 
 use pipi_core::mcp::{McpManager, McpTool, McpToolSpec};
+use pipi_prompt::agents::AgentDefinition;
 use pipi_protocol::AbortSignal;
 use pipi_protocol::ToolResultContent;
 use pipi_protocol::permissions::{PermissionsConfig, SandboxMode};
 use pipi_protocol::tools::{AgentTool, ToolContext};
 use pipi_test_support::{HOME_LOCK, remove_env_var, set_env_var, temp_dir};
-use pipi_prompt::agents::AgentDefinition;
 
 const AGENT: &str = "mcp-e2e";
 

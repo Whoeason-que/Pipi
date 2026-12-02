@@ -10,7 +10,10 @@ use super::*;
 /// （调用者本轮的模型 + 完整角色说明）。
 pub(super) enum FreshChild<'a> {
     Configured,
-    OneOff { model: &'a Model, instructions: &'a str },
+    OneOff {
+        model: &'a Model,
+        instructions: &'a str,
+    },
 }
 
 #[allow(clippy::too_many_arguments)]

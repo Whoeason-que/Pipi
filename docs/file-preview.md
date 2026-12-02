@@ -72,7 +72,7 @@ File、Git 与会话操作记录共用 FilePreview / FileContent 渲染，读取
 - `npm run test:frontend`：引用、Markdown 路径、工具记录和三方 IPC/wire 契约。
 - `cargo test -p pipi-core --features server`：路径、限额、UTF-8、格式、Git 不执行仓库命令，
   以及公开命令覆盖普通/未出生仓库、删除文件、特殊名称和子目录工作区。
-- 分层检查、`cargo check --workspace`、`npm run build`。
+- `cargo check --workspace`、`npm run build`。
 - `npm run dev:web` 后打开 `/ui-tests/files.browser.html`，在完整应用中使用固定假数据验证独立导航、工作区切换、
   指定会话引用、历史操作记录、多标签、Markdown、图片、Git 和迟到响应；不连接真实模型。
 

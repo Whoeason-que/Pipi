@@ -22,7 +22,8 @@ pub(super) fn manifest_name_matches_directory(directory_name: &str, manifest_nam
 }
 
 pub(super) fn checked_agents_root() -> Result<PathBuf, String> {
-    let agents = crate::contract::paths::agents_root().ok_or_else(|| "无法定位用户主目录".to_string())?;
+    let agents =
+        crate::contract::paths::agents_root().ok_or_else(|| "无法定位用户主目录".to_string())?;
     let pipi = agents
         .parent()
         .ok_or_else(|| "无法定位 .pipi 目录".to_string())?;

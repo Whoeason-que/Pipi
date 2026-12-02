@@ -14,7 +14,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use pipi_forum::FileForumRepo;
-use pipi_protocol::forum::{ForumRepo, NewThread, PostRange, PostVia, SearchOptions, ThreadFilter};
+use pipi_forum::protocol::{ForumRepo, NewThread, PostRange, PostVia, SearchOptions, ThreadFilter};
 
 fn open(prefix: &str) -> (FileForumRepo, PathBuf) {
     let root = pipi_test_support::temp_dir(prefix);
@@ -261,7 +261,7 @@ fn future_post_via_variant_does_not_hide_the_post() {
 // ===========================================================================
 // 8. `PostFrontmatter::via` 缺 `#[serde(default)]`（DTO 有、磁盘结构没有）
 //
-// `pipi_protocol::forum::Post` 的 `via` 标了 `#[serde(default)]`，但磁盘
+// `pipi_forum::protocol::Post` 的 `via` 标了 `#[serde(default)]`，但磁盘
 // `PostFrontmatter.via` 没有。结果：一份未写 `via` 的最小 frontmatter（手写、
 // 早期格式、其他工具生成）会被判定解析失败并跳过 —— 契约层与磁盘层不对称。
 //

@@ -12,8 +12,7 @@
 //! 保留在这一层，宿主看到的行为与自研客户端一致。
 //!
 //! 当前只启用 `rmcp` 的 `client` + `transport-child-process` 特性，不链入
-//! reqwest；未来要加 streamable HTTP 时先改 `architecture.toml` 对
-//! `pipi-mcp` 的 forbid 口径。
+//! reqwest；未来要加 streamable HTTP 时先评估依赖面，别把 HTTP 栈链进宿主。
 
 mod client;
 mod error;

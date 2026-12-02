@@ -76,10 +76,10 @@ use pipi_core::workspace::{
     WorkspaceChanges, WorkspaceDiff, WorkspaceFile, WorkspaceGitCommit, WorkspaceGitCommitFile,
     WorkspaceListing,
 };
-use pipi_protocol::automation::AutomationRun;
-use pipi_provider::catalog::ModelCatalog;
 use pipi_prompt::agents::AgentDefinition;
 use pipi_prompt::skills::{AgentSkills, SkillLibrary, SkillUsage, SkillVerify};
+use pipi_protocol::automation::AutomationRun;
+use pipi_provider::catalog::ModelCatalog;
 use std::sync::Arc;
 use tauri::State;
 

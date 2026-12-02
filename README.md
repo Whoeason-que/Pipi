@@ -7,7 +7,7 @@ Pipi 是用 Tauri 2.0 构建的、本地优先的 Agent 桌面应用，名字致
 ## 仓库结构
 
 `kernel/` 是 Rust 核心 workspace；`apps/tauri/` 是前端 + Tauri 壳的独立 workspace；`apps/rataui/` 是占位。
-`mcp/` 与 `plugins/` 也是独立 workspace 目录，`pipi-forum` 与 av（技能安装/CLI）暂不注册、不参与编译。
+`mcp/` 与 `plugins/` 也是独立 workspace；`pipi-forum` 与 av（技能安装/CLI）已整理为可编译 crate，但暂不注册、不参与默认构建。
 跨 workspace 依赖一律用 path；`.cargo/config.toml` 用相对路径让所有 workspace 共享仓库根的 `target/`。
 
 ## 为什么是 Pipi

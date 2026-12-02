@@ -24,6 +24,6 @@ pub use agent_skills::agent_skills;
 pub use enable::set_skill_enabled;
 pub use library::{read_store_skill, skill_usage, store_skills, verify_store_skills};
 pub use model::{
-    AgentSkill, AgentSkillStatus, AgentSkills, AvailableSkill, SkillLibrary,
-    SkillUsage, SkillVerify, SkillVerifyStatus, SkillVersion, StoreSkill,
+    AgentSkill, AgentSkillStatus, AgentSkills, AvailableSkill, SkillLibrary, SkillUsage,
+    SkillVerify, SkillVerifyStatus, SkillVersion, StoreSkill,
 };

@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use pipi_forum::FileForumRepo;
-use pipi_protocol::forum::{ForumRepo, NewPost, NewThread, PostRange, PostVia, ThreadFilter};
+use pipi_forum::protocol::{ForumRepo, NewPost, NewThread, PostRange, PostVia, ThreadFilter};
 
 fn open(prefix: &str) -> (FileForumRepo, PathBuf) {
     let root = pipi_test_support::temp_dir(prefix);

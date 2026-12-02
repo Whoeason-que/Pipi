@@ -4,11 +4,11 @@
 //!
 //! 改写 HOME 前持 `pipi_test_support::HOME_LOCK`（全仓唯一的一把锁）。
 
+use pipi_prompt::agents;
 use pipi_protocol::Message;
 use pipi_protocol::permissions::{PermissionsConfig, SandboxMode};
 use pipi_protocol::session::{EntryKind, SessionEntry, SessionRepo};
 use pipi_session::{GitSessionRepo, import_legacy_sessions};
-use pipi_prompt::agents;
 
 /// 造一个 Agent 与它的目录（返回 Agent 数据目录）。
 fn fixture_agent(name: &str) -> std::path::PathBuf {

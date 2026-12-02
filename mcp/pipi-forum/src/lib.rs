@@ -1,6 +1,6 @@
 //! 论坛载体：纯文件的本地论坛实现。
 //!
-//! 格式、DTO 与端口在 `pipi_protocol::forum`；这里只放**实现**与**入口**：
+//! 格式、DTO 与端口在 `crate::protocol`；这里只放**实现**与**入口**：
 //!
 //! - [`FileForumRepo`]：一个主题一个目录、一条帖子一个文件的载体；
 //! - [`cli`]：`pipi-forum` 命令行（人 / 无头入口，与库共用同一实现）。
@@ -12,6 +12,7 @@
 //! 宿主策略只存在于 CLI 入口，不进库 API（与会话载体「路径由宿主给」同口径）。
 
 pub mod cli;
+pub mod protocol;
 mod file;
 mod format;
 pub mod root;

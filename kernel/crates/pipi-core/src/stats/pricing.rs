@@ -13,7 +13,8 @@ pub(super) struct Pricing {
 
 impl Pricing {
     pub(super) fn load() -> Self {
-        let Some(catalog) = cached_catalog(pipi_prompt::contract::paths::catalog_cache_path().as_deref())
+        let Some(catalog) =
+            cached_catalog(pipi_prompt::contract::paths::catalog_cache_path().as_deref())
         else {
             return Self::default();
         };

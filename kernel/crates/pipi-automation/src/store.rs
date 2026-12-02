@@ -14,7 +14,7 @@
 //!   [`MAX_RUNS_PER_AUTOMATION`] 条。
 //!
 //! 存储实例持有一把进程内写锁，`save` / `set_enabled` / `delete` / `write_run`
-//! 串行执行（与 `FileForumRepo` 同口径）。跨进程没有写者锁：桌面壳与 Web 宿主
+//! 串行执行。跨进程没有写者锁：桌面壳与 Web 宿主
 //! 不应同时管理同一份自动化。
 
 use std::fs;

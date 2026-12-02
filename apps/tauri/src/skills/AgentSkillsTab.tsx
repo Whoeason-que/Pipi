@@ -1,5 +1,5 @@
 // Agent 工作台「技能」页：这个 Agent 声明启用的 store 技能（use + agent.lock 状态）、
-// 可启用清单，以及同步 / 修复。写操作立即落盘（与 av CLI 共用实现），随后重建
+// 可启用清单，以及启用 / 禁用与校验。写操作立即落盘，随后重建
 // 临时测试会话，让改动当场生效并暴露 fail-closed 错误。
 
 import { useCallback, useEffect, useState } from "react";

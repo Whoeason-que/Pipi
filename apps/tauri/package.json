@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "desktop:install": "node ../../scripts/install-desktop.mjs",
-    "tauri:build": "cargo build --manifest-path ../../kernel/Cargo.toml -p pipi-sandbox && node ../../scripts/prepare-sidecar.mjs release && tauri build --config pipi/tauri.conf.json",
+    "tauri:build": "cargo build --release --manifest-path ../../kernel/Cargo.toml -p pipi-sandbox && node ../../scripts/prepare-sidecar.mjs release && tauri build --config pipi/tauri.conf.json",
     "lint": "oxlint src ui-tests"
   },
   "dependencies": {

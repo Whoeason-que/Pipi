@@ -5,9 +5,9 @@ use crate::tools::background::BackgroundAgentSessionSink;
 use pipi_protocol::tools::ToolOutput;
 use pipi_protocol::{AbortSignal, BackgroundTaskStatus, ToolResultContent};
 
-use super::{ChildAgentRunner, ChildRun};
 use super::persist::{PersistedRecord, append_record, record_output};
 use super::state::JobCore;
+use super::{ChildAgentRunner, ChildRun};
 
 pub(super) struct AgentJobEntry {
     pub(super) core: JobCore,
@@ -63,9 +63,18 @@ pub(super) async fn run_agent_job(
     let child: std::pin::Pin<
         Box<dyn std::future::Future<Output = Result<AgentRunResult, String>> + Send>,
     > = match run {
-        ChildRun::Named { target_agent, prompt } => Box::pin(async move {
+        ChildRun::Named {
+            target_agent,
+            prompt,
+        } => Box::pin(async move {
             child_runner
-                .run_child(&target_agent, &prompt, abort, Some(progress_tx), session_sink)
+                .run_child(
+                    &target_agent,
+                    &prompt,
+                    abort,
+                    Some(progress_tx),
+                    session_sink,
+                )
                 .await
         }),
         ChildRun::Ephemeral(request) => Box::pin(async move {

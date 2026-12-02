@@ -28,11 +28,11 @@ use crate::tools::agent::{AgentRunResult, ChildProgressTx};
 use crate::tools::background::{
     BackgroundAgentSessionSink, BackgroundTaskOwner, BackgroundTaskQuery,
 };
+use pipi_prompt::agents;
 use pipi_protocol::{
     AbortSignal, BackgroundTaskInfo, BackgroundTaskKind, BackgroundTaskResult,
     BackgroundTaskSnapshot,
 };
-use pipi_prompt::agents;
 
 use self::agent::AgentJobEntry;
 
@@ -66,7 +66,10 @@ pub(super) const READER_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 /// （child session 落在调用者自己的会话库里）。
 #[derive(Debug)]
 pub(super) enum ChildRun {
-    Named { target_agent: String, prompt: String },
+    Named {
+        target_agent: String,
+        prompt: String,
+    },
     Ephemeral(crate::tools::agent::EphemeralRunRequest),
 }
 

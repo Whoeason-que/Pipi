@@ -20,7 +20,7 @@ kernel/                  独立 workspace（Rust 核心，crates/pipi-*）
   crates/pipi-core/      宿主：runtime / commands / events / background / settings /
                          tools / approvals / mcp / terminal / workspace / remote / automation
   apps/tauri/              独立 workspace：npm 前端（src/、ui-tests/）+ Tauri 壳（pipi/）
-mcp/  plugins/           独立 workspace 目录；pipi-forum 与 av 暂不注册、不参与编译
+mcp/  plugins/           独立 workspace；pipi-forum 与 av 已是可编译 crate，但暂不注册
 scripts/ docs/ benchmarks/
 ```
 
@@ -61,5 +61,5 @@ scripts/ docs/ benchmarks/
 - **模型目录与协议**：目录从 models.dev 拉取缓存到 `~/.pipi/cache/models.json`，上游 baseUrl 未经 `CURATION` 核实不得用。协议两层：provider 级 + 模型级（`model.provider.npm`），映射不到 OpenAI/Anthropic 的跳过。每次 run 前 `effective_api`（实证 → 模型级 → provider 级 → 绑定）写 `Model.api`；`apiMode=auto` 走它，`manual` 钉死。改这里跑 `pipi-provider`、`pipi-core`（含 `protocol_negotiation`）与前端契约。协议层用 rig，不手写 SSE。
 - **统计**：`pipi-agent/src/stats.rs` —— 窗口 N=10、命中率 = cache_read/prompt、数据不足省略。`Usage.input` 只计未命中；读用量一律 `prompt_tokens()`。
 - **前端**：尺度见 `apps/tauri/src/styles/README.md`（字号 12/14/16/18/20/24、`--leading-*`、三档字重/字距、圆角 4/8/12/16、2px 网格），颜色只走 `apps/tauri/src/theme` 令牌，`lint:styles` 拦漂移。依赖白名单见 README；只借行为，外观自有 CSS。
-- **目录骨架**：与 README「Agent 的组成」表一致，改动两边同步。`agent.toml` 契约内核在 `pipi-prompt/src/contract`；技能安装/同步/联网与 `av` CLI 在 `plugins/av`（暂不编译）。
+- **目录骨架**：与 README「Agent 的组成」表一致，改动两边同步。`agent.toml` 契约内核在 `pipi-prompt/src/contract`；技能安装/同步/联网与 `av` CLI 在 `plugins/av`（独立 crate，暂不注册）。
 - **Agent 数据**：根目录 `~/.pipi/agents/<name>/`；默认 Agent `Pipi` 缺失时播种，已存在不覆盖。

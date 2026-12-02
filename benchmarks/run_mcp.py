@@ -674,6 +674,16 @@ def main():
             (home / "cache").mkdir()
             shutil.copy2(cache, home / "cache" / "models.json")
 
+        # The MCP suite only drives the host API. If the frontend has not been
+        # built, serve a minimal index so the host's asset gate stays hermetic.
+        web_root = Path(args.web_root)
+        if not (web_root / "index.html").is_file():
+            web_root = home / "web"
+            web_root.mkdir()
+            (web_root / "index.html").write_text(
+                "<!doctype html><meta charset=\"utf-8\"><title>Pipi benchmark</title>\n"
+            )
+
         port = free_port()
         token = random_token()
         environment = {
@@ -681,7 +691,7 @@ def main():
             "PIPI_HOME": str(home),
             "PIPI_SERVER_ADDR": f"127.0.0.1:{port}",
             "PIPI_AUTH_TOKEN": token,
-            "PIPI_WEB_ROOT": args.web_root,
+            "PIPI_WEB_ROOT": str(web_root),
         }
         log = open(home / "server.log", "wb")
         server = subprocess.Popen(

@@ -61,13 +61,22 @@ export function prepare(projectRoot, target) {
   if (current === previous) return false;
   rmSync(stamp, { force: true });
   const env = { ...process.env, CARGO_TARGET_DIR: expected };
-  const manifest = join(projectRoot, "kernel/Cargo.toml");
-  const meta = JSON.parse(execFileSync("cargo", ["metadata", "--manifest-path", manifest, "--format-version", "1", "--no-deps", "--offline", "--locked"], { cwd: projectRoot, env, encoding: "utf8" }));
-  const members = new Set(meta.workspace_members);
-  const packages = meta.packages.filter(pkg => members.has(pkg.id)).map(pkg => pkg.name).sort();
-  if (!packages.length) throw new Error("Cannot determine desktop workspace packages");
+  const manifests = [
+    join(projectRoot, "kernel/Cargo.toml"),
+    join(projectRoot, "apps/tauri/Cargo.toml"),
+  ].filter(existsSync);
+  const groups = [];
+  for (const manifest of manifests) {
+    const meta = JSON.parse(execFileSync("cargo", ["metadata", "--manifest-path", manifest, "--format-version", "1", "--no-deps", "--offline", "--locked"], { cwd: projectRoot, env, encoding: "utf8" }));
+    const members = new Set(meta.workspace_members);
+    const packages = meta.packages.filter(pkg => members.has(pkg.id)).map(pkg => pkg.name).sort();
+    if (packages.length) groups.push({ manifest, packages });
+  }
+  if (!groups.length) throw new Error("Cannot determine desktop workspace packages");
   console.log("Pipi desktop: source changed; rebuilding workspace crates.");
-  execFileSync("cargo", ["clean", "--manifest-path", manifest, "--locked", ...packages.flatMap(name => ["-p", name])], { cwd: projectRoot, env, stdio: "inherit" });
+  for (const { manifest, packages } of groups) {
+    execFileSync("cargo", ["clean", "--manifest-path", manifest, "--locked", ...packages.flatMap(name => ["-p", name])], { cwd: projectRoot, env, stdio: "inherit" });
+  }
   if (sourceDigest(projectRoot) !== current) throw new Error("Source changed during desktop preparation; retry.");
   const tmp = `${stamp}.${process.pid}.tmp`;
   try { writeFileSync(tmp, `${current}\n`, { mode: 0o600 }); renameSync(tmp, stamp); }

@@ -609,7 +609,9 @@ fn subagent_sessions_group_under_their_parent_and_cascade_on_delete() {
     let repo = GitSessionRepo::new(dir.join("sessions.git"));
 
     let mut parent = repo.create().unwrap();
-    parent.append_message(&Message::user_text("parent task")).unwrap();
+    parent
+        .append_message(&Message::user_text("parent task"))
+        .unwrap();
     parent.commit_point().unwrap();
     let parent_id = parent.session_id().to_string();
     drop(parent);
@@ -638,17 +640,18 @@ fn subagent_sessions_group_under_their_parent_and_cascade_on_delete() {
     // 按 id 解析对命名空间透明：exists / entries 都直达子会话
     assert!(repo.exists(&child1).unwrap());
     let entries = repo.entries(&child2).unwrap();
-    let messages: Vec<String> = pipi_protocol::session::replay(&pipi_protocol::session::active_path(&entries))
-        .0
-        .into_iter()
-        .filter_map(|message| match message {
-            Message::User {
-                content: pipi_protocol::UserContent::Text(text),
-                ..
-            } => Some(text),
-            _ => None,
-        })
-        .collect();
+    let messages: Vec<String> =
+        pipi_protocol::session::replay(&pipi_protocol::session::active_path(&entries))
+            .0
+            .into_iter()
+            .filter_map(|message| match message {
+                Message::User {
+                    content: pipi_protocol::UserContent::Text(text),
+                    ..
+                } => Some(text),
+                _ => None,
+            })
+            .collect();
     assert_eq!(messages, vec!["child two".to_string()]);
 
     // 级联：删除父会话，名下子会话一并消失

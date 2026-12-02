@@ -15,8 +15,8 @@ use std::time::{Duration, Instant};
 use pipi_core::events::{EventEmitter, RuntimeEvent};
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
-use pipi_protocol::{Api, Message, Model};
 use pipi_prompt::agents;
+use pipi_protocol::{Api, Message, Model};
 
 #[test]
 fn send_prompt_runs_without_an_ambient_reactor() {
@@ -169,11 +169,9 @@ fn send_prompt_rejects_one_off_subagent_sessions() {
     let mut log = repo
         .create_subagent("parent-session")
         .expect("创建 child 会话");
-    log
-        .append_subagent_run("guard-test", "parent-session")
+    log.append_subagent_run("guard-test", "parent-session")
         .expect("写入子运行标记");
-    log
-        .append_message(&Message::user_text("scan files"))
+    log.append_message(&Message::user_text("scan files"))
         .expect("写入子任务消息");
     // 载体是缓冲写：不 commit_point 分支 ref 就不存在
     log.commit_point().expect("提交 child 会话");

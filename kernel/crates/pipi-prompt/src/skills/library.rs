@@ -168,4 +168,3 @@ pub fn read_store_skill(name: &str) -> Result<String, String> {
     }
     std::fs::read_to_string(&path).map_err(|error| format!("Failed to read SKILL.md: {error}"))
 }
-

@@ -18,10 +18,10 @@ use std::time::{Duration, Instant};
 use pipi_core::events::{EventEmitter, RuntimeEvent};
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
+use pipi_prompt::agents;
 use pipi_protocol::session::{EntryKind, SessionRepo, active_path, rebuild_messages};
 use pipi_protocol::{Api, Message, Model};
 use pipi_session::GitSessionRepo;
-use pipi_prompt::agents;
 
 /// 摘要请求上报的用量（数字刻意与普通请求拉开，便于断言账本）
 const SUMMARY_INPUT: u64 = 50_000;

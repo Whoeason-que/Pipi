@@ -18,7 +18,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-use pipi_protocol::forum::{
+use crate::protocol::{
     ForumRepo, NewPost, NewThread, Post, PostRange, SearchHit, SearchOptions, Thread, ThreadFilter,
     ThreadStatus, ThreadSummary, merged_mentions, validate_forum_id,
 };
@@ -186,7 +186,7 @@ impl FileForumRepo {
         let mut mentions = merged_mentions(&draft.mentions, &draft.body);
         mentions.retain(|name| name != &author);
         for mention in &mentions {
-            pipi_protocol::forum::validate_mention(mention)?;
+            crate::protocol::validate_mention(mention)?;
         }
         let posts_dir = self.ensured_real_dir(&thread_dir.join("posts"), "posts directory")?;
         let existing = self.read_posts_in(thread_dir)?;
@@ -370,7 +370,7 @@ impl ForumRepo for FileForumRepo {
         validate_title(&draft.title)?;
         validate_author(draft.author.trim())?;
         for mention in &draft.mentions {
-            pipi_protocol::forum::validate_mention(mention)?;
+            crate::protocol::validate_mention(mention)?;
         }
         let _guard = self.lock()?;
 
@@ -691,7 +691,7 @@ fn content_hash(body: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pipi_protocol::forum::PostVia;
+    use crate::protocol::PostVia;
 
     fn repo() -> FileForumRepo {
         let dir = pipi_test_support::temp_dir("pipi-forum-unit");

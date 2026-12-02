@@ -57,7 +57,9 @@ fn binary() -> Option<PathBuf> {
             let mut candidates = vec![dir.join(name)];
             let mut current = dir;
             for _ in 0..5 {
-                let Some(parent) = current.parent() else { break };
+                let Some(parent) = current.parent() else {
+                    break;
+                };
                 candidates.push(parent.join(name));
                 current = parent;
             }

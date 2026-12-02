@@ -166,7 +166,9 @@ mod tests {
             Some("1730000000000-parent")
         );
         assert!(
-            repo.list().iter().all(|summary| summary.id != result.session_id),
+            repo.list()
+                .iter()
+                .all(|summary| summary.id != result.session_id),
             "child session must not leak into the top-level listing"
         );
         let entries = repo.entries(&result.session_id).unwrap();
@@ -213,10 +215,10 @@ mod tests {
         drop(top);
         // child 的 last_active 更新：不过滤时它会排在缺省读法的第一位
         std::thread::sleep(std::time::Duration::from_millis(20));
-        let mut child = repo
-            .create_subagent("1730000000000-parent")
+        let mut child = repo.create_subagent("1730000000000-parent").unwrap();
+        child
+            .append_message(&Message::user_text("child task"))
             .unwrap();
-        child.append_message(&Message::user_text("child task")).unwrap();
         child.commit_point().unwrap();
         let child_id = child.session_id().to_string();
         drop(child);
@@ -226,8 +228,8 @@ mod tests {
             default_read.session_id, top_id,
             "缺省读法应取最近活跃的顶层会话"
         );
-        let explicit = crate::tools::agent::read_agent_output("read-default", Some(&child_id))
-            .unwrap();
+        let explicit =
+            crate::tools::agent::read_agent_output("read-default", Some(&child_id)).unwrap();
         assert_eq!(explicit.session_id, child_id, "显式读 child 保持合法");
 
         pipi_test_support::set_env_var("HOME", previous_home);

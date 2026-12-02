@@ -1,8 +1,8 @@
 //! 待发箱黑盒回归：实际宿主运行、HTTP provider 与会话账本，不用前端计时器。
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, save_settings};
-use pipi_protocol::{Api, Message, Model};
 use pipi_prompt::agents;
+use pipi_protocol::{Api, Message, Model};
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::sync::{

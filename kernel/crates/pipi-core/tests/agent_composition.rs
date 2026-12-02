@@ -9,13 +9,13 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use pipi_core::background::BackgroundTaskManager;
 use pipi_core::events::RuntimeEvent;
+use pipi_core::runtime::RuntimeChildRunner;
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
-use pipi_core::background::BackgroundTaskManager;
-use pipi_core::runtime::RuntimeChildRunner;
 use pipi_core::tools::agent::{
-    AgentRunner, AgentRunResult, AgentRunStatus, ChildProgressTx, ReadAgentTool, RunAgentTool,
+    AgentRunResult, AgentRunStatus, AgentRunner, ChildProgressTx, ReadAgentTool, RunAgentTool,
 };
 use pipi_core::tools::background::{
     BackgroundTaskOwner, BackgroundTaskQuery, BackgroundTaskService,
@@ -23,9 +23,7 @@ use pipi_core::tools::background::{
 use pipi_protocol::permissions::{PermissionsConfig, SandboxMode};
 use pipi_protocol::session::SessionRepo;
 use pipi_protocol::tools::{AgentTool, ToolContext};
-use pipi_protocol::{
-    AbortSignal, Api, BackgroundTaskStatus, Message, Model, ToolResultContent,
-};
+use pipi_protocol::{AbortSignal, Api, BackgroundTaskStatus, Message, Model, ToolResultContent};
 use serde_json::json;
 
 /// 该 Agent 当前打开的会话 id（测试里一般只有一条）。
@@ -822,8 +820,7 @@ async fn inline_background_run_is_managed_and_persisted_in_callers_library() {
     std::fs::create_dir_all(&workspace).unwrap();
     pipi_test_support::set_env_var("HOME", &home);
 
-    let (addr, counter) =
-        spawn_scripted_mock(vec![http_response(&sse_text("bg child done"))]);
+    let (addr, counter) = spawn_scripted_mock(vec![http_response(&sse_text("bg child done"))]);
     let base_url = format!("http://{addr}/v1");
     let model = Model {
         id: "inline-bg-model".into(),
@@ -992,7 +989,9 @@ async fn inline_background_run_is_managed_and_persisted_in_callers_library() {
     // 子会话按父归组：不在顶层列表里，但在父名下的子运行列表里
     let top_level = repo.list();
     assert!(
-        top_level.iter().all(|summary| summary.id != child_session_id),
+        top_level
+            .iter()
+            .all(|summary| summary.id != child_session_id),
         "child session must not leak into the top-level listing"
     );
     let grouped = repo.list_subagent_sessions("parent-session");
@@ -1004,10 +1003,14 @@ async fn inline_background_run_is_managed_and_persisted_in_callers_library() {
     // session_sink 已通知宿主（Subagent 面板靠它即时出列）
     let seen = sink_seen.lock().unwrap().clone();
     assert!(
-        seen.iter().any(|(agent, session, _)| agent == "bg-parent" && *session == child_session_id),
+        seen.iter()
+            .any(|(agent, session, _)| agent == "bg-parent" && *session == child_session_id),
         "{seen:?}"
     );
-    assert!(counter.load(Ordering::SeqCst) >= 1, "child 应向 mock 发起一轮请求");
+    assert!(
+        counter.load(Ordering::SeqCst) >= 1,
+        "child 应向 mock 发起一轮请求"
+    );
 
     let _ = std::fs::remove_dir_all(home);
 }

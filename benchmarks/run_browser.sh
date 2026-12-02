@@ -12,7 +12,7 @@ fi
 tasks=${PIPI_BENCH_TASKS:-benchmarks/tasks/browser.json}
 source_home=${PIPI_BENCH_SOURCE_HOME:-${PIPI_HOME:-$HOME/.pipi}}
 source_agent=${PIPI_BENCH_SOURCE_AGENT:-Pipi}
-target_dir=${PIPI_BENCH_TARGET_DIR:-target/pipi-desktop}
+target_dir=${PIPI_BENCH_TARGET_DIR:-target/pipi-bench}
 stamp=$(date +%Y%m%d-%H%M%S)
 results=${PIPI_BENCH_RESULTS:-benchmarks/results/$stamp-browser}
 eval_root=$(mktemp -d -t pipi-browser-bench.XXXXXX)

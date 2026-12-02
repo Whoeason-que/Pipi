@@ -10,14 +10,14 @@ use crate::tools::background::{
     BackgroundAgentTaskSpec, BackgroundEphemeralTaskSpec, BackgroundTaskCommand,
     BackgroundTaskOwner, BackgroundTaskQuery, BackgroundTaskService, BackgroundTaskSpec,
 };
+use pipi_prompt::agents;
 use pipi_protocol::{
     AbortSignal, BackgroundTaskInfo, BackgroundTaskKind, BackgroundTaskSnapshot,
     BackgroundTaskStatus, now_millis,
 };
-use pipi_prompt::agents;
 
-use super::agent::{AgentJobEntry, run_agent_job};
 use super::ChildRun;
+use super::agent::{AgentJobEntry, run_agent_job};
 use super::persist::{PersistedRecord, append_record, validate_job_id};
 use super::shell::{JobEntry, run_job};
 use super::state::{JobCommand, JobCore, wait_for_state};
@@ -499,7 +499,9 @@ mod tests {
     /// child session 落在调用者自己的会话库里（首条 SubagentRun 标记）。
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn submit_ephemeral_agent_runs_a_one_off_child_in_the_callers_library() {
-        use crate::tools::agent::{AgentRunResult, AgentRunStatus, ChildProgressTx, EphemeralRunRequest};
+        use crate::tools::agent::{
+            AgentRunResult, AgentRunStatus, ChildProgressTx, EphemeralRunRequest,
+        };
         use pipi_protocol::session::SessionRepo;
         use pipi_protocol::{Api, Message, Model};
 
@@ -655,8 +657,11 @@ mod tests {
             "终态应带回 child 的最终回复"
         );
 
-        let (sink_agent, _, _) =
-            sink_seen.lock().unwrap().clone().expect("session_sink 应收到 child session");
+        let (sink_agent, _, _) = sink_seen
+            .lock()
+            .unwrap()
+            .clone()
+            .expect("session_sink 应收到 child session");
         assert_eq!(sink_agent, "ephemeral-bg");
 
         // child session 落在调用者自己的库里，首条是 SubagentRun 标记

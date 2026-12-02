@@ -334,7 +334,7 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 | P2 | `kernel/crates/pipi-session` 的 git 载体：exec/layout/refs/sink/reader + 内联单测 + tests/ 黑盒 | §9 的 1–5、7、8 通过 | **已完成（2026-10-13）** |
 | P3 | 装配与导入命令（逐条校验、原文件改名保留、幂等） | 导入后校验一致且幂等 | **已完成（2026-10-13）**，见下方记录 |
 | P4 | 前端：仓库路径提示、导出/bundle 入口（可选） | 手动验证 | 待做 |
-| P5 | 规则与文档：`AGENTS.md` 会话格式条款加「容器可为 git 分支、行格式不变」，更新本文件状态 | 分层检查 通过 | **已完成（2026-10-13）** |
+| P5 | 规则与文档：`AGENTS.md` 会话格式条款加「容器可为 git 分支、行格式不变」，更新本文件状态 | workspace 边界与相关测试通过 | **已完成（2026-10-13）** |
 
 ### P2/P3/P5 落地记录（2026-10-13，分支 `feat/git-session-store`）
 
@@ -381,7 +381,7 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 - 验收：`cargo test -p pipi-session`（含 conformance 套件与 §9 的 1–5、7、8）、
   `-p pipi-agent`（内核补「AgentEnd 之前必须已提交」断言）、`-p pipi-core`
   （含新增 `tests/session_carrier.rs`）、`--features server`、`npm run test:frontend`、
-  分层检查 全绿。
+  相关测试全绿。
 
 ### P1 落地记录（2026-10-12）
 
@@ -395,7 +395,7 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
   归档/恢复/删除/分叉/列表全部走 `SessionRepo`；载体选择集中在
   `runtime/store.rs::session_repo`。
 - 验证：`cargo test --workspace --locked` 387 passed / 0 failed（1 ignored 需
-  `SPARROW_SESSION_CORPUS`）；`cargo fmt --all --check` 通过；分层检查 通过。
+  `SPARROW_SESSION_CORPUS`）；`cargo fmt --all --check` 通过；workspace 依赖边界保持不变。
 - 唯一改动的断言：删掉 `assert!(ledger.persistent_path().is_none())` —— `persistent_path`
   是 JSONL 载体细节、已不在接口上；同测试的 `assert!(ledger.is_temporary())` 保留，
   语义等价。其余改动均为机械适配。

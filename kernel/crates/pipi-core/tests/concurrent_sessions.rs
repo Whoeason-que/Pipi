@@ -20,10 +20,10 @@ use std::time::{Duration, Instant};
 use pipi_core::events::{EventEmitter, RuntimeEvent};
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
+use pipi_prompt::agents;
 use pipi_protocol::session::{EntryKind, SessionRepo};
 use pipi_protocol::{Api, Message, Model, ReasoningEffort};
 use pipi_session::GitSessionRepo;
-use pipi_prompt::agents;
 
 fn read_request(stream: &mut std::net::TcpStream) -> String {
     let mut buffer = Vec::new();

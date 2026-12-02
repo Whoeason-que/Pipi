@@ -1,7 +1,7 @@
 //! av 单元测试共享夹具。
 //!
-//! 由 `lib.rs` 以 `#[cfg(test)] mod test_support;` 声明（默认路径 `src/test_support.rs`）
-//! 声明；测试文件通过 `use crate::av::test_support::...;` 引用。
+//! 由 `src/av/mod.rs` 以 `#[cfg(test)] mod test_support;` 声明；
+//! 测试文件通过 `use crate::av::test_support::...;` 引用。
 //! 临时目录统一走 `pipi_test_support::temp_dir(prefix)`，调用方自行清理。
 
 use std::fs;
@@ -14,7 +14,7 @@ use crate::av::schema::AgentToml;
 /// 隔离的 `AV_HOME` 守卫：安装 / 同步类测试会改 `AV_HOME`（进程级环境变量）。
 ///
 /// 锁必须用 [`pipi_test_support::HOME_LOCK`] —— 同一个测试二进制里还有 Agent
-/// 注册表等用例在改 `HOME`，各自持锁就会互相踩踏（合并成 pipi-venv 后曾因此
+/// 注册表等用例在改 `HOME`，各自持锁就会互相踩踏（合并成 pipi-prompt 后曾因此
 /// 偶发失败）。
 pub(crate) struct AvHomeGuard {
     previous: Option<String>,

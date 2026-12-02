@@ -7,9 +7,9 @@ use pipi_core::events::{
 };
 use pipi_core::runtime::SessionInfo;
 use pipi_core::settings::Settings;
-use pipi_protocol::{BackgroundTaskSnapshot, Message, Model};
 use pipi_prompt::agents::AgentDefinition;
 use pipi_prompt::skills::{AgentSkills, SkillLibrary};
+use pipi_protocol::{BackgroundTaskSnapshot, Message, Model};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
@@ -20,8 +20,10 @@ fn roundtrip<T: DeserializeOwned + Serialize>(value: &Value) {
 
 #[test]
 fn shared_fixture_preserves_optional_fields_message_roles_and_all_host_event_envelopes() {
-    let wire: Value =
-        serde_json::from_str(include_str!("../../../../apps/tauri/ui-tests/fixtures/ipc-wire.json")).unwrap();
+    let wire: Value = serde_json::from_str(include_str!(
+        "../../../../apps/tauri/ui-tests/fixtures/ipc-wire.json"
+    ))
+    .unwrap();
     roundtrip::<pipi_core::tools::browser::BrowserBounds>(&wire["browserBounds"]);
     roundtrip::<pipi_core::tools::browser::BrowserViewState>(&wire["browserView"]);
     roundtrip::<pipi_core::workspace::WorkspaceListing>(&wire["workspaceListing"]);

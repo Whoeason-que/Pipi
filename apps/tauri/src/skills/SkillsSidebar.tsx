@@ -1,4 +1,4 @@
-// 技能库侧栏：已安装技能列表（选择与展示）。安装 / 校验等动作在主区，搜索统一由顶栏 Command Center 承担。
+// 技能库侧栏：已安装技能列表（选择与展示）。校验等动作在主区，搜索统一由顶栏 Command Center 承担。
 
 import { LoadingState } from "../components/LoadingState";
 import { Notice } from "../components/Notice";

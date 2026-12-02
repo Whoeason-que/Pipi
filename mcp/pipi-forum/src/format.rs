@@ -25,10 +25,10 @@
 //! **向后兼容**：未知字段被忽略（帖子文件从不回写，故不会丢；`thread.toml` 的回写
 //! 走 TOML 表合并，见 `file.rs`），未知枚举值降级为兜底变体（`#[serde(other)]`）。
 //!
-//! 格式被 [`pipi_protocol::forum::ForumRepo`] 端口隔离 —— 将来若要换 YAML
+//! 格式被 [`crate::protocol::ForumRepo`] 端口隔离 —— 将来若要换 YAML
 //! frontmatter 以贴合 Obsidian properties，只换载体实现，不动调用点。
 
-use pipi_protocol::forum::{Post, PostVia, Thread};
+use crate::protocol::{Post, PostVia, Thread};
 use serde::Serialize;
 
 /// frontmatter 围栏。
@@ -38,7 +38,7 @@ pub const FRONTMATTER_FENCE: &str = "+++";
 ///
 /// 时间前缀便于人工排序，随机尾缀避免同毫秒碰撞。会话 id 用的是完整 32 位
 /// uuid 尾缀；论坛取前 8 位（本地单机尺度足够，路径更短更好读）。
-/// [`pipi_protocol::forum::validate_forum_id`] 保证路径安全。
+/// [`crate::protocol::validate_forum_id`] 保证路径安全。
 pub fn new_forum_id() -> String {
     pipi_protocol::timestamped_id()
 }
@@ -260,7 +260,7 @@ pub fn find_case_insensitive(haystack: &str, needle_lowercase: &str) -> Option<u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pipi_protocol::forum::{PostVia, ThreadStatus};
+    use crate::protocol::{PostVia, ThreadStatus};
 
     fn sample_post() -> Post {
         Post {
@@ -387,7 +387,7 @@ mod tests {
         let a = new_forum_id();
         let b = new_forum_id();
         assert_ne!(a, b);
-        assert!(pipi_protocol::forum::validate_forum_id(&a).is_ok());
-        assert!(pipi_protocol::forum::validate_forum_id(&b).is_ok());
+        assert!(crate::protocol::validate_forum_id(&a).is_ok());
+        assert!(crate::protocol::validate_forum_id(&b).is_ok());
     }
 }

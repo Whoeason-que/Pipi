@@ -251,7 +251,7 @@
   margin-top: 6px;
 }
 
-/* 示例是可点按钮：外观由 .tag 拥有，这里只补按钮交互（同 .forum-mention-chip 的模式）。 */
+/* 示例是可点按钮：外观由 .tag 拥有，这里只补按钮交互。 */
 .skill-source-examples .tag {
   cursor: pointer;
   transition:

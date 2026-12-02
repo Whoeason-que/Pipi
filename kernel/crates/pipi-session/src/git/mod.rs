@@ -131,8 +131,7 @@ impl SessionRepo for GitSessionRepo {
 
     fn list_subagent_sessions(&self, parent_session_id: &str) -> Vec<SessionSummary> {
         let prefix = format!("{}/{}", refs::SUBAGENT_PREFIX, parent_session_id);
-        let mut summaries =
-            reader::read_summaries(&self.exec, &prefix).unwrap_or_default();
+        let mut summaries = reader::read_summaries(&self.exec, &prefix).unwrap_or_default();
         Self::enrich_with_pending(self, &mut summaries);
         summaries
     }
@@ -170,8 +169,7 @@ impl SessionRepo for GitSessionRepo {
 
     fn exists(&self, session_id: &str) -> Result<bool, String> {
         validate_session_id(session_id)?;
-        refs::resolve_session_ref(&self.exec, session_id)
-            .map(|resolved| resolved.is_some())
+        refs::resolve_session_ref(&self.exec, session_id).map(|resolved| resolved.is_some())
     }
 
     fn entries(&self, session_id: &str) -> Result<Vec<SessionEntry>, String> {

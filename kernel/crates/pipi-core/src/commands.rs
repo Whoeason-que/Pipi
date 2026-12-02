@@ -1,7 +1,7 @@
 //! 宿主命令的单一事实来源。
 //!
 //! 全部命令的名称（[`COMMANDS`]）、参数结构体、逻辑与 JSON 分发表都在这里；
-//! `crates/pipi`（桌面壳）与 `server` 特性里的 Web 宿主只做 transport：前者把
+//! `apps/tauri/pipi`（桌面壳）与 `server` 特性里的 Web 宿主只做 transport：前者把
 //! 每个命令转发成 `#[tauri::command]` 薄壳，后者调用 [`dispatch`]。两边不再各自
 //! 复制命令表，也不再手写 JSON 参数解析。
 //!
@@ -20,6 +20,8 @@ use crate::workspace::{
     WorkspaceGitCommit, WorkspaceGitCommitFile, WorkspaceGitOperation, WorkspaceListing,
 };
 use pipi_agent::stats::SessionStats;
+use pipi_prompt::agents::{self, AgentDefinition, AgentEditableFiles, McpServerConfig};
+use pipi_prompt::skills::{AgentSkills, SkillLibrary, SkillUsage, SkillVerify};
 use pipi_protocol::automation::{
     AutomationDefinition, AutomationRun, AutomationRunTrigger, MAX_RUNS_PER_AUTOMATION,
 };
@@ -28,10 +30,6 @@ use pipi_protocol::session::{SessionCommit, SessionImportReport, SessionSummary}
 use pipi_protocol::{BackgroundTaskSnapshot, Message, Model};
 use pipi_provider::catalog::ModelCatalog;
 use pipi_terminal::TerminalSnapshot;
-use pipi_prompt::agents::{self, AgentDefinition, AgentEditableFiles, McpServerConfig};
-use pipi_prompt::skills::{
-    AgentSkills, SkillLibrary, SkillUsage, SkillVerify,
-};
 
 use crate::automation::{
     AutomationReadView, AutomationRevisionView, AutomationView, store_for_agent,

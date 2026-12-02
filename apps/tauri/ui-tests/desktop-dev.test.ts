@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { assertHostIdle, prepare } from "../../../scripts/prepare-desktop-dev.mjs";
-import { desktopPaths, isDesktopDev, tauriDevArgs } from "../../../scripts/dev.mjs";
+import { desktopPaths, devEnv, isDesktopDev, tauriDevArgs } from "../../../scripts/dev.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -16,6 +16,8 @@ test("dev entrypoint has one command and an env-selected desktop mode", () => {
   assert.deepEqual(tauriDevArgs(true), ["dev", "--config", "pipi/tauri.conf.json", "--no-watch"]);
   assert.equal(desktopPaths("/repo").target, "/repo/target/pipi-desktop");
   assert.match(desktopPaths("/repo").lock, /\.pipi-launch\.lock$/);
+  assert.equal(devEnv(false, "/repo", {}).CARGO_TARGET_DIR, "/repo/target");
+  assert.equal(devEnv(true, "/repo", {}).CARGO_TARGET_DIR, "/repo/target/pipi-desktop");
 });
 
 test("desktop preparation refuses a running Pipi host", { skip: process.platform !== "linux" }, () => {

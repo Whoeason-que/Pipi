@@ -49,9 +49,16 @@ function fail(message, status = 1) {
   process.exit(status);
 }
 
+export function devEnv(desktop, projectRoot = root, base = process.env) {
+  return {
+    ...base,
+    CARGO_TARGET_DIR: desktop ? desktopPaths(projectRoot).target : join(projectRoot, "target"),
+  };
+}
+
 function main() {
   const desktop = isDesktopDev();
-  const env = { ...process.env, CARGO_TARGET_DIR: join(root, "target") };
+  const env = devEnv(desktop, root);
   const paths = desktopPaths(root);
 
   // flock 只包一次：拿不到锁说明桌面上已经有一个启动流程在跑。

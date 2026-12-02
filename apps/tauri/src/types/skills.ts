@@ -93,5 +93,3 @@ export interface SkillUsage {
   filter: string | null;
   declaredBy: string | null;
 }
-
-/** 本地论坛（纯文件版面）的前端视图。字段与 `pipi_protocol::forum` 对齐。 */

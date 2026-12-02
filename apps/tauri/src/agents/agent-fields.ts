@@ -18,8 +18,11 @@ export const DEFAULT_TOOLS = ["read", "write", "edit", "bash", "memory", "notebo
  * 2026-11-21 退役：`create_agent`（模型创建持久 Agent）——配置只由用户创建，
  * 模型只能 inline 派生或引用既有 Agent（run_agent）。旧白名单残留名字同样
  * 在保存时剔除。
+ *
+ * 2026-12-02 退役：forum 工具（论坛已从宿主剥离）。旧 Agent 白名单里可能
+ * 还留着它们，保存时一次性剔除；服务端 `KNOWN_TOOLS` 已不再接受这些名字。
  */
-const RETIRED_TOOLS = ["glob", "grep", "create_agent"] as const;
+const RETIRED_TOOLS = ["glob", "grep", "create_agent", "forum_list", "forum_read", "forum_post", "forum_reply"] as const;
 
 export const KNOWN_TOOLS = [
   ...DEFAULT_TOOLS,
@@ -30,10 +33,6 @@ export const KNOWN_TOOLS = [
   "manage_background_task",
   "session_search",
   "browser",
-  "forum_list",
-  "forum_read",
-  "forum_post",
-  "forum_reply",
 ] as const;
 
 

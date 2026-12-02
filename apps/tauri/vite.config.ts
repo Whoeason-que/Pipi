@@ -17,11 +17,11 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       // 监听所有网卡：手机等局域网设备可用 http://<本机IP>:<端口> 访问（仅开发模式生效）
       host: true,
-      // 忽略 Rust 构建产物、桌面壳与上游源码快照：数量庞大且无需 HMR
-      //（target/ 与 reference/ 都会耗尽 inotify watch → ENOSPC 直接打挂 dev server）
+      // 忽略可能落在 Vite root 内的构建产物与上游快照：数量庞大且无需 HMR
+      //（真正耗 inotify 的仓库根 target/、reference/ 已在 root 之外，不会进入 watch）
       watch: process.env.PIPI_DESKTOP_NO_WATCH === "1"
         ? null
-        : { ignored: ["**/crates/pipi/**", "**/target/**", "**/reference/**"] },
+        : { ignored: ["**/target/**", "**/reference/**"] },
       hmr: process.env.PIPI_DESKTOP_NO_WATCH === "1" ? false : undefined,
     },
     envPrefix: ["VITE_", "TAURI_ENV_*"],

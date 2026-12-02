@@ -27,3 +27,27 @@ tokio = { version = "1" }
 webkit2gtk = "2"
 gtk = "0.18"
 cairo-rs = { version = "0.18", features = ["png"] }
+
+# profile 只对被构建的 workspace 根生效；这里是桌面 app 的根，需与 kernel/ 保持一致，
+# 否则 path 依赖的内核 crate 会退回 cargo 默认 profile。
+[profile.dev]
+opt-level = 1
+debug = true
+lto = "off"
+panic = "unwind"
+strip = false
+incremental = true
+overflow-checks = true
+debug-assertions = true
+split-debuginfo = "off"
+
+[profile.release]
+opt-level = 3
+debug = false
+lto = "off"
+panic = "abort"
+strip = true
+incremental = true
+overflow-checks = false
+debug-assertions = false
+split-debuginfo = "off"
