@@ -1,8 +1,10 @@
 // 唯一的开发入口：`npm run dev`。
 //
-// 桌面图标也执行同一个命令（在 apps/tauri 下），所以只有一套行为：
-// 共享仓库根 `target/`、一个 Vite 端口 1420、一个 Pipi 实例。
-import { spawnSync } from "node:child_process";
+// 一次启动同时跑：
+// - Tauri 桌面（beforeDevCommand 起 1420 的真实 Vite）；
+// - 1422 的 mock Vite（浏览器演示数据，不读写 ~/.pipi）。
+// 桌面图标也执行同一个命令；共享仓库根 `target/`，并且只有一个 Pipi 实例。
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -16,6 +18,10 @@ const LOG_PATH = join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "
 
 export function tauriDevArgs() {
   return ["dev", "--config", TAURI_CONFIG];
+}
+
+export function mockDevArgs() {
+  return ["--mode", "mock", "--port", "1422", "--strictPort"];
 }
 
 function localBin(name) {
@@ -48,6 +54,12 @@ function acquireDevLock(env) {
   process.exit(held.status ?? 1);
 }
 
+function startMock(env) {
+  const child = spawn(localBin("vite"), mockDevArgs(), { cwd: APP_DIR, env, stdio: "inherit" });
+  child.on("error", error => console.error(`Pipi mock server failed: ${error.message}`));
+  return child;
+}
+
 function main() {
   const env = { ...process.env, CARGO_TARGET_DIR: join(root, "target") };
   acquireDevLock(env);
@@ -56,7 +68,15 @@ function main() {
   if (build !== 0) fail(`Pipi could not build the sandbox helper. Log: ${LOG_PATH}`, build);
   const sidecar = run(process.execPath, [join(root, "scripts/prepare-sidecar.mjs"), "debug"], env);
   if (sidecar !== 0) fail(`Pipi could not prepare the sidecar. Log: ${LOG_PATH}`, sidecar);
-  process.exit(run(localBin("tauri"), tauriDevArgs(), env, APP_DIR));
+
+  const mock = startMock(env);
+  let status = 1;
+  try {
+    status = run(localBin("tauri"), tauriDevArgs(), env, APP_DIR);
+  } finally {
+    mock.kill("SIGTERM");
+  }
+  process.exit(status);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

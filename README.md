@@ -235,7 +235,7 @@ sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
 ```bash
 cd apps/tauri
 npm install
-npm run dev            # 唯一的开发入口（桌面窗口 + 真实数据 + HMR）
+npm run dev            # 唯一入口：桌面 1420 + mock 演示 1422
 npm run tauri:build    # 打包
 
 cd ../../kernel
@@ -243,8 +243,8 @@ cargo test -p pipi-agent -p pipi-core -p pipi-prompt
 cargo check --workspace
 ```
 
-- **单端口**：`1420` 只服务 Tauri 窗口（普通浏览器打开只显示入口提示）；浏览器里用真实数据请走「设置 → 远程访问」。`ui-tests/*.browser.html` 仍可在 `npm run dev` 运行期间从同一端口打开。
-- **桌面图标入口**：`npm run desktop:install` 安装“Pipi 源码版”；图标执行的也是 `npm run dev`，共享根 `target/` 与 1420，日志在 `~/.cache/pipi/desktop-dev.log`。已有 dev 实例时再次启动会直接退出，不会重复编译或开第二个窗口。
+- **一条命令、两个端口**：`1420` 只服务 Tauri 窗口（真实数据 + HMR；普通浏览器打开只显示入口提示）；`1422` 是同一命令顺带启动的 mock 演示（内存桩，不读写 `~/.pipi`）。浏览器里用真实数据请走「设置 → 远程访问」。`ui-tests/*.browser.html` 也可在 `npm run dev` 期间从 1420 打开。
+- **桌面图标入口**：`npm run desktop:install` 安装“Pipi 源码版”；图标执行的也是 `npm run dev`，共享根 `target/`、1420 桌面与 1422 mock，日志在 `~/.cache/pipi/desktop-dev.log`。已有 dev 实例时再次启动会直接退出，不会重复编译或开第二个窗口。
 - **benchmark**：`benchmarks/` 有 23 题 MCP 与 7 题浏览器任务，只用客观断言评分（`run_mcp.py` / `run_browser.sh` / `run_all.sh`）。
 
 ## Web/远程模式

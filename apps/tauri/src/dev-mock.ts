@@ -1,5 +1,5 @@
-// 浏览器 UI fixture 的内存 invoke 桩：只供 ui-tests 的 *.browser.tsx 独立 HTML 入口
-// 直接安装，让前端脱离桌面壳调试。`npm run dev` 的应用入口不再装配它，Tauri 生产构建不受影响。
+// 内存 invoke 桩：1422 的 mock 演示（`npm run dev` 顺带启动）和 ui-tests 的
+// *.browser.tsx 独立 HTML 入口共用；1420 的 Tauri 窗口与生产构建不装配它。
 import type { AgentDefinition, RemoteAccessStatus, PermissionMode } from "./types";
 import type {
   AutomationDefinition,

@@ -43,6 +43,10 @@ function DevServerNotice() {
         </p>
         <ul style={styles.list}>
           <li style={styles.item}>
+            <span style={styles.label}>调 UI（内存演示数据）</span>
+            <code style={styles.command}>npm run dev → http://localhost:1422</code>
+          </li>
+          <li style={styles.item}>
             <span style={styles.label}>启动桌面窗口</span>
             <code style={styles.command}>npm run dev</code>
           </li>
@@ -51,7 +55,7 @@ function DevServerNotice() {
             <code style={styles.command}>设置 → 远程访问，然后打开该端口并输入令牌</code>
           </li>
         </ul>
-        <p style={styles.note}>1420 只服务 Tauri 窗口。</p>
+        <p style={styles.note}>1420 只服务 Tauri 窗口；mock 演示由同一条命令顺带占用 1422。</p>
       </div>
     </div>
   );

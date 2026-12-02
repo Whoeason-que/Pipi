@@ -4,12 +4,19 @@ import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
-import { tauriDevArgs } from "../../../scripts/dev.mjs";
+import { mockDevArgs, tauriDevArgs } from "../../../scripts/dev.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 
-test("dev entrypoint has one command", () => {
+test("dev entrypoint has one command with a mock sidecar", () => {
   assert.deepEqual(tauriDevArgs(), ["dev", "--config", "pipi/tauri.conf.json"]);
+  assert.deepEqual(mockDevArgs(), ["--mode", "mock", "--port", "1422", "--strictPort"]);
+});
+
+test("vite mock mode listens on 1422", () => {
+  const code = 'import {resolveConfig} from "vite"; const c=await resolveConfig({mode:"mock"},"serve"); console.log(c.server.port);';
+  const port = execFileSync(process.execPath, ["--input-type=module", "-e", code], { cwd: root, encoding: "utf8" }).trim();
+  assert.equal(port, "1422");
 });
 
 test("desktop shortcut runs npm run dev inside the app directory", { skip: process.platform !== "linux" }, () => {
