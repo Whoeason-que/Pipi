@@ -34,6 +34,7 @@
 - `.inline-error` / `.inline-note`：纯文本的行内错误与辅助说明（颜色、字号、长文本折行）；外边距、`role` 与是否加图标由使用处决定。需要边框/底色的说明盒用 `.info-note`，需要 tone 的提示条用 `.notice`。
 - `.group-label`：分组上方的大写微标题（eyebrow），只拥有颜色、字号、字重、字距与大写；留白和布局由使用处决定，新代码显式加 `.group-label`。右栏 `h3` 与工作区菜单分组仍在迁移期联合选择器里；react-select 的 `.pipi-select__group-heading` 是库生成 DOM 的永久例外。
 - `.content-pane`：可伸缩、允许收缩的主内容列；功能样式负责滚动和内边距。
+- `components/ResizeHandle`：左栏、右栏与检查器的唯一分隔条入口。几何与 hover / active / focus 皮肤由 `.resize-handle` 统一拥有；调用点只传上下文类（`sidebar-resize` / `right-rail-resize` / `inspector-resize`）和可访问名称，不要直接渲染 `.resize-handle`。
 - `.page-scroll`：页面级滚动主体（统一留白、居中与滚动条占位）；`.page-section` 提供分区之间的默认间距；页头下方的引导文字用 `.page-intro`。
 - `.column-header`：左中右三列列头共用的盒子（高度由 `--header-height` 统一，与顶栏同高；左右 16px、底边线）。列头由模板组件渲染，**每个界面三列都必须使用**：左栏 `SidebarPane`（`SidebarSectionHeader`）、中栏 `ScreenHeader`、右栏 `RightRailHead`（`RightRail` 内部也用它）。不要另写工具栏高度/内边距/底边线。
 - `.section-heading`：分区标题行（标题 + 计数/提示）；`.section-heading-ruled` 追加细分隔线，`.section-count` 是计数徽标。

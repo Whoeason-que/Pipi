@@ -6,6 +6,7 @@ import { useI18n } from "../i18n";
 import { IconClose } from "../icons";
 import { LayoutContext } from "./layout-context";
 import { PanelTabList } from "../components/PanelTabs";
+import { ResizeHandle } from "../components/ResizeHandle";
 import {
   readRailOpen,
   useNarrowViewport,
@@ -241,10 +242,10 @@ export function RightRail({
   useDialogFocus(railRef, controller.close, drawerActive, railDrawerEscapeGuard);
   return <>
     {controller.open && !controller.narrow && (
-      <div
-        className="resize-handle right-rail-resize"
+      <ResizeHandle
+        className="right-rail-resize"
         title={t("app.resizeRightRail")}
-        aria-label={t("app.resizeRightRailLabel")}
+        label={t("app.resizeRightRailLabel")}
         {...controller.handleProps}
       />
     )}

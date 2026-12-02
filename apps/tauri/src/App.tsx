@@ -34,6 +34,7 @@ import { useWorkspaceFilter } from "./app/use-workspace-filter";
 import { useFilesBridge } from "./app/use-files-bridge";
 import { formatRuntimeError, isAuthSilentError } from "./chat-runtime";
 import { PaneErrorBoundary } from "./components/AppErrorBoundary";
+import { ResizeHandle } from "./components/ResizeHandle";
 import { useConfirm } from "./components/use-confirm";
 import { overlayOpen } from "./components/overlays";
 import { useDialogFocus } from "./components/use-dialog-focus";
@@ -599,7 +600,7 @@ export default function App() {
             onToggleArchivedOpen={() => setArchivedOpen(open => !open)} />
           </>}
       </aside>
-      <div className="resize-handle sidebar-resize" title={t("app.resizeSidebar")} aria-label={t("app.resizeSidebarLabel")} {...sidebarResize.handleProps} />
+      <ResizeHandle className="sidebar-resize" title={t("app.resizeSidebar")} label={t("app.resizeSidebarLabel")} {...sidebarResize.handleProps} />
       {/* 窄屏抽屉统一模态：点右侧内容（遮罩）收起，和右侧检查器一致。 */}
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={t("app.closeNavigation")} onClick={closeNavigation} />}
       <main className="content-pane main" inert={mobile && sidebarOpen}>

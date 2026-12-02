@@ -14,6 +14,7 @@ import { useRegisterRightPanel } from "../app/right-rail";
 import { useRailEscape } from "../app/rail-state";
 import { overlayOpen } from "../components/overlays";
 import { Notice } from "../components/Notice";
+import { ResizeHandle } from "../components/ResizeHandle";
 import { RetryButton } from "../components/RetryButton";
 import { useDialogFocus } from "../components/use-dialog-focus";
 import {
@@ -549,10 +550,10 @@ export default function ChatView({
       </div>
 
       {inspectorOpen && (
-          <div
-            className="resize-handle inspector-resize"
+          <ResizeHandle
+            className="inspector-resize"
             title={t("inspector.resizeHandleTitle")}
-            aria-label={t("inspector.resizeHandle")}
+            label={t("inspector.resizeHandle")}
             {...inspectorResize.handleProps}
           />
         )}

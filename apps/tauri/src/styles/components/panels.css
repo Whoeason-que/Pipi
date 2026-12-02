@@ -1,15 +1,18 @@
-/* 可调整宽度的面板外壳与右侧上下文栏，包含抽屉行为。 */
+/* 可调整宽度的面板外壳与右侧上下文栏，包含抽屉行为。
+   手柄用 12px 命中区叠在边栏边缘：负 margin 抵消布局宽度，视觉上不再有独立缝。 */
 .resize-handle {
   position: relative;
   /* 局部层级只用来压过相邻面板内容；全局浮层从 --z-modal-backdrop(40) 起算。 */
   z-index: 5;
-  flex: 0 0 6px;
+  flex: 0 0 12px;
+  margin-inline: -6px;
   align-self: stretch;
   cursor: col-resize;
   background: transparent;
   touch-action: none;
 }
 
+/* 强调线正好落在边栏自己的 1px divider 上。 */
 .resize-handle::after {
   content: "";
   position: absolute;
@@ -18,26 +21,61 @@
   left: 50%;
   width: 1px;
   transform: translateX(-50%);
+  border-radius: var(--r-full);
   background: transparent;
   transition:
     background var(--motion-fast),
-    width var(--motion-fast);
+    width var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+/* 中央小胶囊只在 hover / 聚焦 / 拖拽时出现，提示这里可拖。 */
+.resize-handle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 32px;
+  transform: translate(-50%, -50%) scaleY(0.7);
+  border-radius: var(--r-full);
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-fast),
+    transform var(--motion-fast);
 }
 
 .resize-handle:hover::after,
-.resize-handle:focus-visible::after {
-  width: 3px;
-  background: var(--accent);
+.resize-handle:active::after {
+  width: 2px;
+  background: var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent-soft);
 }
 
+.resize-handle:hover::before,
+.resize-handle:active::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleY(1);
+}
+
+/* 键盘聚焦时给线本身加可见焦点环；手柄没有可裁的实体背景。 */
 .resize-handle:focus-visible {
   outline: none;
 }
 
-/* 聊天检查器的拖拽条与栏体同色：静止时无接缝，悬停才浮出强调线。
-   左栏、工作区右栏与自动化右栏的拖拽条保持透明。 */
-.resize-handle.inspector-resize {
-  background: var(--nav-bg);
+.resize-handle:focus-visible::after {
+  width: 2px;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent);
+}
+
+.resize-handle:focus-visible::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleY(1);
 }
 
 body.resizing,
@@ -315,8 +353,6 @@ body.resizing * {
   background: var(--scrim-light);
   cursor: pointer;
 }
-
-.right-rail-resize { flex-shrink: 0; }
 
 @media (max-width: 1180px) {
   .right-rail-resize { display: none; }
