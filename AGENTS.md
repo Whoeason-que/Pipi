@@ -38,6 +38,8 @@ scripts/ docs/ benchmarks/
 | `cd apps/tauri && npm run lint` / `lint:styles` / `npx tsc --noEmit` | 前端 lint / 样式尺度 / 类型 |
 | `cd kernel && cargo check --workspace` / `cargo clippy --workspace --all-targets` | 编译 / lint |
 
+端口：`1420` 开发桌面、`1422` mock 都由 `npm run dev` 启动；`1421` 是 Web/远程宿主默认端口，只有启用远程访问或独立 `pipi-server` 才监听。
+
 ## 约定
 
 - **wire**：Rust 模型 `Serialize/Deserialize` + `#[serde(rename_all = "camelCase")]`；消息/会话字段名与 pi 一致（`role`、`toolResult`、`toolCall`…）。命令错误用英文。

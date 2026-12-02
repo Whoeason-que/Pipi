@@ -11,7 +11,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 宿主 | 新构建的 `pipi-server`（含 `test_mcp_server`），`127.0.0.1:1422` |
+| 宿主 | 新构建的 `pipi-server`（含 `test_mcp_server`），`127.0.0.1:1423` |
 | 数据目录 | `PIPI_HOME=/tmp/pipi-eval-home`（与桌面实例隔离，避开单实例锁） |
 | Agent | `mcp-lab`，workspace `/tmp/pipi-mcp-lab`，`deepseek-v4.1-flash` |
 | Agent 沙箱 | `workspace-write` |
@@ -117,7 +117,7 @@ Agent 时建议显式写 `[env] inherit = "core"` 或 `none`。
 
 ## UI 冒烟（同一套隔离宿主）
 
-用 headless Chrome 打开 `http://127.0.0.1:1422/?token=…` 检查新 MCP 页：
+用 headless Chrome 打开 `http://127.0.0.1:1423/?token=…` 检查新 MCP 页：
 
 - 左栏按 Agent 分组列出 4 个服务器，状态点与工具数正确（fs 14 / memory 9 / all 13 / broken 0）。
 - 选中 `fs` 后中栏表单与右栏（Connection / Tools 14 / Sandbox Full access / Declared tools / Launch command）完整。
@@ -148,13 +148,15 @@ Agent 时建议显式写 `[env] inherit = "core"` 或 `none`。
 
 ## 复现
 
+> 评测宿主使用 `1423`，避开 `npm run dev` 的 1420（桌面）与 1422（mock）。
+
 ```bash
 # 构建并启动隔离宿主
 cargo build --manifest-path kernel/Cargo.toml -p pipi-core --features server --bin pipi-server
 rm -rf /tmp/pipi-eval-home && mkdir -p /tmp/pipi-eval-home/agents
 cp -r ~/.pipi/agents/mcp-lab /tmp/pipi-eval-home/agents/
 cp ~/.pipi/settings.json /tmp/pipi-eval-home/
-PIPI_HOME=/tmp/pipi-eval-home PIPI_SERVER_ADDR=127.0.0.1:1422 \
+PIPI_HOME=/tmp/pipi-eval-home PIPI_SERVER_ADDR=127.0.0.1:1423 \
   PIPI_AUTH_TOKEN=evaltoken123 PIPI_WEB_ROOT=$PWD/apps/tauri/dist \
   ./target/debug/pipi-server
 ```
