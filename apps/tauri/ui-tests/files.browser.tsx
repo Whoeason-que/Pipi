@@ -1,4 +1,4 @@
-// npm run dev 后打开 /ui-tests/files.browser.html。仅使用假数据，不连接真实 Agent 或发送模型请求。
+// npm run dev:web 后打开 /ui-tests/files.browser.html。仅使用假数据，不连接真实 Agent 或发送模型请求。
 // ?emptySessions=1 验证没有历史会话的 Agent 仍能引用到新草稿。
 // ?twoWorkspaces=1 验证从另一 Agent 的会话文件打开时，选择写入目标工作区。
 // Git -> File 回归：先在 File 打开 readme.md，再在 Git 打开 staged.ts 并点击「在 File 打开」。

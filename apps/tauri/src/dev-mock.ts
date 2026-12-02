@@ -1,5 +1,7 @@
 // 仅开发环境生效：在普通浏览器（无 Tauri 后端）里提供最小 invoke 桩，
 // 让前端 UI 可以脱离桌面壳独立开发调试。Tauri 生产构建不受影响。
+// 主入口只在 `npm run dev:mock`（vite mode=mock）下安装它；ui-tests 的
+// *.browser.tsx 夹具页是独立 HTML 入口，会直接调用。
 import type { AgentDefinition, RemoteAccessStatus, PermissionMode } from "./types";
 import type {
   AutomationDefinition,

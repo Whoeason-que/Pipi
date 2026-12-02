@@ -4,14 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:mock": "vite --mode mock",
     "build": "tsc && vite build",
     "test:frontend": "node --experimental-strip-types --test --experimental-test-isolation=none ui-tests/*.test.ts",
     "lint:styles": "node scripts/check-styles.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
-    "tauri:dev": "cargo build -p pipi-sandbox && node scripts/prepare-sidecar.mjs debug && tauri dev --config crates/pipi/tauri.conf.json",
-    "tauri:desktop": "mkdir -p target/pipi-desktop && CARGO_TARGET_DIR=\"$PWD/target/pipi-desktop\" PIPI_DESKTOP_NO_WATCH=1 flock -n target/pipi-desktop/.pipi-launch.lock sh -c 'node scripts/prepare-desktop-dev.mjs && exec npm run tauri:dev -- --no-watch'",
     "desktop:install": "node scripts/install-desktop.mjs",
     "tauri:build": "cargo build --release -p pipi-sandbox && node scripts/prepare-sidecar.mjs release && tauri build --config crates/pipi/tauri.conf.json",
     "lint": "oxlint src ui-tests"

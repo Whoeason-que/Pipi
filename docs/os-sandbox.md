@@ -66,7 +66,7 @@ helper 查找顺序：`PIPI_SANDBOX_BIN` → 当前可执行文件同级 / 上�
 - Linux/Windows：放在主程序同目录；
 - macOS `.app`：放 `Contents/MacOS/` 或 `Contents/Resources/`（两者都在查找范围内），
   并纳入签名/notarization；
-- `cargo build --workspace` 会构建 helper；`npm run tauri:dev` / `tauri:build`
+- `cargo build --workspace` 会构建 helper；`npm run dev` / `npm run tauri:build`
   先 `cargo build -p pipi-sandbox` 再用 `scripts/prepare-sidecar.mjs` 复制成
   `externalBin` 期望的 `<name>-<target-triple>` 名字（`tauri.conf.json` 已配置；
   当前脚本按 host triple 复制，universal macOS 构建需要另外合并两份 sidecar）。

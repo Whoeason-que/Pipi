@@ -5,8 +5,18 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { assertHostIdle, prepare } from "../scripts/prepare-desktop-dev.mjs";
+import { desktopPaths, isDesktopDev, tauriDevArgs } from "../scripts/dev.mjs";
 
 const root = resolve(import.meta.dirname, "..");
+
+test("dev entrypoint has one command and an env-selected desktop mode", () => {
+  assert.equal(isDesktopDev({}), false);
+  assert.equal(isDesktopDev({ PIPI_DESKTOP_NO_WATCH: "1" }), true);
+  assert.deepEqual(tauriDevArgs(false), ["dev", "--config", "crates/pipi/tauri.conf.json"]);
+  assert.deepEqual(tauriDevArgs(true), ["dev", "--config", "crates/pipi/tauri.conf.json", "--no-watch"]);
+  assert.equal(desktopPaths("/repo").target, "/repo/target/pipi-desktop");
+  assert.match(desktopPaths("/repo").lock, /\.pipi-launch\.lock$/);
+});
 
 test("desktop preparation refuses a running Pipi host", { skip: process.platform !== "linux" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "pipi-dev-host-"));
@@ -60,22 +70,22 @@ test("desktop Vite disables watching and HMR while normal dev keeps watching", (
   assert.equal(desktop.hmr, false);
 });
 
-test("desktop shortcut runs npm directly and is valid", { skip: process.platform !== "linux" }, () => {
+test("desktop shortcut runs the repo dev script under the desktop flag", { skip: process.platform !== "linux" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "pipi-dev-shortcut-"));
   try {
     const output = join(dir, "pipi.desktop");
     execFileSync(process.execPath, [join(root, "scripts/install-desktop.mjs"), output]);
     const shortcut = readFileSync(output, "utf8");
-    assert.match(shortcut, /^Exec=\/bin\/sh -c .*npm run tauri:desktop/m);
+    assert.match(shortcut, /^Exec=\/bin\/sh -c .*node scripts\/dev\.mjs/m);
     assert.doesNotMatch(shortcut, /python/i);
     assert.ok(shortcut.includes(`Path=${root}`));
     const validation = spawnSync("desktop-file-validate", [output], { encoding: "utf8" });
     if (!validation.error) assert.equal(validation.status, 0, validation.stderr);
-    // Exercise GIO's real two-stage Exec parsing with a fake npm, never Pipi.
+    // Exercise GIO's real two-stage Exec parsing with a fake node, never Pipi.
     const bin = join(dir, ".local/bin");
     mkdirSync(bin, { recursive: true });
-    const fake = join(bin, "npm");
-    writeFileSync(fake, '#!/bin/sh\nprintf "%s\\n" "$*" > "$HOME/shortcut-args"\n');
+    const fake = join(bin, "node");
+    writeFileSync(fake, '#!/bin/sh\nprintf "%s|%s\\n" "$PIPI_DESKTOP_NO_WATCH" "$*" > "$HOME/shortcut-args"\n');
     chmodSync(fake, 0o755);
     const launched = spawnSync("gio", ["launch", output], {
       encoding: "utf8", env: { ...process.env, HOME: dir, XDG_CACHE_HOME: join(dir, "cache") },
@@ -84,7 +94,7 @@ test("desktop shortcut runs npm directly and is valid", { skip: process.platform
       assert.equal(launched.status, 0, launched.stderr);
       const result = join(dir, "shortcut-args");
       for (let n = 0; n < 50 && !existsSync(result); n++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
-      assert.equal(readFileSync(result, "utf8").trim(), "run tauri:desktop");
+      assert.equal(readFileSync(result, "utf8").trim(), "1|scripts/dev.mjs");
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

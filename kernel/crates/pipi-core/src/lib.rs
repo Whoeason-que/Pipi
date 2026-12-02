@@ -20,7 +20,7 @@
 //! 策略在 `pipi-context`，会话载体在 `pipi-session`，模型面在 `pipi-provider`。
 //!
 //! 执行边界是 `pipi-sandbox` 的 OS 沙箱；命令文本策略与交互审批已经删除。
-//! `SandboxMode` 的语义移植自 codex，见 README「与 codex 的关系」。
+//! `SandboxMode` 的语义移植自 codex，见 README「与 pi / opencode / codex 的关系」。
 //!
 //! 尚未移植（有意推迟，需要时再从上游搬运）：
 //! hooks 全集、prepareNextTurn、多 provider 目录、图片工具等。
