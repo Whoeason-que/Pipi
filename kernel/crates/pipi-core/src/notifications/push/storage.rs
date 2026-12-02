@@ -74,7 +74,7 @@ mod tests {
         invalid.auth = "bad".into();
         assert!(service.subscribe(invalid).is_err());
         assert!(service.contains(&device("two").endpoint).unwrap());
-        let path = pipi_venv::av::paths::push_store_path().unwrap();
+        let path = pipi_prompt::contract::paths::push_store_path().unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

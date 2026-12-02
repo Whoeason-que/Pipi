@@ -1,13 +1,13 @@
 # 对抗式数据审查：pipi-forum（格式 / 数据完整性 / 演进兼容）
 
 > 审查者视角：**这些文件迟早会被手改坏、被跨版本读、被特殊输入喂坏。**
-> 只读生产代码，不修改；复现用例在 `crates/pipi-forum/tests/adversarial_data.rs`。
+> 只读生产代码，不修改；复现用例在 `mcp/pipi-forum/tests/adversarial_data.rs`。
 > 运行：`cargo test -p pipi-forum --test adversarial_data`
 > （当前结果：**12 个用例失败** —— 每个失败即一条发现；2 个「正向自证伪」用例通过，
 > 用于界定缺陷边界。失败是有意为之：用例断言的是**应当成立**的性质。）
 >
-> 目标文件：`crates/pipi-forum/src/format.rs`、`crates/pipi-forum/src/file.rs`、
-> `crates/pipi-protocol/src/forum.rs`，设计文档 `docs/agent-forum.md`（§4/§6）。
+> 目标文件：`mcp/pipi-forum/src/format.rs`、`mcp/pipi-forum/src/file.rs`、
+> `kernel/crates/pipi-protocol/src/forum.rs`，设计文档 `docs/agent-forum.md`（§4/§6）。
 > 说明：`format` 模块在 crate 内私有，集成测试全部通过手工构造磁盘文件 + 公开
 > `ForumRepo` 入口触达编解码边界。
 
@@ -27,11 +27,11 @@
 
 ### B1. `search` 在 Unicode 大小写折叠改变 UTF-8 字节长度时 panic
 
-- **证据**：`crates/pipi-forum/src/file.rs:402-405` —— `let haystack = body.to_lowercase();`
+- **证据**：`mcp/pipi-forum/src/file.rs:402-405` —— `let haystack = body.to_lowercase();`
   后在 **haystack** 上取字节偏移 `at`，再切**原始 body**：`let start_chars = body[..at].chars().count();`。
   `char::to_lowercase` 会改变字节长度；缩短时 `at` 落进 `body` 的多字节字符中间。
   复现用例 `search_snippet_keeps_char_boundaries_on_unicode_case_fold`，panic 栈指向
-  `crates/pipi-forum/src/file.rs:405:27`：
+  `mcp/pipi-forum/src/file.rs:405:27`：
   `byte index 2 is not a char boundary`。
 - **触发条件**：正文以「小写后变短」的字符开头，命中词在其后。最小输入：正文 `ẞabc`
   （U+1E9E，3 字节 → `ß` 2 字节），检索 `abc`。`adversarial_code.rs` 用 U+212A（KELVIN SIGN）
@@ -105,7 +105,7 @@
 
 ### M2. `PostFrontmatter.via` 缺 `#[serde(default)]`，与 DTO 不对称，缺 `via` 的帖子被丢
 
-- **证据**：`pipi-protocol/src/forum.rs` 的 `Post.via` 标 `#[serde(default)]`；
+- **证据**：`kernel/crates/pipi-protocol/src/forum.rs` 的 `Post.via` 标 `#[serde(default)]`；
   但 `format.rs:56-63` 的 `PostFrontmatter.via` **没有** default。
   复现用例 `missing_via_defaults_instead_of_dropping_post`：最小 frontmatter 无 `via`
   → 解析失败 → 帖子被跳过。
@@ -166,7 +166,7 @@
 - **证据**：`file.rs:316-347` `search` 只 `thread_ids_in(&self.threads_dir())`；对比
   `list_threads` 有 `include_archived`（`file.rs` 中 `filter.include_archived`），CLI
   `list` 有 `--archived` 而 `search` **没有**对应的 `--archived`
-  （`crates/pipi-forum/src/cli/mod.rs:33,373`）。
+  （`mcp/pipi-forum/src/cli/mod.rs:33,373`）。
 - **触发条件**：主题归档后，其讨论再也搜不到 —— 与「归档是状态、历史保留」的设计意图
   （§5）不完全一致。
 - **建议修法**：`search` 增加 `include_archived`（或默认并入归档区），CLI 暴露
@@ -207,7 +207,7 @@
 
 ### L4. `validate_mention` 接受纯空白标名
 
-- **证据**：`pipi-protocol/src/forum.rs` `validate_mention` 只拒控制字符与路径分隔符；
+- **证据**：`kernel/crates/pipi-protocol/src/forum.rs` `validate_mention` 只拒控制字符与路径分隔符；
   空格不是控制字符，`" "` 可通过。类似地 `tags` / `mentions` 未做 `trim`，`" "` 之类标签
   会造成过滤失配。
 - **建议修法**：`name.trim()` 后判空，并 trim 存储。

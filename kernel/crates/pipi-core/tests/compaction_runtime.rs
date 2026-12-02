@@ -21,7 +21,7 @@ use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_setting
 use pipi_protocol::session::{EntryKind, SessionRepo, active_path, rebuild_messages};
 use pipi_protocol::{Api, Message, Model};
 use pipi_session::GitSessionRepo;
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 /// 摘要请求上报的用量（数字刻意与普通请求拉开，便于断言账本）
 const SUMMARY_INPUT: u64 = 50_000;

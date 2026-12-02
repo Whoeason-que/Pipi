@@ -19,30 +19,30 @@ use super::types::AgentDefinition;
 #[derive(Debug, Clone)]
 pub struct PreparedAgent {
     /// 契约层集合：agent 层（可能缺席）在前，项目层自低到高在后。
-    layers: Vec<crate::av::Layer>,
+    layers: Vec<crate::contract::Layer>,
     /// `layers` 中项目层的起点（agent 层缺席时为 0；存在时为 1）。
     project_start: usize,
     /// 契约层合并结果。
-    merged: crate::av::Merged,
+    merged: crate::contract::Merged,
     /// Agent 侧素材（指令正文、记忆目录、技能来源目录）。
     material: AgentMaterial,
     /// 声明启用的 store 技能（`use` + 同层 `agent.lock` 的解析结果）。
-    store_skills: Vec<crate::av::store::ResolvedSkill>,
+    store_skills: Vec<crate::skills::store::ResolvedSkill>,
 }
 
 impl PreparedAgent {
     /// 全部契约层（agent 层在前，项目层在后）—— env 合并与 `[resources]` 共用。
-    pub fn layers(&self) -> &[crate::av::Layer] {
+    pub fn layers(&self) -> &[crate::contract::Layer] {
         &self.layers
     }
 
     /// 项目层（不含 agent 层）—— 项目侧声明（instructions / skills.sources）用。
-    pub fn project_layers(&self) -> &[crate::av::Layer] {
+    pub fn project_layers(&self) -> &[crate::contract::Layer] {
         &self.layers[self.project_start..]
     }
 
     /// 契约层合并结果（准备阶段已预先合并并校验）。
-    pub fn merged(&self) -> &crate::av::Merged {
+    pub fn merged(&self) -> &crate::contract::Merged {
         &self.merged
     }
 
@@ -52,7 +52,7 @@ impl PreparedAgent {
     }
 
     /// 声明启用的 store 技能（含 store 内容目录与元信息）。
-    pub fn store_skills(&self) -> &[crate::av::store::ResolvedSkill] {
+    pub fn store_skills(&self) -> &[crate::skills::store::ResolvedSkill] {
         &self.store_skills
     }
 }
@@ -76,7 +76,7 @@ pub fn prepare_agent(def: &AgentDefinition) -> Result<PreparedAgent, String> {
     layers.extend(contract.project);
 
     let store_skills = load_declared_store_skills(&layers)?;
-    let merged = crate::av::merge_layers(&layers)?;
+    let merged = crate::contract::merge_layers(&layers)?;
 
     Ok(PreparedAgent {
         layers,
@@ -92,11 +92,11 @@ pub fn prepare_agent(def: &AgentDefinition) -> Result<PreparedAgent, String> {
 /// 会话启动只读、不联网；缺锁/缺条目/缺内容一律 fail-closed，错误里带
 /// `av skill sync` 提示（与 `av check`/`av doctor` 同一口径）。
 fn load_declared_store_skills(
-    layers: &[crate::av::Layer],
-) -> Result<Vec<crate::av::store::ResolvedSkill>, String> {
-    match crate::av::store::winning_use(layers) {
+    layers: &[crate::contract::Layer],
+) -> Result<Vec<crate::skills::store::ResolvedSkill>, String> {
+    match crate::skills::store::winning_use(layers) {
         Some(declared) => {
-            crate::av::store::resolve_declared_skills(declared.names, &declared.lock_path)
+            crate::skills::store::resolve_declared_skills(declared.names, &declared.lock_path)
                 .map_err(|e| format!("声明技能不可用（{}）：{e}", declared.layer.label))
         }
         None => Ok(Vec::new()),
@@ -167,13 +167,13 @@ mod tests {
         assert_eq!(prepared.layers().len(), 2);
         assert_eq!(
             prepared.layers()[0].kind,
-            crate::av::LayerKind::Agent,
+            crate::contract::LayerKind::Agent,
             "agent 层恒在最前"
         );
         assert_eq!(prepared.project_layers().len(), 1);
         assert_eq!(
             prepared.project_layers()[0].kind,
-            crate::av::LayerKind::Project
+            crate::contract::LayerKind::Project
         );
         assert_eq!(
             prepared.material().skill_sources.len(),

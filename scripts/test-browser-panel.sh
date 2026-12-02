@@ -9,7 +9,7 @@ if [[ "$(uname -s)" != Linux || -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
 fi
 
 log_file=$(mktemp -t pipi-browser-panel.XXXXXX)
-./node_modules/.bin/vite --host 127.0.0.1 --port 1420 --strictPort >"$log_file" 2>&1 &
+(cd apps/tauri && exec ./node_modules/.bin/vite --host 127.0.0.1 --port 1420 --strictPort >"$log_file" 2>&1) &
 server_pid=$!
 cleanup() {
   kill "$server_pid" 2>/dev/null || true
@@ -36,4 +36,4 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
-PIPI_TEST_LAYOUT_FLOOD=1 timeout 180s cargo run -p pipi --example browser_panel_probe --offline
+PIPI_TEST_LAYOUT_FLOOD=1 timeout 180s cargo run --manifest-path apps/tauri/Cargo.toml -p pipi --example browser_panel_probe --offline

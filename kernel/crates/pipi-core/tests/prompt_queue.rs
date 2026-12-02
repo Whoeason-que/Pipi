@@ -2,7 +2,7 @@
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, save_settings};
 use pipi_protocol::{Api, Message, Model};
-use pipi_venv::agents;
+use pipi_prompt::agents;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
 use std::sync::{

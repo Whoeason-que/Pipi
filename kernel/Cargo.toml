@@ -5,18 +5,15 @@ members = [
     "crates/pipi-protocol",
     "crates/pipi-sandbox",
     "crates/pipi-session",
-    "crates/pipi-forum",
     "crates/pipi-automation",
     "crates/pipi-tools",
     "crates/pipi-mcp",
     "crates/pipi-terminal",
-    "crates/pipi-venv",
+    "crates/pipi-prompt",
     "crates/pipi-provider",
     "crates/pipi-test-support",
     "crates/pipi-agent",
     "crates/pipi-core",
-    "crates/xtask",
-    "crates/pipi",
 ]
 
 # 版本与 edition 只在这里写一次，成员用 `version.workspace = true` 继承。
@@ -38,23 +35,21 @@ rust-version = "1.95"
 pipi-agent = { path = "crates/pipi-agent" }
 pipi-automation = { path = "crates/pipi-automation" }
 pipi-context = { path = "crates/pipi-context" }
-pipi-core = { path = "crates/pipi-core" }
 pipi-protocol = { path = "crates/pipi-protocol" }
 pipi-sandbox = { path = "crates/pipi-sandbox" }
 pipi-session = { path = "crates/pipi-session" }
-pipi-forum = { path = "crates/pipi-forum" }
 pipi-mcp = { path = "crates/pipi-mcp" }
 pipi-terminal = { path = "crates/pipi-terminal" }
 pipi-provider = { path = "crates/pipi-provider" }
 pipi-test-support = { path = "crates/pipi-test-support" }
 pipi-tools = { path = "crates/pipi-tools" }
-pipi-venv = { path = "crates/pipi-venv", default-features = false }
+pipi-prompt = { path = "crates/pipi-prompt" }
 
 # 第三方
 async-trait = "0.1"
 axum = { version = "0.8", features = ["ws"] }
 base64 = "0.23"
-# 自动化调度的本机时区解析；prompt 的 ISO 日期仍走 pipi-venv 的无依赖 civil 算法。
+# 自动化调度的本机时区解析；prompt 的 ISO 日期仍走 pipi-prompt 的无依赖 civil 算法。
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 libc = "0.2"
 # 只用于解析用户 HOME（`~/.pipi` / `~/.av` 的数据根）：换 std 的同名函数在
@@ -87,12 +82,6 @@ serde_json = "1"
 seccompiler = "0.5.0"
 sha2 = "0.11"
 similar = "3.2"
-tauri = { version = "2", features = [] }
-tauri-build = "2"
-tauri-plugin-notification = "2.7"
-webkit2gtk = "2"
-gtk = "0.18"
-cairo-rs = { version = "0.18", features = ["png"] }
 web-push = { version = "0.11", default-features = false }
 p256 = { version = "0.13", features = ["pem"] }
 tempfile = "3"
@@ -105,7 +94,6 @@ tower-http = { version = "0.7", features = ["fs", "cors"] }
 # edit 的模糊匹配（NFKC + 智能引号/破折号/空格归一），与 pi 的
 # normalizeForFuzzyMatch 同一套变换。
 unicode-normalization = "0.1"
-ureq = { version = "3", default-features = false, features = ["rustls"] }
 uuid = { version = "1", features = ["v4"] }
 
 [profile.dev]

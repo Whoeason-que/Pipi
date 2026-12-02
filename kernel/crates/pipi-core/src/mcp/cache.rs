@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 
 use pipi_mcp::McpToolDef;
 use pipi_protocol::text::hex;
-use pipi_venv::agents::agent_dir;
+use pipi_prompt::agents::agent_dir;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]

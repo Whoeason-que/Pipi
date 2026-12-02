@@ -20,7 +20,7 @@ use pipi_protocol::automation::{
 };
 use pipi_protocol::{Api, Model};
 use pipi_test_support::{HOME_LOCK, set_env_var, temp_dir};
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 fn step(id: &str, command: &str) -> AutomationStep {
     AutomationStep {

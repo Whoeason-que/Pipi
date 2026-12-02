@@ -187,11 +187,11 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 ```
 
 - **提交点（「轮末」）的判定**——权威定义在 `harvest`
-  （`crates/pipi-agent/src/session/run.rs`，`run_agent_loop` 外层的
+  （`kernel/crates/pipi-agent/src/session/run.rs`，`run_agent_loop` 外层的
   steering 收割循环）：外层循环反复 `run_agent_loop`，每轮之后
   `steering.drain()`，**插话队列排空或 abort 置位即返回**。所以「轮末」= 一次 `harvest`
   返回，不是「模型停止输出」，也不是「assistant 消息结束」。
-- 落点：`pipi-agent/src/session/run.rs` 的 `drive_run` 内，
+- 落点：`kernel/crates/pipi-agent/src/session/run.rs` 的 `drive_run` 内，
   `harvest(...).await` 之后、`run_compaction` 之前（压缩可能 fork 新分支，压缩条目应当
   成为新分支的首个 commit），且**必须在运行守卫释放之前完成**——否则
   「running 已释放」不等于「历史已落盘」，前端收到 AgentEnd 后立刻发的新一轮会与提交竞争
@@ -217,10 +217,10 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 
 | 提交点 | 代码位置 | 不提交的后果 |
 | --- | --- | --- |
-| 会话创建 | `pipi-agent/src/session/state.rs`（写 model_change / env，宿主提供声明） | 单轮会话在 git 里 0 commit，列表/浏览都看不到——与 §3 否掉的「下次输入才提交」是同一个毛病 |
+| 会话创建 | `kernel/crates/pipi-agent/src/session/state.rs`（写 model_change / env，宿主提供声明） | 单轮会话在 git 里 0 commit，列表/浏览都看不到——与 §3 否掉的「下次输入才提交」是同一个毛病 |
 | 压缩条目 | 轮末之后的 `run_compaction`；空闲时的手动 `compact_now` | 压缩记录不入史，回放按旧历史 |
-| 手动换模型 | `pipi-agent/src/session/state.rs`（`set_model`，空闲时追加 model_change；模型身份变化当场提交，只调思考档位随下一轮） | 模型变更不入史 |
-| 异常终态尾部修复 | `pipi-agent/src/session/ledger.rs`（`settle_unanswered_tail`） | 超时 / 中止收尾会把半配对批次与终态一起提交；提交前先补齐缺失的工具结果，载入时再兜一道（幂等） |
+| 手动换模型 | `kernel/crates/pipi-agent/src/session/state.rs`（`set_model`，空闲时追加 model_change；模型身份变化当场提交，只调思考档位随下一轮） | 模型变更不入史 |
+| 异常终态尾部修复 | `kernel/crates/pipi-agent/src/session/ledger.rs`（`settle_unanswered_tail`） | 超时 / 中止收尾会把半配对批次与终态一起提交；提交前先补齐缺失的工具结果，载入时再兜一道（幂等） |
 - 读：`ls-tree -r <branch>` 拿路径与 blob id（顺序即对话顺序）→ 一次
   `cat-file --batch` 流式取内容 → 逐行 serde 成 `SessionEntry` → 之后的
   `active_path` / `replay` / `rebuild_messages` / 统计全部复用，零改动。
@@ -267,29 +267,28 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 
 > 2026-10-12 更新：拆分布局（三个 workspace）已回退，本设计改在**单 workspace**
 > 布局下实施；同日完成的结构重构（15 → 12 个成员）已把契约层定在
-> `crates/pipi-protocol`、载体定在 `crates/pipi-session`、宿主并成 `crates/pipi-core`。
+> `kernel/crates/pipi-protocol`、载体定在 `kernel/crates/pipi-session`、宿主并成 `kernel/crates/pipi-core`。
 > 第一步已落地，见 §10。
 
-- 契约层（`crates/pipi-protocol::session`）：
+- 契约层（`kernel/crates/pipi-protocol::session`）：
   - `SessionLog`（身份 + `append_*` + `tip`/`seq`/`message_ids` 记账 + `commit_point`）与
     `SessionRepo`（create/open/exists/entries/list/list_archived/fork/archive/restore/delete/
-    delete_archived）两个接口，与条目格式一起定义在 `crates/pipi-protocol/src/session.rs`。
+    delete_archived）两个接口，与条目格式一起定义在 `kernel/crates/pipi-protocol/src/session.rs`。
   - `SessionEntry` / `EntryKind` / `replay` / `active_path` 与行级容错随格式一起进契约层，
-    行为不变；JSONL 实现 = `SessionWriter`（`crates/pipi-session/src/ledger.rs`，
-    `impl SessionLog`）+ `JsonlSessionRepo`（`crates/pipi-session/src/repo.rs`，
+    行为不变；JSONL 实现 = `SessionWriter`（`kernel/crates/pipi-session/src/ledger.rs`，
+    `impl SessionLog`）+ `JsonlSessionRepo`（`kernel/crates/pipi-session/src/repo.rs`，
     `impl SessionRepo`）。
   - 判据：既有测试**全绿不改断言**（唯一例外见 §10 记录）。
 - 宿主侧：
-  - 载体侧 `crates/pipi-session`（已存在，今天装 JSONL）：git 实现按职责分文件
+  - 载体侧 `kernel/crates/pipi-session`（已存在，今天装 JSONL）：git 实现按职责分文件
     （sink / reader / refs / gc / probe），遵守约 500 行拆分约定；只依赖契约层，
     不依赖宿主 `pipi-core`。
   - git 可用性探测仿 `av::requires::probe_version`（`git --version`）。
-  - 装配点：`pipi-core/src/runtime/store.rs`（唯一选载体的地方，已落地）按 per-agent 配置
+  - 装配点：`kernel/crates/pipi-core/src/runtime/store.rs`（唯一选载体的地方，已落地）按 per-agent 配置
     选后端；`agent.json` 新增 `sessionStore: "jsonl" | "git"`，**默认 `jsonl`**。
-  - `pipi-core/src/tools/agent.rs` 的 `read_agent_output` 已改为走 `SessionRepo`
+  - `kernel/crates/pipi-core/src/tools/agent.rs` 的 `read_agent_output` 已改为走 `SessionRepo`
     （该处注释标了载体装配点）。
-- `architecture.toml` 登记新 crate 与依赖方向（单 workspace 下同一份规则文件），跑
-  `cargo xtask arch`。
+- 分层由独立 workspace 的目录边界保证（依赖清单检查已随 xtask 一起移除）。
 - 缺 git：配置为 `git` 且探测失败 → **fail-closed** 并给可执行提示，不静默回落成 JSONL
   （否则同一 Agent 出现两种载体，列表/归档语义会混乱）。
 
@@ -332,25 +331,25 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 | 阶段 | 内容 | 完成判据 | 状态 |
 | --- | --- | --- | --- |
 | P1 | 内核抽取 `SessionLog`/`SessionRepo`，JSONL 后端为现有实现 | 全部既有测试不改断言通过 | **已完成（2026-10-12）** |
-| P2 | `crates/pipi-session` 的 git 载体：exec/layout/refs/sink/reader + 内联单测 + tests/ 黑盒 | §9 的 1–5、7、8 通过 | **已完成（2026-10-13）** |
+| P2 | `kernel/crates/pipi-session` 的 git 载体：exec/layout/refs/sink/reader + 内联单测 + tests/ 黑盒 | §9 的 1–5、7、8 通过 | **已完成（2026-10-13）** |
 | P3 | 装配与导入命令（逐条校验、原文件改名保留、幂等） | 导入后校验一致且幂等 | **已完成（2026-10-13）**，见下方记录 |
 | P4 | 前端：仓库路径提示、导出/bundle 入口（可选） | 手动验证 | 待做 |
-| P5 | 规则与文档：`AGENTS.md` 会话格式条款加「容器可为 git 分支、行格式不变」，更新本文件状态 | `cargo xtask arch` 通过 | **已完成（2026-10-13）** |
+| P5 | 规则与文档：`AGENTS.md` 会话格式条款加「容器可为 git 分支、行格式不变」，更新本文件状态 | 分层检查 通过 | **已完成（2026-10-13）** |
 
 ### P2/P3/P5 落地记录（2026-10-13，分支 `feat/git-session-store`）
 
-实现落在**已有的** `crates/pipi-session`（`git/{exec,layout,refs,sink,reader}.rs` +
+实现落在**已有的** `kernel/crates/pipi-session`（`git/{exec,layout,refs,sink,reader}.rs` +
 门面 `git/mod.rs` + 组合载体 `store.rs`），不新建 crate：
 
 - 写侧 `GitSink`：条目进内存缓冲，`commit_point` 组装一次 `fast-import`
   （N 个 blob + 1 个 commit，父提交 = 分支当前 tip）；提交失败保留缓冲。
 - 读侧：`ls-tree -r` + 一次 `cat-file --batch`；列表只取少量 blob（标题/模型/
   最后活跃），不整读会话。
-- 提交点由内核决定（`pipi-agent/src/session/commit.rs`）：轮末、超时收尾、
+- 提交点由内核决定（`kernel/crates/pipi-agent/src/session/commit.rs`）：轮末、超时收尾、
   启动失败、会话创建、env 记账、空闲换模型（模型身份变化；只调思考档位的
   model_change 留在缓冲随下一轮提交，归档/分叉/宿主退出前兜底）、尾部修复、
   压缩（分叉与原地）。轮末在阻塞线程池上跑。
-- 装配点 `pipi-core/src/runtime/store.rs` 返回组合载体 `AgentSessionRepo`：
+- 装配点 `kernel/crates/pipi-core/src/runtime/store.rs` 返回组合载体 `AgentSessionRepo`：
   **新建一律 git**；旧 `sessions/*.jsonl` 会话按 id 兼容（读、续写、归档、删除
   都按会话当前所在载体分发，同一个会话只有一个载体）；列表合并两区按 id 去重。
 - 导入命令 `import_sessions`（Agent 工作台「文件」页）：逐条读 JSONL → 按轮
@@ -382,21 +381,21 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 - 验收：`cargo test -p pipi-session`（含 conformance 套件与 §9 的 1–5、7、8）、
   `-p pipi-agent`（内核补「AgentEnd 之前必须已提交」断言）、`-p pipi-core`
   （含新增 `tests/session_carrier.rs`）、`--features server`、`npm run test:frontend`、
-  `cargo xtask arch` 全绿。
+  分层检查 全绿。
 
 ### P1 落地记录（2026-10-12）
 
-- `crates/pipi-agent/src/session.rs`（1139 行）先拆成 `session/{mod,history,ledger,repo}.rs`，
+- `kernel/crates/pipi-agent/src/session.rs`（1139 行）先拆成 `session/{mod,history,ledger,repo}.rs`，
   （按「模块超 ~500 行生产代码拆目录」规则；内联测试跟着被测代码走）。
 - 接口定义在 `session/mod.rs`；`SessionWriter` 实现 `SessionLog`，`JsonlSessionRepo`
   实现 `SessionRepo`；`fork_session` / `archive_session_file` / `list_session_summaries`
   仍是 JSONL 实现的公开函数（黑盒测试在用），但运行时不直接调用它们。
-- 运行时（`crates/pipi-core/src/runtime`）只依赖两个接口：`Session.writer` 类型改为
+- 运行时（`kernel/crates/pipi-core/src/runtime`）只依赖两个接口：`Session.writer` 类型改为
   `Arc<Mutex<Box<dyn SessionLog>>>`（`Box` 是为了压缩分叉能就地换账本），
   归档/恢复/删除/分叉/列表全部走 `SessionRepo`；载体选择集中在
   `runtime/store.rs::session_repo`。
 - 验证：`cargo test --workspace --locked` 387 passed / 0 failed（1 ignored 需
-  `SPARROW_SESSION_CORPUS`）；`cargo fmt --all --check` 通过；`cargo xtask arch` 通过。
+  `SPARROW_SESSION_CORPUS`）；`cargo fmt --all --check` 通过；分层检查 通过。
 - 唯一改动的断言：删掉 `assert!(ledger.persistent_path().is_none())` —— `persistent_path`
   是 JSONL 载体细节、已不在接口上；同测试的 `assert!(ledger.is_temporary())` 保留，
   语义等价。其余改动均为机械适配。
@@ -419,14 +418,14 @@ SessionLog::commit_point()     → 把缓冲的 N 条组装成 fast-import 输�
 - 删除的组件：`SessionWriter`（JSONL 账本，含 `temporary` 内存模式）、
   `JsonlSessionRepo` 与自由函数 `fork_session` / `list_session_summaries` /
   `archive_session_file`、组合载体 `AgentSessionRepo`（装配点
-  `pipi-core/src/runtime/store.rs` 改为直接构造 `GitSessionRepo`）。
+  `kernel/crates/pipi-core/src/runtime/store.rs` 改为直接构造 `GitSessionRepo`）。
 - **`settle_unanswered_tail` 保留**：原计划按「git 的提交边界即完整轮」一并删除，
   复核后发现该前提只对**崩溃**成立 —— 超时 / 中止收尾会把半配对批次（assistant +
   部分工具结果）与终态一起提交，尾部自愈在 git 载体下仍是活路径
   （`append_terminal` 提交前补齐、载入时再兜一道）。
 - 保留：`import_sessions` 宿主命令与
   `cargo run -p pipi-session --example import_legacy_sessions`（同一份
-  `pipi-session/src/legacy.rs::import_legacy_sessions` 实现；逐条校验、幂等、
+  `kernel/crates/pipi-session/src/legacy.rs::import_legacy_sessions` 实现；逐条校验、幂等、
   原文件改名 `.jsonl.imported` 保留），供未迁移的机器使用；设置工作台的临时
   测试会话改用 `pipi_session::MemoryLog`（内存账本，接口语义不变）。
 - §7 的「JSONL 实现」条目与 §10 各阶段记录里对组合载体 `AgentSessionRepo`、

@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::av::store::{self, SKILL_LOCK_FILENAME, SkillLock, SkillLockEntry};
+use crate::skills::store::{self, SKILL_LOCK_FILENAME, SkillLock, SkillLockEntry};
 
 use crate::agents::{self, AgentDefinition};
 
@@ -12,7 +12,7 @@ use crate::skills::model::{AgentSkill, AgentSkillStatus, AgentSkills, AvailableS
 
 /// 契约层与 `use` 声明位置的解析结果。
 pub(super) struct DeclaredContext {
-    pub(super) layers: Vec<crate::av::Layer>,
+    pub(super) layers: Vec<crate::contract::Layer>,
     /// 启用/禁用会写入的契约（最高声明层；无声明时是 Agent 层）。
     pub(super) contract_path: PathBuf,
     pub(super) lock_path: PathBuf,
@@ -26,7 +26,7 @@ pub(super) struct DeclaredContext {
 
 pub(super) fn declared_context(def: &AgentDefinition) -> Result<DeclaredContext, String> {
     let contract = agents::contract_layers(def)?;
-    let mut layers: Vec<crate::av::Layer> = Vec::with_capacity(contract.project.len() + 1);
+    let mut layers: Vec<crate::contract::Layer> = Vec::with_capacity(contract.project.len() + 1);
     if let Some(layer) = contract.agent {
         layers.push(layer);
     }
@@ -44,11 +44,11 @@ pub(super) fn declared_context(def: &AgentDefinition) -> Result<DeclaredContext,
         layers,
     };
     // winning_use 借用 layers；先把结果取成 owned 值再改 context
-    let winner = crate::av::store::winning_use(&context.layers).map(|declared| {
+    let winner = crate::skills::store::winning_use(&context.layers).map(|declared| {
         let kind = match declared.layer.kind {
-            crate::av::LayerKind::Agent => "agent",
-            crate::av::LayerKind::ProjectLocal => "project-local",
-            crate::av::LayerKind::Project => "project",
+            crate::contract::LayerKind::Agent => "agent",
+            crate::contract::LayerKind::ProjectLocal => "project-local",
+            crate::contract::LayerKind::Project => "project",
         };
         (
             declared.layer.path.clone(),
@@ -85,7 +85,7 @@ pub(super) fn read_lock_lossy(path: &Path) -> (SkillLock, Option<String>) {
 pub(super) struct DeclaredCheck {
     pub(super) status: AgentSkillStatus,
     pub(super) entry: Option<SkillLockEntry>,
-    pub(super) meta: Option<crate::av::SkillMeta>,
+    pub(super) meta: Option<crate::skills::catalog::SkillMeta>,
     pub(super) filter: Option<String>,
 }
 
@@ -114,7 +114,7 @@ pub(super) fn declared_status(
             filter: None,
         });
     };
-    let Some(meta) = crate::av::skills::read_skill_meta(&dir) else {
+    let Some(meta) = crate::skills::catalog::read_skill_meta(&dir) else {
         return Ok(DeclaredCheck {
             status: AgentSkillStatus::Broken,
             entry: Some(entry),
@@ -122,7 +122,7 @@ pub(super) fn declared_status(
             filter: None,
         });
     };
-    let filter = crate::av::skills::skill_name_filter_reason(name, only, exclude)?;
+    let filter = crate::skills::catalog::skill_name_filter_reason(name, only, exclude)?;
     let status = if filter.is_some() {
         AgentSkillStatus::Filtered
     } else {
@@ -140,7 +140,7 @@ pub(super) fn declared_status(
 fn index_description(index: &SkillLock, name: &str) -> Option<String> {
     let entry = store::latest_index_entry(index, name)?;
     content_dir(name, &entry.content_hash)
-        .and_then(|dir| crate::av::skills::read_skill_meta(&dir))
+        .and_then(|dir| crate::skills::catalog::read_skill_meta(&dir))
         .and_then(|meta| meta.description)
 }
 
@@ -152,7 +152,7 @@ pub fn agent_skills(agent_name: &str) -> Result<AgentSkills, String> {
 
 pub(super) fn agent_skills_for(def: &AgentDefinition) -> Result<AgentSkills, String> {
     let context = declared_context(def)?;
-    let merged = crate::av::merge_layers(&context.layers)?;
+    let merged = crate::contract::merge_layers(&context.layers)?;
     let filter = merged
         .resources
         .as_ref()

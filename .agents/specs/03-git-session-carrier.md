@@ -2,7 +2,7 @@
 
 > **状态**：现行规范（生效日期：2026-10-24）  
 > **适用范围**：`pipi-session`、`pipi-agent::session` 提交点调度、会话导入与生命周期  
-> **参考基准**：`docs/git-session-store.md`、`crates/pipi-session/src/git/`、`AGENTS.md`、`.zcode/plans/plan-sess_ab4582ae-ee65-44ec-818f-6019c6446274.md`
+> **参考基准**：`docs/git-session-store.md`、`kernel/crates/pipi-session/src/git/`、`AGENTS.md`、`.zcode/plans/plan-sess_ab4582ae-ee65-44ec-818f-6019c6446274.md`
 
 ---
 
@@ -126,13 +126,13 @@ stateDiagram-v2
 
 | 编号 | 提交点场景 | 代码落点 | 执行时机与技术约束 |
 | :--- | :--- | :--- | :--- |
-| **1** | **轮末提交 (Turn End)** | `pipi-agent/src/session/run.rs` | `harvest` 返回后、`run_compaction` 之前、**运行守卫释放之前**、`AgentEnd` 事件发出之前。必须在阻塞线程池（`tokio::task::spawn_blocking`）异步执行。 |
-| **2** | **超时终止 (Timeout)** | `pipi-agent/src/session/run.rs` | 超时分支退出前，在 `ledger::append_terminal` 追加终态后立即提交，确保半配对批次不遗失。 |
-| **3** | **启动失败 (Start Failure)**| `pipi-agent/src/session/run.rs` | `fail_start` 记录错误终态时同步提交，防止会话落盘状态悬空。 |
-| **4** | **压缩条目 (Compaction)** | `pipi-agent/src/session/compaction.rs` | **分叉路径**：在 `mem::replace` 替换内存账本前对新会话（`forked`）提交首个 Commit；**原地路径**：直接追加记录并提交。 |
-| **5** | **会话创建 (Creation)** | `pipi-core/src/runtime/slots.rs` | 会话初始化写入 `env` 与初始 `model_change` 后立即提交，确保空会话在列表与 Git 引用中立即可见。 |
-| **6** | **空闲切模型 (Model Change)**| `pipi-agent/src/session/state.rs` | 空闲时调用 `set_model`，在追加变更条目后同步提交。 |
-| **7** | **异常尾部修复 (Tail Repair)**| `pipi-agent/src/session/state.rs` | 打开会话时若执行了 `settle_unanswered_tail` 补齐缺失工具结果，立即固化提交。 |
+| **1** | **轮末提交 (Turn End)** | `kernel/crates/pipi-agent/src/session/run.rs` | `harvest` 返回后、`run_compaction` 之前、**运行守卫释放之前**、`AgentEnd` 事件发出之前。必须在阻塞线程池（`tokio::task::spawn_blocking`）异步执行。 |
+| **2** | **超时终止 (Timeout)** | `kernel/crates/pipi-agent/src/session/run.rs` | 超时分支退出前，在 `ledger::append_terminal` 追加终态后立即提交，确保半配对批次不遗失。 |
+| **3** | **启动失败 (Start Failure)**| `kernel/crates/pipi-agent/src/session/run.rs` | `fail_start` 记录错误终态时同步提交，防止会话落盘状态悬空。 |
+| **4** | **压缩条目 (Compaction)** | `kernel/crates/pipi-agent/src/session/compaction.rs` | **分叉路径**：在 `mem::replace` 替换内存账本前对新会话（`forked`）提交首个 Commit；**原地路径**：直接追加记录并提交。 |
+| **5** | **会话创建 (Creation)** | `kernel/crates/pipi-core/src/runtime/slots.rs` | 会话初始化写入 `env` 与初始 `model_change` 后立即提交，确保空会话在列表与 Git 引用中立即可见。 |
+| **6** | **空闲切模型 (Model Change)**| `kernel/crates/pipi-agent/src/session/state.rs` | 空闲时调用 `set_model`，在追加变更条目后同步提交。 |
+| **7** | **异常尾部修复 (Tail Repair)**| `kernel/crates/pipi-agent/src/session/state.rs` | 打开会话时若执行了 `settle_unanswered_tail` 补齐缺失工具结果，立即固化提交。 |
 
 ### 4.2 缓冲容错自愈语义（Self-Healing Buffer）
 
@@ -176,7 +176,7 @@ stateDiagram-v2
   ```bash
   cargo run -p pipi-session --example import_legacy_sessions
   ```
-- **核心实现**：`crates/pipi-session/src/legacy.rs` 的 `import_legacy_sessions`。
+- **核心实现**：`kernel/crates/pipi-session/src/legacy.rs` 的 `import_legacy_sessions`。
 
 ### 6.2 导入校验步骤
 
@@ -214,5 +214,5 @@ flowchart TD
 2. **纯原生与零私有依赖**：
    - 会话载体完全通过系统标准 `git` 命令行进行无头操作，严禁引入 `git2`（libgit2 C 绑定）以防跨平台编译污染与内存漏洞。
 3. **环境加固与并发安全**：
-   - `crates/pipi-session/src/git/exec.rs` 在派生进程时强制净化环境变量，避免调用受用户外部配置污染。
+   - `kernel/crates/pipi-session/src/git/exec.rs` 在派生进程时强制净化环境变量，避免调用受用户外部配置污染。
    - 仓库内部持有进程级 `Mutex<()>`，严格隔离写操作与后台自动 GC，杜绝多线程写引用竞争。

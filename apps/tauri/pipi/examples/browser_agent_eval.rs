@@ -16,7 +16,7 @@ fn main() {
     use tauri::Manager;
 
     let reference = std::env::var("PIPI_EVAL_MODEL_SOURCE").expect("PIPI_EVAL_MODEL_SOURCE");
-    let reference: pipi_venv::agents::AgentDefinition =
+    let reference: pipi_prompt::agents::AgentDefinition =
         serde_json::from_slice(&fs::read(reference).expect("read model source"))
             .expect("parse model source");
     let model = reference
@@ -52,7 +52,7 @@ fn main() {
         ],
     };
     let agent = format!("browser-eval-{}", std::process::id());
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         &agent,
         "Browser evaluation",
         Some(&workspace),

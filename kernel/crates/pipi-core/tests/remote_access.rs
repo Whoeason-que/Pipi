@@ -350,7 +350,7 @@ async fn web_and_desktop_share_runs_events_and_stop_while_transport_can_restart(
         context_window: 0,
         reasoning_effort: None,
     };
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "shared",
         "",
         workspace.to_str(),

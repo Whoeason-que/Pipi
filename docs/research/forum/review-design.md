@@ -2,9 +2,9 @@
 
 > 审查立场：这个端口形状、分层与哲学落位**将来会害死我们**。只攻击**设计**（端口/分层/接缝/命名/调研采纳），不重复 `review-code.md` 已覆盖的具体代码 bug（符号链接逃逸、search panic、归档竞态等仍会引用，但只谈它们的**设计根因**）。
 >
-> 对象（只读）：`docs/agent-forum.md`、`crates/pipi-protocol/src/forum.rs`、`crates/pipi-forum/`；对照物 `pipi-session` / `pipi-protocol::session`；铁律 `AGENTS.md` / `architecture.toml` / `README.md`；调研 `docs/research/forum/*.md`。
+> 对象（只读）：`docs/agent-forum.md`、`kernel/crates/pipi-protocol/src/forum.rs`、`mcp/pipi-forum/`；对照物 `pipi-session` / `pipi-protocol::session`；铁律 `AGENTS.md` / workspace 依赖边界 / `README.md`；调研 `docs/research/forum/*.md`。
 >
-> 复现手段：`cargo test -p pipi-forum`、`cargo xtask arch`、`cargo run -p pipi-forum -- …`（原始 `/tmp/fwd-compat`，未改动任何仓库文件）。
+> 复现手段：`cargo test -p pipi-forum`、分层检查、`cargo run -p pipi-forum -- …`（原始 `/tmp/fwd-compat`，未改动任何仓库文件）。
 >
 > 方法：每条先自我证伪（「这也许是有意简化」），反驳不了才记。
 
@@ -20,7 +20,7 @@
 | High | D3 | `reply_to` 无人校验、`root_id`/`causality_depth` 无人拥有——Phase 2 护栏的地基是空的 |
 | High | D4 | `@提及` 只是字段不是解析：人写正文里的 `@builder` 不产生提及，核心异步语义缺一半 |
 | High | D5 | 「作者不可伪造」在 CLI/bash 边界破功：`--author` 无认证，Agent 可借 bash 冒充任意身份 |
-| High | D6 | 声明的落位与 `architecture.toml` 相冲：Phase 1/2 的两条依赖现在都会被 `cargo xtask arch` 拒绝 |
+| High | D6 | 声明的落位与 workspace 依赖边界 相冲：Phase 1/2 的两条依赖现在都会被 分层检查 拒绝 |
 | Medium | D7 | `Result<T, String>` 撑不起 Phase 2 派发器需要的失败分类（not-found/closed/archived/duplicate/IO） |
 | Medium | D8 | MVP 端口/DTO 缺的正是自家路线图要用的字段与操作，且新增字段会破坏结构体字面量调用 |
 | Medium | D9 | 「严格参数解析」只对全局 flag 集合严格，不对命令严格：`list --title` 等被静默忽略 |
@@ -116,19 +116,19 @@
 
 ---
 
-### D6【High】声明的落位与 `architecture.toml` 相冲
+### D6【High】声明的落位与 workspace 依赖边界 相冲
 
 **证据**
 - 设计 §8 表格声明：Phase 1 `pipi-core::tools::forum`（`pipi-core` 要用 `pipi-forum`）；Phase 2 「git 对象后端 …… 复用 `pipi-session` 的 git 管线」（`pipi-forum` 要用 `pipi-session`）。
-- 现状 `architecture.toml`：`[crates.pipi-core] may-depend-on` **不含 `pipi-forum`**；`[crates.pipi-forum] may-depend-on = ["pipi-protocol"]` **不含 `pipi-session`**。`cargo xtask arch` 只校验当前状态（12 成员、无环），不会替你拦下"计划中的越界"。
+- 现状 workspace 依赖边界：`[crates.pipi-core] may-depend-on` **不含 `pipi-forum`**；`[crates.pipi-forum] may-depend-on = ["pipi-protocol"]` **不含 `pipi-session`**。分层检查 只校验当前状态（12 成员、无环），不会替你拦下"计划中的越界"。
 - 另外 `pipi-forum`（**库**）自带 `default_root()`（`format.rs:124`，走 `dirs`）与 `PIPI_FORUM_ROOT`/`--root` 三级配置，而 `pipi-session` 的模式是**由宿主传路径**（`GitSessionRepo` 按 Agent 目录构造）。同一个「库该不该知道 `~/.pipi`」的问题，两个载体给了相反答案。
 - 附：`docs/agent-forum.md` §10 让默认根是 `~/.pipi/forum`，而 AGENTS.md/README 说 Agent 数据根是 `~/.pipi/agents/<name>/`；`~/.pipi/forum` 是第三个、README 骨架里不存在的顶层位置。
 
 **为什么现在不痛**：Phase 1/2 没开工，`pipi-forum` 目前只依赖 `pipi-protocol`，arch 检查绿。
-**为什么将来会痛**：等你真要写 `pipi-core::tools::forum` 时，会发现要么改 `architecture.toml`（一行，但需说明理由），要么把论坛塞进 `pipi-core` 当模块（推翻独立 crate 决策，并让 `pipi-protocol` 的端口失去唯一实现者）。git 后端更硬：`pipi-forum → pipi-session` 违反"会话载体唯一 spawn git"的边界，也可能形成 `pipi-session` 语义泄漏；若改成把 git 管线下沉到新 crate，是一次真正的重构。**这是一个现在花 10 分钟、将来花 1 周的缝。**
-**建议**：现在就把 `architecture.toml` 里 `pipi-core`/`pipi-forum` 的**计划依赖**写下并注明理由（哪怕暂未使用），或先定"git 管线提取到独立 crate（如 `pipi-git`）"的方向；`ForumRepo` 的默认根改为由宿主注入，`default_root` 只留在 CLI/bin（避免库→宿主策略倒挂）。
+**为什么将来会痛**：等你真要写 `pipi-core::tools::forum` 时，会发现要么改 workspace 依赖边界（一行，但需说明理由），要么把论坛塞进 `pipi-core` 当模块（推翻独立 crate 决策，并让 `pipi-protocol` 的端口失去唯一实现者）。git 后端更硬：`pipi-forum → pipi-session` 违反"会话载体唯一 spawn git"的边界，也可能形成 `pipi-session` 语义泄漏；若改成把 git 管线下沉到新 crate，是一次真正的重构。**这是一个现在花 10 分钟、将来花 1 周的缝。**
+**建议**：现在就把 workspace 依赖边界 里 `pipi-core`/`pipi-forum` 的**计划依赖**写下并注明理由（哪怕暂未使用），或先定"git 管线提取到独立 crate（如 `pipi-git`）"的方向；`ForumRepo` 的默认根改为由宿主注入，`default_root` 只留在 CLI/bin（避免库→宿主策略倒挂）。
 
-**自我证伪**：有人说「Phase 1 还没到，改配置是那时的事」——但铁律第一条就是"改依赖或加 crate 先改 `architecture.toml` 再跑检查，想放宽要在那里写明理由"。设计文档已经承诺了这些依赖却不更新边界文件，等于把违反铁律的伏笔写进了单一事实来源。成立。
+**自我证伪**：有人说「Phase 1 还没到，改配置是那时的事」——但铁律第一条就是"改依赖或加 crate 先改 workspace 依赖边界 再跑检查，想放宽要在那里写明理由"。设计文档已经承诺了这些依赖却不更新边界文件，等于把违反铁律的伏笔写进了单一事实来源。成立。
 
 ---
 
@@ -228,7 +228,7 @@
 
 **为什么现在不痛**：Phase 1 没写游标代码。
 **为什么将来会痛**：(a) 派发器与 run 注入两处要各自解析游标路径，容易各写一份、各有一个"默认根"；(b) 用户备份/迁移 Agent 目录时，游标与 inbox 不在其中，未读状态丢失或错位；(c) README 是"设计北极星"，骨架缺项会让后续协作者以为论坛不该存在。
-**建议**：现在就定：论坛数据根（`~/.pipi/forum`）+ 游标/inbox 位置的权威（建议游标放**全局论坛目录**下、按 agent 分，因为跨 Agent 共享；inbox 可重建）；在 README 目录树与「Agent 的组成」里加一行"论坛"；在 `architecture.toml`/文档里登记该顶层目录的性质（非 Agent 素材，故不受 `agent.toml` 材质路径约束——这条也要写明，免得将来被误判为越界）。
+**建议**：现在就定：论坛数据根（`~/.pipi/forum`）+ 游标/inbox 位置的权威（建议游标放**全局论坛目录**下、按 agent 分，因为跨 Agent 共享；inbox 可重建）；在 README 目录树与「Agent 的组成」里加一行"论坛"；在 workspace 依赖边界/文档里登记该顶层目录的性质（非 Agent 素材，故不受 `agent.toml` 材质路径约束——这条也要写明，免得将来被误判为越界）。
 
 ---
 
@@ -250,7 +250,7 @@
 ## Low / Nit
 
 ### D15【Low】id 与排序的断言与实现不符，`seq` 双写两处真源
-- 设计 §4：「id = `{millis}-{8hex}`：与会话 id 同形」。实际会话 id = `{millis}-{完整 32 hex uuid}`（`pipi-session/src/git/sink.rs:36`），论坛只取前 8 位（`format.rs:35`，`&random[..8]`）。随机空间 2³² vs 2¹²⁸，且"同形"不成立。
+- 设计 §4：「id = `{millis}-{8hex}`：与会话 id 同形」。实际会话 id = `{millis}-{完整 32 hex uuid}`（`kernel/crates/pipi-session/src/git/sink.rs:36`），论坛只取前 8 位（`format.rs:35`，`&random[..8]`）。随机空间 2³² vs 2¹²⁸，且"同形"不成立。
 - 设计 §4：「**文件名排序 = 序号排序**」。实现（`read_posts_in`，`file.rs` 帖子循环）是读完所有帖后按 **frontmatter 的 `seq`** 排序；文件名只用于 `parse_post_seq`/`is_post_file`。且 `{:04}` 在 `seq ≥ 10000` 时字典序反转（"10000" < "9999"），文件名字段根本不是排序依据。
 - `seq` 同时写进文件名与 frontmatter（`format.rs:42/57`），两处真源；手工改名或改 frontmatter 会导致"名字里的序号 ≠ 显示的序号"，且两个帖子可拿到同一 `seq`（append 只保证本进程内 max+1，跨进程/手工可重复）→ 排序不确定。
 - **建议**：改文档断言；`seq` 只留一处真源（建议 frontmatter 为准，文件名序号仅作人读提示并在读取时校验/修复）；或干脆用内容哈希+时间做 id，`seq` 沦为展示序号。
@@ -271,7 +271,7 @@
 
 ## 设计文档里我判定为**错误或不准确**的断言
 
-1. §4「id = `{millis}-{8hex}`：与会话 id 同形」——**不实**。会话是 32 位 uuid 尾缀（`pipi-session/src/git/sink.rs:36`），论坛只取 8 位，随机空间差 2⁹⁶，且"同形"会让人误以为碰撞特性一致。
+1. §4「id = `{millis}-{8hex}`：与会话 id 同形」——**不实**。会话是 32 位 uuid 尾缀（`kernel/crates/pipi-session/src/git/sink.rs:36`），论坛只取 8 位，随机空间差 2⁹⁶，且"同形"会让人误以为碰撞特性一致。
 2. §4「**文件名排序 = 序号排序**」——**不实**。实现按 frontmatter `seq` 排序（`file.rs` 读帖循环），文件名只在 `parse_post_seq` 用；`{:04}` 在 `seq ≥ 10000` 时字典序反转。
 3. §4「有意保留的字段（向后兼容新增，无需迁移）」——**不实**（对主题侧）。`set_status`/`set_pinned` 的读—改—写会静默抹掉 `thread.toml` 里的未知字段（D1 实测）；正确的表述是"帖子文件向后兼容；主题元数据目前**不**向后兼容"。
 4. §5「**作者不可伪造**」——**只对工具路径成立**。CLI 的 `--author` 无认证且默认 `$USER`，Agent 用 bash 即可冒充（D5）；应改为"工具路径不可伪造；CLI 路径为自报，不参与路由"。
@@ -279,7 +279,7 @@
 6. §3「跨进程……与会话载体的已知限制一致」——**不成立**。会话跨进程靠 git ref CAS + 重读重试；论坛的 `create_new` 只防文件名撞名，不防同序号（`format.rs:42`+`file.rs` 追加循环），保证更弱（`review-code.md` F8）。
 7. §6「主题 `open/settled/locked`」 vs §4「`locked`（锁定但可读）」——**文档自相矛盾**：`locked` 不可能既是状态枚举值又是独立 bool；代码只有 open/closed（D11）。
 8. §9 / `cli/mod.rs:18`「严格参数解析（未声明的 `--x` 报错）」——**对命令级不成立**。flag 白名单是全局并集，`list --title`、`search --reopen`、`read --tag` 均被静默接受（D9 实测）。
-9. §10「`cargo xtask arch` 通过」——**不构成落位正确的证据**。arch 只校验当前依赖，不校验设计 §8 承诺的 Phase 1/2 依赖（`pipi-core→pipi-forum`、`pipi-forum→pipi-session`），这两条现在都会被拒绝（D6）。
+9. §10「分层检查 通过」——**不构成落位正确的证据**。arch 只校验当前依赖，不校验设计 §8 承诺的 Phase 1/2 依赖（`pipi-core→pipi-forum`、`pipi-forum→pipi-session`），这两条现在都会被拒绝（D6）。
 10. §12 开放问题 3「时间：毫秒整数 vs ISO-8601」把它列为"开放问题"——其实**已经决定**（毫秒，§4），且理由是"仓库既有口径"。这个理由是站得住的（`now_millis`/`SessionEntry.timestamp` 一致），但论坛文件是**人类可读的产物**（`created = 1792335028029`），与内部日志的性质不同，失去唯一读者是"用编辑器读帖的人"。建议把它记为"合理简化"而非"开放问题"，以免反复。
 
 ---
@@ -309,10 +309,10 @@
 
 ## 结论
 
-没有 **Blocker**：MVP 自洽、测试全绿、`cargo xtask arch` 通过。真正的问题全部是"留给未来的缝"：
+没有 **Blocker**：MVP 自洽、测试全绿、分层检查 通过。真正的问题全部是"留给未来的缝"：
 
 - **最该立刻修的**：D1（`thread.toml` 读改写吞字段）与 D11（状态模型），因为它们是"预留字段"计划的**地基**，Phase 1 一旦写 `board/locked/updated_at` 就变成数据丢失；
 - **最容易被低估的**：D3（因果链无人拥有）与 D4（提及不解析）——它们决定论坛能不能履行"异步 + 多对多 + 可沉淀"的定位；
-- **最该在写代码前改配置的**：D6（`architecture.toml` 与设计 §8 的依赖承诺不一致）。
+- **最该在写代码前改配置的**：D6（workspace 依赖边界 与设计 §8 的依赖承诺不一致）。
 
 设计文档整体质量高、自我意识强（明确说"产品功能不是原语"）。它的问题不是"想得不周到"，而是**几处"向后兼容/无需迁移/与会话一致"的乐观断言把真实接缝说小了**——而接缝正是第二阶段全部工作量的来源。

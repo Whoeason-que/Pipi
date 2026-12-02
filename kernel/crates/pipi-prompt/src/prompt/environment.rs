@@ -22,7 +22,7 @@ pub fn environment_context(workspace: &Path, sandbox: &SandboxMode) -> String {
 /// ISO 日期（YYYY-MM-DD），无 chrono 依赖的 civil 算法。
 fn today() -> String {
     let days = pipi_protocol::ids::now_secs() / 86_400;
-    let (year, month, day) = crate::av::store::civil_from_days(days);
+    let (year, month, day) = crate::skills::store::civil_from_days(days);
     format!("{year:04}-{month:02}-{day:02}")
 }
 

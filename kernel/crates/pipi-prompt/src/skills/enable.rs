@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use crate::av::store::{self, SkillLock};
+use crate::skills::store::{self, SkillLock};
 
 use crate::agents;
 
@@ -19,7 +19,7 @@ pub fn set_skill_enabled(
     name: &str,
     enabled: bool,
 ) -> Result<AgentSkills, String> {
-    crate::av::skills::validate_skill_name(name)?;
+    crate::skills::catalog::validate_skill_name(name)?;
     let def = agents::load_agent(agent_name)?;
     let context = declared_context(&def)?;
 
@@ -34,7 +34,7 @@ pub fn set_skill_enabled(
 
         let text = contract_text_for_edit(&context)?;
         let (edited, _) =
-            crate::av::contract_edit::edit_use_names(&text, &[name.to_string()], &[])?;
+            crate::contract::contract_edit::edit_use_names(&text, &[name.to_string()], &[])?;
         store::write_text_atomic(&context.contract_path, &edited)?;
 
         let mut lock = SkillLock::read(&context.lock_path)?;
@@ -48,7 +48,7 @@ pub fn set_skill_enabled(
             let text = fs::read_to_string(&context.contract_path)
                 .map_err(|e| format!("Failed to read {}: {e}", context.contract_path.display()))?;
             let (edited, changed) =
-                crate::av::contract_edit::edit_use_names(&text, &[], &[name.to_string()])?;
+                crate::contract::contract_edit::edit_use_names(&text, &[], &[name.to_string()])?;
             if changed {
                 store::write_text_atomic(&context.contract_path, &edited)?;
             }

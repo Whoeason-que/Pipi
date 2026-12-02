@@ -171,16 +171,11 @@ pub const BACKGROUND_TASK_TOOLS: [&str; 3] = [
     "manage_background_task",
 ];
 
-/// 论坛工具：必须显式启用。它们读写一个跨 Agent 的共享版面（默认
-/// `~/.pipi/forum`，工作区里带 `.agents/forum` 则用本地的），属于组合能力，
-/// 不随基础工具默认开放。
-pub const FORUM_TOOLS: [&str; 4] = ["forum_list", "forum_read", "forum_post", "forum_reply"];
-
-/// Pipi 已知内置工具名（基础工具 + 显式启用的 Agent 组合 / 后台任务 / 论坛工具）。
+/// Pipi 已知内置工具名（基础工具 + 显式启用的 Agent 组合 / 后台任务工具）。
 /// 历史注记：`create_agent`（模型创建持久 Agent）已于 2026-11-21 退役——
 /// 配置只由用户创建，模型只能 inline 派生或引用既有 Agent；旧 agent.json
 /// 白名单里的残留名字加载不受影响，保存时由前端剔除。
-pub const KNOWN_TOOLS: [&str; 17] = [
+pub const KNOWN_TOOLS: [&str; 13] = [
     "read",
     "write",
     "edit",
@@ -194,10 +189,6 @@ pub const KNOWN_TOOLS: [&str; 17] = [
     "manage_background_task",
     "session_search",
     "browser",
-    "forum_list",
-    "forum_read",
-    "forum_post",
-    "forum_reply",
 ];
 
 /// Agent 的权限配置（`agent.json` 的 `permissions` 段）。

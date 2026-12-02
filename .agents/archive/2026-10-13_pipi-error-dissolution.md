@@ -15,10 +15,10 @@
 4. 引用方改路径（11 处 / 7 文件）→ `pipi_protocol::RetryHint`：pipi-context 的 `retry.rs:8`、`compaction/llm.rs:242,324`；pipi-provider 的 `classify.rs:6`、`lib.rs:54`；pipi-agent 的 `agent_loop/mod.rs:167,190,225`（测试）、`agent_loop/stream.rs:91,101`（全限定路径）。
 5. Cargo：四个成员 `Cargo.toml` 删 pipi-error 依赖；根 `Cargo.toml` 删 members(:4) 与 `[workspace.dependencies]`(:37) 各一行；Cargo.lock 随构建更新一并提交。
 6. 删除目录 `crates/pipi-error/`。
-7. `architecture.toml`：删 `[crates.pipi-error]` 段（16-18），从 protocol/context/provider/agent 的 `may-depend-on` 去掉 `"pipi-error"`。
+7. workspace 依赖边界：删 `[crates.pipi-error]` 段（16-18），从 protocol/context/provider/agent 的 `may-depend-on` 去掉 `"pipi-error"`。
 8. 文档同步：AGENTS.md:20 代码树行、README.md:225 架构图行。
 
-验证：`cargo xtask arch`（本项机器门禁）、`cargo check --workspace`、上述 5 个 crate 测试、`cargo clippy --workspace --all-targets`。风险：只剩漏改引用，全限定路径也会被编译器兜住。
+验证：分层检查（本项机器门禁）、`cargo check --workspace`、上述 5 个 crate 测试、`cargo clippy --workspace --all-targets`。风险：只剩漏改引用，全限定路径也会被编译器兜住。
 
 ## ③ pipi-context 压缩管线：删 dyn 流水线，改具象顺序调用
 
@@ -32,7 +32,7 @@
 5. 文档同步：mod.rs 模块 doc（1-16，「两类刻意用两个 trait」改为「两条路径（project/compact）就是语义分界」）、README.md:253-285（表格两行措辞、284 行「加一档 = 一个具象函数 + 一行调用」）、AGENTS.md:182-189 去 trait 名保留两类语义描述。
 6. 零改动：`Plan`/`validate`/`validate_result`/`Preparation`/`StrategyEnv`/`Budget`/`needs_compaction`、调用方（pipi-agent `session/run.rs:191-194`、`session/compaction.rs:57`）、pipi-agent/pipi-core 的全部接口。
 
-验证：`cargo test -p pipi-context`（**必含 `tests/compaction_corpus.rs`**——合成语料 + 真实会话的不变量回归，是行为等价的证据）、`cargo test -p pipi-agent -p pipi-core`、clippy、`cargo xtask arch`。
+验证：`cargo test -p pipi-context`（**必含 `tests/compaction_corpus.rs`**——合成语料 + 真实会话的不变量回归，是行为等价的证据）、`cargo test -p pipi-agent -p pipi-core`、clippy、分层检查。
 
 ## ② send_prompt 返回 `SessionInfo`，前端主路径确定化
 
@@ -50,7 +50,7 @@
 7. `src/dev-mock.ts`（:801-817）：send_prompt 桩返回 `SessionInfoView` 形状（新会话给 mock id）。
 8. 测试：`tests/session-controller.test.ts` 的 Host.invoke 加 send_prompt 分支返回 info；改写 :118-127（断言改为响应确立身份）；**新增两例**——①响应先到：无事件即确立身份且 model 正确；②事件先到（deferred promise 控制顺序）：兜底认领后返回值只补 model。Rust 侧约 20 处调用方丢弃返回值即兼容；在 `send_prompt_runtime.rs` 补一条断言：返回的 `sessionInfo.sessionId` 与随后第一个事件的 sessionId 一致（证明响应是权威身份）。
 
-验证：`cargo test -p pipi-core`（含 `--features server`）、`npm run test:frontend`、`npx tsc --noEmit`、`cargo xtask arch`。GUI 冒烟留给你：新建会话发首条消息（侧栏/标题即时出现、模型显示正确）、后台运行与停止、压缩分叉换会话仍正常。
+验证：`cargo test -p pipi-core`（含 `--features server`）、`npm run test:frontend`、`npx tsc --noEmit`、分层检查。GUI 冒烟留给你：新建会话发首条消息（侧栏/标题即时出现、模型显示正确）、后台运行与停止、压缩分叉换会话仍正常。
 
 ## 明确不做（防重复讨论）
 - ② 不删 drafts 兜底、不改水合 4-IPC 聚合、stop 轮询与 chatKey（各自独立，属另一批）。

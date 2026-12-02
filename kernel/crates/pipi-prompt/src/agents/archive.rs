@@ -86,7 +86,7 @@ mod tests {
                 .iter()
                 .any(|a| a.name == name)
         );
-        let dir = crate::av::paths::agents_root().unwrap();
+        let dir = crate::contract::paths::agents_root().unwrap();
         assert!(dir.join(ARCHIVE_DIR).join(name).is_dir());
         assert!(!dir.join(name).exists());
 
@@ -144,7 +144,7 @@ mod tests {
         create_agent(name, "点目录防漏", None, None, None, None).unwrap();
         archive_agent(name).unwrap();
         // 往归档区里塞一个「坏掉」的 agent.json（不该影响活跃列表）
-        let archive_agent_dir = crate::av::paths::agents_root()
+        let archive_agent_dir = crate::contract::paths::agents_root()
             .unwrap()
             .join(ARCHIVE_DIR)
             .join(name);

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use pipi_terminal::{TerminalRead, TerminalSpec};
-use pipi_venv::agents;
+use pipi_prompt::agents;
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_COLS: u16 = 120;

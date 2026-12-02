@@ -1,8 +1,8 @@
 # 04 - av 技能生态架构规范：全局 Store、锁机制与供应链安全
 
 > **状态**：生效中  
-> **所属层级**：`crates/pipi-venv` (av 域) / 契约层与技能包管理  
-> **权威实现**：`crates/pipi-venv/src/av/` (`store.rs`, `sources.rs`, `skills.rs`, `paths.rs`, `cli/`)  
+> **所属层级**：`kernel/crates/pipi-prompt` (av 域) / 契约层与技能包管理  
+> **权威实现**：`kernel/crates/pipi-prompt/src/av/` (`store.rs`, `sources.rs`, `skills.rs`, `paths.rs`, `cli/`)  
 > **前置规范**：`01-workspace-architecture.md`, `02-agent-contract-and-materials.md`
 
 ---
@@ -140,7 +140,7 @@ content-hash = "sha256:b2c3d4e5f6a1b2c3d4e5f6789abcdef0123456789abcdef0123456789
 
 ## 5. 供应链安全与防护边界
 
-在技能生态中，外部引入的技能文件属于不可信输入，`crates/pipi-venv/src/av/` 实现了多道严格的安全防御：
+在技能生态中，外部引入的技能文件属于不可信输入，`kernel/crates/pipi-prompt/src/av/` 实现了多道严格的安全防御：
 
 | 防护维度 | 约束规则 | 违规处置行为 |
 | :--- | :--- | :--- |
@@ -188,7 +188,7 @@ av doctor [dir]               # 实测 requires 工具的系统存在性与版�
 ## 7. 架构落点与代码映射
 
 ```text
-crates/pipi-venv/src/av/
+kernel/crates/pipi-prompt/src/av/
 ├── mod.rs                    # av 模块门面定义
 ├── paths.rs                  # AV_HOME、PIPI_HOME 及 skills 存储路径计算
 ├── schema.rs                 # agent.toml 规范定义，含 SkillsFilter.use 校验
@@ -209,7 +209,7 @@ crates/pipi-venv/src/av/
 
 ## 8. 测试与质量保证
 
-1. **内容哈希与不可变性回归**：`crates/pipi-venv/src/av/store.rs` 内联单测覆盖内容篡改、目录命名长度、版本覆盖保护。
+1. **内容哈希与不可变性回归**：`kernel/crates/pipi-prompt/src/av/store.rs` 内联单测覆盖内容篡改、目录命名长度、版本覆盖保护。
 2. **供应链防御测试**：单测覆盖符号链接拒绝、文件数超 500 拒绝、体积超 5MB 拒绝、跳过 `.git` 逻辑。
-3. **本地 Git 端到端集成测试**：`crates/pipi-venv/tests/skill_lifecycle.rs` 通过本地裸仓库模拟 Git 拉取、更新、锁定、同步全链路（杜绝网络依赖，确保离线 CI 稳定）。
+3. **本地 Git 端到端集成测试**：`kernel/crates/pipi-prompt/tests/skill_lifecycle.rs` 通过本地裸仓库模拟 Git 拉取、更新、锁定、同步全链路（杜绝网络依赖，确保离线 CI 稳定）。
 4. **锁文件一致性测试**：断言缺少 `agent.lock` 时会话启动 Fail-Closed，并在提示信息中包含引导命令 `av skill sync`。

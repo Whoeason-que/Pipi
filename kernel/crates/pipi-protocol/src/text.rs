@@ -1,6 +1,6 @@
 //! 渲染进 prompt 的文本助手。
 //!
-//! 上下文预算（`pipi-context`）与提示词渲染（`pipi-venv::prompt`）共用同一套
+//! 上下文预算（`pipi-context`）与提示词渲染（`pipi-prompt::prompt`）共用同一套
 //! 转义规则，所以它住在契约层，而不是任一侧。
 
 /// 转义 XML 特殊字符（不改变路径分隔符或控制字符）。

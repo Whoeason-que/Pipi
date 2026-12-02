@@ -10,7 +10,7 @@ import type {
 import { sessionKey } from "./session-key.ts";
 import { DEMO_WORKSPACE, demoFindWorkspaceFiles, demoWorkspaceChanges, demoWorkspaceDiff, demoWorkspaceFile, demoWorkspaceListing } from "./dev-workspace";
 import { base64ToBytes } from "./terminal/base64";
-import { demoAgent, demoAgents, demoCatalog, demoForumThreads, demoIconTheme, demoSkillLibrary, settings } from "./dev-mock/fixtures.ts";
+import { demoAgent, demoAgents, demoCatalog, demoIconTheme, demoSkillLibrary, settings } from "./dev-mock/fixtures.ts";
 import { conversationOf, createConversation, createTestConversation, demoAgentArchived, demoAgentDeleted, demoAgentSkillUse, demoAgentSkillsView, demoConversations, demoForkParent, demoSessionHistory, demoSessionInfo, demoStates, emitDemoAgentEvent, emitDevEvent, initialDemoSessionId, listDemoSessions, listenDevEvent, openConversation, publishDemoQueue, scheduleDemoQueue, startDemoRun, stateFor, testConversationOf } from "./dev-mock/sessions.ts";
 import type { DevEventListener } from "./dev-mock/sessions.ts";
 import { demoAutomationKey, demoAutomationRuns, demoAutomationStore, demoAutomationViews, demoStartAutomationRun, demoStopAutomation, nextAutomationRevision } from "./dev-mock/automation.ts";
@@ -543,61 +543,6 @@ export function installDevMock(): void {
           state.histories.delete(sid);
           return Promise.resolve(null);
         }
-        // —— 本地论坛（演示桩）——
-        case "forum_threads": {
-          return Promise.resolve(demoForumThreads
-            .map((item) => ({
-              thread: item.thread,
-              postCount: item.posts.length,
-              lastActive: Number(item.posts.at(-1)?.created ?? item.thread.created),
-              lastAuthor: String(item.posts.at(-1)?.author ?? item.thread.author),
-            })));
-        }
-        case "forum_read": {
-          const found = demoForumThreads.find((item) => item.thread.id === args.threadId);
-          if (!found) return Promise.reject(new Error("Topic not found"));
-          return Promise.resolve({ thread: found.thread, posts: found.posts });
-        }
-        case "forum_post": {
-          const thread = {
-            id: `demo-thread-${Date.now().toString(36)}`,
-            title: String(args.title ?? "Untitled topic"),
-            author: "human",
-            created: Date.now(),
-            tags: Array.isArray(args.tags) ? args.tags : [],
-            status: "open",
-            pinned: false,
-          };
-          demoForumThreads.unshift({
-            thread,
-            posts: [{
-              id: `demo-post-${Date.now().toString(36)}`,
-              seq: 1,
-              author: "human",
-              created: Date.now(),
-              via: "web",
-              causalityDepth: 0,
-              body: String(args.body ?? ""),
-            }],
-          });
-          return Promise.resolve(thread);
-        }
-        case "forum_reply": {
-          const found = demoForumThreads.find((item) => item.thread.id === args.threadId);
-          if (!found) return Promise.reject(new Error("Topic not found"));
-          if (found.thread.status === "closed") return Promise.reject(new Error("Topic is closed"));
-          found.posts.push({
-            id: `demo-post-${Date.now().toString(36)}`,
-            seq: found.posts.length + 1,
-            author: "human",
-            created: Date.now(),
-            via: "web",
-            replyTo: args.replyTo ?? null,
-            causalityDepth: 1,
-            body: String(args.body ?? ""),
-          });
-          return Promise.resolve(found.posts.at(-1));
-        }
         // —— 技能（av store：演示桩，与真实 DTO 同形）——
         case "skill_library":
           return Promise.resolve({ storePath: "~/.av/skills", skills: demoSkillLibrary });
@@ -629,79 +574,6 @@ export function installDevMock(): void {
           return Promise.resolve(
             names && names.length > 0 ? rows.filter((row) => names.includes(String(row.name))) : rows,
           );
-        }
-        case "install_skill": {
-          const source = String(args.source ?? "").trim();
-          if (!source) return Promise.reject(new Error("Enter a Skill source"));
-          const raw =
-            (source.replace(/\.git$/, "").split(/[#?]/)[0].split(/[\\/]/).filter(Boolean).pop() ?? "skill")
-              .toLowerCase()
-              .replace(/[^a-z0-9-]+/g, "-")
-              .replace(/^-+|-+$/g, "") || "skill";
-          const dryRun = Boolean(args.dryRun);
-          const hash = "sha256:" + "d".repeat(64);
-          const isLocal = source.startsWith("/");
-          const existing = demoSkillLibrary.some((skill) => skill.name === raw);
-          if (!existing && !dryRun) {
-            demoSkillLibrary.push({
-              name: raw,
-              description: `从 ${source} 安装（演示）`,
-              currentHash: hash,
-              source,
-              sourceType: isLocal ? "local" : "git",
-              skillPath: isLocal ? null : `skills/${raw}`,
-              installedAt: "2026-10-04T00:00:00Z",
-              versions: [
-                {
-                  contentHash: hash,
-                  source,
-                  sourceType: isLocal ? "local" : "git",
-                  reference: null,
-                  revision: isLocal ? null : "e".repeat(40),
-                  skillPath: isLocal ? null : `skills/${raw}`,
-                  installedAt: "2026-10-04T00:00:00Z",
-                  updatedAt: null,
-                  present: true,
-                },
-              ],
-            });
-          }
-          return Promise.resolve({
-            installed: [
-              {
-                name: raw,
-                contentHash: hash,
-                source,
-                sourceType: isLocal ? "local" : "git",
-                skillPath: isLocal ? null : `skills/${raw}`,
-                revision: isLocal ? null : "e".repeat(40),
-                unchanged: existing,
-              },
-            ],
-            skipped: [],
-            log: [dryRun ? `将安装 ${raw}（dry-run）` : `已安装 ${raw}`],
-            dryRun,
-          });
-        }
-        case "remove_store_skill": {
-          const name = String(args.name ?? "");
-          const index = demoSkillLibrary.findIndex((skill) => skill.name === name);
-          if (index < 0) return Promise.reject(new Error(`Skill "${name}" is not in the store index`));
-          const declaredBy = [...demoAgentSkillUse.entries()]
-            .filter(([, use]) => use.has(name))
-            .map(([agent]) => agent);
-          if (declaredBy.length > 0) {
-            return Promise.reject(
-              new Error(`Skill "${name}" is still enabled by these Agents: ${declaredBy.join(", ")}; disable it on the Skills page before removing`),
-            );
-          }
-          demoSkillLibrary.splice(index, 1);
-          return Promise.resolve(1);
-        }
-        case "sync_agent_skills": {
-          const agentName = String(args.agentName ?? demoAgent.name);
-          const use = [...(demoAgentSkillUse.get(agentName) ?? new Set<string>())];
-          return Promise.resolve({ ready: use, installed: [], repaired: [], resolved: [], log: [] });
         }
         case "skill_usage": {
           const name = String(args.name ?? "");

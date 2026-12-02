@@ -61,7 +61,7 @@ async fn terminal_commands_stream_cursor_reads_and_resolve_the_workspace() {
     let root = home.join("project");
     std::fs::create_dir_all(&root).unwrap();
     let root = root.canonicalize().unwrap();
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "terminal-test",
         "test",
         Some(root.to_str().unwrap()),

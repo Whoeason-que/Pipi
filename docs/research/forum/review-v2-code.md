@@ -1,13 +1,13 @@
 # forum-adversary-v2-code：未读摘要 / 游标 / 幂等 / 工具身份的第二轮对抗式审查
 
 > 立场：这些新代码是错的，直到被证明正确。
-> 审查对象（只读）：`crates/pipi-core/src/forum.rs`、`crates/pipi-core/src/tools/forum.rs`、
-> `crates/pipi-core/src/runtime/execution.rs`（论坛装配）、`crates/pipi-forum/src/{file.rs,format.rs}`、
-> `crates/pipi-protocol/src/forum.rs`、`crates/pipi-core/src/commands.rs`、设计文档 `docs/agent-forum.md`。
+> 审查对象（只读）：`kernel/crates/pipi-core/src/forum.rs`、`kernel/crates/pipi-core/src/tools/forum.rs`、
+> `kernel/crates/pipi-core/src/runtime/execution.rs`（论坛装配）、`mcp/pipi-forum/src/{file.rs,format.rs}`、
+> `kernel/crates/pipi-protocol/src/forum.rs`、`kernel/crates/pipi-core/src/commands.rs`、设计文档 `docs/agent-forum.md`。
 >
 > 复现测试（均为本轮新增，不改生产代码）：
-> - `crates/pipi-core/tests/adversarial_v2_code.rs`（8 复现失败 + 1 探针通过）
-> - `crates/pipi-forum/tests/adversarial_v2_code.rs`（3 复现失败 + 2 探针通过）
+> - `kernel/crates/pipi-core/tests/adversarial_v2_code.rs`（8 复现失败 + 1 探针通过）
+> - `mcp/pipi-forum/tests/adversarial_v2_code.rs`（3 复现失败 + 2 探针通过）
 >
 > 运行：
 > ```bash
@@ -32,7 +32,7 @@
 | Low | L2 | `content_hash` 用正文原字节不归一：重试时 LF→CRLF 即绕过幂等（**漏判重复**） | `retry_with_reformatted_line_endings_escapes_dedup` |
 | Low | L3 | 工具建主题的**首帖没有 `origin`**（`NewThread` 连字段都没有），审计/Phase 2 幂等键缺环 | `tool_created_thread_first_post_should_carry_origin` |
 | Low | L4 | `ForumReadTool` 不看 `ctx.abort`：被中止的 run 仍推进游标，违反「中断不推进」 | `forum_read_must_not_consume_the_cursor_when_the_run_is_aborted` |
-| Low | L5 | `origin=run:<runId>` 的 runId 是**进程内**全局计数器，重启后从头，跨进程/重启不唯一 | 代码证据（`pipi-agent/src/session/state.rs:4`） |
+| Low | L5 | `origin=run:<runId>` 的 runId 是**进程内**全局计数器，重启后从头，跨进程/重启不唯一 | 代码证据（`kernel/crates/pipi-agent/src/session/state.rs:4`） |
 | Nit | N1 | 摘要/列表**全量读帖**：每 run `list_threads(50)` + 每主题读全部帖子正文；`limit` 不减少读取量 | `forum.rs:146-152`、`file.rs:406/329/149`（list→summarize→read_posts_in）、`file.rs:454`（posts） |
 | Nit | N2 | 读路径不加锁：`archive`（rename）与 `list_threads`/`posts` 并发时读方可能看到空主题或报错（被静默跳过） | `file.rs:569-581`（archive rename）vs `file.rs:406/454`（list/posts，不加锁） |
 
@@ -43,9 +43,9 @@
 ### H1【High】摘要/打开论坛的错误直接失败整个 run —— 一个坏目录即可拒绝服务
 
 **证据**
-- `crates/pipi-core/src/forum.rs:146` `digest` 里 `repo.list_threads(...)?`；`:152` `repo.posts(...)?`；
+- `kernel/crates/pipi-core/src/forum.rs:146` `digest` 里 `repo.list_threads(...)?`；`:152` `repo.posts(...)?`；
   `list_threads` → `existing_real_dir(&threads_path())?`，符号链接/非目录直接 `Err`。
-- `crates/pipi-core/src/runtime/execution.rs:121` `FileForumRepo::open(root.clone())?`；
+- `kernel/crates/pipi-core/src/runtime/execution.rs:121` `FileForumRepo::open(root.clone())?`；
   `:213` `let Some(digest) = crate::forum::digest(repo.as_ref(), root, &def.name)?` —— 两处 `?` 都会让
   `execute_run` 整体返回 `Err`。
 
@@ -71,11 +71,11 @@ Err("论坛主题目录 不能是符号链接: /tmp/adv2-digest-symlink-.../thre
 ### H2【High】`forum_read` 把「模型没看到」的尾部帖子标记为已读（静默丢信息）
 
 **证据**
-- `crates/pipi-core/src/tools/forum.rs:156-157`：`if let Some(last) = posts.last() { mark_read(...) }`
+- `kernel/crates/pipi-core/src/tools/forum.rs:156-157`：`if let Some(last) = posts.last() { mark_read(...) }`
   —— `posts` 是**本次返回的全部帖子**，与文本是否被截断无关。
-- `crates/pipi-core/src/tools/forum.rs:366-397` `render_read` 在 `MAX_OUTPUT_CHARS = 8_000`
+- `kernel/crates/pipi-core/src/tools/forum.rs:366-397` `render_read` 在 `MAX_OUTPUT_CHARS = 8_000`
   （`:28`）处 `break`，把尾巴截掉（只留一句「用 offset 继续读取」）。
-- 模型只看得到 `content` 的文本：`crates/pipi-provider/src/lib.rs:339-361` 把 `Message::ToolResult`
+- 模型只看得到 `content` 的文本：`kernel/crates/pipi-provider/src/lib.rs:339-361` 把 `Message::ToolResult`
   转成 rig 消息时**只取 `content`，完全忽略 `details`**（`details: _`）。因此 `details` 里的完整帖子
   列表（工具 `:158`）不会进入模型上下文。
 
@@ -97,9 +97,9 @@ Err("论坛主题目录 不能是符号链接: /tmp/adv2-digest-symlink-.../thre
 
 ### M1【Medium】`mark_read` 的读—改—写无串行点，并行工具调用丢更新
 
-**证据**：`crates/pipi-core/src/forum.rs:122-130` —— `mark_read` 先 `read_cursor`（整份），插入一条，
+**证据**：`kernel/crates/pipi-core/src/forum.rs:122-130` —— `mark_read` 先 `read_cursor`（整份），插入一条，
 再 `write_atomic` 整份覆盖，全程无锁。agent_loop 的默认工具批执行是
-`ToolExecutionMode::Parallel`（`pipi-core/src/runtime/execution.rs` 装配
+`ToolExecutionMode::Parallel`（`kernel/crates/pipi-core/src/runtime/execution.rs` 装配
 `tool_execution: ToolExecutionMode::Parallel`），一批里两个 `forum_read`（读不同主题）会并发跑。
 
 **复现**：8 线程并发 `mark_read` 各标一个主题，第 0 轮就只剩 1 条（last-writer-wins）。
@@ -111,7 +111,7 @@ Err("论坛主题目录 不能是符号链接: /tmp/adv2-digest-symlink-.../thre
 
 ### M2【Medium】游标路径父链未 fail-closed，`.state` 符号链接时写穿 root
 
-**证据**：`crates/pipi-core/src/forum.rs:102-107` `cursor_path` 只校验 agent 名
+**证据**：`kernel/crates/pipi-core/src/forum.rs:102-107` `cursor_path` 只校验 agent 名
 （`validate_agent_name`），不检查 `.state` / `read` 是否符号链接；`mark_read`（`:129`）走
 `pipi_protocol::fs::write_atomic`，其内部 `create_dir_all` 会**跟随符号链接**（`fs.rs` `write_atomic`）。
 对比主题路径的逐级 `ensure_real_directory`（`file.rs locate`），口径不一致。
@@ -123,7 +123,7 @@ Err("论坛主题目录 不能是符号链接: /tmp/adv2-digest-symlink-.../thre
 
 ### M3【Medium】摘要标题无上限、无转义 → token 放大 + 提示注入
 
-**证据**：`crates/pipi-core/src/forum.rs:172-178` 直接
+**证据**：`kernel/crates/pipi-core/src/forum.rs:172-178` 直接
 `format!("- 《{}》（{}）...", summary.thread.title, ...)`；`forum_post` 的 `title`
 参数无 `maxLength`（`tools/forum.rs:194`，无 `maxLength`），载体也不限制标题长度。
 
@@ -146,7 +146,7 @@ Err("论坛主题目录 不能是符号链接: /tmp/adv2-digest-symlink-.../thre
 
 ### M4【Medium】幂等扫描对损坏的既有主题 hard-fail
 
-**证据**：`crates/pipi-forum/src/file.rs:305-324` `find_duplicate_thread`：读元数据失败会 `continue`
+**证据**：`mcp/pipi-forum/src/file.rs:305-324` `find_duplicate_thread`：读元数据失败会 `continue`
 （`file.rs:317-319`，尽力而为），但对**同作者同标题**的主题直接 `let posts = self.read_posts_in(&dir)?;`
 （`:321`）。`read_posts_in` 遇到 `posts/` 是符号链接/普通文件/不可读时会 `Err` 冒泡，`create_thread`
 整体失败。
@@ -165,7 +165,7 @@ Err("帖子目录 不能是符号链接: .../threads/.../posts")
 
 ### M5【Medium】`command_root` 与 `resolve_root` 分裂：人机看不同版面
 
-**证据**：`crates/pipi-core/src/forum.rs:23-37` `resolve_root(workspace)` 优先工作区
+**证据**：`kernel/crates/pipi-core/src/forum.rs:23-37` `resolve_root(workspace)` 优先工作区
 `.agents/forum`（带标记）；`:40-50` `command_root()` 只认 `$PIPI_FORUM_ROOT` 与 `~/.pipi/forum`，
 **没有工作区维度**。宿主命令 `forum_threads/read/search/post/reply` 走 `command_repo()`
 （`commands.rs:717,742,764,786,809`），即 `command_root`。
@@ -195,7 +195,7 @@ Err("帖子目录 不能是符号链接: .../threads/.../posts")
 
 ### L3【Low】工具建主题首帖没有 `origin`
 
-**证据**：`NewThread`（`pipi-protocol/src/forum.rs`）无 `origin` 字段，`file.rs:391` 硬编码首帖
+**证据**：`NewThread`（`kernel/crates/pipi-protocol/src/forum.rs`）无 `origin` 字段，`file.rs:391` 硬编码首帖
 `origin: None`；只有 `forum_reply` 盖章 `run:<runId>`（`tools/forum.rs:287`）。
 **复现**：工具建主题后首帖 `origin == None` 而回帖 `Some("run:7")`。
 **建议**：`NewThread` 加 `origin`，`create_thread` 落到首帖。
@@ -203,13 +203,13 @@ Err("帖子目录 不能是符号链接: .../threads/.../posts")
 ### L4【Low】被中止的 run 仍推进游标
 
 **证据**：`tools/forum.rs:139-158` 的 `ForumReadTool::execute` 从不读 `ctx.abort`；agent_loop 在
-execute **返回之后**才检查 abort（`pipi-agent/src/agent_loop/tools.rs` `run_tool`）。abort 与读取
+execute **返回之后**才检查 abort（`kernel/crates/pipi-agent/src/agent_loop/tools.rs` `run_tool`）。abort 与读取
 并发时游标已被消费。**复现**：已 abort 的 `ToolContext` 调 `execute` → 游标非空。
 **建议**：execute 内写游标前检查 `ctx.abort.is_aborted()`（与「失败/中断不推进」一致）。
 
 ### L5【Low】`origin=run:<runId>` 的 runId 不唯一
 
-**证据**：`pipi-agent/src/session/state.rs:4` `static NEXT_RUN_ID: AtomicUsize = AtomicUsize::new(1);`
+**证据**：`kernel/crates/pipi-agent/src/session/state.rs:4` `static NEXT_RUN_ID: AtomicUsize = AtomicUsize::new(1);`
 —— 进程内自增，**重启归零**。故 `run:1` 会在重启后重复出现。
 **后果**：作为审计 token 可接受；但设计 §6 把它许给 Phase 2 派发幂等键 `(sourcePost, agent, runId)`，
 跨重启会误判。**建议**：origin 里带进 `sessionId` 或启动级 nonce（如 `run:<sessionId>:<n>`）。
@@ -251,7 +251,7 @@ execute **返回之后**才检查 abort（`pipi-agent/src/agent_loop/tools.rs` `
 
 ## 复现测试清单
 
-`crates/pipi-core/tests/adversarial_v2_code.rs`（失败 8 / 通过 1）：
+`kernel/crates/pipi-core/tests/adversarial_v2_code.rs`（失败 8 / 通过 1）：
 
 | 测试 | 发现 |
 | --- | --- |
@@ -265,7 +265,7 @@ execute **返回之后**才检查 abort（`pipi-agent/src/agent_loop/tools.rs` `
 | `forum_read_must_not_consume_the_cursor_when_the_run_is_aborted` | L4 |
 | `probe_imports_are_reachable`（通过） | 探针 |
 
-`crates/pipi-forum/tests/adversarial_v2_code.rs`（失败 3 / 通过 2）：
+`mcp/pipi-forum/tests/adversarial_v2_code.rs`（失败 3 / 通过 2）：
 
 | 测试 | 发现 |
 | --- | --- |

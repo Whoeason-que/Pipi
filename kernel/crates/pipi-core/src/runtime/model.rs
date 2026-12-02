@@ -4,12 +4,12 @@ use crate::settings::ApiMode;
 
 pub(super) fn append_declared_env(
     engine: &AgentSession,
-    resolved_env: &pipi_venv::av::resolve::ResolvedEnv,
+    resolved_env: &pipi_prompt::contract::resolve::ResolvedEnv,
 ) -> Result<(), String> {
     let declared = resolved_env
         .provenance
         .iter()
-        .filter(|(_, source)| source.as_str() != pipi_venv::av::resolve::PROCESS_SOURCE)
+        .filter(|(_, source)| source.as_str() != pipi_prompt::contract::resolve::PROCESS_SOURCE)
         .map(|(key, source)| pipi_protocol::session::EnvDeclared {
             key: key.clone(),
             source: source.clone(),
@@ -86,7 +86,7 @@ pub(super) fn resolve_model(
     let auto_protocol = entry.map(|p| p.api_mode == ApiMode::Auto).unwrap_or(true);
     let api = if auto_protocol {
         let catalog = pipi_provider::catalog::cached_catalog(
-            pipi_venv::av::paths::catalog_cache_path().as_deref(),
+            pipi_prompt::contract::paths::catalog_cache_path().as_deref(),
         );
         pipi_provider::effective_api(catalog.as_deref(), &target.base_url, &target.id, target.api)
     } else {

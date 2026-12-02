@@ -19,7 +19,7 @@
 //! 拉取失败时用缓存顶（`stale=true`）；没缓存就报错，由前端退化成手填模型 ID。
 //!
 //! **缓存路径由宿主注入**（`load_catalog(refresh, cache_path)`）：路径布局是
-//! `pipi_venv::av::paths` 的职责，provider 层不该反向依赖它。
+//! `pipi_prompt::contract::paths` 的职责，provider 层不该反向依赖它。
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

@@ -8,7 +8,7 @@ use pipi_protocol::Message;
 use pipi_protocol::permissions::{PermissionsConfig, SandboxMode};
 use pipi_protocol::session::{EntryKind, SessionEntry, SessionRepo};
 use pipi_session::{GitSessionRepo, import_legacy_sessions};
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 /// 造一个 Agent 与它的目录（返回 Agent 数据目录）。
 fn fixture_agent(name: &str) -> std::path::PathBuf {

@@ -22,7 +22,6 @@ export default function CommandPalette({ items, onChoose, onClose }: {
     if (target.kind === "chat") return t("app.kindSession");
     if (target.kind === "stats") return t("stats.title");
     if (target.kind === "skill") return t("nav.skills");
-    if (target.kind === "forum") return t("app.forum");
     return t("app.kindAction");
   };
   return <QuickPickerFrame onClose={onClose} title={t("app.quickActions")}>

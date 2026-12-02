@@ -64,7 +64,7 @@ async fn workspace_commands_cover_file_preview_and_git_lifecycle_without_changin
     let _env = Environment::isolated(&home);
     let root = home.join("project");
     std::fs::create_dir_all(&root).unwrap();
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "preview",
         "test",
         Some(root.to_str().unwrap()),
@@ -189,9 +189,9 @@ async fn workspace_commands_cover_file_preview_and_git_lifecycle_without_changin
     // Agent 指向子目录时，不能把父仓库其余文件列进来。
     std::fs::create_dir(root.join("nested")).unwrap();
     std::fs::write(root.join("nested/inside.txt"), "inside\n").unwrap();
-    let mut def = pipi_venv::agents::load_agent("preview").unwrap();
+    let mut def = pipi_prompt::agents::load_agent("preview").unwrap();
     def.workspace = Some(root.join("nested").to_string_lossy().into_owned());
-    pipi_venv::agents::save_agent(&def).unwrap();
+    pipi_prompt::agents::save_agent(&def).unwrap();
     let changes = commands::workspace_changes(WorkspaceChangesArgs {
         agent_name: "preview".into(),
     })

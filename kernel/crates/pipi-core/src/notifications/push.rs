@@ -92,7 +92,7 @@ impl Default for PushService {
     fn default() -> Self {
         Self {
             gate: Mutex::new(()),
-            path: pipi_venv::av::paths::push_store_path(),
+            path: pipi_prompt::contract::paths::push_store_path(),
         }
     }
 }
@@ -271,7 +271,7 @@ pub(crate) fn start(
     service: std::sync::Arc<PushService>,
 ) {
     let mut notifications = events.subscribe_notifications();
-    let settings_path = pipi_venv::av::paths::settings_path();
+    let settings_path = pipi_prompt::contract::paths::settings_path();
     runtime.spawn(async move {
         loop {
             match notifications.recv().await {

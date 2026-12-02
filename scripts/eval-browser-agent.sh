@@ -17,7 +17,7 @@ cleanup() {
   rm -f "$eval_root/home/settings.json"
 }
 trap cleanup EXIT
-./node_modules/.bin/vite --host 127.0.0.1 --port 1420 --strictPort >"$log_file" 2>&1 &
+(cd apps/tauri && exec ./node_modules/.bin/vite --host 127.0.0.1 --port 1420 --strictPort >"$log_file" 2>&1) &
 server_pid=$!
 ready=false
 for _ in {1..50}; do
@@ -29,4 +29,4 @@ done
 echo "Evaluation data: $eval_root"
 export PIPI_HOME="$eval_root/home" PIPI_EVAL_OUTPUT="$eval_root/results" PIPI_EVAL_WORKSPACE="$eval_root/workspace"
 export PIPI_EVAL_MODEL_SOURCE="$source_home/agents/$source_agent/agent.json"
-timeout 900s cargo run -p pipi --example browser_agent_eval --offline
+timeout 900s cargo run --manifest-path apps/tauri/Cargo.toml -p pipi --example browser_agent_eval --offline

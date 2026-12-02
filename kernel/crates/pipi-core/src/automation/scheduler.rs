@@ -12,7 +12,7 @@ use std::time::Duration;
 use pipi_automation::{AutomationListEntry, next_run_at_ms};
 use pipi_protocol::automation::SchedulePreset;
 use pipi_protocol::now_millis;
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 use super::{AutomationKey, store_for_agent};
 use crate::runtime::RuntimeState;

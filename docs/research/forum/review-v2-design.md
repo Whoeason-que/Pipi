@@ -2,9 +2,9 @@
 
 > 审查立场：P1 自称「完成」，但几处**接缝**现在就不安全、并且会在 Phase 2 放大成结构性返工。只攻击**设计决策与契约**，不重复 `review-v2-code.md` 已覆盖的代码缺陷（符号链接、截断游标、lost update 等只在需要支撑设计论断时引用）。
 >
-> 对象（只读）：`docs/agent-forum.md`、`crates/pipi-core/src/{forum.rs,tools/forum.rs,runtime/execution.rs}`、`crates/pipi-protocol/src/{forum.rs,permissions.rs}`、`crates/pipi-core/src/commands.rs`、`crates/pipi/src/commands.rs`、`src/forum/*`、`src/App.tsx`、`src/ipc.ts`、`src/types.ts`、`tests/ipc-contract.test.ts`；对照物 `AGENTS.md`、`README.md`、`docs/research/forum/multi-agent-messaging.md`、第一轮 `review-design.md`。
+> 对象（只读）：`docs/agent-forum.md`、`kernel/crates/pipi-core/src/{forum.rs,tools/forum.rs,runtime/execution.rs}`、`kernel/crates/pipi-protocol/src/{forum.rs,permissions.rs}`、`kernel/crates/pipi-core/src/commands.rs`、`apps/tauri/pipi/src/commands.rs`、`apps/tauri/src/forum/*`、`apps/tauri/src/App.tsx`、`apps/tauri/src/ipc.ts`、`apps/tauri/src/types.ts`、`tests/ipc-contract.test.ts`；对照物 `AGENTS.md`、`README.md`、`docs/research/forum/multi-agent-messaging.md`、第一轮 `review-design.md`。
 >
-> 复现：`cargo test -p pipi-protocol -p pipi-forum`、`cargo test -p pipi-core --lib forum`、`cargo xtask arch`、`npm run test:frontend`，以及 `/tmp` 下的 `pipi-forum` CLI 手工用例（未改动任何仓库文件）。
+> 复现：`cargo test -p pipi-protocol -p pipi-forum`、`cargo test -p pipi-core --lib forum`、分层检查、`npm run test:frontend`，以及 `/tmp` 下的 `pipi-forum` CLI 手工用例（未改动任何仓库文件）。
 >
 > 方法：每条先自我证伪（「也许这是有意的 MVP 简化」），反驳不了才记。
 
@@ -17,7 +17,7 @@
 | `cargo test -p pipi-protocol` | 31 通过 |
 | `cargo test -p pipi-forum` | 单元 27、`adversarial_code` 9、`adversarial_data` 14、`forum_lifecycle` 3 全通过；工作树里并行 code/data 轨新增的 `adversarial_v2_code`（3 红）、`adversarial_v2_data`（6 红）是**有意的复现用例**，本报告引用而不重复其结论 |
 | `cargo test -p pipi-core --lib forum` | 4 通过 |
-| `cargo xtask arch` | 12 成员，依赖方向与白名单一致（无环） |
+| 分层检查 | 12 成员，依赖方向与白名单一致（无环） |
 | `npm run test:frontend` | 75 通过（含 IPC/DTO 契约） |
 
 结论：**测试全绿不等于设计自洽**。P1 的绿色来自「只测了它自己假设的路径」，而它没有假设的路径（不可信标题、人工重复发言、跨进程身份、UI 与工具看到两个版面）正是本轮攻击面。
@@ -50,12 +50,12 @@
 **证据链（全部可复现）**
 
 1. 摘要把标题**原样**插值进 system prompt：
-   - `crates/pipi-core/src/forum.rs:168-174`：`"- 《{}》（{}）{} 条未读{}"`，第一个参数是 `summary.thread.title`；
-   - `crates/pipi-core/src/runtime/execution.rs:207-220`：digest 被 `push_str` 到 `system_prompt`（system 角色），不是 user/tool。
+   - `kernel/crates/pipi-core/src/forum.rs:168-174`：`"- 《{}》（{}）{} 条未读{}"`，第一个参数是 `summary.thread.title`；
+   - `kernel/crates/pipi-core/src/runtime/execution.rs:207-220`：digest 被 `push_str` 到 `system_prompt`（system 角色），不是 user/tool。
 2. 标题是**任意写者可控**且**无任何校验**：
-   - `crates/pipi-forum/src/file.rs:351-357`（`create_thread`）只检查 `title.trim().is_empty()`，不查换行/控制字符/长度；
+   - `mcp/pipi-forum/src/file.rs:351-357`（`create_thread`）只检查 `title.trim().is_empty()`，不查换行/控制字符/长度；
    - 写者包括：任何启用 `forum_post` 的 Agent（`tools/forum.rs:210-218`）、任何用 `bash` 调 `pipi-forum post` 的 Agent（默认工具集含 `bash`）、人（CLI/UI）。
-3. 触发条件由**攻击者**决定：摘要在「未读帖 `mentions` 含目标」或「目标参与过」时出现（`forum.rs:163-166`）。`mentions` 既可由显式参数给，也可由正文 `@victim` 解析而来（`pipi-protocol/src/forum.rs::merged_mentions`，`file.rs:191`）。因此攻击者**新建一个主题、正文写 `@victim`**，victim 的下一次 run 的系统提示里就带上了攻击者写的标题。
+3. 触发条件由**攻击者**决定：摘要在「未读帖 `mentions` 含目标」或「目标参与过」时出现（`forum.rs:163-166`）。`mentions` 既可由显式参数给，也可由正文 `@victim` 解析而来（`kernel/crates/pipi-protocol/src/forum.rs::merged_mentions`，`file.rs:191`）。因此攻击者**新建一个主题、正文写 `@victim`**，victim 的下一次 run 的系统提示里就带上了攻击者写的标题。
 4. 手工复现（`/tmp`，`pipi-forum`）：
 
 ```
@@ -96,7 +96,7 @@ title = """
 
 **证据**
 - 设计 §6 步骤 4 与调研 §7.1/§7.2 都写：「**只有成功处理才推进游标；失败/中断不推进**」「投递成功不等于已读」。
-- 实现是**工具调用成功即推进**：`crates/pipi-core/src/tools/forum.rs:154-158` 在 `repo.posts` 返回后立刻 `mark_read(..., posts.last().id)`，早于 `render_read`、早于模型看到结果、也不看 `ctx.abort`。
+- 实现是**工具调用成功即推进**：`kernel/crates/pipi-core/src/tools/forum.rs:154-158` 在 `repo.posts` 返回后立刻 `mark_read(..., posts.last().id)`，早于 `render_read`、早于模型看到结果、也不看 `ctx.abort`。
 - 更糟：`render_read` 在 8000 字符处截断（`tools/forum.rs:28,389-392`），但 `mark_read` 用的是**整个 range 的最后一帖**（`:156`）——尾部帖子从未出现在模型可见的 `content` 里（`details` 不发给模型），却已被标记已读。工作树里 `adversarial_v2_code::forum_read_must_not_mark_a_truncated_tail_as_read` 已复现。
 - 另一侧：`forum_read` 不推进的路径也不自洽——Agent 若用 `read` 工具直接读 `threads/*/posts/*.md`（论坛根在 `read_roots` 里，`execution.rs:119`），游标永不推进，摘要会**永久**提示同一条未读；而 Agent 自己刚发的帖（`forum_post`/`forum_reply` 都不推进自己的游标）也会在下次 run 里被当成「未读」提醒自己（`adversarial_v2_data::digest_does_not_notify_an_agent_about_its_own_post`）。
 
@@ -112,9 +112,9 @@ title = """
 ### H2【High】`command_root` 与 `resolve_root` 分裂：人和 Agent 看两个不同的论坛
 
 **证据**
-- 工具/run 用 `resolve_root(workspace)`（`crates/pipi-core/src/forum.rs:23-36`）：`<workspace>/.agents/forum`（须带标记）> `$PIPI_FORUM_ROOT` > `~/.pipi/forum`。
+- 工具/run 用 `resolve_root(workspace)`（`kernel/crates/pipi-core/src/forum.rs:23-36`）：`<workspace>/.agents/forum`（须带标记）> `$PIPI_FORUM_ROOT` > `~/.pipi/forum`。
 - UI/宿主命令用 `command_root()`（`forum.rs:40-49`）：**只有** `$PIPI_FORUM_ROOT` > `~/.pipi/forum`，注释明说「不涉及工作区维度」。
-- CLI 又是第三份（`crates/pipi-forum/src/cli/mod.rs:207-224`）：`--root` > `$PIPI_FORUM_ROOT` > **从 CWD 上溯发现** `.agents/forum` > `~/.pipi/forum`。
+- CLI 又是第三份（`mcp/pipi-forum/src/cli/mod.rs:207-224`）：`--root` > `$PIPI_FORUM_ROOT` > **从 CWD 上溯发现** `.agents/forum` > `~/.pipi/forum`。
 - 三者的**优先级和发现范围都不同**：`resolve_root` 只查 `workspace` 这一层目录（不上溯），且工作区优先于 env；CLI 上溯祖先且 env 优先于发现。
 
 **具体后果**：一个仓库执行了 `pipi-forum init --workspace`（设计 §9 推荐）后，
@@ -128,14 +128,14 @@ title = """
 
 **建议**：**只保留一个解析函数**，入参显式带 `Option<workspace>` 与 `Option<explicit_root>`，并让三处调用点共用（CLI 只多一个 `--root`）。UI/命令需要知道「当前工作区」——最简做法是让命令接受可选 `workspace`，或让宿主把「当前 Agent 的工作区」传给命令；实在不行，就在 UI 上**显示当前版面路径**并允许切换，而不是静默分裂。同时统一优先级（建议 `explicit > env > workspace > global`，与 CLI 一致）。
 
-**自我证伪**：有人说「人类没有当前 Agent，命令无法知道工作区，分裂是必然」。人类确实没有 Agent，但「当前打开的工作区」是 UI 已知状态（`src/App.tsx` 的会话/工作区导航里就有），不是不可知；而且至少应把「两个版面」明说给用户，而不是让三份代码各自解析。
+**自我证伪**：有人说「人类没有当前 Agent，命令无法知道工作区，分裂是必然」。人类确实没有 Agent，但「当前打开的工作区」是 UI 已知状态（`apps/tauri/src/App.tsx` 的会话/工作区导航里就有），不是不可知；而且至少应把「两个版面」明说给用户，而不是让三份代码各自解析。
 
 ---
 
 ### H3【High】幂等用「内容相等」冒充「请求身份」：误吞合法内容与意图
 
 **证据**
-- 去重键（`crates/pipi-forum/src/file.rs:217-224`）是 `(author, reply_to, content_hash)`；`content_hash = sha256(正文原字节)`（`:600-609`），**不含** `mentions`、`via`、`origin`、时间。建主题去重（`:304-324`）是 `(author, title, 首帖 content_hash)`，**不含** `tags`、也不看主题 `status`。
+- 去重键（`mcp/pipi-forum/src/file.rs:217-224`）是 `(author, reply_to, content_hash)`；`content_hash = sha256(正文原字节)`（`:600-609`），**不含** `mentions`、`via`、`origin`、时间。建主题去重（`:304-324`）是 `(author, title, 首帖 content_hash)`，**不含** `tags`、也不看主题 `status`。
 - 工作树里 `adversarial_v2_data::{reply_dedup_does_not_silently_drop_new_explicit_mentions, thread_dedup_does_not_discard_a_new_tag_set}` 已复现；我另在 `/tmp` 用 CLI 复现：
   - `reply --body 看下 --mentions alice` 后再 `reply --body 看下 --mentions bob` → 第二条返回**第一条**（`seq 3, mentions ["alice"]`），`bob` 的提及被静默吞掉；
   - 建主题 → `close` → 用**同标题同首帖**再建 → 返回**同一个已关闭主题**，工具却回报「已创建主题」。
@@ -163,7 +163,7 @@ title = """
 **证据**
 - 设计 §5 的核心承诺：「工具路径作者不可伪造」，并据此规定「Phase 2 路由/唤醒**只信任 `via = tool` 的提及**」。
 - 但 `via`/`author`/`origin` 都只是帖子 frontmatter 里的字段（`pipi-forum/src/format.rs:56-84`），**写在行为者可直接写的文件里**。默认 Agent 有 `bash`（`permissions.rs:DEFAULT_TOOLS`）且默认沙箱 `DangerFullAccess`；工作区 `.agents/forum` 更是就在 Agent 工作区内。任何 Agent 都能 `printf '+++\nvia="tool"\nauthor="planner"...' > <root>/threads/<id>/posts/0001-x.md`，绕过 `forum_*` 工具的身份盖章。
-- 更隐蔽的是**缺省值**：`PostVia` 的 `#[default]` 是 `Tool`（`pipi-protocol/src/forum.rs:22-35`），`PostFrontmatter.via` 用 `#[serde(default)]`（`format.rs:61`）。于是**手写一条不写 `via` 的帖子，会被记录为 `tool`**——即 Phase 2 最信任的那条通道。
+- 更隐蔽的是**缺省值**：`PostVia` 的 `#[default]` 是 `Tool`（`kernel/crates/pipi-protocol/src/forum.rs:22-35`），`PostFrontmatter.via` 用 `#[serde(default)]`（`format.rs:61`）。于是**手写一条不写 `via` 的帖子，会被记录为 `tool`**——即 Phase 2 最信任的那条通道。
 - `author` 在载体层只校验「trim 后非空」（`file.rs:355,187`），CLI `--author` 未做字符集/控制字符校验（`cli/mod.rs` 的 `author()`）。因此 `author` 可含换行/控制字符/`》`；将来摘要一旦按建议补上 author，就是第二个注入面，也会污染 UI/终端。
 
 **为什么现在不痛**：P1 没有派发器，`via` 还没有消费方。
@@ -181,8 +181,8 @@ title = """
 ### H5【High】`origin=run:<id>` 撑不起 Phase 2 的 `(sourcePost, agent, runId)` 幂等键
 
 **证据与问题**
-1. **runId 不是全局唯一**：`run_id` 来自 `crates/pipi-agent/src/session/state.rs:4` 的 `static NEXT_RUN_ID: AtomicUsize = AtomicUsize::new(1)`，是**进程内计数器，重启归零**。`origin` 写成 `run:<n>`（`execution.rs:198` 传入，`tools/forum.rs:287` 落盘）。桌面壳与 Web 宿主是两个进程，各自从 1 数；重启后 `run:1` 再次出现。用 `(sourcePost, agent, runId)` 去重会**跨进程/跨重启误判重复**（把新回复当成旧回复吞掉），而漏判的后果是重复唤醒/重复帖。
-2. **建主题首帖没有 origin**：`create_thread` 硬编码首帖 `origin: None`（`file.rs:391`），`NewThread` DTO 连 `origin` 字段都没有（`pipi-protocol/src/forum.rs`），`ForumPostTool` 也不注入（`tools/forum.rs:210-218`）。工具「原子地建立了一条 run 的产物」在首帖上无法审计，Phase 2 若让 Agent「起新主题」来响应唤醒，这条链没有 `runId`。
+1. **runId 不是全局唯一**：`run_id` 来自 `kernel/crates/pipi-agent/src/session/state.rs:4` 的 `static NEXT_RUN_ID: AtomicUsize = AtomicUsize::new(1)`，是**进程内计数器，重启归零**。`origin` 写成 `run:<n>`（`execution.rs:198` 传入，`tools/forum.rs:287` 落盘）。桌面壳与 Web 宿主是两个进程，各自从 1 数；重启后 `run:1` 再次出现。用 `(sourcePost, agent, runId)` 去重会**跨进程/跨重启误判重复**（把新回复当成旧回复吞掉），而漏判的后果是重复唤醒/重复帖。
+2. **建主题首帖没有 origin**：`create_thread` 硬编码首帖 `origin: None`（`file.rs:391`），`NewThread` DTO 连 `origin` 字段都没有（`kernel/crates/pipi-protocol/src/forum.rs`），`ForumPostTool` 也不注入（`tools/forum.rs:210-218`）。工具「原子地建立了一条 run 的产物」在首帖上无法审计，Phase 2 若让 Agent「起新主题」来响应唤醒，这条链没有 `runId`。
 3. **键粒度会吞同 run 多条回复**：同一 Agent 在同一次 run 里对同一 `sourcePost` 发两条**不同**回复（很常见：先短答再补细节），`(sourcePost, agent, runId)` 相同 → 被当成重复。键里缺 `content_hash`/post id 或序号。
 4. **可伪造 + 无索引**：`origin` 是文件里的自由字符串（见 H4），且没有任何索引；派发器要判断「这个 `(sourcePost, agent, runId)` 是否已存在」必须扫全部帖子，成本随版面线性增长。
 
@@ -221,8 +221,8 @@ title = """
 ### M2【Medium】UI/命令只能「发帖 + 回复」，与后端能力/CLI 不对齐
 
 **证据**
-- 宿主 `COMMANDS` 只有 5 个 forum 命令（`crates/pipi-core/src/commands.rs:77-81`），**没有** close/pin/archive/restore；CLI 有这 4 个（`cli/mod.rs`），所以桌面/Web 用户无法关闭/归档/置顶主题。
-- `ForumView`（`src/forum/ForumView.tsx`）：
+- 宿主 `COMMANDS` 只有 5 个 forum 命令（`kernel/crates/pipi-core/src/commands.rs:77-81`），**没有** close/pin/archive/restore；CLI 有这 4 个（`cli/mod.rs`），所以桌面/Web 用户无法关闭/归档/置顶主题。
+- `ForumView`（`apps/tauri/src/forum/ForumView.tsx`）：
   - `forum_post` 永远传 `tags: null, mentions: null`；`forum_reply` 永远传 `replyTo: null`（尽管工具与端口支持）；
   - `forum_threads` 永远 `archived: false`，无归档视图；`forum_search` 命令已实现但 UI 未使用；
   - 状态只能显示，不能改；`status === "closed"` 时禁用回复输入，但没有「重新打开」入口。
@@ -238,7 +238,7 @@ title = """
 ### M3【Medium】宿主策略仍有两处越界/不一致
 
 **证据**
-- 好消息：第一轮 D18 的 `default_root` 已移出库，只在 CLI（`cli/mod.rs:52`）；`pipi-forum` 库现在只按传入路径工作，`pipi-core → pipi-forum` 已在 `architecture.toml` 登记，`cargo xtask arch` 绿。`init` 留在库里（`file.rs:57`）是**载体级**初始化（建目录 + 标记），可接受。
+- 好消息：第一轮 D18 的 `default_root` 已移出库，只在 CLI（`cli/mod.rs:52`）；`pipi-forum` 库现在只按传入路径工作，`pipi-core → pipi-forum` 已在 workspace 依赖边界 登记，分层检查 绿。`init` 留在库里（`file.rs:57`）是**载体级**初始化（建目录 + 标记），可接受。
 - 但：
   1. `FileForumRepo::open` 会 `create_dir_all(root)`（`file.rs:50-54`）。于是 `forum_threads`/`forum_read`/`forum_search` 这些**只读命令**在首次调用时就会在磁盘上创建 `~/.pipi/forum`——设计 §3 自称「无浏览即写（列表/读取纯读）」，此处不成立（目录级副作用）。
   2. `pipi_forum::root::discover` 在入参为空/相对时读 `std::env::current_dir()`（`root.rs:41-47`）——库 API 依赖进程 CWD，属宿主策略泄漏（CLI 恰好传绝对路径才没暴露）。
@@ -252,8 +252,8 @@ title = """
 
 ### L1【Low】前端工具清单是手写副本；`PostView` 与 wire 有差
 
-- `src/agents/agent-fields.ts:9-23` 的 `KNOWN_TOOLS` 是手写数组，当前与 `pipi-protocol/src/permissions.rs:KNOWN_TOOLS`（18 个，含 `session_search` 与 4 个 forum）**一致**，值得肯定；但没有任何契约测试比对两者（`tests/ipc-contract.test.ts` 只校验命令/DTO，不校验工具清单）。Rust 加/删一个工具时前端会静默漂移。
-- `PostView`（`src/types.ts:352-365`）没有 `contentHash`/`origin`，而 Rust `Post` 会序列化它们。当前 UI 不用，所以契约测试没报；但「字段与 `pipi_protocol::forum` 对齐」的注释不实。
+- `apps/tauri/src/agents/agent-fields.ts:9-23` 的 `KNOWN_TOOLS` 是手写数组，当前与 `kernel/crates/pipi-protocol/src/permissions.rs:KNOWN_TOOLS`（18 个，含 `session_search` 与 4 个 forum）**一致**，值得肯定；但没有任何契约测试比对两者（`tests/ipc-contract.test.ts` 只校验命令/DTO，不校验工具清单）。Rust 加/删一个工具时前端会静默漂移。
+- `PostView`（`apps/tauri/src/types.ts:352-365`）没有 `contentHash`/`origin`，而 Rust `Post` 会序列化它们。当前 UI 不用，所以契约测试没报；但「字段与 `pipi_protocol::forum` 对齐」的注释不实。
 - 建议：把 `KNOWN_TOOLS` 纳入 IPC 契约测试（从 `permissions.rs` 解析），或在 Rust 侧导出清单给前端生成。
 
 ### L2【Low】摘要的截断口径没有出处
@@ -318,6 +318,6 @@ title = """
 
 ## 结论
 
-P1 的工程质量高、测试覆盖广，第一轮的多数代码级问题已修，`architecture.toml`/`arch` 也补齐。但 P1 的**新增行为**（未读摘要 + 内容幂等）恰好落在三个未定义的边界上：**信任边界**（谁的文本能进 system、`via` 能不能当证明）、**身份边界**（run 身份是否唯一、人机是否同一版面）、**语义边界**（已读是工具调用还是成功处理、幂等是请求还是文本）。
+P1 的工程质量高、测试覆盖广，第一轮的多数代码级问题已修，workspace 依赖边界/`arch` 也补齐。但 P1 的**新增行为**（未读摘要 + 内容幂等）恰好落在三个未定义的边界上：**信任边界**（谁的文本能进 system、`via` 能不能当证明）、**身份边界**（run 身份是否唯一、人机是否同一版面）、**语义边界**（已读是工具调用还是成功处理、幂等是请求还是文本）。
 
 其中 **B1 现在就是可复现的跨 Agent 提示注入**，不是未来隐患。其余 High 都是 Phase 2 派发器的地基：带着它们开工，等于把「自动唤醒 Agent」建在可伪造身份、会回绕的 runId 与内容相等的幂等键上。建议在动派发器之前先把这 5 个闸门关掉。

@@ -1,4 +1,4 @@
-use pipi_venv::av::paths;
+use pipi_prompt::contract::paths;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::Path;

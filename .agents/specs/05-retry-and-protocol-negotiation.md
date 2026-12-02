@@ -1,12 +1,12 @@
 # 05 - 请求重试与运行时协议协商规范
 
 > **状态**：生效中  
-> **所属层级**：`crates/pipi-provider`（分类与协商）/ `crates/pipi-context`（退避算法）/ `crates/pipi-agent`（循环控制）  
+> **所属层级**：`kernel/crates/pipi-provider`（分类与协商）/ `kernel/crates/pipi-context`（退避算法）/ `kernel/crates/pipi-agent`（循环控制）  
 > **权威实现**：  
-> - `crates/pipi-provider/src/classify.rs`（rig 错误分类、协议不匹配识别）  
-> - `crates/pipi-provider/src/lib.rs`（`effective_api`, `LEARNED_PROTOCOLS` 记忆）  
-> - `crates/pipi-context/src/retry.rs`（`RetryPolicy`, `retry_decision`, 指数退避与抖动）  
-> - `crates/pipi-agent/src/agent_loop/stream.rs`（对话重试循环、在途工具清理、协议翻转）  
+> - `kernel/crates/pipi-provider/src/classify.rs`（rig 错误分类、协议不匹配识别）  
+> - `kernel/crates/pipi-provider/src/lib.rs`（`effective_api`, `LEARNED_PROTOCOLS` 记忆）  
+> - `kernel/crates/pipi-context/src/retry.rs`（`RetryPolicy`, `retry_decision`, 指数退避与抖动）  
+> - `kernel/crates/pipi-agent/src/agent_loop/stream.rs`（对话重试循环、在途工具清理、协议翻转）  
 > **前置规范**：`01-workspace-architecture.md`
 
 ---
@@ -60,7 +60,7 @@ flowchart TD
 
 ## 3. 错误分类规则表
 
-`crates/pipi-provider/src/classify.rs` 维护全局统一的错误分类矩阵，宁可终态拒绝，绝不猜测无把握的重试：
+`kernel/crates/pipi-provider/src/classify.rs` 维护全局统一的错误分类矩阵，宁可终态拒绝，绝不猜测无把握的重试：
 
 | 错误来源与特征 | 分类判定 | `RetryHint` 携带内容 | 说明与处理 |
 | :--- | :--- | :--- | :--- |
@@ -117,7 +117,7 @@ flowchart TD
 - `maxDelayMs`：退避上限毫秒数（范围 `1000..=120000`，默认为 30000）。
 
 ### 5.2 退避计算与抖动
-`crates/pipi-context/src/retry.rs`:
+`kernel/crates/pipi-context/src/retry.rs`:
 1. 若服务端给出 `Retry-After` 且未超过 `maxDelayMs`，以服务端要求为准；若超过 `maxDelayMs`，直接放弃重试（`ServerDelayTooLong`）；
 2. 若无服务端提示，采用全抖动指数退避：
    $$\text{Delay} = \min(\text{base} \times 2^{\text{failures} - 1}, \text{max}) \times (1.0 - 0.25 \times \text{sample})$$
@@ -170,20 +170,20 @@ flowchart TD
 ## 7. 架构代码映射与测试规范
 
 ### 7.1 代码落点
-- `crates/pipi-provider/src/classify.rs`：`classify_rig_error`, `protocol_mismatch`, `error_kind`；
-- `crates/pipi-provider/src/lib.rs`：`effective_api`, `LEARNED_PROTOCOLS`, `remember_protocol`；
-- `crates/pipi-context/src/retry.rs`：`RetryPolicy`, `retry_decision`, `with_jitter`；
-- `crates/pipi-agent/src/agent_loop/stream.rs`：`stream_assistant_response`, `prose_visible` 检测, `alternate_api`；
-- `crates/pipi-core/src/runtime/compaction.rs`：压缩调用时将 `auto_protocol` 注入 `CompactionRequest`。
+- `kernel/crates/pipi-provider/src/classify.rs`：`classify_rig_error`, `protocol_mismatch`, `error_kind`；
+- `kernel/crates/pipi-provider/src/lib.rs`：`effective_api`, `LEARNED_PROTOCOLS`, `remember_protocol`；
+- `kernel/crates/pipi-context/src/retry.rs`：`RetryPolicy`, `retry_decision`, `with_jitter`；
+- `kernel/crates/pipi-agent/src/agent_loop/stream.rs`：`stream_assistant_response`, `prose_visible` 检测, `alternate_api`；
+- `kernel/crates/pipi-core/src/runtime/compaction.rs`：压缩调用时将 `auto_protocol` 注入 `CompactionRequest`。
 
 ### 7.2 测试要求与回归套件
 1. **分类表驱动单测**：`classify.rs` 验证全状态码与文本特征分类；
 2. **退避算法单测**：`retry.rs` 验证 `Retry-After` 优先、超出上限中止、抖动区间 $[0.75, 1.0]$；
-3. **循环核心单测**：`crates/pipi-agent/tests/retry_runtime.rs` 与 `crates/pipi-agent/src/agent_loop/mod.rs`：
+3. **循环核心单测**：`kernel/crates/pipi-agent/tests/retry_runtime.rs` 与 `kernel/crates/pipi-agent/src/agent_loop/mod.rs`：
    - 429 限流重试成功；
    - 正文输出后遇到断流拒绝重放；
    - 工具参数截断重试成功并重置参数；
    - 退避期间用户点击停止立即中断；
    - 协议翻转成功且不消耗重试预算；
    - 两种协议均失败时正确报出终态错误；
-4. **跨轮次端到端回归**：`crates/pipi-core/tests/protocol_negotiation.rs` 验证第一次 run 发生 400 翻转并写入记忆，第二次 run 直接使用协商后协议发包。
+4. **跨轮次端到端回归**：`kernel/crates/pipi-core/tests/protocol_negotiation.rs` 验证第一次 run 发生 400 翻转并写入记忆，第二次 run 直接使用协商后协议发包。

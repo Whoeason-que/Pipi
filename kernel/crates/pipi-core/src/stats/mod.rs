@@ -19,7 +19,7 @@ use pipi_protocol::session::{
     EntryKind, SessionEntry, SessionRepo, SessionSummary, active_path, background_result_body,
     summary_text,
 };
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 mod cache;
 mod pricing;

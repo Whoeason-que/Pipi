@@ -10,7 +10,7 @@ pub struct BuildSystemPromptOptions {
     pub append_system_prompt: Option<String>,
     pub cwd: String,
     pub context_files: Vec<ContextFile>,
-    pub skills: Vec<crate::av::SkillMeta>,
+    pub skills: Vec<crate::skills::catalog::SkillMeta>,
     /// memory 渐进召回索引：路径 + 一句话摘要常驻，正文按需 read。
     pub memory_files: Vec<MemoryFileMeta>,
 }
@@ -189,7 +189,7 @@ fn append_context_files(prompt: &mut String, context_files: &[ContextFile]) {
     prompt.push_str("</project_context>\n");
 }
 
-fn append_skills(prompt: &mut String, skills: &[crate::av::SkillMeta], read_tool: &str) {
+fn append_skills(prompt: &mut String, skills: &[crate::skills::catalog::SkillMeta], read_tool: &str) {
     let visible_skills = skills
         .iter()
         .filter(|skill| !skill.disable_model_invocation)
@@ -253,7 +253,7 @@ fn append_memory_index(prompt: &mut String, memory_files: &[MemoryFileMeta], rea
 #[cfg(test)]
 mod tests {
     use super::{BuildSystemPromptOptions, ContextFile, build_system_prompt};
-    use crate::av::SkillMeta;
+    use crate::skills::catalog::SkillMeta;
     use std::collections::HashMap;
 
     fn options() -> BuildSystemPromptOptions {

@@ -19,16 +19,25 @@ export function assertHostIdle(projectRoot, env = process.env) {
 
 export function sourceDigest(projectRoot) {
   const hash = createHash("sha256");
-  const files = ["Cargo.toml", "Cargo.lock", ".cargo/config.toml"];
+  const files = [
+    "kernel/Cargo.toml",
+    "kernel/Cargo.lock",
+    "apps/tauri/Cargo.toml",
+    "apps/tauri/Cargo.lock",
+    ".cargo/config.toml",
+  ];
   function visit(dir) {
-    for (const entry of readdirSync(join(projectRoot, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = join(projectRoot, dir);
+    if (!existsSync(full)) return;
+    for (const entry of readdirSync(full, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const name = join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (!["target", "binaries", "gen"].includes(entry.name)) visit(name);
+        if (!["target", "node_modules", "binaries", "gen", "dist"].includes(entry.name)) visit(name);
       } else if (entry.isFile() || (entry.isSymbolicLink() && statSync(join(projectRoot, name)).isFile())) files.push(name);
     }
   }
-  visit("crates");
+  visit("kernel");
+  visit("apps");
   hash.update(realpathSync(projectRoot));
   for (const file of files.sort()) {
     const path = join(projectRoot, file);
@@ -52,12 +61,13 @@ export function prepare(projectRoot, target) {
   if (current === previous) return false;
   rmSync(stamp, { force: true });
   const env = { ...process.env, CARGO_TARGET_DIR: expected };
-  const meta = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--no-deps", "--offline", "--locked"], { cwd: projectRoot, env, encoding: "utf8" }));
+  const manifest = join(projectRoot, "kernel/Cargo.toml");
+  const meta = JSON.parse(execFileSync("cargo", ["metadata", "--manifest-path", manifest, "--format-version", "1", "--no-deps", "--offline", "--locked"], { cwd: projectRoot, env, encoding: "utf8" }));
   const members = new Set(meta.workspace_members);
   const packages = meta.packages.filter(pkg => members.has(pkg.id)).map(pkg => pkg.name).sort();
   if (!packages.length) throw new Error("Cannot determine desktop workspace packages");
   console.log("Pipi desktop: source changed; rebuilding workspace crates.");
-  execFileSync("cargo", ["clean", "--locked", ...packages.flatMap(name => ["-p", name])], { cwd: projectRoot, env, stdio: "inherit" });
+  execFileSync("cargo", ["clean", "--manifest-path", manifest, "--locked", ...packages.flatMap(name => ["-p", name])], { cwd: projectRoot, env, stdio: "inherit" });
   if (sourceDigest(projectRoot) !== current) throw new Error("Source changed during desktop preparation; retry.");
   const tmp = `${stamp}.${process.pid}.tmp`;
   try { writeFileSync(tmp, `${current}\n`, { mode: 0o600 }); renameSync(tmp, stamp); }

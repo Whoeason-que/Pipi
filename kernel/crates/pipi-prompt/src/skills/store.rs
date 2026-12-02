@@ -1,0 +1,598 @@
+//! 全局技能 store：内容寻址安装 + 锁文件（agent.lock / skills.lock）。
+//!
+//! 布局（`<av_home>` = `$AV_HOME` 或 `~/.av`）：
+//!
+//! ```text
+//! ~/.av/
+//! ├── skills.lock                      # store 索引：已安装版本（含 installed-at）
+//! ├── .tmp/                             # 安装暂存（与 store 同盘，rename 原子）
+//! └── skills/<name>/<hash16>/           # 不可变内容目录，hash16 = 内容 sha256 前 16 位
+//! ```
+//!
+//! 契约层旁的解析锁（与声明它的 `agent.toml` 同目录）：
+//!
+//! ```text
+//! agent.toml    # [resources.skills] use = ["pdf"]
+//! agent.lock    # 每个 name 的 source / ref / revision / content-hash / skill-path
+//! ```
+//!
+//! 不变量：
+//! - **内容目录一经发布即不可变**；同名不同版本并存（不同项目可锁不同修订）；
+//! - **安装 ≠ 启用**：装进 store 只是可用；契约 `use` 声明才生效；
+//! - **锁是解析权威**：缺失/不匹配一律 fail-closed，绝不静默重装；
+//! - **会话启动不联网**：[`resolve_declared_skills`] 只读本地，安装只发生在
+//!   显式的 `av skill install/add/sync`。
+
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::contract::discovery::Layer;
+use crate::contract::paths;
+use crate::skills::catalog::{self, SkillMeta};
+
+/// 解析锁文件名（与声明它的契约同目录）。
+pub const SKILL_LOCK_FILENAME: &str = "agent.lock";
+/// 锁文件/索引的 schema 版本。
+pub const LOCK_VERSION: u32 = 1;
+/// 内容目录名 = 内容哈希前多少位（十六进制）。
+pub const CONTENT_DIR_NAME_LEN: usize = 16;
+/// 单个技能内容限额（fail-closed）。
+pub const MAX_SKILL_FILES: usize = 500;
+/// 单个技能内容限额（字节，fail-closed）。
+pub const MAX_SKILL_BYTES: u64 = 5 * 1024 * 1024;
+
+/// 来源类型。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SourceType {
+    /// git 仓库（含 GitHub 短名解析后的 URL）。
+    Git,
+    /// 本地目录（安装时快照复制，store 内容不随来源变化）。
+    Local,
+}
+
+/// 一条技能解析记录（agent.lock 与 store 索引共用）。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct SkillLockEntry {
+    pub name: String,
+    /// git 源：规范化仓库 URL；local 源：绝对路径。
+    pub source: String,
+    pub source_type: SourceType,
+    /// git 源解析所用的 ref（分支/标签/commit），信息性记录；local 源缺席。
+    #[serde(rename = "ref", default, skip_serializing_if = "Option::is_none")]
+    pub reference: Option<String>,
+    /// git 源解析到的精确 commit（40 位 hex）；local 源缺席。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
+    /// 技能在来源中的相对路径（如 `skills/pdf`；来源根本身即技能时为 `.`）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill_path: Option<String>,
+    /// 内容哈希：`sha256:<64 位小写 hex>`；内容目录名取前 [`CONTENT_DIR_NAME_LEN`] 位。
+    pub content_hash: String,
+    /// 仅 store 索引记录（agent.lock 不写：锁文件只在解析变化时变动）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installed_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+}
+
+impl SkillLockEntry {
+    /// 逐字段 fail-closed 校验。
+    pub fn validate(&self) -> Result<(), String> {
+        catalog::validate_skill_name(&self.name).map_err(|error| format!("Lock entry {error}"))?;
+        if self.source.trim().is_empty() {
+            return Err(format!("技能 {:?} 的 source 为空", self.name));
+        }
+        match self.source_type {
+            SourceType::Git => {
+                let revision = self
+                    .revision
+                    .as_deref()
+                    .ok_or_else(|| format!("技能 {:?} 是 git 源但缺少 revision", self.name))?;
+                if !is_full_hex40(revision) {
+                    return Err(format!(
+                        "技能 {:?} 的 revision 必须是 40 位十六进制 commit：{revision:?}",
+                        self.name
+                    ));
+                }
+            }
+            SourceType::Local => {
+                if self.revision.is_some() {
+                    return Err(format!(
+                        "技能 {:?} 是 local 源，不应有 revision（内容哈希即身份）",
+                        self.name
+                    ));
+                }
+                if !Path::new(&self.source).is_absolute() {
+                    return Err(format!(
+                        "技能 {:?} 的 local 源必须是绝对路径：{}",
+                        self.name, self.source
+                    ));
+                }
+            }
+        }
+        validate_content_hash(&self.content_hash)?;
+        Ok(())
+    }
+}
+
+fn is_full_hex40(value: &str) -> bool {
+    value.len() == 40
+        && value
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+}
+
+/// 校验内容哈希形状：`sha256:<64 位小写 hex>`。
+pub fn validate_content_hash(hash: &str) -> Result<(), String> {
+    let Some(hex) = hash.strip_prefix("sha256:") else {
+        return Err(format!("内容哈希必须以 sha256: 开头：{hash:?}"));
+    };
+    if hex.len() != 64
+        || !hex
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+    {
+        return Err(format!("内容哈希必须是 64 位小写十六进制：{hash:?}"));
+    }
+    Ok(())
+}
+
+/// 内容目录名：`sha256:<hex>` 的前 [`CONTENT_DIR_NAME_LEN`] 位。
+pub fn content_dir_name(content_hash: &str) -> Result<&str, String> {
+    validate_content_hash(content_hash)?;
+    Ok(&content_hash["sha256:".len().."sha256:".len() + CONTENT_DIR_NAME_LEN])
+}
+
+/// 内容哈希的短标识（12 位十六进制；日志与提示用）。
+///
+/// 输入可以是带 `sha256:` 前缀的完整哈希，也可以是裸 hex。
+/// 修订的短标识（commit 前 12 位）。
+/// 锁文件（agent.lock 与 `~/.av/skills.lock` 索引共用）。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SkillLock {
+    pub version: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skills: Vec<SkillLockEntry>,
+}
+
+impl SkillLock {
+    pub fn empty() -> Self {
+        Self {
+            version: LOCK_VERSION,
+            skills: Vec::new(),
+        }
+    }
+
+    /// 读取锁文件；文件缺失返回空锁（「缺失」的判断由调用方做，如
+    /// [`resolve_declared_skills`] 对 agent.lock 是 fail-closed）。
+    pub fn read(path: &Path) -> Result<Self, String> {
+        if !path.exists() {
+            return Ok(Self::empty());
+        }
+        let text =
+            fs::read_to_string(path).map_err(|e| format!("无法读取 {}: {e}", path.display()))?;
+        let lock: Self =
+            toml::from_str(&text).map_err(|e| format!("解析 {} 失败：{e}", path.display()))?;
+        lock.validate()
+            .map_err(|e| format!("{} 校验失败：{e}", path.display()))?;
+        Ok(lock)
+    }
+
+    /// 结构校验：版本 + 逐条字段 + (name, content-hash) 唯一。
+    pub fn validate(&self) -> Result<(), String> {
+        if self.version != LOCK_VERSION {
+            return Err(format!(
+                "不支持的锁文件版本 {}（当前支持 {}）",
+                self.version, LOCK_VERSION
+            ));
+        }
+        let mut seen = HashSet::new();
+        for entry in &self.skills {
+            entry.validate()?;
+            if !seen.insert((entry.name.as_str(), entry.content_hash.as_str())) {
+                return Err(format!(
+                    "锁文件出现重复条目：{}（{}）",
+                    entry.name, entry.content_hash
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// agent.lock 语义：技能名唯一（一个名字只有一条解析结果）。
+    pub fn validate_unique_names(&self) -> Result<(), String> {
+        let mut seen = HashSet::new();
+        for entry in &self.skills {
+            if !seen.insert(entry.name.as_str()) {
+                return Err(format!("锁文件出现重复技能名：{:?}", entry.name));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn get(&self, name: &str) -> Option<&SkillLockEntry> {
+        self.skills.iter().find(|entry| entry.name == name)
+    }
+
+    /// 按 (name, content-hash) 精确查找（store 索引查重）。
+    /// 按 name 替换或追加（agent.lock 写入用；保留原 installed-at）。
+    pub fn set_entry(&mut self, entry: SkillLockEntry) {
+        if let Some(slot) = self.skills.iter_mut().find(|slot| slot.name == entry.name) {
+            let installed_at = slot.installed_at.clone();
+            *slot = entry;
+            slot.installed_at = installed_at;
+            return;
+        }
+        self.skills.push(entry);
+    }
+
+    /// 按 (name, content-hash) 替换或追加（store 索引：同名多版本并存）。
+    /// 删除某技能名的所有条目；返回是否删除过。
+    pub fn remove(&mut self, name: &str) -> bool {
+        let before = self.skills.len();
+        self.skills.retain(|entry| entry.name != name);
+        before != self.skills.len()
+    }
+
+    /// 原子写入（暂存 + rename），条目按 (name, content-hash) 排序保证稳定输出。
+    pub fn write(&self, path: &Path) -> Result<(), String> {
+        self.validate()?;
+        let mut sorted = self.clone();
+        sorted
+            .skills
+            .sort_by(|a, b| (&a.name, &a.content_hash).cmp(&(&b.name, &b.content_hash)));
+        let text = toml::to_string_pretty(&sorted).map_err(|e| format!("序列化锁文件失败：{e}"))?;
+        write_text_atomic(path, &text)
+    }
+}
+
+// ============ store 索引 ============
+
+/// 读取 store 索引（`~/.av/skills.lock`）；缺失返回空索引。
+pub fn read_index() -> Result<SkillLock, String> {
+    let path = paths::skills_index_path().ok_or("无法定位 av 家目录（~/.av）")?;
+    SkillLock::read(&path)
+}
+
+/// 写入 store 索引。
+/// store 索引里某技能名的「当前版本」：`updated-at` / `installed-at` 最新的一条。
+///
+/// 同名多版本并存是 store 的常态（不同项目可锁不同修订）；需要一个默认值时
+/// （如应用里「启用」一个技能）取最近安装/更新的那条。索引时间戳是定长
+/// RFC3339，字典序即时间序。
+pub fn latest_index_entry<'a>(index: &'a SkillLock, name: &str) -> Option<&'a SkillLockEntry> {
+    index
+        .skills
+        .iter()
+        .filter(|entry| entry.name == name)
+        .max_by_key(|entry| {
+            (
+                entry.updated_at.as_deref().unwrap_or(""),
+                entry.installed_at.as_deref().unwrap_or(""),
+            )
+        })
+}
+
+/// 把解析记录写入 store 索引（保留原 installed-at，刷新 updated-at）。
+/// 批量写入 store 索引（一次读改写）。
+// ============ 内容扫描与哈希 ============
+
+/// 技能内容清单：`(相对路径, 源文件绝对路径, 字节数)`，按相对路径排序。
+#[derive(Debug, Clone)]
+pub struct SkillContent {
+    pub files: Vec<(String, PathBuf, u64)>,
+}
+
+impl SkillContent {
+}
+
+/// 扫描技能目录内容（fail-closed）：
+/// - 拒绝符号链接与特殊文件（fifo/socket/设备）；
+/// - 跳过 `.git` 目录（VCS 元数据不是技能内容）；
+/// - 限额：≤ [`MAX_SKILL_FILES`] 个文件、≤ [`MAX_SKILL_BYTES`] 字节；
+/// - 空目录报错（技能至少要有 `SKILL.md`）。
+pub fn scan_skill_content(dir: &Path) -> Result<SkillContent, String> {
+    let root =
+        fs::canonicalize(dir).map_err(|e| format!("无法读取技能目录 {}: {e}", dir.display()))?;
+    if !root.is_dir() {
+        return Err(format!("技能路径不是目录：{}", root.display()));
+    }
+    let mut files = Vec::new();
+    let mut total_bytes = 0u64;
+    walk_content(&root, &root, &mut files, &mut total_bytes)?;
+    if files.is_empty() {
+        return Err(format!("技能目录为空：{}", root.display()));
+    }
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(SkillContent { files })
+}
+
+fn walk_content(
+    root: &Path,
+    dir: &Path,
+    files: &mut Vec<(String, PathBuf, u64)>,
+    total_bytes: &mut u64,
+) -> Result<(), String> {
+    let entries = fs::read_dir(dir).map_err(|e| format!("无法读取 {}: {e}", dir.display()))?;
+    let mut paths = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("无法读取 {}: {e}", dir.display()))?;
+        paths.push(entry.path());
+    }
+    paths.sort();
+    for path in paths {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if name == ".git" {
+            continue;
+        }
+        // file_type() 不跟随符号链接，符号链接在这里就能识别
+        let file_type = fs::symlink_metadata(&path)
+            .map_err(|e| format!("无法检查 {}: {e}", path.display()))?
+            .file_type();
+        if file_type.is_symlink() {
+            return Err(format!("技能内容不允许符号链接：{}", path.display()));
+        }
+        if file_type.is_dir() {
+            walk_content(root, &path, files, total_bytes)?;
+            continue;
+        }
+        if !file_type.is_file() {
+            return Err(format!("技能内容不允许特殊文件：{}", path.display()));
+        }
+        let len = fs::metadata(&path)
+            .map_err(|e| format!("无法读取 {}: {e}", path.display()))?
+            .len();
+        *total_bytes += len;
+        if files.len() + 1 > MAX_SKILL_FILES {
+            return Err(format!(
+                "技能文件数超过上限（{MAX_SKILL_FILES}）：{}",
+                root.display()
+            ));
+        }
+        if *total_bytes > MAX_SKILL_BYTES {
+            return Err(format!(
+                "技能总大小超过上限（{MAX_SKILL_BYTES} 字节）：{}",
+                root.display()
+            ));
+        }
+        let relative = path
+            .strip_prefix(root)
+            .map_err(|_| format!("无法计算相对路径：{}", path.display()))?;
+        let relative = relative
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join("/");
+        files.push((relative, path, len));
+    }
+    Ok(())
+}
+
+/// 计算内容哈希：`sha256:<hex>`，输入为按相对路径排序的
+/// `(相对路径, 0x00, 字节长度 LE, 文件字节)` —— 路径参与哈希，
+/// 重命名/改内容/增删文件都会改变哈希；权限位不参与（跨平台稳定）。
+pub fn hash_skill_content(content: &SkillContent) -> Result<String, String> {
+    let mut hasher = Sha256::new();
+    for (relative, path, len) in &content.files {
+        hasher.update(relative.as_bytes());
+        hasher.update([0u8]);
+        hasher.update(len.to_le_bytes());
+        let bytes = fs::read(path).map_err(|e| format!("无法读取 {}: {e}", path.display()))?;
+        hasher.update(&bytes);
+    }
+    Ok(format!(
+        "sha256:{}",
+        pipi_protocol::text::hex(&hasher.finalize())
+    ))
+}
+
+/// 扫描 + 哈希一个技能目录。
+pub fn hash_skill_dir(dir: &Path) -> Result<String, String> {
+    hash_skill_content(&scan_skill_content(dir)?)
+}
+
+// ============ 发布 ============
+
+/// store 根（`~/.av/skills`）。
+pub fn store_root() -> Result<PathBuf, String> {
+    paths::skills_store().ok_or_else(|| "无法定位 av 家目录（~/.av）".to_string())
+}
+
+/// store 内容目录：`<store>/<name>/<hash16>`。
+pub fn entry_dir(name: &str, content_hash: &str) -> Result<PathBuf, String> {
+    entry_dir_in(&store_root()?, name, content_hash)
+}
+
+fn entry_dir_in(store_root: &Path, name: &str, content_hash: &str) -> Result<PathBuf, String> {
+    catalog::validate_skill_name(name)
+        .map_err(|error| format!("{error}; refusing to write to the global skill store"))?;
+    Ok(store_root.join(name).join(content_dir_name(content_hash)?))
+}
+
+/// 发布技能内容到 store（幂等、原子）：
+/// 目标 `<store>/<name>/<hash16>` 已存在则直接返回；否则在暂存目录复制后
+/// rename（与 store 同盘，rename 原子）。
+/// 删除 store 中某个具体版本；返回是否删除过。
+/// 从 store 索引与磁盘移除一个技能的全部版本；返回移除的版本数。
+///
+/// 索引里没有该技能时返回 0，且不重写索引。
+// ============ 解析（会话启动路径，只读） ============
+
+/// 声明启用的 store 技能解析结果。
+#[derive(Debug, Clone)]
+pub struct ResolvedSkill {
+    pub entry: SkillLockEntry,
+    /// store 内容目录（canonical）。
+    pub dir: PathBuf,
+    pub meta: SkillMeta,
+}
+
+/// 契约里声明 `use` 的最高层（层集合自低到高；项目 local 层最高）。
+#[derive(Debug, Clone)]
+pub struct DeclaredUse<'a> {
+    pub layer: &'a Layer,
+    pub names: &'a [String],
+    /// 同层解析锁：与声明它的契约文件同目录的 `agent.lock`。
+    pub lock_path: PathBuf,
+}
+
+/// 找到声明 `use` 的最高层（`use = []` 也算声明：显式禁用并覆盖低层）。
+pub fn winning_use(layers: &[Layer]) -> Option<DeclaredUse<'_>> {
+    layers.iter().rev().find_map(|layer| {
+        let names = layer
+            .config
+            .resources
+            .as_ref()
+            .and_then(|resources| resources.skills.as_ref())
+            .and_then(|skills| skills.use_.as_deref())?;
+        Some(DeclaredUse {
+            layer,
+            names,
+            lock_path: lock_path_for(&layer.path),
+        })
+    })
+}
+
+/// 与给定契约文件同目录的解析锁路径。
+pub(crate) fn lock_path_for(contract: &Path) -> PathBuf {
+    contract
+        .parent()
+        .map(|dir| dir.join(SKILL_LOCK_FILENAME))
+        .unwrap_or_else(|| PathBuf::from(SKILL_LOCK_FILENAME))
+}
+
+/// 解析声明启用的 store 技能（只读、不联网、fail-closed）。
+///
+/// 任一条目缺失锁记录、store 内容缺失、SKILL.md 不可解析 → 报错并提示
+/// `av skill sync`。`names` 为空（含 `use = []`）返回空列表。
+pub fn resolve_declared_skills(
+    names: &[String],
+    lock_path: &Path,
+) -> Result<Vec<ResolvedSkill>, String> {
+    resolve_declared_skills_in(&store_root()?, names, lock_path)
+}
+
+fn resolve_declared_skills_in(
+    store_root: &Path,
+    names: &[String],
+    lock_path: &Path,
+) -> Result<Vec<ResolvedSkill>, String> {
+    if names.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !lock_path.is_file() {
+        return Err(format!(
+            "契约声明了 skills.use，但缺少解析锁 {}；运行 `av skill sync` 生成",
+            lock_path.display()
+        ));
+    }
+    let lock = SkillLock::read(lock_path)?;
+    lock.validate_unique_names()
+        .map_err(|e| format!("{} 校验失败：{e}", lock_path.display()))?;
+    let canonical_store = fs::canonicalize(store_root).map_err(|e| {
+        format!(
+            "技能 store 不可用（{}: {e}）；运行 `av skill sync` 安装声明的技能",
+            store_root.display()
+        )
+    })?;
+
+    let mut resolved = Vec::new();
+    for name in names {
+        let entry = lock.get(name).ok_or_else(|| {
+            format!(
+                "技能 {name:?} 未在 {} 中解析；运行 `av skill sync`",
+                lock_path.display()
+            )
+        })?;
+        let dir = entry_dir_in(store_root, name, &entry.content_hash)?;
+        let canonical = fs::canonicalize(&dir).map_err(|_| {
+            format!(
+                "技能 {name:?} 的 store 内容缺失（{}）；运行 `av skill sync`",
+                dir.display()
+            )
+        })?;
+        if !canonical.starts_with(&canonical_store) || !canonical.is_dir() {
+            return Err(format!(
+                "技能 {name:?} 的 store 路径逃逸 store 根，拒绝加载（fail-closed）"
+            ));
+        }
+        let meta = catalog::read_skill_meta(&canonical).ok_or_else(|| {
+            format!(
+                "技能 {name:?} 的 SKILL.md 缺失或不可解析：{}",
+                canonical.display()
+            )
+        })?;
+        resolved.push(ResolvedSkill {
+            entry: entry.clone(),
+            dir: canonical,
+            meta,
+        });
+    }
+    Ok(resolved)
+}
+
+/// 校验一条 store 索引记录。
+#[derive(Debug, Clone, PartialEq)]
+pub enum VerifyOutcome {
+    /// 内容与记录一致。
+    Ok,
+    /// 内容目录缺失。
+    Missing,
+    /// 内容漂移：记录哈希与实际哈希不一致。
+    Mismatch { actual: String },
+}
+
+/// 重算 store 内容哈希并与记录比对（`av skill verify` 的底层）。
+pub fn verify_entry(entry: &SkillLockEntry) -> Result<VerifyOutcome, String> {
+    verify_entry_in(&store_root()?, entry)
+}
+
+fn verify_entry_in(store_root: &Path, entry: &SkillLockEntry) -> Result<VerifyOutcome, String> {
+    let dir = entry_dir_in(store_root, &entry.name, &entry.content_hash)?;
+    if !pipi_protocol::fs::ensure_real_directory(&dir, "store 技能目录")? {
+        return Ok(VerifyOutcome::Missing);
+    }
+    let actual = hash_skill_dir(&dir)?;
+    if actual == entry.content_hash {
+        Ok(VerifyOutcome::Ok)
+    } else {
+        Ok(VerifyOutcome::Mismatch { actual })
+    }
+}
+
+// ============ 工具 ============
+
+/// RFC3339（UTC，秒精度）当前时间；不引入时间库。
+/// Howard Hinnant civil_from_days：1970-01-01 起的天数 → 公历年月日。
+///
+/// crate 内唯一实现（`prompt/environment.rs` 的日期块也用它）。
+pub(crate) fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let year = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if month <= 2 { year + 1 } else { year }, month, day)
+}
+
+/// 原子写文本：同目录暂存 + fsync + rename（tempfile 保证唯一命名与失败清理）。
+/// 公开给 CLI（改写用户 agent.toml 时复用同一条原子路径）。
+pub fn write_text_atomic(path: &Path, text: &str) -> Result<(), String> {
+    pipi_protocol::fs::write_atomic(path, text)
+        .map_err(|e| format!("无法写入 {}: {e}", path.display()))
+}
+

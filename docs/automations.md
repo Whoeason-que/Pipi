@@ -197,7 +197,7 @@ Shell 步骤：
 
 ## 7. 宿主与 IPC（已实施）
 
-命令（`crates/pipi-core/src/commands.rs` 的唯一命令表，Tauri / Web / `src/ipc.ts` 三方同步）：
+命令（`kernel/crates/pipi-core/src/commands.rs` 的唯一命令表，Tauri / Web / `apps/tauri/src/ipc.ts` 三方同步）：
 
 | 命令 | 作用 |
 | --- | --- |
@@ -214,10 +214,10 @@ Shell 步骤：
 宿主侧布局：
 
 ```text
-crates/pipi-protocol/src/automation.rs   定义与运行记录的 wire/文件形状
-crates/pipi-automation/                  纯 crate：校验、计划、模板、文件存储
-crates/pipi-core/src/automation/         调度器、执行器、命令桥
-crates/pipi-core/src/runtime/execution.rs  RunProfile::Automation
+kernel/crates/pipi-protocol/src/automation.rs   定义与运行记录的 wire/文件形状
+kernel/crates/pipi-automation/                  纯 crate：校验、计划、模板、文件存储
+kernel/crates/pipi-core/src/automation/         调度器、执行器、命令桥
+kernel/crates/pipi-core/src/runtime/execution.rs  RunProfile::Automation
 ```
 
 `pipi-automation` 不依赖 tokio、不联网、不知道 Agent 目录；根路径由宿主传入。
@@ -270,7 +270,7 @@ P2（已实施）：
   - `scheduler`：30 秒 tick、三种预设、最多补跑一次；
   - `RunProfile::Automation`：不注册 `ask_question` / `create_agent` / 后台任务 /
     `browser`，保留 `run_agent`（仅前台）与 `read_agent`，不包通用完成通知；
-  - 九条命令 + Tauri / Web / `src/ipc.ts` 转发与契约测试。
+  - 九条命令 + Tauri / Web / `apps/tauri/src/ipc.ts` 转发与契约测试。
 - 前端方向 B：画布 / 连线 / 右侧栏（运行记录 + 设置）/ 侧栏分组；桌面与
   390px 移动端可用；开发模式带内存演示数据。
 - 测试：`pipi-automation` 44 个；`pipi-core` 的自动化 Shell 链与停止回归；
@@ -311,7 +311,6 @@ P3（以后）：
 
 ```bash
 cargo test -p pipi-automation
-cargo xtask arch
 cargo check --workspace
 ```
 

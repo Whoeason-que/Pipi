@@ -67,15 +67,15 @@
 - 现有 `tests/fixtures/ipc-wire.json` + `ipc-contract.test.ts` 继续作为契约兜底，**wire 字段不许变**。
 
 **Phase 5 — 机械护栏**
-- 新增 `cargo xtask arch`（`crates/xtask`，workspace 成员）：读取声明式 `architecture.toml`，检查 ① 内部依赖方向白名单 ② 无环 ③ 纯 crate 禁用项（如 `pipi-agent` 不许依赖 `av`/`reqwest`、`pipi-protocol` 不许依赖 `tokio::net`）。违规非零退出，带反例测试。
+- 新增 分层检查（依赖检查脚本，workspace 成员）：读取声明式 workspace 依赖边界，检查 ① 内部依赖方向白名单 ② 无环 ③ 纯 crate 禁用项（如 `pipi-agent` 不许依赖 `av`/`reqwest`、`pipi-protocol` 不许依赖 `tokio::net`）。违规非零退出，带反例测试。
 - 行数预算 ratchet 暂不做（可后续加）。
 
 **Phase 6 — 文档同步**
-- `README.md` 架构图与「与 pi/codex 的关系」表补新 crate 映射；`AGENTS.md` crate 树补上缺失的 `pipi-server`、写清依赖方向表与「改依赖先跑 `cargo xtask arch`」；`docs/complexity-optimization.md` 修正 39→47 命令的漂移。
+- `README.md` 架构图与「与 pi/codex 的关系」表补新 crate 映射；`AGENTS.md` crate 树补上缺失的 `pipi-server`、写清依赖方向表与「改依赖先跑 分层检查」；`docs/complexity-optimization.md` 修正 39→47 命令的漂移。
 
 ## 四、验证口径（每阶段结束都跑）
 
-`cargo test -p <改动的 crate>` → 收尾跑 `cargo test --workspace`、`cargo check --workspace`、`cd src-tauri && cargo clippy`、`npm run test:frontend`、`npx tsc --noEmit`、`cargo xtask arch`、`cargo fmt --all --check`、`git diff --check`。
+`cargo test -p <改动的 crate>` → 收尾跑 `cargo test --workspace`、`cargo check --workspace`、`cd src-tauri && cargo clippy`、`npm run test:frontend`、`npx tsc --noEmit`、分层检查、`cargo fmt --all --check`、`git diff --check`。
 验收重点：IPC/wire 契约回归必须全绿（拆分不许改任何 JSON 字段）；`pipi-app/tests/{concurrent_sessions,compaction_runtime,session_repair,agent_composition}.rs` 行为不变。
 
 ## 五、风险与不做的事

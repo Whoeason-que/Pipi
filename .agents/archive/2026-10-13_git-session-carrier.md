@@ -33,7 +33,7 @@ crates/pipi-session/src/
   store.rs       组合载体：create 走 git；其余按会话 id 分发 git/JSONL；list 合并去重
 ```
 
-约束：`architecture.toml` 已写明 pipi-session 是唯一为会话存储 spawn git 的 crate；内部依赖只能 `pipi-protocol`；不引 git2、不 spawn 别的进程；文件按 500 行规则拆。
+约束：workspace 依赖边界 已写明 pipi-session 是唯一为会话存储 spawn git 的 crate；内部依赖只能 `pipi-protocol`；不引 git2、不 spawn 别的进程；文件按 500 行规则拆。
 
 ## 实施步骤（每步保持全绿）
 
@@ -48,8 +48,8 @@ crates/pipi-session/src/
 **9. core 黑盒测试去载体化**（先做，仍跑 JSONL）：`concurrent_sessions.rs:292-298`、`session_repair.rs`、`compaction_runtime.rs` 里直接读 `sessions/*.jsonl` 的断言改为经 `SessionRepo` 读。
 **10. 装配切换**：`runtime/store.rs::session_repo` 返回组合载体；`tools/agent.rs:508` 收敛到同一处。
 **11. 导入命令**：`import_sessions`（逐条读 JSONL → 写 git → 读回逐字节比对 → 改名 `.jsonl.imported`，幂等）+ 命令表/前端兜底表/`ipc-wire.json` + Agent 设置页「导入旧会话」按钮。
-**12. 文档与规则（P5）**：AGENTS.md、README（会话行/架构图/与 pi 的关系表）、`architecture.toml` 注释、`docs/git-session-store.md` 状态改「已实施」。
-**13. 验证**：`cargo test -p pipi-session` / `-p pipi-agent` / `-p pipi-core`（含 `--features server`）、`npm run test:frontend`、`cargo xtask arch`、`cargo clippy --workspace --all-targets`，最后手工 dogfood：Q 跑一轮后用 `git log`/`git show` 浏览。
+**12. 文档与规则（P5）**：AGENTS.md、README（会话行/架构图/与 pi 的关系表）、workspace 依赖边界 注释、`docs/git-session-store.md` 状态改「已实施」。
+**13. 验证**：`cargo test -p pipi-session` / `-p pipi-agent` / `-p pipi-core`（含 `--features server`）、`npm run test:frontend`、分层检查、`cargo clippy --workspace --all-targets`，最后手工 dogfood：Q 跑一轮后用 `git log`/`git show` 浏览。
 
 ## 运行时提交点（步骤 8 明细）
 

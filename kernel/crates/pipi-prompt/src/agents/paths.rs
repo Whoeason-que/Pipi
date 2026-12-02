@@ -22,7 +22,7 @@ pub(super) fn manifest_name_matches_directory(directory_name: &str, manifest_nam
 }
 
 pub(super) fn checked_agents_root() -> Result<PathBuf, String> {
-    let agents = crate::av::paths::agents_root().ok_or_else(|| "无法定位用户主目录".to_string())?;
+    let agents = crate::contract::paths::agents_root().ok_or_else(|| "无法定位用户主目录".to_string())?;
     let pipi = agents
         .parent()
         .ok_or_else(|| "无法定位 .pipi 目录".to_string())?;
@@ -89,7 +89,7 @@ pub fn carry_notebook(name: &str, from_session: &str, to_session: &str) -> Resul
 
 /// 展开 `~` 前缀（仅支持 `~` 与 `~/...`；规则复用 av 的同一份实现）。
 pub fn expand_tilde(path: &str) -> String {
-    crate::av::discovery::expand_tilde(path)
+    crate::contract::discovery::expand_tilde(path)
         .to_string_lossy()
         .into_owned()
 }

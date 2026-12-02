@@ -125,7 +125,7 @@ Agent 时建议显式写 `[env] inherit = "core"` 或 `none`。
 - 发现并修复一个文案缺陷：未选中服务器时中栏显示「No MCP servers configured」，
   而左侧明明已有服务器；现在按「当前 Agent 或全部 Agent 是否有服务器」显示
   `No server selected` / `Pick a server on the left…`，只有确实没有服务器时才显示
-  「还没有配置」引导与 Add 按钮（`src/mcp/McpView.tsx`）。
+  「还没有配置」引导与 Add 按钮（`apps/tauri/src/mcp/McpView.tsx`）。
 
 ## 题目原文
 

@@ -70,7 +70,7 @@
 
 ## 6. 验证
 
-`cargo test -p pipi-provider`、`cargo test -p pipi-agent`、`cargo test -p pipi-core`（含新集成）、`npm run test:frontend`、`cargo check --workspace`、`cargo clippy --workspace --all-targets`、`npx tsc --noEmit`、`cargo xtask arch`。
+`cargo test -p pipi-provider`、`cargo test -p pipi-agent`、`cargo test -p pipi-core`（含新集成）、`npm run test:frontend`、`cargo check --workspace`、`cargo clippy --workspace --all-targets`、`npx tsc --noEmit`、分层检查。
 手工验收：① 原样用你当前会话/默认模型（auto）发 ping → 成功，JSONL 无新 400；② 把该提供商改为「固定为 OpenAI 兼容」再发 → 复现同一条 400（证明钉死生效、不静默改写）；改回自动 → 恢复。
 
 ## 风险与边界（已核对）

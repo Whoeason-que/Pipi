@@ -1,11 +1,11 @@
 import { getTranslation } from "../i18n/core.ts";
-import type { AgentDefinition, SessionSummaryView, SkillLibrary, ThreadSummaryView } from "../types.ts";
+import type { AgentDefinition, SessionSummaryView, SkillLibrary } from "../types.ts";
 
-export type NavSection = "agents" | "skills" | "forum" | "files" | "git" | "stats" | "terminal" | "automations" | "mcp";
+export type NavSection = "agents" | "skills" | "files" | "git" | "stats" | "terminal" | "automations" | "mcp";
 
 export type AppView =
   | { kind: "home" }
-  | { kind: "create" | "skills" | "settings" | "forum" | "automations" | "mcp" }
+  | { kind: "create" | "skills" | "settings" | "automations" | "mcp" }
   | { kind: "agent" | "workbench"; agentName: string }
   | { kind: "files" | "git"; agentName: string | null }
   | { kind: "terminal" }
@@ -15,10 +15,9 @@ export type AppView =
 export type QuickTarget =
   | { kind: "agent"; agentName: string }
   | { kind: "chat"; agentName: string; sessionId: string }
-  | { kind: "action"; action: "home" | "create" | "skills" | "settings" | "new-session" | "files" | "git" | "stats" | "terminal" | "forum" | "automations" | "mcp" }
+  | { kind: "action"; action: "home" | "create" | "skills" | "settings" | "new-session" | "files" | "git" | "stats" | "terminal" | "automations" | "mcp" }
   | { kind: "stats"; agentName: string }
-  | { kind: "skill"; skillName: string }
-  | { kind: "forum"; threadId?: string };
+  | { kind: "skill"; skillName: string };
 export interface QuickItem { id: string; label: string; detail: string; target: QuickTarget }
 
 export type Translate = (path: string, params?: Record<string, string | number>) => string;
@@ -32,7 +31,6 @@ export function quickItems(
   current: string | null,
   t: Translate = ENGLISH,
   skillLibrary?: SkillLibrary | null,
-  threads?: ThreadSummaryView[] | null,
 ): QuickItem[] {
   const actions: QuickItem[] = [
     { id: "home", label: t("app.quickHome"), detail: t("app.quickHomeDetail"), target: { kind: "action", action: "home" } },
@@ -44,7 +42,6 @@ export function quickItems(
     { id: "automations", label: t("nav.automations"), detail: t("automation.title"), target: { kind: "action", action: "automations" } },
     { id: "skills", label: t("app.quickSkills"), detail: t("app.quickSkillsDetail"), target: { kind: "action", action: "skills" } },
     { id: "mcp", label: t("app.quickMcp"), detail: t("app.quickMcpDetail"), target: { kind: "action", action: "mcp" } },
-    { id: "forum", label: t("app.forum"), detail: t("app.forum") || "Forum", target: { kind: "action", action: "forum" } },
     { id: "settings", label: t("nav.openSettings"), detail: t("app.quickSettingsDetail"), target: { kind: "action", action: "settings" } },
   ];
   if (current) actions.unshift({ id: "new-session", label: t("nav.newSession"), detail: current,
@@ -87,23 +84,12 @@ export function quickItems(
     target: { kind: "skill" as const, skillName: skill.name },
   }));
 
-  // 5. 社区论坛主题清单 (Forum Threads)
-  const forumItems: QuickItem[] = (threads ?? []).map(item => ({
-    id: `forum:${item.thread.id}`,
-    label: item.thread.title,
-    detail: item.thread.tags?.length
-      ? `${item.thread.tags.join(", ")} · ${item.thread.author}`
-      : item.thread.author || t("app.forum"),
-    target: { kind: "forum" as const, threadId: item.thread.id },
-  }));
-
   return [
     ...actions,
     ...agentItems,
     ...statsItems,
     ...sessionItems,
     ...skillItems,
-    ...forumItems,
   ];
 }
 

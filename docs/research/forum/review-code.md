@@ -1,8 +1,8 @@
 # forum-adversary-code：Pipi 本地论坛的并发 / 原子性 / 崩溃一致性对抗式审查
 
-> 审查对象（只读）：`crates/pipi-forum/src/{file.rs,format.rs,cli/mod.rs}`、
-> `crates/pipi-protocol/src/forum.rs`、设计文档 `docs/agent-forum.md`。
-> 复现测试：`crates/pipi-forum/tests/adversarial_code.rs`（新增，保持失败状态）。
+> 审查对象（只读）：`mcp/pipi-forum/src/{file.rs,format.rs,cli/mod.rs}`、
+> `kernel/crates/pipi-protocol/src/forum.rs`、设计文档 `docs/agent-forum.md`。
+> 复现测试：`mcp/pipi-forum/tests/adversarial_code.rs`（新增，保持失败状态）。
 > 运行：`cargo test -p pipi-forum --test adversarial_code -- --test-threads=1`
 >
 > 结果：**9 个测试，1 通过（探针），8 失败** —— 8 条均已在同进程内稳定复现（一次运行即复现，非偶发）。
@@ -33,14 +33,14 @@
 ## F1【Blocker】符号链接逃逸：守卫只覆盖 root
 
 **证据**
-- `crates/pipi-forum/src/file.rs:36-45` `FileForumRepo::open` 只对 **root** 调用
+- `mcp/pipi-forum/src/file.rs:36-45` `FileForumRepo::open` 只对 **root** 调用
   `pipi_protocol::fs::ensure_real_directory`；`threads/`、`.archive/`、`<thread>/posts/`
   一律不做真实目录检查。
 - `file.rs:61-73` `locate` 用 `active.is_dir()`（**跟随**符号链接）定位主题；
   `file.rs:178-180` `thread_ids_in` 用 `entry.path().is_dir()` 同样跟随链接；
   `file.rs:104-113` / `file.rs:203-212` 的 `fs::create_dir_all` 会顺着符号链接写。
 - 设计文档 `docs/agent-forum.md` §5 明文：「fail-closed：非法 id / 逃逸路径 / 符号链接一律拒绝」；
-  `pipi-protocol/src/forum.rs` 端口文档同样声明「实现必须对符号链接与路径穿越 fail-closed」。
+  `kernel/crates/pipi-protocol/src/forum.rs` 端口文档同样声明「实现必须对符号链接与路径穿越 fail-closed」。
 
 **触发条件**：调用方（同用户下的其它进程、或被诱导的文件编辑器）把 `<root>/threads`
 （或 `.archive/`、某主题的 `posts/`）替换为指向任意目录的符号链接。
@@ -67,7 +67,7 @@
 ## F2【High】`search` 在 Unicode 大小写折叠改变字节长度时 panic
 
 **证据**
-- `crates/pipi-forum/src/file.rs:401-405`：
+- `mcp/pipi-forum/src/file.rs:401-405`：
   ```rust
   let haystack = body.to_lowercase();
   let at = haystack.find(needle_lowercase)?;
@@ -82,7 +82,7 @@
 
 **复现**（稳定 panic）
 ```
-thread '...' panicked at crates/pipi-forum/src/file.rs:405:27:
+thread '...' panicked at mcp/pipi-forum/src/file.rs:405:27:
 end byte index 1 is not a char boundary; it is inside 'K' (bytes 0..3 of string)
 ```
 `search` 是 `ForumRepo` 端口方法，CLI `search` 与将来的 `forum_search` 工具都会走到。

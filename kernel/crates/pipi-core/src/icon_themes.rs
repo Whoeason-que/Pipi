@@ -22,7 +22,7 @@ struct Selection {
 }
 
 fn selection_path() -> Result<PathBuf, String> {
-    pipi_venv::av::paths::file_icon_theme_path()
+    pipi_prompt::contract::paths::file_icon_theme_path()
         .ok_or_else(|| "Cannot locate Pipi data directory".into())
 }
 const SETI_THEME_ID: &str = "vscode.vscode-theme-seti:vs-seti";

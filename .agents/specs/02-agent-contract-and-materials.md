@@ -1,8 +1,8 @@
 # 02 - Agent 契约与素材路径收敛规范
 
 > **状态**：现行规范（生效日期：2026-10-24）  
-> **适用范围**：`pipi-venv`（av / agents）、提示词组装、工具上下文与文件编辑器  
-> **参考基准**：`crates/pipi-venv/src/agents/contract.rs`、`crates/pipi-venv/src/av/merge.rs`、`AGENTS.md`、`.zcode/plans/plan-sess_a5b856de-f2d7-475b-8324-957dabfff6c9.md`
+> **适用范围**：`pipi-prompt`（av / agents）、提示词组装、工具上下文与文件编辑器  
+> **参考基准**：`kernel/crates/pipi-prompt/src/agents/contract.rs`、`kernel/crates/pipi-prompt/src/av/merge.rs`、`AGENTS.md`、`.zcode/plans/plan-sess_a5b856de-f2d7-475b-8324-957dabfff6c9.md`
 
 ---
 
@@ -71,10 +71,10 @@ Pipi 支持多层契约合并机制（`Agent` 层 → `Project` 项目层 → `P
 
 ### 3.2 机器强制拦截实现
 
-在 `crates/pipi-venv/src/av/merge.rs` 的 `merge_layers` 函数中，对每一层契约实施严格的类型守卫：
+在 `kernel/crates/pipi-prompt/src/av/merge.rs` 的 `merge_layers` 函数中，对每一层契约实施严格的类型守卫：
 
 ```rust
-// 截自 crates/pipi-venv/src/av/merge.rs
+// 截自 kernel/crates/pipi-prompt/src/av/merge.rs
 for layer in layers {
     layer.config.validate()
         .map_err(|e| format!("{} 校验失败：{e}", layer.label))?;
@@ -99,7 +99,7 @@ for layer in layers {
 ## 4. 单一解析收口：`agent_material`
 
 为了杜绝各模块自行拼接路径导致的安全隐患与口径漂移，工作区设立了唯一的解析门面函数：
-`pipi_venv::agents::contract::agent_material`。
+`pipi_prompt::agents::contract::agent_material`。
 
 ### 4.1 数据结构
 
@@ -177,7 +177,7 @@ flowchart TD
 在整个 Rust 代码库中，硬编码字面量 `"harness"` **仅且仅被允许出现在一个地方** —— 即新建 Agent 时的默认骨架模板常量：
 
 ```rust
-// 截自 crates/pipi-venv/src/agents/contract.rs
+// 截自 kernel/crates/pipi-prompt/src/agents/contract.rs
 pub const DEFAULT_AGENT_CONTRACT: &str = "\
 schema = 1
 
@@ -201,10 +201,10 @@ pub const DEFAULT_HARNESS_DIR: &str = "harness";
 
 | 消费子系统 | 代码落点 | 消费方式与行为保证 |
 | :--- | :--- | :--- |
-| **提示词装配** | `crates/pipi-venv/src/prompt/mod.rs` | 仅从 `AgentMaterial.instructions` 读取正文并拼接注入系统提示词；从 `AgentMaterial.memory_dir` 读取并构建记忆索引。 |
-| **工具上下文构建** | `crates/pipi-venv/src/agents/tool_context.rs` | `ToolContext.memory_dir` 严格指向 `AgentMaterial.memory_dir`；`ToolContext.trusted_read_roots` 聚合 `memory_dir` 与 `skill_sources`。 |
-| **文件编辑器** | `crates/pipi-venv/src/agents/files.rs` | 可编辑文件列表严格限定为：声明的 `instructions` 文件 ∪ `memory_dir` 下的 `.md` 文件；相对路径由契约反推。 |
-| **宿主 IPC 契约** | `crates/pipi-core/src/commands.rs` | `list_agent_files` 命令返回类型为 `{ files: Vec<String>, memoryPrefix: String }`，前端编辑器根据 `memoryPrefix` 自动为新建记忆前缀归档目录。 |
+| **提示词装配** | `kernel/crates/pipi-prompt/src/prompt/mod.rs` | 仅从 `AgentMaterial.instructions` 读取正文并拼接注入系统提示词；从 `AgentMaterial.memory_dir` 读取并构建记忆索引。 |
+| **工具上下文构建** | `kernel/crates/pipi-prompt/src/agents/tool_context.rs` | `ToolContext.memory_dir` 严格指向 `AgentMaterial.memory_dir`；`ToolContext.trusted_read_roots` 聚合 `memory_dir` 与 `skill_sources`。 |
+| **文件编辑器** | `kernel/crates/pipi-prompt/src/agents/files.rs` | 可编辑文件列表严格限定为：声明的 `instructions` 文件 ∪ `memory_dir` 下的 `.md` 文件；相对路径由契约反推。 |
+| **宿主 IPC 契约** | `kernel/crates/pipi-core/src/commands.rs` | `list_agent_files` 命令返回类型为 `{ files: Vec<String>, memoryPrefix: String }`，前端编辑器根据 `memoryPrefix` 自动为新建记忆前缀归档目录。 |
 
 ### 5.3 契约与 `agent.json` 策略的正交性
 

@@ -4,18 +4,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatRuntimeError } from "../chat-runtime";
-import { Switch } from "../components/Switch";
 import { useI18n } from "../i18n";
 import { IconRefresh, IconSkill } from "../icons";
 import { invoke } from "../platform";
-import type { AgentSkills, SkillSyncReport } from "../types";
+import type { AgentSkills } from "../types";
 import {
   AGENT_SKILL_STATUS_HINTS,
   AGENT_SKILL_STATUS_LABELS,
   AGENT_SKILL_STATUS_TONES,
   shortHash,
   toneClass,
-  type SkillTranslate,
 } from "./labels";
 
 interface AgentSkillsTabProps {
@@ -25,29 +23,17 @@ interface AgentSkillsTabProps {
   onChanged: () => Promise<void> | void;
 }
 
-function reportLines(t: SkillTranslate, report: SkillSyncReport): string[] {
-  const lines: string[] = [];
-  if (report.resolved.length) lines.push(t("skills.syncReportResolved", { names: report.resolved.join(", ") }));
-  if (report.installed.length) lines.push(t("skills.syncReportInstalled", { names: report.installed.join(", ") }));
-  if (report.repaired.length) lines.push(t("skills.syncReportRepaired", { names: report.repaired.join(", ") }));
-  if (report.ready.length) lines.push(t("skills.syncReportReady", { names: report.ready.join(", ") }));
-  return [...lines, ...report.log];
-}
-
 export function AgentSkillsTab({ agentName, onError, onChanged }: AgentSkillsTabProps) {
   const { t } = useI18n();
   const [view, setView] = useState<AgentSkills | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [working, setWorking] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  const [repair, setRepair] = useState(false);
-  const [syncLog, setSyncLog] = useState<string[] | null>(null);
 
   useEffect(() => {
     let active = true;
     setView(null);
     setLoadError(null);
-    setSyncLog(null);
     void invoke("agent_skills", { agentName })
       .then((next) => {
         if (active) setView(next);
@@ -72,19 +58,6 @@ export function AgentSkillsTab({ agentName, onError, onChanged }: AgentSkillsTab
     setWorking(`toggle:${name}`);
     try {
       await invoke("set_skill_enabled", { agentName, name, enabled });
-    } catch (errorValue) {
-      onError(formatRuntimeError(errorValue));
-    } finally {
-      setWorking(null);
-      await reload();
-    }
-  };
-
-  const sync = async () => {
-    setWorking("sync");
-    try {
-      const report = await invoke("sync_agent_skills", { agentName, repair });
-      setSyncLog(reportLines(t, report));
     } catch (errorValue) {
       onError(formatRuntimeError(errorValue));
     } finally {
@@ -225,20 +198,6 @@ export function AgentSkillsTab({ agentName, onError, onChanged }: AgentSkillsTab
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="settings-field">
-        <span className="field-label">{t("skills.repair")}</span>
-        <div className="agent-skills-sync">
-          <button type="button" className="btn ghost" disabled={busy || view.declared.length === 0} onClick={() => void sync()}>
-            <IconRefresh /> {working === "sync" ? t("skills.syncing") : t("skills.syncDeclared")}
-          </button>
-          <Switch checked={repair} disabled={busy} onCheckedChange={setRepair} label={t("skills.repairDrift")} />
-        </div>
-        <span className="hint">
-          {t("skills.syncHint")}
-        </span>
-        {syncLog && syncLog.length > 0 && <pre className="skill-log">{syncLog.join("\n")}</pre>}
       </div>
 
       {view.only || view.exclude || view.sources ? (

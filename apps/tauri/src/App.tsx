@@ -26,9 +26,6 @@ import { WorkspaceSidebar } from "./files/WorkspaceSidebar";
 import { WorkspaceView } from "./files/WorkspaceView";
 import { TerminalSidebar } from "./terminal/TerminalSidebar";
 import { TerminalView } from "./terminal/TerminalView";
-import { ForumSidebar } from "./forum/ForumSidebar";
-import ForumView from "./forum/ForumView";
-import { ForumProvider, useForum } from "./forum/forum-state";
 import {
   getWorkspaceBasename,
   normalizeWorkspacePath,
@@ -72,7 +69,6 @@ const RIGHT_PANEL_KEYS: Record<AppView["kind"], string | null> = {
   git: "workspace",
   skills: "skills",
   mcp: "mcp",
-  forum: "forum",
   automations: "automations",
   stats: "stats",
   terminal: "terminal",
@@ -106,7 +102,6 @@ export default function App() {
     () => readStored("pipi-sidebar-collapsed", "false") === "true",
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [forumVisited, setForumVisited] = useState(false);
   const [skillLibrary, setSkillLibrary] = useState<SkillLibrary | null>(null);
   const [skillSelected, setSkillSelected] = useState<string | null>(null);
   const [skillLoadError, setSkillLoadError] = useState<string | null>(null);
@@ -251,7 +246,6 @@ export default function App() {
       previousView.current = viewRef.current;
       setSidebarCollapsed(false);
     }
-    if (next.kind === "forum") setForumVisited(true);
     navigation.invalidateNavigation();
     const previous = viewRef.current;
     // 释放离开视图的空闲宿主槽；运行中的会话由核心保留，视图卸载不会停止它。
@@ -263,7 +257,6 @@ export default function App() {
     else if (next.kind === "terminal") setNavSection("terminal");
     else if (next.kind === "skills") setNavSection("skills");
     else if (next.kind === "mcp") setNavSection("mcp");
-    else if (next.kind === "forum") setNavSection("forum");
     else if (next.kind === "automations") setNavSection("automations");
     else if (next.kind === "home") setNavSection("agents");
     else if (next.kind === "create") setNavSection("agents");
@@ -455,7 +448,6 @@ export default function App() {
       setSkillSelected(target.skillName);
       navigate({ kind: "skills" });
     }
-    else if (target.kind === "forum") navigate({ kind: "forum" });
     else if (target.action === "new-session") { if (selected) void navigation.startNewSession(selected); }
     else if (target.action === "files" || target.action === "git" || target.action === "stats" || target.action === "terminal" || target.action === "automations") openSection(target.action);
     else navigate({ kind: target.action });
@@ -515,7 +507,7 @@ export default function App() {
   }, [navigationMemory]);
   const workspaceDisplayName = activeWorkspace === "all" ? null : (workspaces.find(w => w.path === activeWorkspace)?.name || getWorkspaceBasename(activeWorkspace));
   const baseTitle = view.kind === "home" ? t("nav.workspace") : view.kind === "settings" ? t("nav.settings") : view.kind === "create" ? t("nav.newAgent")
-    : view.kind === "skills" ? t("nav.skills") : view.kind === "mcp" ? t("nav.mcp") : view.kind === "stats" ? t("nav.stats") : view.kind === "forum" ? t("app.forum") : view.kind === "automations" ? t("nav.automations") : current?.name ?? "Pipi";
+    : view.kind === "skills" ? t("nav.skills") : view.kind === "mcp" ? t("nav.mcp") : view.kind === "stats" ? t("nav.stats") : view.kind === "automations" ? t("nav.automations") : current?.name ?? "Pipi";
   const title = workspaceDisplayName && view.kind === "home" ? `${baseTitle} · ${workspaceDisplayName}` : baseTitle;
   const sessionTitle = view.kind === "chat" ? (sessionsByAgent[view.agentName] ?? []).find(session => session.id === view.sessionId)?.title : undefined;
   const windowTitle = view.kind === "chat"
@@ -546,7 +538,6 @@ export default function App() {
   }} />;
 
   return <LayoutContext.Provider value={layout}>
-    <ForumProvider active={navSection === "forum" || view.kind === "forum" || paletteOpen} agents={filteredAgents}>
       <AutomationProvider
         active={navSection === "automations" || view.kind === "automations"}
         agents={filteredAgents}
@@ -582,7 +573,6 @@ export default function App() {
             onAdd={agentName => setMcpAddFor({ initial: agentName })} />
           : navSection === "skills" ? <SkillsSidebar library={skillLibrary} selected={skillSelected} error={skillLoadError}
             onSelect={name => { setSkillSelected(name); setSidebarOpen(false); }} onRefresh={() => void loadSkillLibrary()} />
-          : navSection === "forum" ? <ForumSidebar onSelect={() => { if (view.kind !== "forum") navigate({ kind: "forum" }); }} />
           : navSection === "terminal" ? <TerminalSidebar />
           : navSection === "automations" ? <AutomationSidebar />
           : navSection === "stats" || view.kind === "stats" ? <StatsSidebar
@@ -631,7 +621,6 @@ export default function App() {
           : view.kind === "skills" ? <SkillsView library={skillLibrary} loadError={skillLoadError} selected={skillSelected}
             onSelect={setSkillSelected} onRefresh={loadSkillLibrary} onError={safeSetError} />
           : view.kind === "automations" ? <AutomationView onOpenSession={openSession} />
-          : view.kind === "forum" ? null
           : (view.kind === "files" || view.kind === "git") ? <WorkspaceView key={files.workspace.store?.key ?? "no-workspace"} state={files.workspace}
             sessions={files.workspaceSessions} canReference={files.workspaceAgents.length > 0} defaultSession={files.workspaceSessions[0]?.id ?? null}
             onOpenFile={path => { files.openWorkspaceFile(files.currentWorkspaceTarget?.workspace ?? "", path); }} onReference={files.referenceToSession} />
@@ -661,9 +650,6 @@ export default function App() {
             onSelectAgent={name => navigate({ kind: "stats", agentName: name })}
             onOpenSession={openSession} />
           : <WorkspaceOverview {...overviewProps} agent={view.kind === "agent" ? current : undefined} />}
-        {forumVisited && <div className="screen" inert={view.kind !== "forum"} style={{ display: view.kind === "forum" ? "flex" : "none" }}>
-          <ForumView />
-        </div>}
       </main>
     </div>
     {paletteOpen && (
@@ -679,7 +665,7 @@ export default function App() {
     {confirmElement}
   </div>
       </AutomationProvider>
-    </ForumProvider></LayoutContext.Provider>;
+  </LayoutContext.Provider>;
 }
 
 function AppCommandPalette({
@@ -698,24 +684,9 @@ function AppCommandPalette({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const forum = useForum();
   const items = useMemo(() => {
-    return quickItems(
-      agents,
-      sessions,
-      current,
-      t,
-      skillLibrary,
-      forum.threads,
-    );
-  }, [agents, sessions, current, t, skillLibrary, forum.threads]);
+    return quickItems(agents, sessions, current, t, skillLibrary);
+  }, [agents, sessions, current, t, skillLibrary]);
 
-  const handleChoose = (target: QuickTarget) => {
-    if (target.kind === "forum" && target.threadId) {
-      forum.selectThread(target.threadId);
-    }
-    onChoose(target);
-  };
-
-  return <CommandPalette items={items} onChoose={handleChoose} onClose={onClose} />;
+  return <CommandPalette items={items} onChoose={onChoose} onClose={onClose} />;
 }

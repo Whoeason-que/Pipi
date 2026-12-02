@@ -1,0 +1,5 @@
+# 独立 workspace 占位：成员目录保留，暂不注册（不参与编译）。
+# 恢复时把对应 crate 加进 members，并在这里补齐 workspace.dependencies。
+[workspace]
+resolver = "3"
+members = []

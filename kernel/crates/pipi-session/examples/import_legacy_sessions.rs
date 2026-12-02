@@ -10,7 +10,7 @@
 //!
 //! 默认扫描 `$PIPI_HOME/agents`（缺省 `~/.pipi/agents`）下带 `agent.json` 的目录，
 //! 含 `.archive/` 里的归档 Agent（环境变量口径与 `av::paths` 一致，但本 crate 不依赖
-//! pipi-venv，这里自己解析）。逐条校验、幂等，原文件改名 `.jsonl.imported` 保留。
+//! pipi-prompt，这里自己解析）。逐条校验、幂等，原文件改名 `.jsonl.imported` 保留。
 //! `--list` 经 git 载体列出会话（迁移前的旧会话用 `--dry-run` 看清单）。
 //!
 //! **先停掉应用再跑**：应用内打开的会话与导入命令会先脱离槽位，这个工具做不到。

@@ -14,7 +14,7 @@ use pipi_protocol::{
     AbortSignal, BackgroundTaskInfo, BackgroundTaskKind, BackgroundTaskSnapshot,
     BackgroundTaskStatus, now_millis,
 };
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 use super::agent::{AgentJobEntry, run_agent_job};
 use super::ChildRun;
@@ -577,7 +577,7 @@ mod tests {
             context_window: 8192,
             reasoning_effort: None,
         };
-        pipi_venv::agents::create_agent(
+        pipi_prompt::agents::create_agent(
             "ephemeral-bg",
             "inline background test",
             Some(workspace.to_str().unwrap()),
@@ -778,7 +778,7 @@ mod tests {
         std::fs::create_dir_all(&workspace).unwrap();
         let previous_home = std::env::var("HOME").unwrap_or_default();
         pipi_test_support::set_env_var("HOME", &home);
-        pipi_venv::agents::create_agent(
+        pipi_prompt::agents::create_agent(
             "background-broadcast",
             "background broadcast test",
             Some(workspace.to_str().unwrap()),
@@ -911,7 +911,7 @@ mod tests {
                 .collect(),
             sandbox: pipi_protocol::permissions::SandboxMode::DangerFullAccess,
         };
-        pipi_venv::agents::create_agent(
+        pipi_prompt::agents::create_agent(
             "background-test",
             "background test",
             Some(workspace.to_str().unwrap()),
@@ -1101,7 +1101,7 @@ mod tests {
 
         // child Agent 也必须走同一套 submit/query/persist 语义；无模型配置让它
         // 在不依赖网络的情况下快速进入失败终态，但仍创建可读取的 child session。
-        pipi_venv::agents::create_agent(
+        pipi_prompt::agents::create_agent(
             "agent-child",
             "background child",
             Some(workspace.to_str().unwrap()),

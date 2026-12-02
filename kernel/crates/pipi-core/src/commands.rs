@@ -23,18 +23,14 @@ use pipi_agent::stats::SessionStats;
 use pipi_protocol::automation::{
     AutomationDefinition, AutomationRun, AutomationRunTrigger, MAX_RUNS_PER_AUTOMATION,
 };
-use pipi_protocol::forum::{
-    ForumRepo, NewPost, NewThread, Post, PostRange, PostVia, SearchHit, SearchOptions, Thread,
-    ThreadFilter, ThreadStatus, ThreadSummary,
-};
 use pipi_protocol::permissions::PermissionsConfig;
 use pipi_protocol::session::{SessionCommit, SessionImportReport, SessionSummary};
 use pipi_protocol::{BackgroundTaskSnapshot, Message, Model};
 use pipi_provider::catalog::ModelCatalog;
 use pipi_terminal::TerminalSnapshot;
-use pipi_venv::agents::{self, AgentDefinition, AgentEditableFiles, McpServerConfig};
-use pipi_venv::skills::{
-    AgentSkills, SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify,
+use pipi_prompt::agents::{self, AgentDefinition, AgentEditableFiles, McpServerConfig};
+use pipi_prompt::skills::{
+    AgentSkills, SkillLibrary, SkillUsage, SkillVerify,
 };
 
 use crate::automation::{
@@ -127,15 +123,7 @@ pub const COMMANDS: &[&str] = &[
     "agent_skills",
     "set_skill_enabled",
     "verify_store_skills",
-    "install_skill",
-    "remove_store_skill",
-    "sync_agent_skills",
     "skill_usage",
-    "forum_threads",
-    "forum_read",
-    "forum_search",
-    "forum_post",
-    "forum_reply",
     "automation_list",
     "automation_read",
     "automation_save",
@@ -196,7 +184,7 @@ pub struct ModelCatalogArgs {
 pub async fn model_catalog(args: ModelCatalogArgs) -> Result<ModelCatalog, String> {
     pipi_provider::catalog::load_catalog(
         args.refresh.unwrap_or(false),
-        pipi_venv::av::paths::catalog_cache_path(),
+        pipi_prompt::contract::paths::catalog_cache_path(),
     )
     .await
 }
@@ -286,7 +274,7 @@ pub struct ReadNotebookArgs {
 }
 
 /// 读取会话 notebook（右侧检查器渲染用）。还没有 notebook 时返回空串；
-/// 路径由 `pipi-venv` 的 Agent 目录布局推出，不在这里手写 `notebooks/`。
+/// 路径由 `pipi-prompt` 的 Agent 目录布局推出，不在这里手写 `notebooks/`。
 pub fn read_notebook(args: ReadNotebookArgs) -> Result<String, String> {
     let path = agents::notebook_path(&args.agent_name, &args.session_id)
         .ok_or_else(|| format!("Cannot resolve notebook for session {}", args.session_id))?;
@@ -1451,7 +1439,7 @@ pub fn delete_session(runtime: &RuntimeState, args: DeleteSessionArgs) -> Result
 
 /// 全局技能 store（`~/.av/skills`）一览：已安装版本、来源与内容存在性。
 pub fn skill_library() -> Result<SkillLibrary, String> {
-    pipi_venv::skills::store_skills()
+    pipi_prompt::skills::store_skills()
 }
 
 #[derive(Debug, Deserialize)]
@@ -1462,7 +1450,7 @@ pub struct ReadStoreSkillArgs {
 
 /// 当前版本技能的 `SKILL.md` 正文（技能库预览；只读、不联网）。
 pub fn read_store_skill(args: ReadStoreSkillArgs) -> Result<String, String> {
-    pipi_venv::skills::read_store_skill(&args.name)
+    pipi_prompt::skills::read_store_skill(&args.name)
 }
 
 #[derive(Debug, Deserialize)]
@@ -1473,7 +1461,7 @@ pub struct AgentSkillsArgs {
 
 /// 某个 Agent 的技能启用视图（`[resources.skills].use` + 解析状态）。
 pub fn agent_skills(args: AgentSkillsArgs) -> Result<AgentSkills, String> {
-    pipi_venv::skills::agent_skills(&args.agent_name)
+    pipi_prompt::skills::agent_skills(&args.agent_name)
 }
 
 #[derive(Debug, Deserialize)]
@@ -1486,7 +1474,7 @@ pub struct SetSkillEnabledArgs {
 
 /// 启用/禁用一个 store 技能（写契约 `use` 与同层 `agent.lock`）。
 pub fn set_skill_enabled(args: SetSkillEnabledArgs) -> Result<AgentSkills, String> {
-    pipi_venv::skills::set_skill_enabled(&args.agent_name, &args.name, args.enabled)
+    pipi_prompt::skills::set_skill_enabled(&args.agent_name, &args.name, args.enabled)
 }
 
 #[derive(Debug, Deserialize)]
@@ -1498,60 +1486,10 @@ pub struct VerifyStoreSkillsArgs {
 /// 重算 store 内容哈希。要读全部技能内容，放到阻塞线程池执行。
 pub async fn verify_store_skills(args: VerifyStoreSkillsArgs) -> Result<Vec<SkillVerify>, String> {
     tokio::task::spawn_blocking(move || {
-        pipi_venv::skills::verify_store_skills(args.names.as_deref())
+        pipi_prompt::skills::verify_store_skills(args.names.as_deref())
     })
     .await
     .map_err(|error| format!("Skill verification task failed: {error}"))?
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct InstallSkillArgs {
-    pub source: String,
-    pub skills: Option<Vec<String>>,
-    pub all: bool,
-    pub dry_run: bool,
-}
-
-/// 安装技能到全局 store（只装不启用）。git 源要联网，放到阻塞线程池执行。
-pub async fn install_skill(args: InstallSkillArgs) -> Result<SkillInstallReport, String> {
-    tokio::task::spawn_blocking(move || {
-        pipi_venv::skills::install_skill(
-            &args.source,
-            args.skills.as_deref(),
-            args.all,
-            args.dry_run,
-        )
-    })
-    .await
-    .map_err(|error| format!("Skill installation task failed: {error}"))?
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoveStoreSkillArgs {
-    pub name: String,
-}
-
-/// 从 store 移除一个技能的全部版本（仍被 Agent 声明时拒绝）。
-pub fn remove_store_skill(args: RemoveStoreSkillArgs) -> Result<usize, String> {
-    pipi_venv::skills::remove_store_skill(&args.name)
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SyncAgentSkillsArgs {
-    pub agent_name: String,
-    pub repair: bool,
-}
-
-/// 同步/修复声明技能（可能联网取 git）。放到阻塞线程池执行。
-pub async fn sync_agent_skills(args: SyncAgentSkillsArgs) -> Result<SkillSyncReport, String> {
-    tokio::task::spawn_blocking(move || {
-        pipi_venv::skills::sync_agent_skills(&args.agent_name, args.repair)
-    })
-    .await
-    .map_err(|error| format!("Skill synchronization task failed: {error}"))?
 }
 
 #[derive(Debug, Deserialize)]
@@ -1562,137 +1500,7 @@ pub struct SkillUsageArgs {
 
 /// 一个技能在各个 Agent 上的启用情况（技能库详情用）。
 pub fn skill_usage(args: SkillUsageArgs) -> Result<Vec<SkillUsage>, String> {
-    pipi_venv::skills::skill_usage(&args.name)
-}
-
-// ============ 论坛 ============
-
-/// `forum_read` 的返回：主题元数据 + 本次读取的帖子。
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ForumThread {
-    pub thread: Thread,
-    pub posts: Vec<Post>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ForumThreadsArgs {
-    pub status: Option<String>,
-    pub tag: Option<String>,
-    pub archived: Option<bool>,
-    pub limit: Option<usize>,
-}
-
-/// 列论坛主题（人在 UI / 命令里浏览）。
-pub fn forum_threads(args: ForumThreadsArgs) -> Result<Vec<ThreadSummary>, String> {
-    let repo = crate::forum::command_repo()?;
-    let status = args
-        .status
-        .as_deref()
-        .map(|value| {
-            ThreadStatus::parse_known(value)
-                .ok_or_else(|| format!("status must be open or closed (got {value:?})"))
-        })
-        .transpose()?;
-    let filter = ThreadFilter {
-        status,
-        tag: args.tag,
-        include_archived: args.archived.unwrap_or(false),
-    };
-    repo.list_threads(&filter, args.limit.unwrap_or(20).clamp(1, 200))
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ForumReadArgs {
-    pub thread_id: String,
-    pub offset: Option<usize>,
-    pub limit: Option<usize>,
-}
-
-/// 读一个主题（元数据 + 帖子，分页）。
-pub fn forum_read(args: ForumReadArgs) -> Result<ForumThread, String> {
-    let repo = crate::forum::command_repo()?;
-    let thread = repo.thread(&args.thread_id)?;
-    let posts = repo.posts(
-        &args.thread_id,
-        PostRange {
-            offset: args.offset.unwrap_or(0),
-            limit: args.limit,
-        },
-    )?;
-    Ok(ForumThread { thread, posts })
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ForumSearchArgs {
-    pub query: String,
-    pub archived: Option<bool>,
-    pub limit: Option<usize>,
-}
-
-/// 检索论坛（标题 + 正文）。
-pub fn forum_search(args: ForumSearchArgs) -> Result<Vec<SearchHit>, String> {
-    let repo = crate::forum::command_repo()?;
-    repo.search(
-        &args.query,
-        SearchOptions {
-            limit: args.limit.unwrap_or(10).clamp(1, 100),
-            include_archived: args.archived.unwrap_or(false),
-        },
-    )
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ForumPostArgs {
-    pub title: String,
-    pub body: String,
-    pub tags: Option<Vec<String>>,
-    pub mentions: Option<Vec<String>>,
-    pub author: Option<String>,
-}
-
-/// 人在 UI / 命令里发新主题（作者自报，`via = web`）。
-pub fn forum_post(args: ForumPostArgs) -> Result<Thread, String> {
-    let repo = crate::forum::command_repo()?;
-    repo.create_thread(&NewThread {
-        title: args.title,
-        author: args.author.unwrap_or_else(|| "human".into()),
-        body: args.body,
-        tags: args.tags.unwrap_or_default(),
-        mentions: args.mentions.unwrap_or_default(),
-        via: PostVia::Web,
-        origin: None,
-    })
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ForumReplyArgs {
-    pub thread_id: String,
-    pub body: String,
-    pub reply_to: Option<String>,
-    pub mentions: Option<Vec<String>>,
-    pub author: Option<String>,
-}
-
-/// 人在 UI / 命令里回帖。
-pub fn forum_reply(args: ForumReplyArgs) -> Result<Post, String> {
-    let repo = crate::forum::command_repo()?;
-    repo.append_post(
-        &args.thread_id,
-        &NewPost {
-            author: args.author.unwrap_or_else(|| "human".into()),
-            body: args.body,
-            via: PostVia::Web,
-            reply_to: args.reply_to,
-            mentions: args.mentions.unwrap_or_default(),
-            origin: None,
-        },
-    )
+    pipi_prompt::skills::skill_usage(&args.name)
 }
 
 // ============ 自动化任务 ============
@@ -1947,15 +1755,7 @@ pub async fn dispatch(
         "agent_skills" => to_value(agent_skills(parse(args)?)?),
         "set_skill_enabled" => to_value(set_skill_enabled(parse(args)?)?),
         "verify_store_skills" => to_value(verify_store_skills(parse(args)?).await?),
-        "install_skill" => to_value(install_skill(parse(args)?).await?),
-        "remove_store_skill" => to_value(remove_store_skill(parse(args)?)?),
-        "sync_agent_skills" => to_value(sync_agent_skills(parse(args)?).await?),
         "skill_usage" => to_value(skill_usage(parse(args)?)?),
-        "forum_threads" => to_value(forum_threads(parse(args)?)?),
-        "forum_read" => to_value(forum_read(parse(args)?)?),
-        "forum_search" => to_value(forum_search(parse(args)?)?),
-        "forum_post" => to_value(forum_post(parse(args)?)?),
-        "forum_reply" => to_value(forum_reply(parse(args)?)?),
         "automation_list" => to_value(automation_list(runtime, parse(args)?)?),
         "automation_read" => to_value(automation_read(parse(args)?)?),
         "automation_save" => to_value(automation_save(parse(args)?)?),
@@ -1997,8 +1797,8 @@ mod tests {
         assert_eq!(unique.len(), COMMANDS.len(), "COMMANDS 存在重复命令名");
         assert_eq!(
             COMMANDS.len(),
-            99,
-            "宿主命令数应为 99（前端 CommandMap 同步）"
+            91,
+            "宿主命令数应为 91（前端 CommandMap 同步）"
         );
     }
 

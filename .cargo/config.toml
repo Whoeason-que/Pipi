@@ -1,2 +1,4 @@
+# 所有 workspace（kernel、apps/tauri）共享仓库根的构建目录。
+# 相对路径锚定在本文件所在目录，换机器/换目录都不用改。
 [build]
-target-dir = "/home/whoeason/Desktop/code/Pipi/target"
+target-dir = "target"

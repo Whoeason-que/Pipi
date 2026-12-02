@@ -344,7 +344,6 @@ const AGENT_COMMAND_ARGS: Record<string, { agentName?: "optional"; sessionId?: "
   test_mcp_server: {},
   agent_skills: {},
   set_skill_enabled: {},
-  sync_agent_skills: {},
   automation_list: { agentName: "optional" },
   automation_read: {},
   automation_save: {},

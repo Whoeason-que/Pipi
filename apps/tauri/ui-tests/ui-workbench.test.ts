@@ -127,22 +127,10 @@ test("quick actions find Agents, cross-Agent sessions and contextual navigation"
       { name: "git-helper", description: "Git 辅助工具", source: "built-in", sourceType: "builtin" as const, currentHash: "abc", versions: [] },
     ],
   };
-  const mockThreads = [
-    {
-      thread: { id: "t-1", title: "讨论 Tauri 2.0 架构", author: "coder", created: 100, tags: ["tauri", "rust"], status: "open" as const, pinned: false },
-      postCount: 3,
-      lastActive: 100,
-      lastAuthor: "coder",
-    },
-  ];
-  const fullItems = quickItems(agents, {}, null, undefined, mockSkills, mockThreads);
+  const fullItems = quickItems(agents, {}, null, undefined, mockSkills);
   const skillHit = filterQuickItems(fullItems, "git-helper")[0];
   assert.equal(skillHit?.target.kind, "skill");
   assert.equal((skillHit?.target as { kind: "skill"; skillName: string }).skillName, "git-helper");
-
-  const forumHit = filterQuickItems(fullItems, "Tauri")[0];
-  assert.equal(forumHit?.target.kind, "forum");
-  assert.equal((forumHit?.target as { kind: "forum"; threadId: string }).threadId, "t-1");
 });
 
 test("findSearchHits searches body and code per message while excluding tools, thinking and system notices", () => {

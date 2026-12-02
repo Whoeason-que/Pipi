@@ -58,7 +58,7 @@ pub(super) fn summaries_fingerprint(summaries: &[SessionSummary]) -> u64 {
 }
 
 fn pricing_fingerprint() -> u64 {
-    let Some(path) = pipi_venv::av::paths::catalog_cache_path() else {
+    let Some(path) = pipi_prompt::contract::paths::catalog_cache_path() else {
         return 0;
     };
     let Ok(meta) = std::fs::metadata(path) else {

@@ -143,7 +143,7 @@ impl RuntimeState {
     pub async fn test_mcp_server(
         &self,
         agent_name: &str,
-        server: &pipi_venv::agents::McpServerConfig,
+        server: &pipi_prompt::agents::McpServerConfig,
         timeout_ms: Option<u64>,
     ) -> Result<crate::mcp::McpProbeResult, String> {
         self.ensure_not_shutting_down()?;

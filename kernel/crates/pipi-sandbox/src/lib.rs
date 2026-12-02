@@ -51,12 +51,15 @@ fn binary() -> Option<PathBuf> {
         if let Ok(exe) = std::env::current_exe()
             && let Some(dir) = exe.parent()
         {
+            // 依次尝试可执行文件所在目录及其祖先：发布包是 `<dir>/pipi-sandbox`，
+            // `cargo test` 的构建布局可能是 `target/<profile>/build/<crate>/<hash>/out`，
+            // helper 则在 `target/<profile>/`，所以向上多走几层。
             let mut candidates = vec![dir.join(name)];
-            if let Some(parent) = dir.parent() {
+            let mut current = dir;
+            for _ in 0..5 {
+                let Some(parent) = current.parent() else { break };
                 candidates.push(parent.join(name));
-                if let Some(grandparent) = parent.parent() {
-                    candidates.push(grandparent.join(name));
-                }
+                current = parent;
             }
             // Tauri macOS bundle：Contents/MacOS/<exe> 与 Contents/Resources/
             candidates.push(dir.join("../Resources").join(name));

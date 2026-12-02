@@ -43,7 +43,7 @@ if curl -fsS http://127.0.0.1:1420/ui-tests/browser-eval/ >/dev/null 2>&1; then
   echo "reusing the fixture server already listening on 1420"
 else
   log_file="$eval_root/vite.log"
-  ./node_modules/.bin/vite --host 127.0.0.1 --port 1420 --strictPort >"$log_file" 2>&1 &
+  (cd apps/tauri && exec ./node_modules/.bin/vite --host 127.0.0.1 --port 1420 --strictPort >"$log_file" 2>&1) &
   vite_pid=$!
   ready=false
   for _ in {1..60}; do
@@ -67,7 +67,7 @@ export PIPI_EVAL_TASKS="$tasks"
 export PIPI_EVAL_OUTPUT="$eval_root/results"
 export PIPI_EVAL_WORKSPACE="$eval_root/workspace"
 export PIPI_EVAL_MODEL_SOURCE="$source_home/agents/$source_agent/agent.json"
-CARGO_TARGET_DIR="$target_dir" cargo run -p pipi --example browser_agent_eval --offline
+CARGO_TARGET_DIR="$target_dir" cargo run --manifest-path apps/tauri/Cargo.toml -p pipi --example browser_agent_eval --offline
 
 mkdir -p "$results"
 cp -r "$eval_root/results/." "$results"/

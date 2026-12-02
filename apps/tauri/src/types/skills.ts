@@ -85,36 +85,6 @@ export interface SkillVerify {
   actualHash: string | null;
 }
 
-export interface InstalledSkillView {
-  name: string;
-  contentHash: string;
-  source: string;
-  sourceType: SkillSourceType;
-  skillPath: string | null;
-  revision: string | null;
-  unchanged: boolean;
-}
-
-export interface SkippedSkill {
-  path: string;
-  reason: string;
-}
-
-export interface SkillInstallReport {
-  installed: InstalledSkillView[];
-  skipped: SkippedSkill[];
-  log: string[];
-  dryRun: boolean;
-}
-
-export interface SkillSyncReport {
-  ready: string[];
-  installed: string[];
-  repaired: string[];
-  resolved: string[];
-  log: string[];
-}
-
 /** 某技能在各个 Agent 上的启用情况（技能库详情用）。 */
 export interface SkillUsage {
   agentName: string;

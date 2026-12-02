@@ -16,7 +16,7 @@ use pipi_core::events::{EventEmitter, RuntimeEvent};
 use pipi_core::runtime::RuntimeState;
 use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_settings};
 use pipi_protocol::{Api, Message, Model};
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 #[test]
 fn send_prompt_runs_without_an_ambient_reactor() {

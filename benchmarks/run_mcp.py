@@ -33,7 +33,7 @@ REPO = Path(__file__).resolve().parents[1]
 DEFAULT_TASKS = REPO / "benchmarks/tasks/mcp.json"
 DEFAULT_FIXTURE = REPO / "benchmarks/fixtures/mcp_server.py"
 DEFAULT_BIN = REPO / "target/debug/pipi-server"
-DEFAULT_WEB_ROOT = REPO / "dist"
+DEFAULT_WEB_ROOT = REPO / "apps/tauri/dist"
 BUILTINS = ["memory", "notebook"]
 
 CHECK_KEYS = {
@@ -645,7 +645,7 @@ def main():
             raise SystemExit(f"missing {server_bin}; build it or pass --server-bin")
         print("building pipi-server…", flush=True)
         subprocess.run(
-            ["cargo", "build", "-p", "pipi-core", "--features", "server", "--bin", "pipi-server"],
+            ["cargo", "build", "--manifest-path", "kernel/Cargo.toml", "-p", "pipi-core", "--features", "server", "--bin", "pipi-server"],
             cwd=REPO,
             check=True,
         )

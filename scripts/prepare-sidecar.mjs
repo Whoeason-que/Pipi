@@ -5,12 +5,15 @@
 
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const profile = process.argv[2] === "release" ? "release" : "debug";
 const isWindows = process.platform === "win32";
 const exe = isWindows ? "pipi-sandbox.exe" : "pipi-sandbox";
-const targetDir = process.env.CARGO_TARGET_DIR ?? "target";
+const targetDir = process.env.CARGO_TARGET_DIR ?? join(root, "target");
 const source = join(targetDir, profile, exe);
 
 if (!existsSync(source)) {
@@ -25,7 +28,7 @@ if (!host) {
   process.exit(1);
 }
 
-const destinationDir = join("crates", "pipi", "binaries");
+const destinationDir = join(root, "apps", "tauri", "pipi", "binaries");
 mkdirSync(destinationDir, { recursive: true });
 const destination = join(
   destinationDir,

@@ -32,7 +32,7 @@ use pipi_protocol::{
     AbortSignal, BackgroundTaskInfo, BackgroundTaskKind, BackgroundTaskResult,
     BackgroundTaskSnapshot,
 };
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 use self::agent::AgentJobEntry;
 

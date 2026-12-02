@@ -25,7 +25,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use pipi_automation::{AutomationListEntry, AutomationStore, next_run_at_ms};
 use pipi_protocol::automation::{AutomationDefinition, AutomationRun};
 use pipi_protocol::{AbortSignal, now_millis};
-use pipi_venv::agents;
+use pipi_prompt::agents;
 use serde::Serialize;
 
 use crate::runtime::RuntimeState;

@@ -23,7 +23,6 @@ required-features = ["server"]
 pipi-agent = { workspace = true }
 pipi-automation = { workspace = true }
 pipi-context = { workspace = true }
-pipi-forum = { workspace = true }
 pipi-mcp = { workspace = true }
 pipi-protocol = { workspace = true }
 pipi-provider = { workspace = true }
@@ -31,7 +30,7 @@ pipi-sandbox = { workspace = true }
 pipi-session = { workspace = true }
 pipi-terminal = { workspace = true }
 pipi-tools = { workspace = true }
-pipi-venv = { workspace = true }
+pipi-prompt = { workspace = true }
 async-trait = { workspace = true }
 base64 = { workspace = true }
 libc = { workspace = true }

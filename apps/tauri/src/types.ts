@@ -8,5 +8,4 @@ export * from "./types/agent.ts";
 export * from "./types/stats.ts";
 export * from "./types/session.ts";
 export * from "./types/skills.ts";
-export * from "./types/forum.ts";
 export * from "./types/remote.ts";

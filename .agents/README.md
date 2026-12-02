@@ -10,7 +10,6 @@
 .agents/
 ├── README.md                                  # 本文件：目录导航与规范维护指引
 ├── specs/                                     # [当前有效] 核心架构规范与设计标准
-│   ├── 01-workspace-architecture.md           # 12-crate 工作区架构、分层与依赖白名单
 │   ├── 02-agent-contract-and-materials.md     # agent.toml 路径权威化与 Agent 素材加载规范
 │   ├── 03-git-session-carrier.md              # Git 会话载体与提交点生命周期规范
 │   ├── 04-av-skills-ecosystem.md              # av 技能包管理、全局 Store 与锁机制规范
@@ -38,7 +37,6 @@
 
 | 规范文档 | 核心主题 | 关键设计与不变量 |
 | :--- | :--- | :--- |
-| **[`01-workspace-architecture.md`](specs/01-workspace-architecture.md)** | 12-crate 分层体系 | 严格单向依赖 DAG，`cargo xtask arch` 机器门禁，契约层 `pipi-protocol` 零业务逻辑，不设跨 crate 转口 re-export。 |
 | **[`02-agent-contract-and-materials.md`](specs/02-agent-contract-and-materials.md)** | Agent 素材权威化 | `agent.toml`（av 规范）是指令/记忆/技能来源的唯一权威；三项必需显式声明；项目层绝对禁止声明 `[resources].memory`。 |
 | **[`03-git-session-carrier.md`](specs/03-git-session-carrier.md)** | Git 会话载体 | `sessions.git` 裸仓库为唯一会话载体；一条 entry 一个文件，一轮一个 commit；严格受控的 6 处内核提交点；旧 JSONL 幂等导入。 |
 | **[`04-av-skills-ecosystem.md`](specs/04-av-skills-ecosystem.md)** | av 技能包生态 | 全局 store 内容寻址不可变；`agent.lock` 权威解析；「安装 ≠ 启用」；会话启动离线只读；供应链沙箱安全。 |
@@ -77,4 +75,4 @@
    - 临时性、阶段性计划在任务完成后移至 `.agents/archive/` 并使用语义化重命名。
 2. **代码路径与命名严格同步**：
    - 编写与维护 specs 时，严格禁止使用已被合并或废弃的 crate 路径（如 `pipi-app`、`src-tauri`、`pipi-error` 等）。
-   - 任何涉及 Cargo 依赖与分层的变更，必须以 `cargo xtask arch` 通过为硬性前提。
+   - 任何涉及 Cargo 依赖与分层的变更，以 workspace 边界与相关测试通过为硬性前提。

@@ -16,7 +16,7 @@
 ### commit 3 — `chore(deps): 删 4 个零引用 dev-dep 与过期元数据`
 - 删：`crates/pipi-agent/Cargo.toml` 的 `pipi-session`、`pipi-test-support`；`crates/pipi-context/Cargo.toml` 的 `pipi-test-support`；`crates/pipi-core/Cargo.toml:38-39` 的 `dirs`（连同引用已删 `agents.rs` 的注释）。保留 `pipi-context` 的 `pipi-session`（`tests/compaction_corpus.rs:15` 在用）与 `pipi-agent` 的 `pipi-provider`。
 - `crates/pipi-agent/Cargo.toml:6` description → 「Pipi Agent 引擎：主循环与用量统计」。
-- architecture.toml 不用动（arch 检查是白名单制，`:140-148` 不要求“声明即使用”）。
+- workspace 依赖边界 不用动（arch 检查是白名单制，`:140-148` 不要求“声明即使用”）。
 - 验证：`cargo check --workspace --all-targets`、`cargo test --workspace --exclude pipi`。
 
 ### commit 4 — `fix(core): server 构建显式声明 tokio 特性`
@@ -48,14 +48,14 @@
 - `crates/pipi-venv/tests/skill_lifecycle.rs:2` `pipi_skills`→`pipi_venv::skills`；`agents/prompt.rs:300,459` 测试字面量 `__pipi_harness_wire_test__`/`__pipi_skills_sources__`→`__pipi_venv_*`（含断言内同名引用）。
 - 验证：`cargo test -p pipi-agent -p pipi-context -p pipi-venv`。
 
-### commit 8 — `chore(arch): architecture.toml 措辞与死名；忽略 .zcode/plans`
-- `architecture.toml:38-39`：「唯一允许 spawn git 的 crate」改为事实口径——**会话存储**的 git 调用只在这里，技能包的 git 由 `pipi-venv` 的 av 负责，并注明 xtask 不检查进程 spawn（靠约定）。
+### commit 8 — `chore(arch): workspace 依赖边界 措辞与死名；忽略 .zcode/plans`
+- `workspace 依赖边界:38-39`：「唯一允许 spawn git 的 crate」改为事实口径——**会话存储**的 git 调用只在这里，技能包的 git 由 `pipi-venv` 的 av 负责，并注明 依赖检查 不检查进程 spawn（靠约定）。
 - 删 `forbid` 里已不是 crate 名的 `"av"`（protocol 段 :30、agent 段）——`arch.rs:133` 只在真实依赖上匹配，留着是假防线。
 - `.gitignore` 与 `.zcodeignore` 加 `.zcode/plans/`；`git rm --cached .zcode/plans/*.md`（3 份文件保留在本地，不删工作区文件）。注意 `.zcodeignore` 顶部块会随 `.gitignore` 同步，规则写在各自的自定义区域。
-- 验证：`cargo xtask arch`。
+- 验证：分层检查。
 
 ### 收尾批次验证（全绿后再提交最后一个 commit）
-`cargo xtask arch` → `cargo check --workspace --all-targets` → `cargo test --workspace --exclude pipi` → `cargo test -p pipi-core --features server` → `cargo clippy --workspace --all-targets`（期望仍是 11 处历史告警、零新增）→ `npm run test:frontend` → `npx tsc --noEmit` → `cargo check -p pipi`。另外人工抽查一次符号链接端到端（临时 HOME 下 `ln -s` 一条会话文件，确认 `read_agent_output` 报「不能是符号链接」）。
+分层检查 → `cargo check --workspace --all-targets` → `cargo test --workspace --exclude pipi` → `cargo test -p pipi-core --features server` → `cargo clippy --workspace --all-targets`（期望仍是 11 处历史告警、零新增）→ `npm run test:frontend` → `npx tsc --noEmit` → `cargo check -p pipi`。另外人工抽查一次符号链接端到端（临时 HOME 下 `ln -s` 一条会话文件，确认 `read_agent_output` 报「不能是符号链接」）。
 
 ### 提交方式
 按仓库惯例每个 commit 一个逻辑边界、直接提交到 `main`（8 个 commit 的顺序如上，commit 1–6 是代码，7–8 是文档/配置）。如果你只想先看 diff 不提交，说一声我改成只改不提交。

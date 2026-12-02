@@ -1,36 +1,29 @@
-//! 技能中心：全局技能 store（`~/.av/skills`）的浏览、安装、校验，以及每个
-//! Agent 的 `[resources.skills].use` 启用状态。
+//! 技能中心：`SKILL.md` 发现、Agent 的 `[resources.skills].use` 解析与本地
+//! store（`~/.av/skills`）的只读视图 + 启用状态。
 //!
-//! 与 av 的分工：安全语义（内容哈希、限额、锁语义、fail-closed 判定）全部由
-//! av 拥有；这里只做 Pipi 侧的策略与视图组装，写操作与 `av skill
-//! install/add/sync/remove` 共用同一份 av 实现（[`crate::av::contract_edit`]、
-//! [`crate::av::install`]、[`crate::av::store`]）。
-//!
-//! 不变量与 av 一致：**安装 ≠ 启用**；**会话启动只读、不联网**（`agents.rs`
-//! 的解析路径不经过本模块）；这里的写操作只发生在用户显式点击时。
-//!
-//! 阻塞说明：[`install_skill`] 与 [`sync_agent_skills`] 可能联网（git 源），
-//! 宿主必须放到阻塞线程池执行 —— Tauri 用 `spawn_blocking`，不要占用事件循环。
+//! 安装、同步、联网与 `av` CLI 属于外围能力，已移到 `plugins/av`（暂不编译）。
+//! 这里保留的写入只有「启用/禁用时编辑 `agent.toml` 的 `use`」——会话启动路径
+//! 仍然只读、不联网。
 //!
 //! 模块划分：
 //! - `model`：前端 DTO（serde camelCase）；
+//! - `catalog`：`SKILL.md` 的发现、frontmatter 解析与过滤；
+//! - `store`：全局 store 的布局、索引与解析（含启用所需的本地写入）；
 //! - `library`：store 一览、内容校验与技能影响面；
 //! - `agent_skills`：单个 Agent 的启用视图与解析锁状态；
-//! - `enable`：启用 / 禁用（编辑 `use` 声明 + 维护锁）；
-//! - `install`：安装 / 移除与声明同步。
+//! - `enable`：启用 / 禁用（编辑 `use` 声明 + 维护锁）。
 
 mod agent_skills;
+pub(crate) mod catalog;
 mod enable;
-mod install;
 mod library;
 mod model;
+pub(crate) mod store;
 
 pub use agent_skills::agent_skills;
 pub use enable::set_skill_enabled;
-pub use install::{install_skill, remove_store_skill, sync_agent_skills};
 pub use library::{read_store_skill, skill_usage, store_skills, verify_store_skills};
 pub use model::{
-    AgentSkill, AgentSkillStatus, AgentSkills, AvailableSkill, InstalledSkillView,
-    SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify, SkillVerifyStatus,
-    SkillVersion, SkippedSkill, StoreSkill,
+    AgentSkill, AgentSkillStatus, AgentSkills, AvailableSkill, SkillLibrary,
+    SkillUsage, SkillVerify, SkillVerifyStatus, SkillVersion, StoreSkill,
 };

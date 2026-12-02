@@ -5,7 +5,7 @@
 
 审计基线（子代理实测）：前端 `npm run test:frontend` 189/189、`tsc --noEmit` 干净；
 `pipi-protocol/-session/-provider` 测试全绿；`pipi-tools/-sandbox/-forum/-mcp/-terminal`
-`cargo check --all-targets` 无告警、`cargo xtask arch` 通过。**`cargo test -p pipi-venv` 在本机为红**，
+`cargo check --all-targets` 无告警、分层检查 通过。**`cargo test -p pipi-prompt` 在本机为红**，
 根因是 0.1 的真实缺陷（不是环境噪音）。
 
 标注：✓ = 主代理已人工复核；其余为子代理带 `rg` 证据的结论。
@@ -19,22 +19,22 @@
 
 ### 0.1 Agent 自己的 `agent.toml` 被当作「项目层」二次加载，默认 workspace 直接失败 ✓
 
-- 位置：`crates/pipi-venv/src/agents/contract.rs:193-217`（Agent 层）
-  + `crates/pipi-venv/src/av/discovery.rs:65-113`（向上发现项目层）
-  + `crates/pipi-venv/src/av/merge.rs:42-55`（非 Agent 层声明 memory 即拒绝）
+- 位置：`kernel/crates/pipi-prompt/src/agents/contract.rs:193-217`（Agent 层）
+  + `kernel/crates/pipi-prompt/src/av/discovery.rs:65-113`（向上发现项目层）
+  + `kernel/crates/pipi-prompt/src/av/merge.rs:42-55`（非 Agent 层声明 memory 即拒绝）
 - 现象：Agent 默认 workspace 是 `<agent>/workspace`，向上发现会命中**同一个**
   `agent.toml`；它以项目层身份再参与合并，`[resources].memory` 触发 fail-closed。
   本机 `~/.git` 是空目录时可直接复现：`av check /home/whoeason/.pipi/agents/Pipi` → exit 1。
-  单线程跑 `pipi-venv` 测试时，首个 panic 还会毒化 `HOME_LOCK`，导致 23 个 `PoisonError` 级联。
+  单线程跑 `pipi-prompt` 测试时，首个 panic 还会毒化 `HOME_LOCK`，导致 23 个 `PoisonError` 级联。
 - 修法：`collect_contract_layers` 发现项目层后按 canonical path 去重
   （排除 `layer.path == agent_layer.path` 的层），约 +3 行；补一条
   「workspace 位于 Agent 目录内且祖先有 `.git`」的回归测试。
 - 不变量：fail-closed 规则不变，只是不再把同一个文件加载两次。
-- 验证：`cargo test -p pipi-venv`、`av check <agent>`、`cargo xtask arch`。
+- 验证：`cargo test -p pipi-prompt`、`av check <agent>`、分层检查。
 
 ### 0.2 ChatView 每次重挂都会抹掉右栏开关偏好 ✓
 
-- 位置：`src/chat/ChatView.tsx:307-309`（挂载即 `setInspectorOpen(isTest && !narrow)`）
+- 位置：`apps/tauri/src/chat/ChatView.tsx:307-309`（挂载即 `setInspectorOpen(isTest && !narrow)`）
   对照 `:140-147`（初始化读 `pipi-inspector-open`）与 `:149-156`（注释明确要求跨重挂保留）。
 - 后果：session 模式下 `isTest=false`，effect 在挂载后无条件写 `false`；随后的持久化 effect
   把 `"0"` 写回 storage —— 不只是本次关掉，用户的偏好被永久清除。App 用
@@ -45,21 +45,21 @@
 
 ### 0.3 SkillsView 第二个 effect 会在挂载时把刚打开的右栏关掉 ✓
 
-- 位置：`src/skills/SkillsView.tsx:46-49`。`:47` 在 `selected` 存在时 `setOpen(true)`；
+- 位置：`apps/tauri/src/skills/SkillsView.tsx:46-49`。`:47` 在 `selected` 存在时 `setOpen(true)`；
   `:49` 的 effect 依赖数组 `[]`，挂载时无条件 `setOpen(false)`。同一次提交按顺序执行，后者获胜。
 - 后果：`skillSelected` 在 App 中跨视图保留，从技能页离开再回来时右栏被关。
 - 修法：合并为 `useEffect(() => rail.setOpen(Boolean(selected)), [selected])`（-1 行）。
 
 ### 0.4 search 的 `GroupGuard` 漏 `disarm`，可能对已回收 PID 再 `killpg`
 
-- 位置：`crates/pipi-tools/src/search.rs:10-17`、`:111-118`；对照 `crates/pipi-tools/src/bash.rs:37-55`。
+- 位置：`kernel/crates/pipi-tools/src/search.rs:10-17`、`:111-118`；对照 `kernel/crates/pipi-tools/src/bash.rs:37-55`。
 - 风险：`status?` 早退时进程组已 `kill` + `wait()`，守卫仍 armed，Drop 会再次 `killpg`
   ——`bash.rs:34-36` 注释描述的 PID 复用误杀风险。建议把 `GroupGuard` 提到
-  `pipi-tools/src/process.rs` 共用，并在 kill+wait 后立即 `disarm()`。
+  `kernel/crates/pipi-tools/src/process.rs` 共用，并在 kill+wait 后立即 `disarm()`。
 
 ### 0.5 `GitExec` 的「仓库级锁」实际是实例级，gc 与写者不互斥（已知缺口，仍未修）
 
-- 位置：`crates/pipi-session/src/git/exec.rs:26-31`、`:65-72`；
+- 位置：`kernel/crates/pipi-session/src/git/exec.rs:26-31`、`:65-72`；
   `GitSessionRepo::new` 每次新建 `Arc::new(GitExec::new(...))`（`git/mod.rs:50-54`）；
   宿主 6+ 个构造点（`runtime/store.rs:17-22`、`slots.rs:31/197`、`lifecycle.rs:185`）。
 - 后果：同 Agent 两条并发会话各持不同 `Mutex`，`fast-import` 可与另一实例的
@@ -71,7 +71,7 @@
 
 ### 0.6 `GitExec` 初始化快路径绕过仓库目录符号链接守卫（安全收紧）
 
-- 位置：`crates/pipi-session/src/git/exec.rs:203-206`：`if repo_dir.join("HEAD").is_file() { return Ok(()); }`
+- 位置：`kernel/crates/pipi-session/src/git/exec.rs:203-206`：`if repo_dir.join("HEAD").is_file() { return Ok(()); }`
   在 `:211` 的 `ensure_real_directory` 之前返回；`is_file()` 会跟随符号链接。
   现有测试只把链接指向空目录（无 HEAD），因此没覆盖「链接指向已有仓库」。
 - 修法：快路径前先 `ensure_real_directory`（多一次 `symlink_metadata`），补一条用例。
@@ -84,7 +84,7 @@
 
 | 域 | 项 | 位置 | 净行 |
 | --- | --- | --- | ---: |
-| protocol | `GitSink` 从 `pub use` 移除（crate 外零引用） | `pipi-session/src/lib.rs:155` | -1 |
+| protocol | `GitSink` 从 `pub use` 移除（crate 外零引用） | `kernel/crates/pipi-session/src/lib.rs:155` | -1 |
 | protocol | `background_result_text/tagged_text` 改私有；`parse_mentions` 改私有 | `protocol/src/session.rs:505/537`、`forum.rs:285` | 0 |
 | protocol | `GitExec` 的 4 个 pub 方法降 `pub(super)` | `session/src/git/exec.rs:80/164/173/188` | 0 |
 | core | 删只被测试用的 `ApprovalBroker::resolve`（或改私有） | `approvals.rs:145-152` | -8 |
@@ -101,18 +101,18 @@
 | agent | `run_compaction` 返回 `Result<(), String>`（bool 无消费者） | `agent/src/session/compaction.rs:74-81` | 0 |
 | agent | 内联单调用 `drive_compaction` | `agent/src/session/run.rs:258-274` | -9 |
 | agent | 一批只在本 crate 用的 `pub` 降可见性 | `context/src/{context.rs,retry.rs,stats.rs}` | 0 |
-| venv | 删未使用的 `tempfile` 依赖 | `pipi-venv/Cargo.toml:29` | -1 |
+| venv | 删未使用的 `tempfile` 依赖 | `pipi-prompt/Cargo.toml:29` | -1 |
 | venv | 删只写不读字段：`SkillContent.total_bytes`、`InstalledSkill.dir/meta`、`Discovered.root` | `av/store.rs:331`、`av/install.rs:34/36`、`av/discovery.rs:48` | -14 |
 | venv | 删死 re-export `prompt::SkillMeta` | `prompt/mod.rs:15` | -1 |
 | venv | 删 `store::ensure_real_dir`（纯改名转发）、`notebook_path` 方法、`NEW_CONTRACT_SKELETON` 别名 | `av/store.rs:742`、`agents/registry.rs:38-42`、`skills/enable.rs:14` | -10 |
-| tools | 删 `McpClient::ping`、`TerminalManager::default`、`ContentPart::ResourceText.mime_type` | `pipi-mcp/src/client.rs:289`、`pipi-terminal/src/manager.rs:28`、`pipi-mcp/src/protocol.rs:52` | -15 |
-| tools | 删 Windows 不可达分支；`MAX_TERMINALS_PER_WORKSPACE` 收回 crate 内 | `pipi-sandbox/src/lib.rs:54-58`、`pipi-terminal/src/lib.rs:18` | -5 |
-| tools | `ServerInfo/server_info()` 只有集成测试消费：删除或接进诊断（二选一） | `pipi-mcp/src/{protocol.rs:57-63,client.rs:293-295,652-664}` | -25 |
-| 前端 | 删零引用 `IconArchive` / `IconTrash` | `src/icons.tsx:307-328` | -22 |
-| 前端 | 删 22 个 en + 15 行 zh 零引用 i18n 键（含 `settings.archiveOriginal*`） | `src/i18n/locales/en/*`、`src/i18n/zh.ts` | -37 |
+| tools | 删 `McpClient::ping`、`TerminalManager::default`、`ContentPart::ResourceText.mime_type` | `kernel/crates/pipi-mcp/src/client.rs:289`、`kernel/crates/pipi-terminal/src/manager.rs:28`、`kernel/crates/pipi-mcp/src/protocol.rs:52` | -15 |
+| tools | 删 Windows 不可达分支；`MAX_TERMINALS_PER_WORKSPACE` 收回 crate 内 | `kernel/crates/pipi-sandbox/src/lib.rs:54-58`、`kernel/crates/pipi-terminal/src/lib.rs:18` | -5 |
+| tools | `ServerInfo/server_info()` 只有集成测试消费：删除或接进诊断（二选一） | `kernel/crates/pipi-mcp/src/{protocol.rs:57-63,client.rs:293-295,652-664}` | -25 |
+| 前端 | 删零引用 `IconArchive` / `IconTrash` | `apps/tauri/src/icons.tsx:307-328` | -22 |
+| 前端 | 删 22 个 en + 15 行 zh 零引用 i18n 键（含 `settings.archiveOriginal*`） | `apps/tauri/src/i18n/locales/en/*`、`apps/tauri/src/i18n/zh.ts` | -37 |
 | 前端 | 删 `hasLoadedRef`、`AgentWorkbench` 死重置块、`LineCount`、`findMessages` | `forum-state.tsx:67/103`、`AgentWorkbench.tsx:204-217`、`WorkspaceSidebar.tsx:441`、`chat/find.ts:33` | -30 |
 | 前端 | 死 CSS：`.archive-toggle-label`、`.diff-row.del .diff-sign`、`--glow-ok/--glow-warn/--bg-fade` | `agent-navigation.css:383`、`files.css:36`、`tokens.css:59-64/156-162` | -12 |
-| 前端 | 收窄过度导出（`RIGHT_RAIL_BREAKPOINT`、`SESSION_STATUS_KEY`、`TerminalChunk` 等）与 `RightRail` 的 `icon/className` | `src/app/right-rail.tsx:8/77/92` 等 | -6 |
+| 前端 | 收窄过度导出（`RIGHT_RAIL_BREAKPOINT`、`SESSION_STATUS_KEY`、`TerminalChunk` 等）与 `RightRail` 的 `icon/className` | `apps/tauri/src/app/right-rail.tsx:8/77/92` 等 | -6 |
 
 合计约 **-300 行**，全部可编译期暴露遗漏；无行为变化。
 
@@ -148,7 +148,7 @@
 | venv | `scan_agents` 与 `migrate_tool_lists` 各写一遍目录遍历 | `iter_agent_manifests` | -10 | 低 |
 | venv | `merge_skill_scopes` / `merge_store_skills` 同一去重 | `merge_unique_skills` | -8 | 零 |
 | venv | `civil_from_days` 两份、`short_hash` 两份、`lock_path_for` 两份 | 各收一处 | -30 | 低 |
-| tools | `ToolContext` 测试夹具 8 份 | `src/test_support.rs` | -70 | 低 |
+| tools | `ToolContext` 测试夹具 8 份 | `apps/tauri/src/test_support.rs` | -70 | 低 |
 | tools | write/edit 的沙箱路径 + confined 判定重复 | 私有 `mutation_target(ctx, path) -> (PathBuf, bool)`（不要上移协议层） | -12 | 低 |
 | tools | bash/search 的 `GroupGuard` 两份 | 提到 `process.rs`（同时修 0.4） | -6 | 低 |
 | tools | bash spill 创建两份；edit 行切分扫描两份 | `spill_file` / `line_spans` 派生 | -20 | 低 |
@@ -167,20 +167,20 @@
 
 | # | 问题 | 位置 | 改法 | 影响 |
 | --- | --- | --- | --- | --- |
-| C1 | 每次 append 克隆整个缓冲 + 全量重写恢复文件 + 两次 entry 深拷贝，且在 async 线程上 fsync | `pipi-session/src/git/sink.rs:88-95`、`journal.rs:63-75`；调用点 `agent/src/session/events.rs:54-66` | 先 push 再写 `&self.buffer`，失败 `pop()`；`append_entry` 用 `push_owned`。净 +3，零行为变化 | 每个 MessageEnd 从 O(n²) 降到 O(n)；一轮 118 条时省掉大量深拷贝与磁盘写 |
-| C2 | `cached_catalog` 每次命中深拷贝约 4.6 MB 目录 ✓ | `pipi-provider/src/catalog/mod.rs:488-511`；调用点 `runtime/model.rs:89-92`、`stats/pricing.rs:16` | 返回 `Arc<ModelCatalog>` | 每次 run / 每次统计省一次 4.6 MB 拷贝 |
-| C3 | 列表路径克隆全部 message `TreePath`；partial-only 会话触发完整读 | `pipi-session/src/git/reader.rs:92-97`、`journal.rs:96-107`、`mod.rs:164-176` | 用引用 + 拆 `has_entries` | 1000 条消息约省 2000 次分配 |
-| C4 | stats 页在 GTK 主线程串行 spawn git（最多 300 会话） | `stats/mod.rs:162-211` → `commands.rs:1146-1148` → `crates/pipi/src/chat.rs:242-247` | `agent_stats` 改 async + `spawn_blocking`（同目录 `list_icon_themes` 已有先例） | 消除统计页卡 UI |
+| C1 | 每次 append 克隆整个缓冲 + 全量重写恢复文件 + 两次 entry 深拷贝，且在 async 线程上 fsync | `kernel/crates/pipi-session/src/git/sink.rs:88-95`、`journal.rs:63-75`；调用点 `agent/src/session/events.rs:54-66` | 先 push 再写 `&self.buffer`，失败 `pop()`；`append_entry` 用 `push_owned`。净 +3，零行为变化 | 每个 MessageEnd 从 O(n²) 降到 O(n)；一轮 118 条时省掉大量深拷贝与磁盘写 |
+| C2 | `cached_catalog` 每次命中深拷贝约 4.6 MB 目录 ✓ | `kernel/crates/pipi-provider/src/catalog/mod.rs:488-511`；调用点 `runtime/model.rs:89-92`、`stats/pricing.rs:16` | 返回 `Arc<ModelCatalog>` | 每次 run / 每次统计省一次 4.6 MB 拷贝 |
+| C3 | 列表路径克隆全部 message `TreePath`；partial-only 会话触发完整读 | `kernel/crates/pipi-session/src/git/reader.rs:92-97`、`journal.rs:96-107`、`mod.rs:164-176` | 用引用 + 拆 `has_entries` | 1000 条消息约省 2000 次分配 |
+| C4 | stats 页在 GTK 主线程串行 spawn git（最多 300 会话） | `stats/mod.rs:162-211` → `commands.rs:1146-1148` → `apps/tauri/pipi/src/chat.rs:242-247` | `agent_stats` 改 async + `spawn_blocking`（同目录 `list_icon_themes` 已有先例） | 消除统计页卡 UI |
 | C5 | 后台任务每个输出 chunk 重新 open 两个文件 | `background/persist.rs:46-71`，调用点 `shell.rs:92-109` | 复用句柄。**需先确认归档/删除时移动目录的交互**（与压缩归档同款 fd 坑） | chatty 服务少大量 syscall |
 | C6 | `load_persisted_snapshot` 每次列表全量解析 JSONL | `background/persist.rs:73-135`、`mod.rs:340-364` | 从尾部有界窗口读 | 长任务日志 MB 级时列表变快 |
 | C7 | `edit` 每次 edit 全量归一化（N × 16 MiB NFKC） | `tools/edit.rs:107-114/275/284/287` | `apply_edits` 开头归一化一次 base | O(N×文件) → O(文件 + N×old_text) |
 | C8 | `edit` 16 MiB 同步读在 async 线程；`memory list` 同步递归读目录 | `tools/edit.rs:482-493`、`memory.rs:66-75` | `spawn_blocking`（同文件写路径已这么做） | 不阻塞 tokio worker |
-| C9 | 隐藏的 Inspector 仍对全部 entries 做多轮全量扫描 | `src/chat/Inspector.tsx:169-213`、`SessionFilesPanel.tsx:11` | memo 增加 `tab/hidden` 条件；files 面板 inactive 返回 null | 长会话流式时每帧少约 5 次 O(n) 扫描 |
-| C10 | `agent_end` 归约 O(m×n) 且每次比较重建消息投影 | `src/chat-runtime.ts:759-774`、`:414-425`、`:676/708` | 投影提前求值一次；`activeIndex` 提到 reduce 外 | 轮末少一次可见卡顿 |
+| C9 | 隐藏的 Inspector 仍对全部 entries 做多轮全量扫描 | `apps/tauri/src/chat/Inspector.tsx:169-213`、`SessionFilesPanel.tsx:11` | memo 增加 `tab/hidden` 条件；files 面板 inactive 返回 null | 长会话流式时每帧少约 5 次 O(n) 扫描 |
+| C10 | `agent_end` 归约 O(m×n) 且每次比较重建消息投影 | `apps/tauri/src/chat-runtime.ts:759-774`、`:414-425`、`:676/708` | 投影提前求值一次；`activeIndex` 提到 reduce 外 | 轮末少一次可见卡顿 |
 | C11 | MCP legacy 清理每轮执行一次（一次性迁移） | `mcp/manager.rs:171`、`cache.rs:107-149` | 每 Agent 每进程只清理一次 | 每轮少一次目录扫描 + 反序列化 |
 | C12 | 子运行/后台每 100ms 无条件快照 128 KiB tail | `tools/bash.rs:332-346/165-167` | `OutputBuffer.version` 未变则跳过 | 长命令空转时省分配 |
-| C13 | `dayLabel` 每次 new `Intl.DateTimeFormat`（单次渲染最多 ~92 次） | `src/stats/format.ts:69-75` | 按 locale 缓存 | 统计页渲染 |
-| C14 | `WorkspaceRail` 的 memo 依赖每次新建的对象，拖拽栏宽即重算 | `src/files/WorkspaceRail.tsx:38`、`WorkspaceView.tsx:33` | 依赖 `patch` 或 memo `source` | 拖拽流畅度 |
+| C13 | `dayLabel` 每次 new `Intl.DateTimeFormat`（单次渲染最多 ~92 次） | `apps/tauri/src/stats/format.ts:69-75` | 按 locale 缓存 | 统计页渲染 |
+| C14 | `WorkspaceRail` 的 memo 依赖每次新建的对象，拖拽栏宽即重算 | `apps/tauri/src/files/WorkspaceRail.tsx:38`、`WorkspaceView.tsx:33` | 依赖 `patch` 或 memo `source` | 拖拽流畅度 |
 
 ---
 
@@ -205,7 +205,7 @@
 7. **弹窗统一**：`ModelSelectModal` / `InstallSkillModal` / RemoteAccess 旋转确认 / `confirm()` 四套
    → Radix `Dialog` 壳；会影响焦点与视觉。
 8. **空态统一**：把 `RightRailEmpty` 提升为 `EmptyState`，迁移 8 处 `.empty-state`；标题标签/间距可能微变。
-9. **暗色 quota 卡片被亮色规则误伤**：`src/styles/features/messages.css:494-495` 第二个选择器漏了
+9. **暗色 quota 卡片被亮色规则误伤**：`apps/tauri/src/styles/features/messages.css:494-495` 第二个选择器漏了
    `:root[data-theme="light"]` 前缀；修好后暗色徽标会略变亮。
 10. **`App.tsx:113-120` 的归档可见性自相矛盾**：filter 使 `showArchivedSessions=true` 时
     归档会话的 fork 后代仍进入 overview/search/stats；需确认期望。
@@ -217,7 +217,7 @@
 
 ## 5. 已核实「不该改」（含前两轮否决 + 本轮复核）
 
-- 命令表 80 项与 `dispatch` / `src/ipc.ts` / Tauri `generate_handler!` 完全一致且顺序受测试锁定；
+- 命令表 80 项与 `dispatch` / `apps/tauri/src/ipc.ts` / Tauri `generate_handler!` 完全一致且顺序受测试锁定；
   9 个重复 Args 结构体不合并（契约测试按名字反查）。
 - 事件 envelope 三字段不抽公共结构；`HostSession` 的 queue/questions/permission 不合成大对象；
   `SessionModes` 独立于 `HostSession`。
@@ -227,7 +227,7 @@
 - 重试：provider 只分类、重发只在 agent_loop、中止不可重试、已输出正文不重放、
   协议协商是唯一例外 —— 保留。
 - 统计口径：窗口 N=10、`Usage::prompt_tokens()` 单一读法、数据不足省略。
-  唯一建议是修正 `last` 更新条件（错误/中止轮次不应把占用归零，`pipi-agent/src/stats.rs:113-118`，
+  唯一建议是修正 `last` 更新条件（错误/中止轮次不应把占用归零，`kernel/crates/pipi-agent/src/stats.rs:113-118`，
   +1 行，与 `context::last_usage_anchor` 对齐）。
 - `settle_unanswered_tail` 是活路径（git 载体下仍需配对修复）。
 - 端口层（`Provider` / `SessionRepo` / `SessionLog` / `ToolGate` / `ForumRepo`）不删；
@@ -265,7 +265,7 @@
    的「一条 entry 一个 commit」与 §8 旧结论。
 
 验证矩阵（每个 PR 至少）：`cargo test -p <受影响 crate>`、`cargo test -p pipi-core`、
-涉及 wire 时 `npm run test:frontend` + `npx tsc --noEmit`、依赖变更时 `cargo xtask arch`、
+涉及 wire 时 `npm run test:frontend` + `npx tsc --noEmit`、依赖变更时 分层检查、
 收尾 `cargo clippy --workspace --all-targets`；本机测试需按 `pipi-local-verification-gotchas` 隔离 HOME。
 
 ---
@@ -292,18 +292,18 @@
 - **PR-3 core 去重**：`HostSession::new`、`ensure_session_loaded`、`SessionModes::snapshot`、
   `forward_progress`、`configured_model_label`、stats `record_call`、key 解析、
   压缩装配四件套、`ApprovalOwner::new`/`ApprovalEnvelope::for_request`、`arguments_sha256`。
-- **PR-4 去重**：`ToolContext` 测试夹具收敛到 `pipi-tools/src/test_support.rs`、
+- **PR-4 去重**：`ToolContext` 测试夹具收敛到 `kernel/crates/pipi-tools/src/test_support.rs`、
   `mutation_target`、bash spill、edit 行切分、venv 受包含读/技能合并/日期/短哈希/清单遍历、
   前端 `mergeToolResultEntry`/`upsertEntry`/`session-key`/`storage`。
 - **PR-5 性能**：会话 sink 去掉整缓冲克隆、列表引用化、`cached_catalog` → `Arc`、
   `agent_stats` 进阻塞线程池、MCP legacy 清理每 Agent 一次、edit 归一化缓存与阻塞读、
   前端隐藏 Inspector 门控、`agent_end` 投影提前、Intl 缓存、WorkspaceRail memo 依赖。
 - **PR-6 文档**：本文件、AGENTS.md 压缩描述与模块表、`docs/git-session-store.md`
-  commit 粒度/单轨化/崩溃语义、`architecture.toml` 与 `pipi-tools` 描述。
+  commit 粒度/单轨化/崩溃语义、workspace 依赖边界 与 `pipi-tools` 描述。
 
 **实施中推翻的审计论断（下一轮不要再照抄）**：
 
-1. `pub(crate) mod background` 不可行：`crates/pipi-core/tests/mcp_stdio.rs:317` 需要
+1. `pub(crate) mod background` 不可行：`kernel/crates/pipi-core/tests/mcp_stdio.rs:317` 需要
    `pipi_core::background::{BackgroundTaskManager, ChildAgentRunner}`，保留 `pub mod`。
 2. `McpManager::call` 保留：它仍是集成测试的公开入口（`call_scoped` 是内部串行实现）；
    `ServerInfo` 本轮未删（是否接入诊断面板待定）。

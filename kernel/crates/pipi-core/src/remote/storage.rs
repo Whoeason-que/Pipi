@@ -2,7 +2,7 @@ use std::fs;
 use std::io::ErrorKind;
 
 use super::RemoteAccessConfig;
-use pipi_venv::av::paths;
+use pipi_prompt::contract::paths;
 use serde::{Deserialize, Deserializer};
 
 /// 仅保留磁盘字段的“缺席”信息；其余字段仍由同一份配置契约解析、校验。

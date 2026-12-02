@@ -301,7 +301,7 @@ pub fn create_agent_with_instructions(
     let manifest = serde_json::to_string_pretty(&def).map_err(|e| e.to_string())?;
     fs::write(dir.join("agent.json"), manifest + "\n").map_err(|e| e.to_string())?;
     // Agent 侧提示词素材的路径权威在 agent.toml：新建即写好默认声明
-    crate::av::store::write_text_atomic(
+    crate::skills::store::write_text_atomic(
         &dir.join("agent.toml"),
         super::contract::DEFAULT_AGENT_CONTRACT,
     )

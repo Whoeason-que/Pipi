@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "node ../../scripts/dev.mjs",
     "dev:web": "vite",
     "dev:mock": "vite --mode mock",
     "build": "tsc && vite build",
@@ -12,8 +12,8 @@
     "lint:styles": "node scripts/check-styles.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
-    "desktop:install": "node scripts/install-desktop.mjs",
-    "tauri:build": "cargo build --release -p pipi-sandbox && node scripts/prepare-sidecar.mjs release && tauri build --config crates/pipi/tauri.conf.json",
+    "desktop:install": "node ../../scripts/install-desktop.mjs",
+    "tauri:build": "cargo build --manifest-path ../../kernel/Cargo.toml -p pipi-sandbox && node ../../scripts/prepare-sidecar.mjs release && tauri build --config pipi/tauri.conf.json",
     "lint": "oxlint src ui-tests"
   },
   "dependencies": {

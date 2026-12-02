@@ -1,7 +1,7 @@
 use std::path::{Component, Path, PathBuf};
 
 pub(super) fn root(agent_or_workspace: &str) -> Result<PathBuf, String> {
-    if let Ok(def) = pipi_venv::agents::load_agent(agent_or_workspace)
+    if let Ok(def) = pipi_prompt::agents::load_agent(agent_or_workspace)
         && let Some(path) = def.resolve_workspace()
         && let Ok(root) = path.canonicalize()
         && root.is_dir()

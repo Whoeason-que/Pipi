@@ -18,7 +18,7 @@ use pipi_protocol::automation::{
     AutomationRunTrigger, AutomationStep, AutomationStepStatus, MAX_PROMPT_BYTES, StepKind,
 };
 use pipi_protocol::{AbortSignal, ToolResultContent, now_millis};
-use pipi_venv::agents::{self, AgentDefinition};
+use pipi_prompt::agents::{self, AgentDefinition};
 use tokio::io::AsyncReadExt;
 
 use crate::automation::{AutomationKey, AutomationManager, store_for_agent};

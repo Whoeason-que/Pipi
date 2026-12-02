@@ -8,17 +8,17 @@
 
 | 对象 | 基线 | 本轮结果 | 修改时需要理解的范围 |
 | --- | ---: | ---: | --- |
-| `src/App.tsx` | 3,220 行 | 1,366 行 | 导航、Agent/会话列表与全局订阅；配置表单由各自组件拥有 |
-| `src/Chat.tsx` | 2,158 行 | 503 行 | 输入、滚动与视图交互；运行投影和身份由控制器拥有 |
+| `apps/tauri/src/App.tsx` | 3,220 行 | 1,366 行 | 导航、Agent/会话列表与全局订阅；配置表单由各自组件拥有 |
+| `apps/tauri/src/Chat.tsx` | 2,158 行 | 503 行 | 输入、滚动与视图交互；运行投影和身份由控制器拥有 |
 | `pipi-app/src/runtime.rs` | 2,707 行 | `runtime/mod.rs` 293 行 | 公共入口与会话状态；执行、会话操作、压缩和事件各在私有模块 |
 | 前端行为与契约测试 | 27 项 | 46 项 | 增加身份、并发、重键、水合、停止和 IPC 回归 |
 | `pipi-app` 测试 | 37 项 | 40 项 | 增加两项后台任务回归与一项跨端 wire 回归 |
 
-这些是物理行数，包含注释；入口文件缩小主要来自职责迁移。前端 `src/` 的 TS/TSX 总量由 8,834 行变为 8,832 行，不能把文件拆分当成等量删除。后台任务生产代码约由 1,357 行降至 1,336 行，新增回归测试使整个文件反而稍长。
+这些是物理行数，包含注释；入口文件缩小主要来自职责迁移。前端 `apps/tauri/src/` 的 TS/TSX 总量由 8,834 行变为 8,832 行，不能把文件拆分当成等量删除。后台任务生产代码约由 1,357 行降至 1,336 行，新增回归测试使整个文件反而稍长。
 
 工作区仍为 10 个 Cargo 成员。没有新增前端依赖、数据库或持久化格式，39 个命令的名称和 Rust wire 字段保持现有契约。
 
-> 后续变更（不属于本轮）：技能中心一轮新增 8 个命令，现为 47 个；crate 拆分一轮后工作区为 15 个成员，2026-10-12 的结构重构再收敛为 **12 个成员** —— `pipi-app` / `pipi-server` 并为 `pipi-core`（server 作 feature），`pipi-skills` / `av` / `pipi-harness` 并入 `pipi-venv`，`src-tauri` 移到 `crates/pipi`；之后 `pipi-mcp` / `pipi-terminal` / `pipi-forum` / `pipi-automation` 各自独立成 crate，现为 **16 个成员**。本文上表与下文的旧路径是当时的布局，分层与依赖方向以根目录 `architecture.toml` 为准（`cargo xtask arch` 检查）。
+> 后续变更（不属于本轮）：技能中心一轮新增 8 个命令，现为 47 个；crate 拆分一轮后工作区为 15 个成员，2026-10-12 的结构重构再收敛为 **12 个成员** —— `pipi-app` / `pipi-server` 并为 `pipi-core`（server 作 feature），`pipi-skills` / `av` / `pipi-harness` 并入 `pipi-prompt`，`apps/tauri/pipi` 移到 `apps/tauri/pipi`；之后 `pipi-mcp` / `pipi-terminal` / `pipi-forum` / `pipi-automation` 各自独立成 crate，现为 **16 个成员**。本文上表与下文的旧路径是当时的布局，分层与依赖方向以根目录 workspace 依赖边界 为准（分层检查 检查）。
 
 ## 六个阶段
 
@@ -30,17 +30,17 @@
 
 ### 2. 拆分界面职责
 
-- Agent 工作台、创建表单、文件编辑器放入 `src/agents/`。
-- 全局设置与供应商编辑器放入 `src/settings/`。
-- 聊天时间线、工具详情、检查器和模型选择器放入 `src/chat/`。
-- 确认弹窗、空状态与主题逻辑分别由共享组件和 `src/theme.ts` 拥有。
+- Agent 工作台、创建表单、文件编辑器放入 `apps/tauri/src/agents/`。
+- 全局设置与供应商编辑器放入 `apps/tauri/src/settings/`。
+- 聊天时间线、工具详情、检查器和模型选择器放入 `apps/tauri/src/chat/`。
+- 确认弹窗、空状态与主题逻辑分别由共享组件和 `apps/tauri/src/theme.ts` 拥有。
 - 创建与编辑 Agent 共用工具、bash 模式、沙箱选择器及权限字段转换。
 
 迁移沿用现有布局与交互，不引入通用表单框架或新的样式体系。
 
 ### 3. 收敛前端会话状态
 
-`src/session-runtime.ts` 拥有全局六类宿主事件订阅、会话索引和短期事件回放。`src/session-controller.ts` 拥有单条会话的水合、run 身份、发送、停止、审批、模型与重键。`ChatView` 通过 `useSyncExternalStore` 订阅快照。
+`apps/tauri/src/session-runtime.ts` 拥有全局六类宿主事件订阅、会话索引和短期事件回放。`apps/tauri/src/session-controller.ts` 拥有单条会话的水合、run 身份、发送、停止、审批、模型与重键。`ChatView` 通过 `useSyncExternalStore` 订阅快照。
 
 - 先订阅，再水合；加载期间按到达顺序合并事件。
 - 旧 run 的完成、错误和审批不能作用于新 run；旧水合响应不能替换新快照。
@@ -80,10 +80,10 @@ shell 与 child Agent 共用 `JobState` 的快照、输出裁剪、游标、终�
 
 ### 6. 固化 IPC 与 DTO 契约
 
-- `src/ipc.ts` 集中描述全部 39 个命令的参数与返回值（现为 47 个），以及六类宿主事件。
+- `apps/tauri/src/ipc.ts` 集中描述全部 39 个命令的参数与返回值（现为 47 个），以及六类宿主事件。
 - UI 调用经过类型化命令边界，不再由调用者自行填写 `invoke<T>(string)` 的结果类型。
 - 前端契约测试核对类型映射、桌面声明与注册、Web 路由和参数要求；命令拼写、参数类型、返回类型和必需会话身份的偏差会失败。
-- `ui-tests/fixtures/ipc-wire.json` 由 Rust 序列化回归与 TypeScript DTO 校验共同使用，覆盖设置、Agent、模型、消息、统计、会话、后台任务及六类事件。
+- `apps/tauri/ui-tests/fixtures/ipc-wire.json` 由 Rust 序列化回归与 TypeScript DTO 校验共同使用，覆盖设置、Agent、模型、消息、统计、会话、后台任务及六类事件。
 - 前端可选字段对齐 Rust 的省略规则；Rust 持久化字段未改名。
 
 README 与 AGENTS.md 同步记录状态所有权、私有模块和必跑契约测试。
@@ -112,10 +112,10 @@ README 与 AGENTS.md 同步记录状态所有权、私有模块和必跑契约�
 crate 拆分（见上）之后又做了一轮文件级整理，不改行为、不改任何 wire 字段：
 
 - **目录化的大模块**（按改动理由分文件，`mod.rs` 只留文档 + `mod` 声明 + `pub use` 门面）：
-  `pipi-core/src/agents/`（types / paths / registry / archive / files / contract /
+  `kernel/crates/pipi-core/src/agents/`（types / paths / registry / archive / files / contract /
   tool_context / prompt，2,229 → 10 个文件，最大 314 行）、
   `pipi-app/src/background/`（service / shell / agent / state / persist，1,788 → 7 个文件）、
-  `pipi-tools/src/permissions/`（types / config / parse / redirect / rm / paths / safety，1,464 → 8 个文件）、
+  `kernel/crates/pipi-tools/src/permissions/`（types / config / parse / redirect / rm / paths / safety，1,464 → 8 个文件）、
   `pipi-skills/src/`（model / library / agent_skills / enable / install）。
 - **测试搬出生产文件**：34 个文件里的 `#[cfg(test)] mod tests` 移到同目录
   `tests.rs`（目录模块）或 `<name>_tests.rs`（单文件模块，`#[path]` 声明），
@@ -129,12 +129,12 @@ crate 拆分（见上）之后又做了一轮文件级整理，不改行为、�
   不变量、wire 契约的表驱动测试全部保留。
 - **删除兼容层**（Rust + 前端）：`pipi_tools::{types, session}` 两个转口模块、
   `pipi_tools::resolve_write_path` 转发、`pipi_app::runtime::SessionSummary`
-  再导出、`src-tauri` 的 `ChatState` 别名；前端删掉「无 envelope 事件」兼容分支
+  再导出、`apps/tauri/pipi` 的 `ChatState` 别名；前端删掉「无 envelope 事件」兼容分支
   （`normalizeAgentEvent` / `normalizeStatsPayload` 及 `meta: null` 路径），
   载荷类型收紧为 envelope 本身。刻意保留的是**数据兼容**（读旧会话文件的
   serde alias、旧 agent.json 的宽松默认值），删了会丢用户历史。
 - 验证：`cargo test --workspace` 全部通过、`cargo clippy --workspace --all-targets`
-  无新告警、`cargo fmt --all --check` 干净、`cargo xtask arch` 通过。
+  无新告警、`cargo fmt --all --check` 干净、分层检查 通过。
 
 ## 2026-10-05 测试集中存放与冗余清理
 
@@ -142,20 +142,20 @@ crate 拆分（见上）之后又做了一轮文件级整理，不改行为、�
 > 「2026-10-05 单元测试回归内联」）；夹具去重与死代码清理部分继续有效。
 
 - 单元测试从生产文件里搬出（50 个文件、约 1.03 万行），放在**被测模块自己的目录**下：
-  `src/foo.rs` → `src/foo/tests.rs`、`src/foo/mod.rs` → `src/foo/tests.rs`、
-  crate 根 → `src/tests.rs`，生产文件里只写 `#[cfg(test)] mod tests;`。
+  `apps/tauri/src/foo.rs` → `apps/tauri/src/foo/tests.rs`、`apps/tauri/src/foo/mod.rs` → `apps/tauri/src/foo/tests.rs`、
+  crate 根 → `apps/tauri/src/tests.rs`，生产文件里只写 `#[cfg(test)] mod tests;`。
   这是 Rust 的默认解析路径，全仓 **0 处 `#[path]`**；真正的集成测试仍在
   `crates/<crate>/tests/*.rs`（独立 crate，无需声明）。跨文件 fixture 收进 crate 根的
-  `src/test_support.rs`。
+  `apps/tauri/src/test_support.rs`。
 - 测试助手去重：`temp_dir` / `temp_root` 共 9 份实现 → 1 份
   （`pipi_test_support::temp_dir`，各 crate 以 dev-dependency 使用）；`av` 的
   `layer` 3→1、`write_skill` 2→1、`make_repo` 2→1；`pipi-agent` 的 `tool_result`
   4→1、`assistant_text` 2→1。合并时按各调用点取并集，测试用例集合逐一比对不变。
 - 删除的死代码与未用依赖：`av::store::record_index`（`record_index_entries` 的
   死包装）、`pipi-tools` 的 `uuid` 依赖（随兼容层一起失效）、`pipi-agent` 未使用的
-  `tempfile` dev-dependency；`architecture.toml` 补登新增的 dev 白名单
+  `tempfile` dev-dependency；workspace 依赖边界 补登新增的 dev 白名单
   （av / pipi-agent / pipi-harness / pipi-tools 允许 dev 依赖 pipi-test-support）。
-- 验证：`cargo test --workspace` 384 项全通过、`cargo xtask arch` 通过、
+- 验证：`cargo test --workspace` 384 项全通过、分层检查 通过、
   `npm run test:frontend` 46/46、`npx tsc --noEmit` 干净。
 
 ## 2026-10-05 单元测试回归内联、单元/集成分离
@@ -164,7 +164,7 @@ crate 拆分（见上）之后又做了一轮文件级整理，不改行为、�
 撤销上一轮的「测试搬进同目录 `tests.rs`」，并把黑盒回归从单元测试里分出来：
 
 - 48 个 `tests.rs`（约 1.01 万行）全部回到被测文件底部：
-  `#[cfg(test)] mod tests { use super::*; … }`。单文件模块直接进 `src/foo.rs`；
+  `#[cfg(test)] mod tests { use super::*; … }`。单文件模块直接进 `apps/tauri/src/foo.rs`；
   目录模块按属主拆回实现文件（`compaction` → mod/llm/tool_output，`runtime` →
   mod/slots/compaction/execution，`background` → shell/state/service，
   `agents` → paths/registry/prompt/tool_context/files/types/archive），
@@ -173,15 +173,15 @@ crate 拆分（见上）之后又做了一轮文件级整理，不改行为、�
 - **单元测试 = 白盒**（可用私有项 / `#[cfg(test)]` 夹具）：`permissions` 的
   解析、重定向、路径包含；`agents` 的路径守卫与注册表；压缩投影等，全部内联。
 - **集成测试 = 黑盒**（只用 pub API，独立 crate）：权限策略表驱动从
-  `permissions/tests.rs` 升为 `crates/pipi-tools/tests/permissions_policy.rs`
+  `permissions/tests.rs` 升为 `kernel/crates/pipi-tools/tests/permissions_policy.rs`
   （14 项），技能中心生命周期从 `pipi-skills/src/tests.rs` 升为
-  `crates/pipi-skills/tests/skill_lifecycle.rs`（4 项）。
+  `apps/tauri/pipi-skills/tests/skill_lifecycle.rs`（4 项）。
 - 模块内跨文件夹具新建 `background/test_support.rs`（`#[cfg(test)] mod test_support;`，
-  两类 JobEntry 的最小构造，shell/state 测试共用）；crate 级 `src/test_support.rs`
+  两类 JobEntry 的最小构造，shell/state 测试共用）；crate 级 `apps/tauri/src/test_support.rs`
   看不到 `pub(super)` 类型，夹具只能留在模块内部。
 - 验证：`cargo test --workspace` 387 项逐二进制比对零差异（仅上述两处迁移改变
   归属）、`cargo clippy --workspace --all-targets` 无告警、`cargo fmt --all --check`
-  干净、`cargo xtask arch` 通过。
+  干净、分层检查 通过。
 
 ## 后续维护规则
 

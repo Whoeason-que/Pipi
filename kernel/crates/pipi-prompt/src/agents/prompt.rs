@@ -9,9 +9,9 @@ use super::types::{AgentDefinition, PromptScope};
 
 /// 按技能名去重（先发现者赢），保持原有顺序。
 fn merge_unique_skills(
-    skills: Vec<crate::av::skills::SkillMeta>,
-    extra: Vec<crate::av::skills::SkillMeta>,
-) -> Vec<crate::av::skills::SkillMeta> {
+    skills: Vec<crate::skills::catalog::SkillMeta>,
+    extra: Vec<crate::skills::catalog::SkillMeta>,
+) -> Vec<crate::skills::catalog::SkillMeta> {
     let mut seen_names = std::collections::HashSet::new();
     skills
         .into_iter()
@@ -93,7 +93,7 @@ pub fn build_system_prompt_with_tools(
                 Some((list, layer)) => {
                     let base = layer_path_dir(layer);
                     let containment = fs::canonicalize(
-                        crate::av::find_project_root(workspace)
+                        crate::contract::find_project_root(workspace)
                             .unwrap_or_else(|| workspace.to_path_buf()),
                     )
                     .map_err(|e| format!("无法规范化项目根：{e}"))?;
@@ -117,7 +117,7 @@ pub fn build_system_prompt_with_tools(
                 let agent_dir = dir.as_deref().ok_or("无法定位 Agent 目录")?;
                 let containment = fs::canonicalize(agent_dir)
                     .map_err(|e| format!("无法规范化 Agent 目录：{e}"))?;
-                crate::av::skills::load_skill_sources(&material.skill_sources, &containment)
+                crate::skills::catalog::load_skill_sources(&material.skill_sources, &containment)
             }
             None => Vec::new(),
         };
@@ -137,17 +137,17 @@ pub fn build_system_prompt_with_tools(
                     let base = layer_path_dir(layer);
                     let resolved = resolve_declared_sources(sources, &base);
                     let containment = fs::canonicalize(
-                        crate::av::find_project_root(workspace)
+                        crate::contract::find_project_root(workspace)
                             .unwrap_or_else(|| workspace.to_path_buf()),
                     )
                     .map_err(|e| format!("无法规范化项目根：{e}"))?;
-                    crate::av::skills::load_skill_sources(&resolved, &containment)
+                    crate::skills::catalog::load_skill_sources(&resolved, &containment)
                 }
                 None => {
                     let skills_dir = workspace.join(".pi").join("skills");
                     fs::canonicalize(workspace)
                         .map(|canonical| {
-                            crate::av::skills::load_skill_sources(&[skills_dir], &canonical)
+                            crate::skills::catalog::load_skill_sources(&[skills_dir], &canonical)
                         })
                         .unwrap_or_default()
                 }
@@ -166,7 +166,7 @@ pub fn build_system_prompt_with_tools(
         } else {
             &[]
         };
-        let filtered = crate::av::skills::filter_skills_by_name(
+        let filtered = crate::skills::catalog::filter_skills_by_name(
             merge_unique_skills(
                 merge_unique_skills(agent_skills, project_skills),
                 declared_store
@@ -450,7 +450,7 @@ mod tests {
         pipi_test_support::set_env_var("HOME", &home);
 
         let root =
-            std::env::temp_dir().join(format!("pipi-venv-sources-{}", pipi_protocol::new_id()));
+            std::env::temp_dir().join(format!("pipi-prompt-sources-{}", pipi_protocol::new_id()));
         fs::create_dir_all(root.join(".git")).unwrap();
         let pack = root.join(".agents").join("skills").join("workspace-guide");
         fs::create_dir_all(&pack).unwrap();
@@ -491,102 +491,6 @@ mod tests {
 
     /// 声明启用的 store 技能（av `[resources.skills].use` + `agent.lock`）：
     /// 安装后进入系统提示与 read_roots；锁/内容缺失即 fail-closed 并提示 `av skill sync`。
-    #[test]
-    fn declared_store_skills_are_injected_and_missing_fails_closed() {
-        let _guard = HOME_LOCK.lock().unwrap();
-        let home = std::env::temp_dir().join(format!(
-            "pipi-store-skills-home-{}",
-            pipi_protocol::new_id()
-        ));
-        fs::create_dir_all(&home).unwrap();
-        let previous_home = std::env::var("HOME").unwrap();
-        let previous_av = std::env::var("AV_HOME").ok();
-        pipi_test_support::set_env_var("HOME", &home);
-        // 避免外部覆盖影响 store 位置（av 家目录 = $AV_HOME 或 ~/.av）
-        pipi_test_support::remove_env_var("AV_HOME");
-
-        // 1) 真实安装管线装进 store（与 `av skill install` 同一实现）
-        let source = home.join("source").join("pdf");
-        fs::create_dir_all(&source).unwrap();
-        fs::write(
-            source.join("SKILL.md"),
-            "---\nname: pdf\ndescription: STORE-DECLARED-PDF\n---\nbody",
-        )
-        .unwrap();
-        let spec = crate::av::sources::SourceSpec::Local {
-            path: fs::canonicalize(&source).unwrap(),
-        };
-        let report = crate::av::install::install_source(
-            &spec,
-            &crate::av::install::Selection::All,
-            false,
-            &mut |_| {},
-        )
-        .unwrap();
-        let entry = report.installed[0].entry.clone();
-
-        // 2) 项目契约：声明 use + 同层 agent.lock
-        let root = home.join("project");
-        fs::create_dir_all(root.join(".git")).unwrap();
-        fs::write(
-            root.join("agent.toml"),
-            "schema = 1\n\n[resources.skills]\nuse = [\"pdf\"]\n",
-        )
-        .unwrap();
-        let mut lock = crate::av::store::SkillLock::empty();
-        lock.set_entry(entry.clone());
-        let lock_path = root.join("agent.lock");
-        lock.write(&lock_path).unwrap();
-
-        let name = format!("store-skills-{}", pipi_protocol::new_id());
-        let def = create_agent(
-            &name,
-            "",
-            Some(root.to_str().unwrap()),
-            Some(PermissionsConfig {
-                tools: vec!["read".into(), "bash".into()],
-                ..Default::default()
-            }),
-            None,
-            None,
-        )
-        .unwrap();
-
-        // 3) 提示词注入 + 内容目录进受信任读取根（同一次准备喂两个消费方）
-        let prepared = prepare_agent(&def).unwrap();
-        let prompt = build_system_prompt_with_tools(&def, &prepared, &[]).unwrap();
-        assert!(prompt.contains("<name>pdf</name>"), "{prompt}");
-        assert!(prompt.contains("STORE-DECLARED-PDF"), "{prompt}");
-        let (ctx, _) =
-            build_tool_context(&def, &prepared, None, pipi_protocol::AbortSignal::new()).unwrap();
-        let content_dir_name = crate::av::store::content_dir_name(&entry.content_hash).unwrap();
-        assert!(
-            ctx.read_roots.iter().any(|path| {
-                path.file_name().and_then(|name| name.to_str()) == Some(content_dir_name)
-            }),
-            "store 技能目录应在 read_roots：{:?}",
-            ctx.read_roots
-        );
-
-        // 4) store 内容缺失：准备阶段即 fail-closed（工具上下文与提示词共用
-        //    这一处解析，任一消费方都拿不到缺失的内容），带 av skill sync 提示
-        crate::av::store::remove_version("pdf", &entry.content_hash).unwrap();
-        let error = prepare_agent(&def).unwrap_err();
-        assert!(error.contains("av skill sync"), "{error}");
-
-        // 5) 缺锁文件：fail-closed
-        fs::remove_file(&lock_path).unwrap();
-        let error = prepare_agent(&def).unwrap_err();
-        assert!(error.contains("agent.lock"), "{error}");
-
-        pipi_test_support::set_env_var("HOME", previous_home);
-        match previous_av {
-            Some(value) => pipi_test_support::set_env_var("AV_HOME", value),
-            None => pipi_test_support::remove_env_var("AV_HOME"),
-        }
-        let _ = fs::remove_dir_all(&home);
-    }
-
     #[test]
     fn system_prompt_injects_memory_index_with_summaries() {
         let _guard = HOME_LOCK.lock().unwrap();

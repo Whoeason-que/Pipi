@@ -28,7 +28,6 @@ export function SkillRail({
   verifyRows,
   verifyBusy,
   onVerify,
-  onRequestRemove,
   onError,
 }: {
   controller: RightRailController;
@@ -36,7 +35,6 @@ export function SkillRail({
   verifyRows: SkillVerify[];
   verifyBusy: boolean;
   onVerify: () => void;
-  onRequestRemove: (name: string) => void;
   onError: (message: string) => void;
 }) {
   const { t } = useI18n();
@@ -121,9 +119,6 @@ export function SkillRail({
     actions={skill ? <>
       <button type="button" className="icon-btn" title={t("skills.verifyContent")} aria-label={t("skills.verifyContent")} disabled={verifyBusy} onClick={onVerify}>
         <IconRefresh />
-      </button>
-      <button type="button" className="btn small" disabled={verifyBusy} onClick={() => onRequestRemove(skill.name)}>
-        {t("skills.remove")}
       </button>
     </> : undefined}
     tabs={skill ? [

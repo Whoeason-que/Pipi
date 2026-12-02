@@ -23,7 +23,7 @@ use pipi_protocol::session::{SessionLog, SessionRepo, SessionSummary, validate_s
 use pipi_protocol::{AbortSignal, Message, Model, StreamOptions};
 use pipi_provider::provider_for;
 use pipi_session::MemoryLog;
-use pipi_venv::agents::{self, AgentDefinition};
+use pipi_prompt::agents::{self, AgentDefinition};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::future::Future;

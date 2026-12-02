@@ -1,0 +1,29 @@
+# 桌面应用 workspace：前端（npm）+ Tauri 薄壳。
+# 与 kernel/ 各自独立；跨 workspace 的依赖一律用 path（后续可换版本/git）。
+[workspace]
+resolver = "3"
+members = ["pipi"]
+
+[workspace.package]
+version = "26.10.1"
+edition = "2024"
+rust-version = "1.95"
+
+[workspace.dependencies]
+pipi-agent = { path = "../../kernel/crates/pipi-agent" }
+pipi-core = { path = "../../kernel/crates/pipi-core" }
+pipi-prompt = { path = "../../kernel/crates/pipi-prompt" }
+pipi-protocol = { path = "../../kernel/crates/pipi-protocol" }
+pipi-provider = { path = "../../kernel/crates/pipi-provider" }
+pipi-terminal = { path = "../../kernel/crates/pipi-terminal" }
+
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-build = "2"
+tauri-plugin-notification = "2.7"
+tokio = { version = "1" }
+webkit2gtk = "2"
+gtk = "0.18"
+cairo-rs = { version = "0.18", features = ["png"] }

@@ -1,13 +1,13 @@
 # 06 - 上下文压缩体系规范：静态管线、阈值预算与会话分叉
 
 > **状态**：生效中  
-> **所属层级**：`crates/pipi-context`（策略与预算）/ `crates/pipi-agent`（编排与持久化）/ `crates/pipi-core`（手动装配）  
+> **所属层级**：`kernel/crates/pipi-context`（策略与预算）/ `kernel/crates/pipi-agent`（编排与持久化）/ `kernel/crates/pipi-core`（手动装配）  
 > **权威实现**：  
-> - `crates/pipi-context/src/compaction/mod.rs`（`Budget`, `Plan`, `validate`, `validate_result`, `project`, `compact`）  
-> - `crates/pipi-context/src/compaction/tool_output.rs`（`ToolOutputPrune`）  
-> - `crates/pipi-context/src/compaction/llm.rs`（`LlmSummarize`）  
-> - `crates/pipi-agent/src/session/compaction.rs`（`run_compaction`, `persist_compaction`）  
-> - `crates/pipi-core/src/runtime/compaction.rs`（`compact_now`）  
+> - `kernel/crates/pipi-context/src/compaction/mod.rs`（`Budget`, `Plan`, `validate`, `validate_result`, `project`, `compact`）  
+> - `kernel/crates/pipi-context/src/compaction/tool_output.rs`（`ToolOutputPrune`）  
+> - `kernel/crates/pipi-context/src/compaction/llm.rs`（`LlmSummarize`）  
+> - `kernel/crates/pipi-agent/src/session/compaction.rs`（`run_compaction`, `persist_compaction`）  
+> - `kernel/crates/pipi-core/src/runtime/compaction.rs`（`compact_now`）  
 > **前置规范**：`01-workspace-architecture.md`, `03-git-session-carrier.md`
 
 ---
@@ -78,7 +78,7 @@ flowchart TD
 
 当前架构已完全静态化为**确定性顺序调用**：
 ```rust
-// 投影式流水线：crates/pipi-context/src/compaction/mod.rs
+// 投影式流水线：kernel/crates/pipi-context/src/compaction/mod.rs
 pub fn project(messages: Vec<Message>, budget: Budget) -> Vec<Message> {
     if budget.context_window == 0 {
         return messages;
@@ -200,14 +200,14 @@ sequenceDiagram
 ## 7. 架构代码映射与测试套件
 
 ### 7.1 代码落点
-- `crates/pipi-context/src/compaction/mod.rs`：`Budget`, `Preparation`, `StrategyEnv`, `Plan`, `validate`, `validate_result`, `project`, `compact`, `needs_compaction`；
-- `crates/pipi-context/src/compaction/tool_output.rs`：`ToolOutputPrune` 实现；
-- `crates/pipi-context/src/compaction/llm.rs`：`LlmSummarize` 提示词组装、LLM 请求与解析；
-- `crates/pipi-agent/src/session/compaction.rs`：`run_compaction`, `persist_compaction`, `keep_from_entry_id`；
-- `crates/pipi-agent/src/session/run.rs`：`prepare_compaction`, 手动压缩时的 `AgentStart`/`AgentEnd` 包装；
-- `crates/pipi-core/src/runtime/compaction.rs`：宿主层 `compact_now` 调度入口与槽检查。
+- `kernel/crates/pipi-context/src/compaction/mod.rs`：`Budget`, `Preparation`, `StrategyEnv`, `Plan`, `validate`, `validate_result`, `project`, `compact`, `needs_compaction`；
+- `kernel/crates/pipi-context/src/compaction/tool_output.rs`：`ToolOutputPrune` 实现；
+- `kernel/crates/pipi-context/src/compaction/llm.rs`：`LlmSummarize` 提示词组装、LLM 请求与解析；
+- `kernel/crates/pipi-agent/src/session/compaction.rs`：`run_compaction`, `persist_compaction`, `keep_from_entry_id`；
+- `kernel/crates/pipi-agent/src/session/run.rs`：`prepare_compaction`, 手动压缩时的 `AgentStart`/`AgentEnd` 包装；
+- `kernel/crates/pipi-core/src/runtime/compaction.rs`：宿主层 `compact_now` 调度入口与槽检查。
 
 ### 7.2 测试验证套件
-1. **压缩语料不变量回归**：`crates/pipi-context/tests/compaction_corpus.rs`（针对真实长会话与极端合成语料，验证工具配对、轮次边界、空上下文与极端小窗口下的稳健性）；
-2. **百分比预算单测**：`crates/pipi-context/src/compaction/mod.rs` 内联单测验证阈值计算、越界归一化、保留预算算术；
-3. **分叉与状态机集成测试**：`crates/pipi-core/tests/compaction_runtime.rs` 验证手动压缩在未达阈值时的成功分叉、事件流序列（`AgentStart` -> `CompactionStart` -> `SessionSwitched` -> `CompactionEnd` -> `AgentEnd`）以及结束后 `session_running == false`。
+1. **压缩语料不变量回归**：`kernel/crates/pipi-context/tests/compaction_corpus.rs`（针对真实长会话与极端合成语料，验证工具配对、轮次边界、空上下文与极端小窗口下的稳健性）；
+2. **百分比预算单测**：`kernel/crates/pipi-context/src/compaction/mod.rs` 内联单测验证阈值计算、越界归一化、保留预算算术；
+3. **分叉与状态机集成测试**：`kernel/crates/pipi-core/tests/compaction_runtime.rs` 验证手动压缩在未达阈值时的成功分叉、事件流序列（`AgentStart` -> `CompactionStart` -> `SessionSwitched` -> `CompactionEnd` -> `AgentEnd`）以及结束后 `session_running == false`。

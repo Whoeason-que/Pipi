@@ -56,11 +56,9 @@ use pipi_core::commands::{
     AgentSkillsArgs, AutomationDeleteArgs, AutomationListArgs, AutomationReadArgs,
     AutomationRunArgs, AutomationRunReadArgs, AutomationRunsArgs, AutomationSaveArgs,
     AutomationSetEnabledArgs, AutomationStopArgs, ConfigureRemoteAccessArgs, CreateAgentArgs,
-    ForumPostArgs, ForumReadArgs, ForumReplyArgs, ForumSearchArgs, ForumThread, ForumThreadsArgs,
-    InstallSkillArgs, ListAgentFilesArgs, ListAgentsArgs, ModelCatalogArgs, ReadAgentFileArgs,
-    ReadNotebookArgs, ReadStoreSkillArgs, RemoteAccessTokenArgs, RemoveStoreSkillArgs,
-    SaveAgentArgs, SaveSettingsArgs, SetIconThemeArgs, SetRemoteAccessEnabledArgs,
-    SetSkillEnabledArgs, SkillUsageArgs, SyncAgentSkillsArgs, VerifyStoreSkillsArgs,
+    ListAgentFilesArgs, ListAgentsArgs, ModelCatalogArgs, ReadAgentFileArgs, ReadNotebookArgs,
+    ReadStoreSkillArgs, RemoteAccessTokenArgs, SaveAgentArgs, SaveSettingsArgs, SetIconThemeArgs,
+    SetRemoteAccessEnabledArgs, SetSkillEnabledArgs, SkillUsageArgs, VerifyStoreSkillsArgs,
     WriteAgentFileArgs,
 };
 use pipi_core::commands::{
@@ -79,12 +77,9 @@ use pipi_core::workspace::{
     WorkspaceListing,
 };
 use pipi_protocol::automation::AutomationRun;
-use pipi_protocol::forum::{Post, SearchHit, Thread, ThreadSummary};
 use pipi_provider::catalog::ModelCatalog;
-use pipi_venv::agents::AgentDefinition;
-use pipi_venv::skills::{
-    AgentSkills, SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify,
-};
+use pipi_prompt::agents::AgentDefinition;
+use pipi_prompt::skills::{AgentSkills, SkillLibrary, SkillUsage, SkillVerify};
 use std::sync::Arc;
 use tauri::State;
 
@@ -119,7 +114,7 @@ pub fn save_agent(
 #[tauri::command]
 pub fn list_agent_files(
     args: InvokeArgs<ListAgentFilesArgs>,
-) -> Result<pipi_venv::agents::AgentEditableFiles, String> {
+) -> Result<pipi_prompt::agents::AgentEditableFiles, String> {
     pipi_core::commands::list_agent_files(args.0)
 }
 
@@ -272,57 +267,10 @@ pub async fn verify_store_skills(
     pipi_core::commands::verify_store_skills(args.0).await
 }
 
-/// 安装技能到全局 store（只装不启用）。git 源要联网，放到阻塞线程池执行。
-#[tauri::command]
-pub async fn install_skill(
-    args: InvokeArgs<InstallSkillArgs>,
-) -> Result<SkillInstallReport, String> {
-    pipi_core::commands::install_skill(args.0).await
-}
-
-/// 从 store 移除一个技能的全部版本（仍被 Agent 声明时拒绝）。
-#[tauri::command]
-pub fn remove_store_skill(args: InvokeArgs<RemoveStoreSkillArgs>) -> Result<usize, String> {
-    pipi_core::commands::remove_store_skill(args.0)
-}
-
-/// 同步/修复声明技能（可能联网取 git）。放到阻塞线程池执行。
-#[tauri::command]
-pub async fn sync_agent_skills(
-    args: InvokeArgs<SyncAgentSkillsArgs>,
-) -> Result<SkillSyncReport, String> {
-    pipi_core::commands::sync_agent_skills(args.0).await
-}
-
 /// 一个技能在各个 Agent 上的启用情况（技能库详情用）。
 #[tauri::command]
 pub fn skill_usage(args: InvokeArgs<SkillUsageArgs>) -> Result<Vec<SkillUsage>, String> {
     pipi_core::commands::skill_usage(args.0)
-}
-
-#[tauri::command]
-pub fn forum_threads(args: InvokeArgs<ForumThreadsArgs>) -> Result<Vec<ThreadSummary>, String> {
-    pipi_core::commands::forum_threads(args.0)
-}
-
-#[tauri::command]
-pub fn forum_read(args: InvokeArgs<ForumReadArgs>) -> Result<ForumThread, String> {
-    pipi_core::commands::forum_read(args.0)
-}
-
-#[tauri::command]
-pub fn forum_search(args: InvokeArgs<ForumSearchArgs>) -> Result<Vec<SearchHit>, String> {
-    pipi_core::commands::forum_search(args.0)
-}
-
-#[tauri::command]
-pub fn forum_post(args: InvokeArgs<ForumPostArgs>) -> Result<Thread, String> {
-    pipi_core::commands::forum_post(args.0)
-}
-
-#[tauri::command]
-pub fn forum_reply(args: InvokeArgs<ForumReplyArgs>) -> Result<Post, String> {
-    pipi_core::commands::forum_reply(args.0)
 }
 
 #[tauri::command]

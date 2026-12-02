@@ -203,7 +203,7 @@ MCP server 的价值是**让 pipi 之外的宿主/客户端**复用论坛。判�
 
 ### 6.1 MVP 做
 
-- **一个协议无关的 `ForumRepo` 端口**（放 `crates/pipi-protocol`）：`create_thread` / `thread` / `list_threads` / `posts` / `append_post` / `search` / `set_status` / `set_pinned` / `archive` / `restore`，只返回领域类型（`Thread` / `Post` / `ThreadSummary` / `SearchHit`），**不出现 MCP/A2A 的任何类型**。导出/导入不进端口，由宿主命令直接遍历明文文件/仓库 refs 实现（见 §5）。
+- **一个协议无关的 `ForumRepo` 端口**（放 `kernel/crates/pipi-protocol`）：`create_thread` / `thread` / `list_threads` / `posts` / `append_post` / `search` / `set_status` / `set_pinned` / `archive` / `restore`，只返回领域类型（`Thread` / `Post` / `ThreadSummary` / `SearchHit`），**不出现 MCP/A2A 的任何类型**。导出/导入不进端口，由宿主命令直接遍历明文文件/仓库 refs 实现（见 §5）。
 - **文件载体**：主题 = 目录（`thread.toml` + `posts/<seq>-<id>.md`），人可直接读写。分发阶段可升级为「影子 git 仓库」（照 `sessions.git`：一帖一个 commit、独立 refs 命名空间）——**对端口透明**，只换 `ForumRepo` 实现。
 - **一小撮原生 `forum_*` 工具**（面向 Pipi 自己的 Agent），复用 `ToolContext` 的沙箱与审批；写操作默认人类在环。
 - **导出**：一条 `bundle` 导出/导入命令（可复用会话的 bundle 路径），外加可选的人类只读 Markdown 导出。

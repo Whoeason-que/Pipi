@@ -10,7 +10,7 @@ const escapeValue = value => value.replaceAll("\\", "\\\\").replaceAll("\n", "\\
 // Desktop files are unescaped twice: first as key-file text, then as Exec args.
 const quoteExec = value => `"${value.replaceAll("%", "%%").replace(/[\\"`$]/g, "\\\\$&")}"`;
 const shell = 'PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"; export PATH; mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/pipi"; PIPI_DESKTOP_NO_WATCH=1 exec node scripts/dev.mjs >>"${XDG_CACHE_HOME:-$HOME/.cache}/pipi/desktop-dev.log" 2>&1';
-const entry = `[Desktop Entry]\nType=Application\nVersion=1.0\nName=Pipi\nComment=Run Pipi from source\nExec=/bin/sh -c ${quoteExec(shell)}\nPath=${escapeValue(root)}\nIcon=${escapeValue(join(root, "crates/pipi/icons/128x128.png"))}\nTerminal=false\nStartupNotify=false\nStartupWMClass=pipi\nCategories=Development;\n`;
+const entry = `[Desktop Entry]\nType=Application\nVersion=1.0\nName=Pipi\nComment=Run Pipi from source\nExec=/bin/sh -c ${quoteExec(shell)}\nPath=${escapeValue(root)}\nIcon=${escapeValue(join(root, "apps/tauri/pipi/icons/128x128.png"))}\nTerminal=false\nStartupNotify=false\nStartupWMClass=pipi\nCategories=Development;\n`;
 mkdirSync(dirname(destination), { recursive: true });
 const temporary = `${destination}.${process.pid}.tmp`;
 try {

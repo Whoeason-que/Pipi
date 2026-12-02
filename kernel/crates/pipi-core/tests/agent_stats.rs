@@ -13,8 +13,8 @@ async fn agent_stats_aggregates_committed_sessions() {
     let previous = std::env::var("HOME").unwrap_or_default();
     pipi_test_support::set_env_var("HOME", &home);
 
-    pipi_venv::agents::create_agent("stats-test", "stats", None, None, None, None).unwrap();
-    let def = pipi_venv::agents::load_agent("stats-test").unwrap();
+    pipi_prompt::agents::create_agent("stats-test", "stats", None, None, None, None).unwrap();
+    let def = pipi_prompt::agents::load_agent("stats-test").unwrap();
     let sessions_dir = def.sessions_dir().unwrap();
     let agent_dir = sessions_dir.parent().unwrap();
     let repo = GitSessionRepo::new(agent_dir.join("sessions.git"));
@@ -83,7 +83,7 @@ async fn subagents_are_excluded_from_statistics() {
     let previous = std::env::var("HOME").unwrap_or_default();
     pipi_test_support::set_env_var("HOME", &home);
 
-    pipi_venv::agents::create_agent_with_instructions(
+    pipi_prompt::agents::create_agent_with_instructions(
         "stats-child",
         "child",
         None,

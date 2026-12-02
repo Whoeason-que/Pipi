@@ -48,7 +48,7 @@ pub struct AgentMaterial {
 /// 逃出 Agent 目录，都直接报错并说明怎么补。指令文件必须已存在；记忆目录允许
 /// 尚未创建（写入方会建）；技能来源目录不存在时跳过。
 pub fn agent_material(
-    agent_layer: Option<&crate::av::Layer>,
+    agent_layer: Option<&crate::contract::Layer>,
     agent_dir: &Path,
 ) -> Result<AgentMaterial, String> {
     let agent_dir =
@@ -76,7 +76,7 @@ pub fn agent_material(
     })?;
     let mut loaded_instructions = Vec::new();
     for raw in instructions {
-        let resolved = crate::av::resolve_path(&base, raw);
+        let resolved = crate::contract::resolve_path(&base, raw);
         let (path, content) = read_contained_text(&resolved, &agent_dir, "Agent 目录")?;
         loaded_instructions.push(AgentInstruction { path, content });
     }
@@ -88,7 +88,7 @@ pub fn agent_material(
             layer.label
         )
     })?;
-    let resolved_memory = crate::av::resolve_path(&base, raw_memory);
+    let resolved_memory = crate::contract::resolve_path(&base, raw_memory);
     let memory_dir = match fs::canonicalize(&resolved_memory) {
         Ok(canonical) => {
             if !canonical.is_dir() {
@@ -131,7 +131,7 @@ pub fn agent_material(
         })?;
     let mut skill_sources = Vec::new();
     for raw in sources {
-        let resolved = crate::av::resolve_path(&base, raw);
+        let resolved = crate::contract::resolve_path(&base, raw);
         let Ok(canonical) = fs::canonicalize(&resolved) else {
             continue;
         };
@@ -205,20 +205,20 @@ fn read_contained_text(
 pub fn collect_contract_layers(
     def: &AgentDefinition,
     workspace: Option<&Path>,
-) -> Result<(Option<crate::av::Layer>, Vec<crate::av::Layer>), String> {
+) -> Result<(Option<crate::contract::Layer>, Vec<crate::contract::Layer>), String> {
     let mut agent_layer = None;
     if let Some(dir) = def.dir() {
         let path = dir.join("agent.toml");
         if path.is_file() {
-            agent_layer = Some(crate::av::load_layer(
+            agent_layer = Some(crate::contract::load_layer(
                 &path,
                 "agent/agent.toml",
-                crate::av::LayerKind::Agent,
+                crate::contract::LayerKind::Agent,
             )?);
         }
     }
     let project_layers = match workspace {
-        Some(workspace) => crate::av::discover(workspace)?.layers,
+        Some(workspace) => crate::contract::discover(workspace)?.layers,
         None => Vec::new(),
     };
     // workspace 位于 Agent 目录内时，向上发现会命中 Agent 自己的 agent.toml。
@@ -241,8 +241,8 @@ pub fn collect_contract_layers(
 /// 同口径），Agent 目录也以 canonical 形式返回。
 #[derive(Debug)]
 pub struct ContractLayers {
-    pub agent: Option<crate::av::Layer>,
-    pub project: Vec<crate::av::Layer>,
+    pub agent: Option<crate::contract::Layer>,
+    pub project: Vec<crate::contract::Layer>,
     pub agent_dir: PathBuf,
     pub agent_contract_path: PathBuf,
     pub agent_contract_exists: bool,
@@ -259,7 +259,7 @@ pub fn contract_layers(def: &AgentDefinition) -> Result<ContractLayers, String> 
         .ok_or_else(|| format!("无法定位 Agent 目录（{}）", def.name))?;
     let agent_dir = fs::canonicalize(&dir)
         .map_err(|e| format!("无法规范化 Agent 目录 {}: {e}", dir.display()))?;
-    let agent_contract_path = dir.join(crate::av::discovery::AGENT_TOML_FILENAME);
+    let agent_contract_path = dir.join(crate::contract::discovery::AGENT_TOML_FILENAME);
     let agent_contract_exists = agent_contract_path.is_file();
     Ok(ContractLayers {
         agent,
@@ -270,7 +270,7 @@ pub fn contract_layers(def: &AgentDefinition) -> Result<ContractLayers, String> 
     })
 }
 
-pub(super) fn layer_path_dir(layer: &crate::av::Layer) -> PathBuf {
+pub(super) fn layer_path_dir(layer: &crate::contract::Layer) -> PathBuf {
     layer
         .path
         .parent()
@@ -281,7 +281,7 @@ pub(super) fn layer_path_dir(layer: &crate::av::Layer) -> PathBuf {
 /// 声明式技能源路径解析（相对基准 = 声明它的契约文件所在目录）。
 pub(super) fn resolve_declared_sources(raw: &[String], base_dir: &Path) -> Vec<PathBuf> {
     raw.iter()
-        .map(|raw| crate::av::resolve_path(base_dir, raw))
+        .map(|raw| crate::contract::resolve_path(base_dir, raw))
         .collect()
 }
 
@@ -301,7 +301,7 @@ pub(super) fn load_declared_context_files(
         if remaining == 0 {
             break;
         }
-        let resolved = crate::av::resolve_path(base_dir, raw);
+        let resolved = crate::contract::resolve_path(base_dir, raw);
         let (_, content) = read_contained_text(&resolved, containment_root, "包含根")?;
         let content = if project_budget.is_some() {
             let truncated =
@@ -329,7 +329,7 @@ mod tests {
     /// —— `harness/` 只在这个模板里出现。
     #[test]
     fn default_template_declares_the_default_harness_layout() {
-        let config: crate::av::AgentToml =
+        let config: crate::contract::AgentToml =
             toml::from_str(DEFAULT_AGENT_CONTRACT).expect("模板必须是合法 TOML");
         config.validate().expect("模板必须通过 schema 校验");
         let resources = config.resources.expect("模板必须声明 [resources]");
@@ -564,7 +564,7 @@ mod tests {
             "schema = 1\n[resources]\nmemory = \"\"\n",
             "schema = 1\n[resources]\nmemory = \"a/../b\"\n",
         ] {
-            let config: crate::av::AgentToml = toml::from_str(text).unwrap();
+            let config: crate::contract::AgentToml = toml::from_str(text).unwrap();
             let error = config.validate().unwrap_err();
             assert!(error.contains("memory"), "{error}");
         }

@@ -12,7 +12,7 @@ use std::time::Duration;
 use pipi_mcp::{ConnectOptions, McpClient, McpToolDef};
 use pipi_protocol::permissions::{SandboxMode, SandboxPolicy};
 use pipi_protocol::text::hex;
-use pipi_venv::agents::{AgentDefinition, McpServerConfig, expand_tilde};
+use pipi_prompt::agents::{AgentDefinition, McpServerConfig, expand_tilde};
 use serde::{Deserialize, Serialize};
 
 use super::cache;

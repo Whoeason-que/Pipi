@@ -15,7 +15,7 @@ use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_setting
 use pipi_protocol::session::SessionRepo;
 use pipi_protocol::{Api, Message, Model};
 use pipi_session::GitSessionRepo;
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 const AGENT: &str = "resume-regression";
 

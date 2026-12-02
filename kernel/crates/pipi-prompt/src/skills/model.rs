@@ -1,7 +1,7 @@
 //! 前端 DTO（serde camelCase）：技能 store 视图、Agent 启用状态与安装 / 同步
 //! 报告。
 
-use crate::av::store::SourceType;
+use crate::skills::store::SourceType;
 use serde::{Deserialize, Serialize};
 
 /// store 里的一条版本记录。
@@ -130,52 +130,6 @@ pub struct SkillVerify {
     pub status: SkillVerifyStatus,
     /// 漂移时的实际哈希。
     pub actual_hash: Option<String>,
-}
-
-/// 一次安装里落进 store 的技能。
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct InstalledSkillView {
-    pub name: String,
-    pub content_hash: String,
-    pub source: String,
-    pub source_type: SourceType,
-    pub skill_path: Option<String>,
-    pub revision: Option<String>,
-    /// store 里已有同内容版本（幂等跳过）。
-    pub unchanged: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkippedSkill {
-    pub path: String,
-    pub reason: String,
-}
-
-/// `skill_install` 的结果（含安装日志行）。
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkillInstallReport {
-    pub installed: Vec<InstalledSkillView>,
-    pub skipped: Vec<SkippedSkill>,
-    pub log: Vec<String>,
-    pub dry_run: bool,
-}
-
-/// `sync_agent_skills` 的结果（含同步日志行）。
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkillSyncReport {
-    /// 本来就就绪的。
-    pub ready: Vec<String>,
-    /// 本次补装内容的。
-    pub installed: Vec<String>,
-    /// 本次重装漂移内容的。
-    pub repaired: Vec<String>,
-    /// 本次从 store 索引补上解析锁的。
-    pub resolved: Vec<String>,
-    pub log: Vec<String>,
 }
 
 /// 某技能在各个 Agent 上的启用情况（技能库详情用）。

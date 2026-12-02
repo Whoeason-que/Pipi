@@ -23,7 +23,7 @@ use pipi_core::settings::{ApiMode, ProviderConfig, Settings, Theme, save_setting
 use pipi_protocol::session::{EntryKind, SessionRepo};
 use pipi_protocol::{Api, Message, Model, ReasoningEffort};
 use pipi_session::GitSessionRepo;
-use pipi_venv::agents;
+use pipi_prompt::agents;
 
 fn read_request(stream: &mut std::net::TcpStream) -> String {
     let mut buffer = Vec::new();
@@ -1057,7 +1057,7 @@ fn archive_and_delete_idle_open_sessions_without_leaving_view() {
             .is_none(),
         "归档 Agent 后不应留下悬空会话槽"
     );
-    let agents_root = pipi_venv::av::paths::agents_root().expect("Agent 根目录");
+    let agents_root = pipi_prompt::contract::paths::agents_root().expect("Agent 根目录");
     assert!(!agents_root.join("agent-archive-open").exists());
     assert!(agents_root.join(".archive/agent-archive-open").is_dir());
 

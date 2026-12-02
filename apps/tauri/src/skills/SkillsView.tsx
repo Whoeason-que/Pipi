@@ -15,7 +15,6 @@ import { useI18n } from "../i18n";
 import { IconCheck, IconDownload, IconSkill } from "../icons";
 import { invoke } from "../platform";
 import type { SkillLibrary, SkillVerify, StoreSkill } from "../types";
-import InstallSkillModal from "./InstallSkillModal";
 import { SkillRail } from "./SkillRail";
 import { shortHash, sourceLabel } from "./labels";
 
@@ -38,10 +37,9 @@ export function SkillsView({
   onError,
 }: SkillsViewProps) {
   const { t } = useI18n();
-  const { confirm, confirmElement } = useConfirm();
+  const { confirmElement } = useConfirm();
   const [working, setWorking] = useState<string | null>(null);
   const [verifyRows, setVerifyRows] = useState<Record<string, SkillVerify[]>>({});
-  const [installOpen, setInstallOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const rail = useRightRail("skills");
   useRegisterRightPanel("skills", rail, t("skills.toggleDetails"));
@@ -89,33 +87,6 @@ export function SkillsView({
     }
   };
 
-  // 失败必须抛出：ConfirmModal 的契约是「失败留在框内并展示错误」，
-  // 由弹窗自己捕获展示，不能在这里吞掉走页面 banner。
-  const removeSkill = async (name: string) => {
-    setWorking("remove");
-    try {
-      const removed = await invoke("remove_store_skill", { name });
-      setNotice(t("skills.noticeRemoved", { name, count: removed }));
-      onSelect(null);
-      await onRefresh();
-    } finally {
-      setWorking(null);
-    }
-  };
-
-  const requestRemoveSkill = (name: string) => {
-    confirm({
-      title: t("skills.removeTitle"),
-      message: t("skills.removeMessage", { name }),
-      confirmLabel: t("skills.remove"),
-      onConfirm: async () => {
-        // 不要提前关窗：resolve 时 ConfirmModal 自己关闭（走 onCancel），
-        // 抛错时留在框内展示错误。
-        await removeSkill(name);
-      },
-    });
-  };
-
   const chooseSkill = (name: string) => {
     onSelect(name);
     rail.setOpen(true);
@@ -142,14 +113,6 @@ export function SkillsView({
                 title={t("skills.verifyAllHint")}
               >
                 <IconCheck /> {t("skills.verifyAll")}
-              </button>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => setInstallOpen(true)}
-                disabled={busy}
-              >
-                <IconDownload /> {t("skills.install")}
               </button>
             </>
           ) : undefined}
@@ -199,11 +162,6 @@ export function SkillsView({
                   icon={<IconDownload />}
                   title={t("skills.storeEmptyTitle")}
                   hint={t("skills.storeEmptyHint")}
-                  action={
-                    <button type="button" className="btn primary" onClick={() => setInstallOpen(true)} disabled={busy}>
-                      <IconDownload /> {t("skills.install")}
-                    </button>
-                  }
                 />
               ) : (
                 <section className="skills-panel">
@@ -249,19 +207,9 @@ export function SkillsView({
           verifyRows={skill ? verifyRows[skill.name] ?? [] : []}
           verifyBusy={working === `verify:${skillName}`}
           onVerify={() => { if (skill) void runVerify(skill.name); }}
-          onRequestRemove={requestRemoveSkill}
           onError={onError}
         />
 
-      {installOpen && (
-        <InstallSkillModal
-          onClose={() => setInstallOpen(false)}
-          onInstalled={async () => {
-            await onRefresh();
-          }}
-          onError={onError}
-        />
-      )}
       {confirmElement}
     </div>
   );

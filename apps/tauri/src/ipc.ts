@@ -13,7 +13,7 @@ import type { ApprovalDecision, ApprovalEnvelope, PermissionMode, QuestionAnswer
 /** 宿主命令契约。Tauri/Web 的命令名与参数由 ipc-contract.test.ts 核对。 */
 import type { ModelCatalog } from "./catalog";
 import type { AgentEventPayload, MessageView, SessionErrorPayload, SessionStatsPayload, SessionSwitchedPayload } from "./chat-runtime";
-import type { AgentStatsView, PromptQueueEnvelope, RemoteAccessConfig, RemoteAccessStatus, AgentDefinition, AgentEditableFiles, AgentSkills, ForumThreadView, McpProbeResultView, McpServer, McpServerStatusView, ModelConfig, PermissionsConfig, PostView, SearchHitView, SessionChangedPayload, SessionCommitView, SessionImportReportView, SessionInfoView, SessionSnapshotView, SessionStatsView, SessionSummaryView, Settings, SkillInstallReport, SkillLibrary, SkillSyncReport, SkillUsage, SkillVerify, ThreadSummaryView, ThreadView } from "./types";
+import type { AgentStatsView, PromptQueueEnvelope, RemoteAccessConfig, RemoteAccessStatus, AgentDefinition, AgentEditableFiles, AgentSkills, McpProbeResultView, McpServer, McpServerStatusView, ModelConfig, PermissionsConfig, SessionChangedPayload, SessionCommitView, SessionImportReportView, SessionInfoView, SessionSnapshotView, SessionStatsView, SessionSummaryView, Settings, SkillLibrary, SkillUsage, SkillVerify } from "./types";
 
 export interface BackgroundTaskSnapshot {
   task: {
@@ -139,15 +139,7 @@ export interface CommandMap {
   agent_skills: { args: { agentName: string }; result: AgentSkills };
   set_skill_enabled: { args: { agentName: string; name: string; enabled: boolean }; result: AgentSkills };
   verify_store_skills: { args: { names?: string[] | null }; result: SkillVerify[] };
-  install_skill: { args: { source: string; skills?: string[] | null; all: boolean; dryRun: boolean }; result: SkillInstallReport };
-  remove_store_skill: { args: { name: string }; result: number };
-  sync_agent_skills: { args: { agentName: string; repair: boolean }; result: SkillSyncReport };
   skill_usage: { args: { name: string }; result: SkillUsage[] };
-  forum_threads: { args: { status?: string | null; tag?: string | null; archived?: boolean | null; limit?: number | null }; result: ThreadSummaryView[] };
-  forum_read: { args: { threadId: string; offset?: number | null; limit?: number | null }; result: ForumThreadView };
-  forum_search: { args: { query: string; archived?: boolean | null; limit?: number | null }; result: SearchHitView[] };
-  forum_post: { args: { title: string; body: string; tags?: string[] | null; mentions?: string[] | null; author?: string | null }; result: ThreadView };
-  forum_reply: { args: { threadId: string; body: string; replyTo?: string | null; mentions?: string[] | null; author?: string | null }; result: PostView };
   automation_list: { args: { agentName?: string | null }; result: AutomationView[] };
   automation_read: { args: { agentName: string; id: string }; result: AutomationReadView };
   automation_save: { args: { agentName: string; definition: AutomationDefinition; expectedRevision?: string | null }; result: AutomationRevisionView };

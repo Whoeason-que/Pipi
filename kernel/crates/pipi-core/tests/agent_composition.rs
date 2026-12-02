@@ -115,7 +115,7 @@ async fn create_run_and_read_agent_output() {
     // 模型面不再有 create_agent 工具（2026-11-21 退役）：持久 Agent 一律由
     // 用户/registry 创建，模型只能 run_agent 引用。这里走 registry 造出同一
     // 形态的 Agent，验证「创建 → 独立运行 → 重读输出」闭环不受影响。
-    let created = pipi_venv::agents::create_agent_with_instructions(
+    let created = pipi_prompt::agents::create_agent_with_instructions(
         "composition-worker",
         "A test worker",
         Some(workspace.to_str().unwrap()),
@@ -130,7 +130,7 @@ async fn create_run_and_read_agent_output() {
     )
     .unwrap();
     assert!(created.subagent);
-    let definition = pipi_venv::agents::load_agent("composition-worker").unwrap();
+    let definition = pipi_prompt::agents::load_agent("composition-worker").unwrap();
     assert_eq!(definition.permissions.tools, vec!["read"]);
     assert_eq!(definition.workspace.as_deref(), workspace.to_str());
     let instructions =
@@ -176,7 +176,7 @@ async fn create_run_and_read_agent_output() {
 
     // 即使目标 Agent 尚未配置模型，启动失败也必须落成可读取的 failed 输出，
     // 不能留下一个遮住旧结果的空 session。
-    let manual_definition = pipi_venv::agents::create_agent(
+    let manual_definition = pipi_prompt::agents::create_agent(
         "unconfigured-worker",
         "A worker without a model",
         Some(workspace.to_str().unwrap()),
@@ -388,7 +388,7 @@ async fn parent_runs_child_agent_through_real_provider_stack() {
     })
     .unwrap();
 
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "mock-worker",
         "A scripted child",
         Some(workspace.to_str().unwrap()),
@@ -400,7 +400,7 @@ async fn parent_runs_child_agent_through_real_provider_stack() {
         Some(model.clone()),
     )
     .unwrap();
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "mock-parent",
         "A scripted parent",
         Some(workspace.to_str().unwrap()),
@@ -566,7 +566,7 @@ async fn resume_agent_in_existing_session_preserves_history() {
     })
     .unwrap();
 
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "resume-worker",
         "A worker that can be resumed",
         Some(workspace.to_str().unwrap()),
@@ -668,7 +668,7 @@ async fn parent_run_agent_resumes_a_known_session_through_the_tool() {
     })
     .unwrap();
 
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "tool-resume-worker",
         "A worker with an existing session",
         Some(workspace.to_str().unwrap()),
@@ -680,7 +680,7 @@ async fn parent_run_agent_resumes_a_known_session_through_the_tool() {
         Some(model.clone()),
     )
     .unwrap();
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "tool-resume-parent",
         "A parent that resumes the worker",
         Some(workspace.to_str().unwrap()),
@@ -694,7 +694,7 @@ async fn parent_run_agent_resumes_a_known_session_through_the_tool() {
     .unwrap();
 
     // 预置一条已落盘的 worker 会话，父 Agent 的剧本里可以写死它的 id。
-    let worker = pipi_venv::agents::load_agent("tool-resume-worker").unwrap();
+    let worker = pipi_prompt::agents::load_agent("tool-resume-worker").unwrap();
     let repo =
         pipi_session::GitSessionRepo::new(worker.dir().expect("worker dir").join("sessions.git"));
     let mut log = repo.create().unwrap();
@@ -852,7 +852,7 @@ async fn inline_background_run_is_managed_and_persisted_in_callers_library() {
     })
     .unwrap();
 
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         "bg-parent",
         "Inline background parent",
         Some(workspace.to_str().unwrap()),
@@ -976,7 +976,7 @@ async fn inline_background_run_is_managed_and_persisted_in_callers_library() {
         .expect("child session id");
 
     // child session 落在调用者自己的库里，首条是 SubagentRun 标记
-    let definition = pipi_venv::agents::load_agent("bg-parent").unwrap();
+    let definition = pipi_prompt::agents::load_agent("bg-parent").unwrap();
     let agent_dir = definition
         .sessions_dir()
         .expect("caller sessions dir")

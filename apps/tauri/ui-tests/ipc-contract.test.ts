@@ -21,7 +21,7 @@ function rustType(input: string): string {
 
 /** 共享命令表：crates/pipi-core/src/commands.rs 是宿主命令的唯一事实来源。 */
 function sharedCommands() {
-  const source = read("crates/pipi-core/src/commands.rs");
+  const source = read("../../kernel/crates/pipi-core/src/commands.rs");
   const commandNames = [...source
     .match(/pub const COMMANDS: &\[&str\] = &\[([\s\S]*?)\];/)![1]
     .matchAll(/"(\w+)"/g)].map(match => match[1]);
@@ -78,7 +78,7 @@ test("shared command table matches the typed IPC map, the Tauri shells and the W
   for (const name of typed.keys()) assert.ok(commands.has(name), `commands.rs 缺少命令 ${name}`);
 
   // 桌面壳：每个命令一个 #[tauri::command] 薄壳，且转发到同名共享函数。
-  const tauriFiles = ["crates/pipi/src/commands.rs", "crates/pipi/src/chat.rs"];
+  const tauriFiles = ["pipi/src/commands.rs", "pipi/src/chat.rs"];
   const declared = tauriFiles.flatMap(file => [...read(file).matchAll(/#\[tauri::command\]\s*pub (?:async )?fn (\w+)\(/g)].map(match => match[1]));
   assert.deepEqual(declared.sort(), [...commandNames].sort(), "Tauri 壳必须声明全部宿主命令");
   const forwarded = tauriFiles.flatMap(file => [...read(file).matchAll(/pipi_core::commands::(\w+)/g)].map(match => match[1]));
@@ -94,12 +94,12 @@ test("shared command table matches the typed IPC map, the Tauri shells and the W
     assert.ok(body.includes(`${arm[1]}(`), `dispatch 的 ${arm[1]} 分支未调用同名函数`);
   });
 
-  const registrations = read("crates/pipi/src/lib.rs").match(/generate_handler!\[([\s\S]*?)\]/)?.[1];
+  const registrations = read("pipi/src/lib.rs").match(/generate_handler!\[([\s\S]*?)\]/)?.[1];
   assert.ok(registrations);
   const registered = [...registrations.matchAll(/(?:chat|commands)::(\w+)/g)].map(match => match[1]);
   assert.deepEqual(registered.sort(), [...commandNames].sort(), "Tauri 注册表必须覆盖全部命令");
 
-  const web = read("crates/pipi-core/src/server/mod.rs");
+  const web = read("../../kernel/crates/pipi-core/src/server/mod.rs");
   assert.match(web, /crate::commands::dispatch\(/, "Web 端必须调用共享 dispatch");
   assert.doesNotMatch(web, /fn (?:required|optional)_(?:string|value)\(/, "Web 端不得再手写参数解析");
 });
@@ -144,7 +144,7 @@ test("front-end guards and the Tauri shells keep the shapes the command table im
 
   // 桌面壳：带参命令必须用 InvokeArgs<XxxArgs> 扁平反序列化（裸 XxxArgs 会去找
   // payload.args，与前端实际发送的形状不符）；带参命令数与命令表一致，防止循环落空。
-  const tauriFiles = ["crates/pipi/src/commands.rs", "crates/pipi/src/chat.rs"];
+  const tauriFiles = ["pipi/src/commands.rs", "pipi/src/chat.rs"];
   const withArgs: string[] = [];
   for (const file of tauriFiles) {
     const source = read(file);
@@ -174,7 +174,6 @@ declare const invoke: Invoke;
 invoke("session_info", {agentName:"fixture",sessionId:"session-1"});
 invoke("list_agents");
 invoke("set_skill_enabled", {agentName:"fixture",name:"pdf",enabled:true});
-invoke("install_skill", {source:"example/skills",all:false,dryRun:true});
 invoke("agent_skills", {agentName:"fixture"});
 invoke("list_agent_files", {agentName:"fixture"});
 // @ts-expect-error missing session identity

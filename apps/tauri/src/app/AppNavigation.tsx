@@ -4,7 +4,6 @@ import {
   IconAgent,
   IconChart,
   IconClock,
-  IconForum,
   IconFolder,
   IconGit,
   IconGear,
@@ -47,7 +46,6 @@ export default function AppNavigation({
             ["automations", t("nav.automations"), IconClock],
             ["mcp", t("nav.mcp"), IconServer],
             ["skills", t("nav.skills"), IconSkill],
-            ["forum", t("app.forum"), IconForum],
           ] as const
         ).map(([section, label, Icon]) => (
           <button

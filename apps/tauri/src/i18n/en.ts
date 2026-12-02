@@ -6,7 +6,6 @@ import { common } from "./locales/en/common.ts";
 import { components } from "./locales/en/components.ts";
 import { errors } from "./locales/en/errors.ts";
 import { files } from "./locales/en/files.ts";
-import { forum } from "./locales/en/forum.ts";
 import { inspector } from "./locales/en/inspector.ts";
 import { login } from "./locales/en/login.ts";
 import { mcp } from "./locales/en/mcp.ts";
@@ -38,7 +37,6 @@ export const en = {
   files,
   skills,
   mcp,
-  forum,
   app,
   components,
   login,

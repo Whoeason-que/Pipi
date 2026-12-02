@@ -6,7 +6,7 @@
 //!   `context_tokens` 以真实占用为锚、只估算之后的增量（同 pi 的 `estimateContextTokens`）。
 //!   LLM 摘要替换在 `compaction::llm`，这里的切点规则由压缩管线（`compaction`）使用。
 //! - 环境上下文的注入（`environment_context`，移植自 codex）随提示词层落在
-//!   `pipi-venv/src/prompt/environment.rs` —— 这个 crate 只做策略，不装配提示词。
+//!   `pipi-prompt/src/prompt/environment.rs` —— 这个 crate 只做策略，不装配提示词。
 
 use pipi_protocol::{
     ContentBlock, Message, StopReason, ToolResultContent, Usage, UserContent, UserContentBlock,

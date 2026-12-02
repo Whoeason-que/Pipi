@@ -16,7 +16,7 @@
 //! | [`tools`] | Agent 组合工具与后台任务工具（基础工具在 `pipi-tools`） |
 //! | `server` | Web/远程宿主（`--features server`；只做 transport 与鉴权） |
 //!
-//! 领域与引擎在别处：Agent 清单 / 注册表 / 技能在 `pipi-venv`，上下文与压缩
+//! 领域与引擎在别处：Agent 清单 / 注册表 / 技能在 `pipi-prompt`，上下文与压缩
 //! 策略在 `pipi-context`，会话载体在 `pipi-session`，模型面在 `pipi-provider`。
 //!
 //! 执行边界是 `pipi-sandbox` 的 OS 沙箱；命令文本策略与交互审批已经删除。
@@ -30,7 +30,6 @@ pub mod automation;
 pub mod background;
 pub mod commands;
 pub mod events;
-pub mod forum;
 pub mod icon_themes;
 pub mod mcp;
 pub mod notifications;

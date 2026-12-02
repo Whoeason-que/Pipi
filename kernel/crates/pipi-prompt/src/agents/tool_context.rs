@@ -12,7 +12,7 @@ fn resolve_runtime_env(
     prepared: &PreparedAgent,
     session_id: Option<&str>,
     workspace: &std::path::Path,
-) -> Result<crate::av::ResolvedEnv, String> {
+) -> Result<crate::contract::ResolvedEnv, String> {
     let mut runtime_vars = std::collections::BTreeMap::new();
     runtime_vars.insert("AV".to_string(), "1".to_string());
     runtime_vars.insert("AV_AGENT".to_string(), def.name.clone());
@@ -24,9 +24,9 @@ fn resolve_runtime_env(
     if let Some(session_id) = session_id {
         runtime_vars.insert("AV_SESSION".to_string(), session_id.to_string());
     }
-    let resolved = crate::av::resolve_env(
+    let resolved = crate::contract::resolve_env(
         prepared.layers(),
-        &crate::av::collect_process_env(),
+        &crate::contract::collect_process_env(),
         &runtime_vars,
     )?;
     Ok(resolved)
@@ -39,7 +39,7 @@ fn resolve_runtime_env(
 pub fn resolve_agent_env(
     def: &AgentDefinition,
     session_id: Option<&str>,
-) -> Result<crate::av::ResolvedEnv, String> {
+) -> Result<crate::contract::ResolvedEnv, String> {
     let prepared = super::preparation::prepare_agent(def)?;
     let workspace = def
         .resolve_workspace()
@@ -61,7 +61,7 @@ pub fn build_tool_context(
     prepared: &PreparedAgent,
     session_id: Option<String>,
     abort: pipi_protocol::AbortSignal,
-) -> Result<(pipi_protocol::tools::ToolContext, crate::av::ResolvedEnv), String> {
+) -> Result<(pipi_protocol::tools::ToolContext, crate::contract::ResolvedEnv), String> {
     let workspace = def
         .resolve_workspace()
         .ok_or("Cannot resolve workspace directory")?;
@@ -73,7 +73,7 @@ pub fn build_tool_context(
     // av 环境契约：会话启动时解析一次，本会话所有工具子进程共用同一份
     // （inherit/ignore/set/path-prepend/secrets + AV_* 运行时注入）。
     let resolved = resolve_runtime_env(def, prepared, session_id.as_deref(), &workspace)?;
-    crate::av::check_requires(&prepared.merged().requires, &resolved.vars)?;
+    crate::contract::check_requires(&prepared.merged().requires, &resolved.vars)?;
 
     // Agent 侧素材路径已由契约编排并在准备阶段校验过包含根（符号链接逃逸
     // 会被拒）；这里只取用，不再重读。
@@ -292,9 +292,9 @@ mod tests {
 
         let _guard = HOME_LOCK.lock().unwrap();
         let home =
-            std::env::temp_dir().join(format!("pipi-venv-link-home-{}", pipi_protocol::new_id()));
+            std::env::temp_dir().join(format!("pipi-prompt-link-home-{}", pipi_protocol::new_id()));
         let external = std::env::temp_dir().join(format!(
-            "pipi-venv-link-external-{}",
+            "pipi-prompt-link-external-{}",
             pipi_protocol::new_id()
         ));
         let agent_dir = home.join(".pipi/agents/skills-link-agent");

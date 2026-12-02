@@ -82,13 +82,12 @@ npm run test:frontend
 npm run build
 cargo test -p pipi-core
 cargo test -p pipi-core --features server
-cargo test -p pipi-venv
+cargo test -p pipi-prompt
 cargo check --workspace
-cargo xtask arch
 npm run tauri:build -- --debug --no-bundle
 ```
 
-`crates/pipi-core/tests/remote_access.rs` 使用真实回环 HTTP/WS 和本机模拟模型，
+`kernel/crates/pipi-core/tests/remote_access.rs` 使用真实回环 HTTP/WS 和本机模拟模型，
 覆盖共享运行守卫/桌面停止 Web 运行、停服务不取消运行、Web 管理拒绝、令牌轮换
 断连、配置失败保留旧端口、鉴权、同源检查、配置损坏保持关闭和凭据权限。
 测试的临时 HOME 应位于非 Git 目录；宿主若在 `/tmp` 放置了 `.git` 标记，可用

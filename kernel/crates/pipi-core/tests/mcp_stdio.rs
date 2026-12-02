@@ -20,7 +20,7 @@ use pipi_protocol::ToolResultContent;
 use pipi_protocol::permissions::{PermissionsConfig, SandboxMode};
 use pipi_protocol::tools::{AgentTool, ToolContext};
 use pipi_test_support::{HOME_LOCK, remove_env_var, set_env_var, temp_dir};
-use pipi_venv::agents::AgentDefinition;
+use pipi_prompt::agents::AgentDefinition;
 
 const AGENT: &str = "mcp-e2e";
 
@@ -343,7 +343,7 @@ async fn agent_processes_use_the_shared_memory_slice() {
     fixture
         .env
         .insert("PIPI_SCOPE_TEST_VALUE".into(), "agent-value".into());
-    pipi_venv::agents::create_agent(
+    pipi_prompt::agents::create_agent(
         AGENT,
         "memory test",
         fixture.workspace.to_str(),

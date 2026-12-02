@@ -14,9 +14,9 @@
 | `pipi-agent` | agent_loop + stats（引擎，只认端口） | 原 agent 减 context/compaction/retry/session |
 | `pipi-core` | 宿主：runtime/events/approval/background/commands + settings + 组合工具 + server(feature) | 原 app + core 剩余 + server |
 | `pipi`（`crates/pipi`） | Tauri 薄壳 | 原 src-tauri |
-| `pipi-test-support` / `xtask` | 不变 | — |
+| `pipi-test-support` / `依赖检查` | 不变 | — |
 
-依赖边（architecture.toml 蓝本）：
+依赖边（workspace 依赖边界 蓝本）：
 
 ```toml
 [crates.pipi-error]    may-depend-on = []
@@ -36,7 +36,7 @@
 ## 阶段（每阶段结束必须全绿；按顺序提交到 main）
 
 **S0 基线与落点**
-- 记录基线：`cargo test --workspace`、`cargo check --workspace`、`cargo xtask arch`、`npm run test:frontend`、`npx tsc --noEmit`。
+- 记录基线：`cargo test --workspace`、`cargo check --workspace`、分层检查、`npm run test:frontend`、`npx tsc --noEmit`。
 - `git tag archive/pre-restructure`；确认 `git rev-list --count main..HEAD == 24` 且反向为 0，`git checkout main && git merge --ff-only refactor/crate-split`。之后全部在 main 上提交。
 
 **S1 契约层扩容（pipi-protocol，5 个提交）** — 最大的一步
@@ -44,8 +44,8 @@
 2. 工具端口：搬入 `ToolOutput`/`ToolContext`(+ensure_writable)/`AgentTool`/`resolve_path`/`resolve_read_path`/`validate_args`/`ToolRegistry`(new/push/wire_tools/get/names)/权限数据（SandboxMode、Segment、BashMode、BashPermissions、DEFAULT_TOOLS/AGENT_TOOLS/BACKGROUND_TASK_TOOLS/KNOWN_TOOLS、BashAssessment、CommandApprover、PermissionsConfig+tool_enabled）。新增依赖 `async-trait`、`tempfile`。`assess_bash`/`assess_bash_classified` 从 impl 改成 pipi-tools 自由函数；`fs::{write_atomic,ensure_real_directory,ensure_real_file}` → `protocol::fs`；`escape_path_for_prompt`、`DEFAULT_THRESHOLD_PERCENT`、`normalize_threshold_percent` → protocol。pipi-tools 保留实现 + `builtin_registry(ctx)`（原 for_context）。
 3. Provider 端口：`Provider` trait + `EventStream` 搬入 protocol，新增依赖 `tokio`（**features=["sync"]**）；`provider_for`/RigProvider/classify 留在 provider。
 4. protocol 目录化：lib.rs 预计涨到约 1100 行，按 500 行规则拆 `src/{lib,dto,session,tools,provider,fs,ids}.rs`，内联测试随符号走。
-5. （可选）xtask 增加 feature 子集检查（当前只查依赖名）：protocol 段写死 `tokio` 仅允许 `sync`。
-- 验证：workspace 全绿 + `cargo xtask arch`（先更新 protocol 段）。
+5. （可选）依赖检查 增加 feature 子集检查（当前只查依赖名）：protocol 段写死 `tokio` 仅允许 `sync`。
+- 验证：workspace 全绿 + 分层检查（先更新 protocol 段）。
 
 **S2 拆 pipi-session**
 - 新建 crate；搬 `session/{ledger,repo}.rs` 与 `history.rs` 的 `load_session` + 内联测试（ledger 266 行、repo 102 行）。
@@ -77,20 +77,20 @@
 - `git mv src-tauri crates/pipi`；`tauri.conf.json` 的 `frontendDist` `../dist` → `../../dist`；根 `package.json` 的 `tauri` 脚本加 `--config crates/pipi/tauri.conf.json`（hook 的 cwd 若不对，改用 `npm --prefix ../.. run dev`）。
 - `.gitignore`/`.zcodeignore` 的 `src-tauri/gen/schemas` → `crates/pipi/gen/schemas`；`vite.config.ts:23` 的 watch 忽略同步。
 - `tests/ipc-contract.test.ts` 四处硬编码：24（→ `crates/pipi-core/src/commands.rs`）、81/97（→ `crates/pipi/src/*.rs`）、84（正则 `pipi_app::commands::` → `pipi_core::commands::`）、102（→ `crates/pipi-core/src/server/…`）。
-- 根 Cargo.toml members：`src-tauri` → `crates/pipi`；architecture.toml 的 `[crates.pipi]` 键不变（包名仍是 `pipi`）。
+- 根 Cargo.toml members：`src-tauri` → `crates/pipi`；workspace 依赖边界 的 `[crates.pipi]` 键不变（包名仍是 `pipi`）。
 
 **S8 规则与文档**
-- architecture.toml 重写为上表 12 条；`pipi-agent` 保留 forbid av/reqwest/rig 与「不 spawn 进程」约定；`pipi-session` 标注唯一允许 spawn git（可选 xtask 源码扫描）。
+- workspace 依赖边界 重写为上表 12 条；`pipi-agent` 保留 forbid av/reqwest/rig 与「不 spawn 进程」约定；`pipi-session` 标注唯一允许 spawn git（可选 依赖检查 源码扫描）。
 - AGENTS.md：结构树、命令表（`cd src-tauri && cargo clippy` → `cargo clippy -p pipi`；`cargo test -p pipi-app` → `-p pipi-core`）、分层与禁止转口 re-export 的举例。
 - README.md 架构图（201-220）、与 pi 映射表（360-444）、常用命令（543-574）；`docs/git-session-store.md` §7/§10 的落点改为 pipi-session（trait 在 protocol、装配点 store.rs）。
 
-**S9 全量验证**：`cargo test --workspace`、`cargo check --workspace`、`cargo clippy --workspace --all-targets`、`cargo fmt --all --check`、`cargo xtask arch`、`npm run test:frontend`、`npx tsc --noEmit`、`npm run tauri dev` 冒烟、server 冒烟。
+**S9 全量验证**：`cargo test --workspace`、`cargo check --workspace`、`cargo clippy --workspace --all-targets`、`cargo fmt --all --check`、分层检查、`npm run test:frontend`、`npx tsc --noEmit`、`npm run tauri dev` 冒烟、server 冒烟。
 
 ## 风险与对策
 
 | 风险 | 对策 |
 | --- | --- |
-| protocol 依赖面扩大（tokio/sync、async-trait、tempfile、uuid） | 文档写死「tokio 只允许 sync」；可选 xtask feature 检查；确认仍不依赖 av/tools/agent/core/reqwest/rig |
+| protocol 依赖面扩大（tokio/sync、async-trait、tempfile、uuid） | 文档写死「tokio 只允许 sync」；可选 依赖检查 feature 检查；确认仍不依赖 av/tools/agent/core/reqwest/rig |
 | 禁止转口 re-export，每步必须一次性改完 import | 每阶段以 `cargo check --workspace` 的编译错误为准绳，编译器给全清单 |
 | JSONL/IPC 形状 | serde 属性原样搬；由 `pipi-core/tests/ipc_wire.rs` + `tests/fixtures/ipc-wire.json` + 前端 ipc-contract 三方核对兜底 |
 | tauri 移动的路径/CLI 定位 | 先跑 dev 冒烟；备选 `--config` 与 `npm --prefix` 两条路 |

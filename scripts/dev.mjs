@@ -11,7 +11,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const TAURI_CONFIG = "crates/pipi/tauri.conf.json";
+const APP_DIR = join(root, "apps/tauri");
+const KERNEL_MANIFEST = join(root, "kernel/Cargo.toml");
+const TAURI_CONFIG = "pipi/tauri.conf.json";
 const LOG_PATH = join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "pipi", "desktop-dev.log");
 
 export function isDesktopDev(env = process.env) {
@@ -28,12 +30,12 @@ export function tauriDevArgs(desktop = false) {
 }
 
 function localBin(name) {
-  const bin = join(root, "node_modules/.bin", process.platform === "win32" ? `${name}.cmd` : name);
+  const bin = join(APP_DIR, "node_modules/.bin", process.platform === "win32" ? `${name}.cmd` : name);
   return existsSync(bin) ? bin : name;
 }
 
-function run(command, args, env) {
-  const result = spawnSync(command, args, { cwd: root, env, stdio: "inherit" });
+function run(command, args, env, cwd = root) {
+  const result = spawnSync(command, args, { cwd, env, stdio: "inherit" });
   if (result.error) throw result.error;
   return result.status ?? 1;
 }
@@ -49,9 +51,8 @@ function fail(message, status = 1) {
 
 function main() {
   const desktop = isDesktopDev();
-  const env = { ...process.env };
+  const env = { ...process.env, CARGO_TARGET_DIR: join(root, "target") };
   const paths = desktopPaths(root);
-  if (desktop) env.CARGO_TARGET_DIR = paths.target;
 
   // flock 只包一次：拿不到锁说明桌面上已经有一个启动流程在跑。
   if (desktop && !process.env.PIPI_DESKTOP_LOCKED) {
@@ -71,11 +72,11 @@ function main() {
     const status = run(process.execPath, [join(root, "scripts/prepare-desktop-dev.mjs")], env);
     if (status !== 0) fail(`Pipi could not start. Log: ${LOG_PATH}`, status);
   }
-  const build = run("cargo", ["build", "-p", "pipi-sandbox"], env);
+  const build = run("cargo", ["build", "--manifest-path", KERNEL_MANIFEST, "-p", "pipi-sandbox"], env);
   if (build !== 0) fail(`Pipi could not build the sandbox helper. Log: ${LOG_PATH}`, build);
   const sidecar = run(process.execPath, [join(root, "scripts/prepare-sidecar.mjs"), "debug"], env);
   if (sidecar !== 0) fail(`Pipi could not prepare the sidecar. Log: ${LOG_PATH}`, sidecar);
-  process.exit(run(localBin("tauri"), tauriDevArgs(desktop), env));
+  process.exit(run(localBin("tauri"), tauriDevArgs(desktop), env, APP_DIR));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

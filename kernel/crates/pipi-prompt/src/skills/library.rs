@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use crate::av::store::{self, SkillLockEntry, VerifyOutcome};
+use crate::skills::store::{self, SkillLockEntry, VerifyOutcome};
 
 use crate::agents;
 
@@ -16,7 +16,7 @@ use crate::skills::model::{
 /// 全局 store 一览（索引 + 内容目录存在性 + 当前版本描述）。
 pub fn store_skills() -> Result<SkillLibrary, String> {
     let index = store::read_index()?;
-    let store_path = crate::av::paths::skills_store()
+    let store_path = crate::contract::paths::skills_store()
         .map(|path| path.display().to_string())
         .unwrap_or_else(|| "~/.av/skills".to_string());
 
@@ -53,7 +53,7 @@ pub fn store_skills() -> Result<SkillLibrary, String> {
             stamp(b).cmp(&stamp(a))
         });
         let description = content_dir(name, &current.content_hash)
-            .and_then(|dir| crate::av::skills::read_skill_meta(&dir))
+            .and_then(|dir| crate::skills::catalog::read_skill_meta(&dir))
             .and_then(|meta| meta.description);
         skills.push(StoreSkill {
             name: name.to_string(),
@@ -104,7 +104,7 @@ pub fn verify_store_skills(names: Option<&[String]>) -> Result<Vec<SkillVerify>,
 
 /// 某技能在各个 Agent 上的启用情况（含未启用的 Agent）。
 pub fn skill_usage(name: &str) -> Result<Vec<SkillUsage>, String> {
-    crate::av::skills::validate_skill_name(name)?;
+    crate::skills::catalog::validate_skill_name(name)?;
     let mut usage = Vec::new();
     for def in agents::list_agents()? {
         let context = declared_context(&def)?;
@@ -119,7 +119,7 @@ pub fn skill_usage(name: &str) -> Result<Vec<SkillUsage>, String> {
             });
             continue;
         }
-        let merged = crate::av::merge_layers(&context.layers)?;
+        let merged = crate::contract::merge_layers(&context.layers)?;
         let filter = merged
             .resources
             .as_ref()
@@ -169,49 +169,3 @@ pub fn read_store_skill(name: &str) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|error| format!("Failed to read SKILL.md: {error}"))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::av::store::{self, SkillLockEntry, SourceType};
-    use crate::av::test_support::{setup_av_home, write_skill};
-
-    #[test]
-    fn read_store_skill_returns_the_current_body_and_fails_closed() {
-        let (home, _guard) = setup_av_home("read-store-skill");
-        let source = home.join("source");
-        let dir = write_skill(&source, "pdf", "preview body");
-        let content = store::scan_skill_content(&dir).unwrap();
-        let hash = store::hash_skill_content(&content).unwrap();
-        store::publish_skill(&content, "pdf", &hash).unwrap();
-        store::record_index_entries(&[SkillLockEntry {
-            name: "pdf".into(),
-            source: dir.display().to_string(),
-            source_type: SourceType::Local,
-            reference: None,
-            revision: None,
-            skill_path: None,
-            content_hash: hash.clone(),
-            installed_at: Some("2026-01-01T00:00:00Z".into()),
-            updated_at: None,
-        }])
-        .unwrap();
-
-        let text = read_store_skill("pdf").unwrap();
-        assert!(text.contains("preview body"), "{text}");
-
-        let missing = read_store_skill("missing").unwrap_err();
-        assert!(missing.contains("not present"), "{missing}");
-
-        let invalid = read_store_skill("../escape").unwrap_err();
-        assert!(!invalid.is_empty());
-
-        let dir = content_dir("pdf", &hash).unwrap();
-        std::fs::write(
-            dir.join("SKILL.md"),
-            "x".repeat(MAX_SKILL_PREVIEW_BYTES as usize + 1),
-        )
-        .unwrap();
-        let oversized = read_store_skill("pdf").unwrap_err();
-        assert!(oversized.contains("too large"), "{oversized}");
-    }
-}

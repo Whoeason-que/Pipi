@@ -22,7 +22,7 @@ Windows 暂无后端**。旧的用户态命令策略与交互审批已经删除�
 | `workspace-write` | 全盘可读/可执行；workspace + 临时目录可写 | 默认拒绝 | 命令文本策略已删除 |
 | `danger-full-access` | 不限制 | 不限制 | 显式逃生门，不启动 helper |
 
-`SandboxPolicy` 定义在 `pipi-protocol/src/permissions.rs`；策略由
+`SandboxPolicy` 定义在 `kernel/crates/pipi-protocol/src/permissions.rs`；策略由
 `ToolContext::sandbox_policy()` 派生。`workspace-write` 默认包含
 `std::env::temp_dir()`，因为大量工具链离不开 TMPDIR；这是可用性取舍。
 
@@ -41,10 +41,10 @@ Windows 暂无后端**。旧的用户态命令策略与交互审批已经删除�
 
 当前接入的 spawn 点：
 
-- `pipi-tools/src/bash.rs`（Agent 的 bash 工具）
-- `pipi-core/src/background/service.rs`（托管后台 shell；在真正 spawn 处包装）
+- `kernel/crates/pipi-tools/src/bash.rs`（Agent 的 bash 工具）
+- `kernel/crates/pipi-core/src/background/service.rs`（托管后台 shell；在真正 spawn 处包装）
 
-不应接入的 spawn 点：`pipi-session` 的会话 git、`pipi-venv` 的 av/git 安装
+不应接入的 spawn 点：`pipi-session` 的会话 git、`pipi-prompt` 的 av/git 安装
 ——它们是应用内部行为，不是模型可控输入。
 
 ## 开关
@@ -93,7 +93,6 @@ helper 查找顺序：`PIPI_SANDBOX_BIN` → 当前可执行文件同级 / 上�
 ```bash
 cargo test -p pipi-sandbox          # 内核黑盒：写越界 / read-only / 网络 / helper 缺失
 cargo test -p pipi-tools            # 门控：沙箱生效时旧策略让位
-cargo xtask arch                    # 分层（pipi-sandbox 只依赖契约层）
 ```
 
 手工验证：
